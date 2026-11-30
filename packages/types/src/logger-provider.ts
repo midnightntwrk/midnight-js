@@ -13,10 +13,12 @@
  * limitations under the License.
  */
 
-import type { LogFn } from 'pino';
+import type { LogFn, Logger } from 'pino';
 
 /**
  * A valid named log level.
+ *
+ * @deprecated The framework does not read log levels. It will be removed in the next major release.
  */
 export enum LogLevel {
   /**
@@ -42,5 +44,32 @@ export interface LoggerProvider {
   error?: LogFn;
   debug?: LogFn;
   fatal?: LogFn;
+  /**
+   * @deprecated The framework never calls it. It will be removed in the next major release.
+   */
   isLevelEnabled(level: LogLevel): boolean;
 }
+
+/**
+ * One log method: structured fields first, then a fixed message. This is the order pino expects.
+ */
+export type LogMethod = (fields: object, message: string) => void;
+
+/**
+ * The logger the framework writes to. A pino instance fits it as is.
+ *
+ * The framework always calls a method on the logger (`logger.warn(fields, message)`), never a
+ * detached copy, so a logger that reads `this`, such as pino, works. An error thrown by the logger
+ * is swallowed and never replaces the framework's own result or error.
+ */
+export interface MidnightLogger {
+  readonly debug?: LogMethod;
+  readonly info?: LogMethod;
+  readonly warn?: LogMethod;
+  readonly error?: LogMethod;
+}
+
+// Compile-time only. `[X] extends [Y]` stops the check from passing vacuously; see `versioned.ts`.
+type Assert<T extends true> = T;
+type _PinoIsAMidnightLogger = Assert<[Logger] extends [MidnightLogger] ? true : false>;
+type _LoggerProviderIsAMidnightLogger = Assert<[LoggerProvider] extends [MidnightLogger] ? true : false>;

@@ -47,6 +47,42 @@ describe('scoped transaction failures', () => {
     expect(logError.mock.calls[0]?.[0]?.err).toBe(failure);
   });
 
+  it('rethrows the original failure when the logger itself throws', async () => {
+    // Arrange
+    const failure = new Error('circuit failed');
+    const providers = {
+      ...createMockProviders(),
+      loggerProvider: {
+        error: () => {
+          throw new Error('logger down');
+        },
+        isLevelEnabled: () => true
+      }
+    };
+
+    // Act
+    const rejection = withContractScopedTransaction(providers, async () => {
+      throw failure;
+    });
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+  });
+
+  it('rethrows a thrown value that cannot be turned into a string', async () => {
+    // Arrange
+    const { providers } = withErrorLog();
+    const failure: unknown = Object.create(null);
+
+    // Act
+    const rejection = withContractScopedTransaction(providers, async () => {
+      throw failure;
+    });
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+  });
+
   it('logs <unnamed> when no scopeName is provided', async () => {
     // Arrange
     const { providers, error: logError } = withErrorLog();

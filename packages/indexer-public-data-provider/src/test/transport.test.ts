@@ -16,6 +16,7 @@
 import type * as ws from 'isomorphic-ws';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import type * as DeflateWebSocket from '../deflate-websocket';
 import type { ApolloHandle } from '../transport';
 
 const wsClientDisposeSpy = vi.fn(() => Promise.resolve());
@@ -33,6 +34,13 @@ const createClientSpy = vi.fn(() => ({
 vi.mock('graphql-ws', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, createClient: createClientSpy };
+});
+
+const wrapWithDeflateSpy = vi.hoisted(() => vi.fn());
+vi.mock('../deflate-websocket', async (importOriginal) => {
+  const actual = await importOriginal<typeof DeflateWebSocket>();
+  wrapWithDeflateSpy.mockImplementation(actual.wrapWithDeflate);
+  return { ...actual, wrapWithDeflate: wrapWithDeflateSpy };
 });
 
 beforeEach(() => {
@@ -78,6 +86,23 @@ describe('createApolloClient — handle shape', () => {
     expect(passed).not.toBe(CustomWS);
     // Wrapper is a subclass of the user-supplied class:
     expect(Object.getPrototypeOf(passed)).toBe(CustomWS);
+  });
+});
+
+describe('createApolloClient — logger', () => {
+  test('hands the configured logger to the deflate WebSocket wrapper', async () => {
+    const { validateConfig } = await import('../config');
+    const { createApolloClient } = await import('../transport');
+    const logger = { warn: vi.fn() };
+    const validated = validateConfig({
+      queryURL: 'http://localhost:4000/graphql',
+      subscriptionURL: 'ws://localhost:4000/graphql/ws',
+      logger
+    });
+
+    createApolloClient(validated);
+
+    expect(wrapWithDeflateSpy).toHaveBeenLastCalledWith(validated.webSocket, logger);
   });
 });
 

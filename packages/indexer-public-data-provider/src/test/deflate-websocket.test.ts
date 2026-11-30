@@ -335,9 +335,26 @@ describe('wrapWithDeflate — message delivery', () => {
 
     await flushDelivery(sock);
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('inflate failed'),
-      expect.objectContaining({ error: expect.any(String) })
+      expect.objectContaining({ error: expect.any(String) }),
+      expect.stringContaining('inflate failed')
     );
+  });
+
+  test('still closes the socket when the configured logger throws', async () => {
+    const warn = (): void => {
+      throw new Error('logger down');
+    };
+    const WithLogger = wrapWithDeflate(asWsCtor(FakeWS), { warn });
+    const sock = new WithLogger('ws://x', 'graphql-transport-ws') as unknown as FakeWS;
+    sock.protocol = DEFLATE_PROTOCOL;
+    sock.addEventListener('message', () => undefined);
+
+    sock.__push(new Uint8Array([0xde, 0xad, 0xbe, 0xef]).buffer);
+
+    await flushDelivery(sock);
+    expect(sock.closeCalls).toEqual([
+      { code: DEFLATE_DECODE_FAILURE_CLOSE_CODE, reason: expect.any(String) }
+    ]);
   });
 
   test('gives up with a close code graphql-ws treats as fatal once the failures repeat', async () => {

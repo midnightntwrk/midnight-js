@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { InvalidProtocolSchemeError } from '@midnightntwrk/midnight-js-types';
+import { InvalidProtocolSchemeError, type MidnightLogger } from '@midnightntwrk/midnight-js-types';
 import { warnIfInsecureRemoteUrl } from '@midnightntwrk/midnight-js-utils';
 // Default import, not `import * as ws` + `ws.WebSocket`: isomorphic-ws is CJS
 // (`module.exports = require('ws')`) with no `exports` map. Node's CJS-to-ESM
@@ -44,6 +44,8 @@ export type IndexerProviderConfig = {
   readonly webSocket?: typeof WebSocket;
   /** Defaults to {@link DEFAULT_POLL_INTERVAL}. Must be a positive integer. */
   readonly pollInterval?: number;
+  /** Receives subscription transport warnings. A pino instance fits as is. */
+  readonly logger?: MidnightLogger;
 };
 
 /**
@@ -60,6 +62,7 @@ export type ValidatedConfig = {
   readonly subscriptionURLString: string;
   readonly webSocket: typeof WebSocket;
   readonly pollInterval: number;
+  readonly logger?: MidnightLogger;
 };
 
 const resolvePollInterval = (value: number | undefined): number => {
@@ -108,6 +111,7 @@ export const validateConfig = (config: IndexerProviderConfig): ValidatedConfig =
     queryURLString: config.queryURL,
     subscriptionURLString: config.subscriptionURL,
     webSocket: config.webSocket ?? WebSocket,
-    pollInterval
+    pollInterval,
+    logger: config.logger
   };
 };

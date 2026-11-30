@@ -25,7 +25,7 @@ MidnightProviders
 ├── walletProvider         - Transaction balancing & signing
 ├── midnightProvider       - Transaction submission
 ├── config                 - Network id and transaction TTL (required)
-└── loggerProvider         - Optional diagnostics
+└── loggerProvider         - Optional diagnostics (pass a pino instance)
 ```
 
 ## Packages
@@ -43,7 +43,7 @@ MidnightProviders
 | `@midnightntwrk/midnight-js-http-client-proof-provider` | HTTP client for proof server |
 | `@midnightntwrk/midnight-js-fetch-zk-config-provider` | Browser-based ZK artifact provider |
 | `@midnightntwrk/midnight-js-node-zk-config-provider` | Node.js filesystem ZK artifact provider |
-| `@midnightntwrk/midnight-js-logger-provider` | Pino logger wrapper |
+| `@midnightntwrk/midnight-js-logger-provider` | Deprecated: pass a pino instance as `loggerProvider` instead |
 | `@midnightntwrk/midnight-js-utils` | Shared utilities (hex, bech32m, assertions, error-code registry) |
 | `@midnightntwrk/midnight-js-compact` | Compact compiler manager |
 
@@ -685,7 +685,7 @@ midnight-js/
 │   ├── http-client-proof-provider/    # Proof HTTP client
 │   ├── fetch-zk-config-provider/      # Browser ZK provider
 │   ├── node-zk-config-provider/       # Node.js ZK provider
-│   ├── logger-provider/               # Logging
+│   ├── logger-provider/               # Logging (deprecated)
 │   ├── utils/                         # Utilities
 │   └── compact/                       # Compiler tools
 ├── testkit-js/                        # Testing infrastructure

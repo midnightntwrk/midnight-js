@@ -13,38 +13,40 @@
  * limitations under the License.
  */
 
-import type { LogLevel } from '@midnightntwrk/midnight-js-types';
-import type { LogFn,Logger } from 'pino';
+import type { LoggerProvider as LoggerProviderContract, LogLevel } from '@midnightntwrk/midnight-js-types';
+import type { LogFn, Logger } from 'pino';
 
 /**
- * Implementation of {@link LoggerProvider} that returns a {@link Logger} instance.
+ * Implementation of {@link LoggerProviderContract} that forwards every call to a pino {@link Logger}.
+ *
+ * @deprecated Pass a pino instance directly as `loggerProvider`; it already satisfies the interface.
+ * This package will be removed in the next major release.
  */
-export class LoggerProvider {
+export class LoggerProvider implements LoggerProviderContract {
   private instance: Logger;
 
-  // Private constructor to prevent direct instantiation. Require a logger instance that conforms to the 'pino' logger interface.
   constructor(logger: Logger) {
     this.instance = logger;
   }
 
-  // Wrapper methods for logging
+  // The method is looked up on every call: pino replaces it when its level changes.
   public info: LogFn = (...args: unknown[]): void => {
-    this.instance.info(args);
+    Reflect.apply(this.instance.info, this.instance, args);
   };
   public error: LogFn = (...args: unknown[]): void => {
-    this.instance.error(args);
+    Reflect.apply(this.instance.error, this.instance, args);
   };
   public warn: LogFn = (...args: unknown[]): void => {
-    this.instance.warn(args);
+    Reflect.apply(this.instance.warn, this.instance, args);
   };
   public debug: LogFn = (...args: unknown[]): void => {
-    this.instance.debug(args);
+    Reflect.apply(this.instance.debug, this.instance, args);
   };
   public trace: LogFn = (...args: unknown[]): void => {
-    this.instance.trace(args);
+    Reflect.apply(this.instance.trace, this.instance, args);
   };
   public fatal: LogFn = (...args: unknown[]): void => {
-    this.instance.fatal(args);
+    Reflect.apply(this.instance.fatal, this.instance, args);
   };
   public isLevelEnabled = (level: LogLevel): boolean => {
     return this.instance.isLevelEnabled(level);
