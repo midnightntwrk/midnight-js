@@ -2049,7 +2049,7 @@ __metadata:
     "@midnightntwrk/midnight-js-types": "workspace:*"
     "@midnightntwrk/midnight-js-utils": "workspace:*"
     effect: "npm:^3.22.1"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
@@ -2064,7 +2064,7 @@ __metadata:
     "@midnightntwrk/midnight-js-protocol": "workspace:*"
     "@midnightntwrk/midnight-js-types": "workspace:*"
     "@midnightntwrk/midnight-js-utils": "workspace:*"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2079,7 +2079,7 @@ __metadata:
     "@types/express": "npm:^5.0.6"
     cross-fetch: "npm:^4.1.0"
     express: "npm:^5.3.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2095,7 +2095,7 @@ __metadata:
     "@midnightntwrk/midnight-js-types": "workspace:*"
     "@midnightntwrk/midnight-js-utils": "workspace:*"
     cross-fetch: "npm:^4.1.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2120,7 +2120,7 @@ __metadata:
     graphql: "npm:^17.1.0"
     graphql-ws: "npm:^6.4.3"
     isomorphic-ws: "npm:^5.0.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rxjs: "npm:^7.8.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
@@ -2140,8 +2140,8 @@ __metadata:
     abstract-level: "npm:^3.1.1"
     buffer: "npm:^6.0.3"
     level: "npm:^10.0.0"
-    rollup: "npm:^4.68.2"
-    superjson: "npm:^2.2.6"
+    rollup: "npm:^4.68.8"
+    superjson: "npm:^2.2.7"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2154,7 +2154,7 @@ __metadata:
     "@midnightntwrk/midnight-js-types": "workspace:*"
     pino: "npm:^10.4.0"
     pino-pretty: "npm:^13.2.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2185,11 +2185,11 @@ __metadata:
     eslint-plugin-unused-imports: "npm:^4.4.1"
     fast-xml-parser: "npm:^5.12.1"
     husky: "npm:^9.1.7"
-    lint-staged: "npm:^17.6.1"
+    lint-staged: "npm:^17.6.2"
     pinst: "npm:^3.0.0"
-    pnpm: "npm:12.22.0"
+    pnpm: "npm:12.23.0"
     prettier: "npm:^3.10.1"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rollup-plugin-dts: "npm:^6.5.1"
     semver: "npm:^7.8.6"
     turbo: "npm:^2.11.13"
@@ -2210,7 +2210,7 @@ __metadata:
     "@midnightntwrk/midnight-js-protocol": "workspace:*"
     "@midnightntwrk/midnight-js-types": "workspace:*"
     "@midnightntwrk/midnight-js-utils": "workspace:*"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2233,7 +2233,7 @@ __metadata:
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
     effect: "npm:^3.22.1"
     eslint: "npm:^10.15.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rollup-plugin-dts: "npm:^6.5.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2248,7 +2248,7 @@ __metadata:
     "@midnightntwrk/midnight-js-protocol": "workspace:*"
     effect: "npm:^3.22.1"
     pino: "npm:^10.4.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rxjs: "npm:^7.8.2"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2265,7 +2265,7 @@ __metadata:
     "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.1"
     "@noble/hashes": "npm:^2.4.0"
     "@types/node": "npm:^24.0.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   languageName: unknown
@@ -2280,7 +2280,7 @@ __metadata:
     "@midnightntwrk/midnight-js-types": "workspace:*"
     "@midnightntwrk/midnight-js-utils": "workspace:*"
     "@rollup/plugin-typescript": "npm:^12.3.1"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rollup-plugin-dts: "npm:^6.5.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2323,7 +2323,7 @@ __metadata:
     pino: "npm:^10.4.0"
     pino-pretty: "npm:^13.2.0"
     rimraf: "npm:^6.1.4"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rxjs: "npm:^7.8.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
@@ -2364,7 +2364,7 @@ __metadata:
     effect: "npm:^3.22.1"
     pino: "npm:^10.4.0"
     pino-pretty: "npm:^13.2.0"
-    rollup: "npm:^4.68.2"
+    rollup: "npm:^4.68.8"
     rxjs: "npm:^7.8.2"
     testcontainers: "npm:^12.2.2"
     typedoc: "npm:^0.28.20"
@@ -2812,107 +2812,114 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pnpm/exe.android-arm64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.android-arm64@npm:12.22.0"
+"@pnpm/exe.android-arm64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.android-arm64@npm:12.23.0"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.android-x64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.android-x64@npm:12.22.0"
+"@pnpm/exe.android-x64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.android-x64@npm:12.23.0"
   conditions: os=android & cpu=x64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.darwin-arm64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.darwin-arm64@npm:12.22.0"
+"@pnpm/exe.darwin-arm64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.darwin-arm64@npm:12.23.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.darwin-x64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.darwin-x64@npm:12.22.0"
+"@pnpm/exe.darwin-x64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.darwin-x64@npm:12.23.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.freebsd-x64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.freebsd-x64@npm:12.22.0"
+"@pnpm/exe.freebsd-x64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.freebsd-x64@npm:12.23.0"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-arm64-musl@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-arm64-musl@npm:12.22.0"
+"@pnpm/exe.linux-arm64-musl@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-arm64-musl@npm:12.23.0"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-arm64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-arm64@npm:12.22.0"
+"@pnpm/exe.linux-arm64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-arm64@npm:12.23.0"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-ppc64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-ppc64@npm:12.22.0"
+"@pnpm/exe.linux-loong64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-loong64@npm:12.23.0"
+  conditions: os=linux & cpu=loong64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@pnpm/exe.linux-ppc64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-ppc64@npm:12.23.0"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-riscv64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-riscv64@npm:12.22.0"
+"@pnpm/exe.linux-riscv64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-riscv64@npm:12.23.0"
   conditions: os=linux & cpu=riscv64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-s390x@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-s390x@npm:12.22.0"
+"@pnpm/exe.linux-s390x@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-s390x@npm:12.23.0"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-x64-musl@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-x64-musl@npm:12.22.0"
+"@pnpm/exe.linux-x64-musl@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-x64-musl@npm:12.23.0"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@pnpm/exe.linux-x64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.linux-x64@npm:12.22.0"
+"@pnpm/exe.linux-x64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.linux-x64@npm:12.23.0"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@pnpm/exe.netbsd-x64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.netbsd-x64@npm:12.22.0"
+"@pnpm/exe.netbsd-x64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.netbsd-x64@npm:12.23.0"
   conditions: os=netbsd & cpu=x64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.win32-arm64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.win32-arm64@npm:12.22.0"
+"@pnpm/exe.win32-arm64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.win32-arm64@npm:12.23.0"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@pnpm/exe.win32-x64@npm:12.22.0":
-  version: 12.22.0
-  resolution: "@pnpm/exe.win32-x64@npm:12.22.0"
+"@pnpm/exe.win32-x64@npm:12.23.0":
+  version: 12.23.0
+  resolution: "@pnpm/exe.win32-x64@npm:12.23.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -8714,9 +8721,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lint-staged@npm:^17.6.1":
-  version: 17.6.1
-  resolution: "lint-staged@npm:17.6.1"
+"lint-staged@npm:^17.6.2":
+  version: 17.6.2
+  resolution: "lint-staged@npm:17.6.2"
   dependencies:
     picomatch: "npm:^4.0.7"
     string-argv: "npm:^0.4.0"
@@ -8727,7 +8734,7 @@ __metadata:
       optional: true
   bin:
     lint-staged: bin/lint-staged.js
-  checksum: 10/d449ca6c269e058feb796dd629dbe4393254f56d05d95101edd6baa4519d3cf098f3f9bb628eff15819f64fa76a0dbf8829218bfb2d4199b1089d8fb28e0247c
+  checksum: 10/51e75c0d1dadefd0a4769c9057acfe593e484d7c52e885a825e0aef298fa15d466b81ff1da0a20711bc8f5d282e7e5f14281c0d4790e3ec5b60a6c1e7df41bcc
   languageName: node
   linkType: hard
 
@@ -9839,25 +9846,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pnpm@npm:12.22.0":
-  version: 12.22.0
-  resolution: "pnpm@npm:12.22.0"
+"pnpm@npm:12.23.0":
+  version: 12.23.0
+  resolution: "pnpm@npm:12.23.0"
   dependencies:
-    "@pnpm/exe.android-arm64": "npm:12.22.0"
-    "@pnpm/exe.android-x64": "npm:12.22.0"
-    "@pnpm/exe.darwin-arm64": "npm:12.22.0"
-    "@pnpm/exe.darwin-x64": "npm:12.22.0"
-    "@pnpm/exe.freebsd-x64": "npm:12.22.0"
-    "@pnpm/exe.linux-arm64": "npm:12.22.0"
-    "@pnpm/exe.linux-arm64-musl": "npm:12.22.0"
-    "@pnpm/exe.linux-ppc64": "npm:12.22.0"
-    "@pnpm/exe.linux-riscv64": "npm:12.22.0"
-    "@pnpm/exe.linux-s390x": "npm:12.22.0"
-    "@pnpm/exe.linux-x64": "npm:12.22.0"
-    "@pnpm/exe.linux-x64-musl": "npm:12.22.0"
-    "@pnpm/exe.netbsd-x64": "npm:12.22.0"
-    "@pnpm/exe.win32-arm64": "npm:12.22.0"
-    "@pnpm/exe.win32-x64": "npm:12.22.0"
+    "@pnpm/exe.android-arm64": "npm:12.23.0"
+    "@pnpm/exe.android-x64": "npm:12.23.0"
+    "@pnpm/exe.darwin-arm64": "npm:12.23.0"
+    "@pnpm/exe.darwin-x64": "npm:12.23.0"
+    "@pnpm/exe.freebsd-x64": "npm:12.23.0"
+    "@pnpm/exe.linux-arm64": "npm:12.23.0"
+    "@pnpm/exe.linux-arm64-musl": "npm:12.23.0"
+    "@pnpm/exe.linux-loong64": "npm:12.23.0"
+    "@pnpm/exe.linux-ppc64": "npm:12.23.0"
+    "@pnpm/exe.linux-riscv64": "npm:12.23.0"
+    "@pnpm/exe.linux-s390x": "npm:12.23.0"
+    "@pnpm/exe.linux-x64": "npm:12.23.0"
+    "@pnpm/exe.linux-x64-musl": "npm:12.23.0"
+    "@pnpm/exe.netbsd-x64": "npm:12.23.0"
+    "@pnpm/exe.win32-arm64": "npm:12.23.0"
+    "@pnpm/exe.win32-x64": "npm:12.23.0"
     node-gyp: "npm:latest"
   dependenciesMeta:
     "@pnpm/exe.android-arm64":
@@ -9873,6 +9881,8 @@ __metadata:
     "@pnpm/exe.linux-arm64":
       optional: true
     "@pnpm/exe.linux-arm64-musl":
+      optional: true
+    "@pnpm/exe.linux-loong64":
       optional: true
     "@pnpm/exe.linux-ppc64":
       optional: true
@@ -9895,7 +9905,7 @@ __metadata:
     pnpm: pnpm
     pnpx: pnpx
     pnx: pnx
-  checksum: 10/385042f8f3c8462b2a5235542ed0acd93f04fb1490f59e3fc79ea74fc3f8ddad9df51d118c59d0dbb343bcefc64e4d6179546530db2ce08705e4e592d72b96ce
+  checksum: 10/d2b8226fd860f738c9e1a2b4335421e50c26b4079db36efe05cf5794d9fbd43072434d86b99f571523f8d046ea084110b02f7be32b55af674974d3765dd2217a
   languageName: node
   linkType: hard
 
@@ -11155,12 +11165,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"superjson@npm:^2.2.6":
-  version: 2.2.6
-  resolution: "superjson@npm:2.2.6"
+"superjson@npm:^2.2.7":
+  version: 2.2.7
+  resolution: "superjson@npm:2.2.7"
   dependencies:
     copy-anything: "npm:^4"
-  checksum: 10/7bb6446b70e8a37ec9aa2f2d08295ae4e7e8268b86c89d83a306b3798cd0cc60d89016c0c5fa83b558db23e8de8863c585a4cf52d18c4834c48bad7d2b6ee25b
+  checksum: 10/57e2d185067e5a0a32674fdbc26896a0df3c049615cfa266d1f305b5c412c1390f2b98f2ab8ee7f20b0c85ecf40039b7468b744e8329ae1235636dd439237240
   languageName: node
   linkType: hard
 
