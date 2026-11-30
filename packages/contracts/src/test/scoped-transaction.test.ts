@@ -69,9 +69,9 @@ describe('scoped transaction failures', () => {
     await expect(rejection).rejects.toBe(failure);
   });
 
-  it('rethrows a thrown value that cannot be turned into a string', async () => {
+  it('logs and rethrows a thrown value that cannot be turned into a string', async () => {
     // Arrange
-    const { providers } = withErrorLog();
+    const { providers, error: logError } = withErrorLog();
     const failure: unknown = Object.create(null);
 
     // Act
@@ -81,6 +81,10 @@ describe('scoped transaction failures', () => {
 
     // Assert
     await expect(rejection).rejects.toBe(failure);
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      { err: failure, scopeName: '<unnamed>', phase: 'executing' },
+      "Scoped transaction '<unnamed>' failed while executing: <unprintable error>"
+    );
   });
 
   it('logs <unnamed> when no scopeName is provided', async () => {

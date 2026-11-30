@@ -23,7 +23,7 @@ logger.debug({ endpoint: '/api/data' }, 'External API call');
 
 ## Other loggers
 
-`console` fits as is:
+`console` methods take the arguments as they are. Until the next major release, add a stub `isLevelEnabled`:
 
 ```typescript
 const loggerProvider = {

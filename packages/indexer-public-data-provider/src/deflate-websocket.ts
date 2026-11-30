@@ -43,9 +43,7 @@ export const DEFLATE_DECODE_GIVE_UP_CLOSE_CODE = 4004;
  */
 export const MAX_CONSECUTIVE_DECODE_FAILURES = 3;
 
-export type DeflateLogger = MidnightLogger;
-
-const warn = (logger: DeflateLogger | undefined, fields: object, message: string): void => {
+const warn = (logger: MidnightLogger | undefined, fields: object, message: string): void => {
   try {
     logger?.warn?.call(logger, fields, message);
   } catch {
@@ -85,7 +83,7 @@ const toArrayBuffer = (data: unknown): ArrayBuffer | null => {
 
 export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
   Base: T,
-  logger?: DeflateLogger
+  logger?: MidnightLogger
 ): T => {
   // Shared across every socket this class creates, because each reconnect builds a
   // new instance and a per-instance count could never notice a frame that fails

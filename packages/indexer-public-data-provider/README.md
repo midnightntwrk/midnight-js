@@ -45,6 +45,7 @@ provider.contractStateObservable(contractAddress).subscribe(({ value, blockHeigh
 | `queryURL`         | ✓        | GraphQL query endpoint (http/https)   |
 | `subscriptionURL`  | ✓        | GraphQL subscription endpoint (ws/wss)|
 | `webSocketImpl`    |          | Custom WebSocket implementation       |
+| `logger`           |          | Receives subscription transport warnings, e.g. a pino instance. `loggerProvider` does not reach the indexer, so pass the logger here too |
 
 ## API
 

@@ -56,11 +56,13 @@ export interface LoggerProvider {
 export type LogMethod = (fields: object, message: string) => void;
 
 /**
- * The logger the framework writes to. A pino instance fits it as is.
+ * A narrow logger. A pino instance fits it as is. The indexer's `logger` option takes it today;
+ * {@link LoggerProvider} becomes this interface in the next major release.
  *
  * The framework always calls a method on the logger (`logger.warn(fields, message)`), never a
- * detached copy, so a logger that reads `this`, such as pino, works. An error thrown by the logger
- * is swallowed and never replaces the framework's own result or error.
+ * detached copy, so a logger that reads `this`, such as pino, works. Methods must be synchronous:
+ * an error the logger throws is swallowed and never replaces the framework's own result or error,
+ * but a rejected promise is not caught.
  */
 export interface MidnightLogger {
   readonly debug?: LogMethod;
@@ -69,7 +71,7 @@ export interface MidnightLogger {
   readonly error?: LogMethod;
 }
 
-// Compile-time only. `[X] extends [Y]` stops the check from passing vacuously; see `versioned.ts`.
+// Compile-time only: checks that the methods exist. Pino's `LogFn` is generic, so the argument order is pinned by tests.
 type Assert<T extends true> = T;
 type _PinoIsAMidnightLogger = Assert<[Logger] extends [MidnightLogger] ? true : false>;
 type _LoggerProviderIsAMidnightLogger = Assert<[LoggerProvider] extends [MidnightLogger] ? true : false>;

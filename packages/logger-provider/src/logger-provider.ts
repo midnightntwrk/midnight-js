@@ -17,7 +17,8 @@ import type { LoggerProvider as LoggerProviderContract, LogLevel } from '@midnig
 import type { LogFn, Logger } from 'pino';
 
 /**
- * Implementation of {@link LoggerProviderContract} that forwards every call to a pino {@link Logger}.
+ * Implementation of the `LoggerProvider` interface from `@midnightntwrk/midnight-js-types` that
+ * forwards every call to a pino `Logger`.
  *
  * @deprecated Pass a pino instance directly as `loggerProvider`; it already satisfies the interface.
  * This package will be removed in the next major release.

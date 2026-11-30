@@ -28,11 +28,14 @@ This is pino's own order, so a pino instance fits it as is and its `redact`,
 
 - The framework calls a method on the logger (`logger.warn.call(logger, ...)`),
   never a detached copy, because pino reads `this`.
-- The message is fixed text. Data goes in `fields`, errors under `err`.
+- Data goes in `fields`, and `Error` objects go under `err`, so pino serializes
+  them and `redact` applies. The message names what happened.
 - Every call site catches and swallows an error thrown by the logger itself, so
   the caller gets the operation's own result or error unchanged. The guard wraps
-  the logging call and nothing else.
-- Consumers pass pino directly. The `logger-provider` package is deprecated.
+  the logging call and nothing else. Logger methods must be synchronous.
+- Consumers pass pino directly, as `loggerProvider` and as the indexer's
+  `logger` option. `loggerProvider` does not reach the indexer, which is built
+  before the providers object. The `logger-provider` package is deprecated.
 
 `LoggerProvider` keeps its current shape until the next major release, where it
 becomes this narrow interface. `isLevelEnabled` and `LogLevel` are deprecated.
@@ -53,5 +56,5 @@ becomes this narrow interface. `isLevelEnabled` and `LogLevel` are deprecated.
   excludes `console`.
 - **Fix the wrapper by binding pino's methods once.** Pino replaces its methods
   when its level changes, so a bound copy ignores later level changes.
-- **One shared logging helper in `utils`.** It would add a public name for two
+- **One shared logging helper in `utils`.** It would add a public name for three
   call sites. Each site keeps a small local guard instead.

@@ -326,7 +326,8 @@ describe('wrapWithDeflate — message delivery', () => {
 
   test('reports an uninflatable frame through the configured logger', async () => {
     const warn = vi.fn();
-    const WithLogger = wrapWithDeflate(asWsCtor(FakeWS), { warn });
+    const logger = { warn };
+    const WithLogger = wrapWithDeflate(asWsCtor(FakeWS), logger);
     const sock = new WithLogger('ws://x', 'graphql-transport-ws') as unknown as FakeWS;
     sock.protocol = DEFLATE_PROTOCOL;
     sock.addEventListener('message', () => undefined);
@@ -338,6 +339,7 @@ describe('wrapWithDeflate — message delivery', () => {
       expect.objectContaining({ error: expect.any(String) }),
       expect.stringContaining('inflate failed')
     );
+    expect(warn.mock.contexts).toEqual([logger]);
   });
 
   test('still closes the socket when the configured logger throws', async () => {
