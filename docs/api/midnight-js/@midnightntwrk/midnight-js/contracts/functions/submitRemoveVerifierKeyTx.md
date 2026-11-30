@@ -30,7 +30,7 @@ Midnight transactions execute in two phases:
 **Fallible Phase Failure:**
 - Transaction is recorded on-chain with non-`SucceedEntirely` status
 - `TxFailedError` is thrown with transaction data
-- Verifier key may be partially removed but contract state is inconsistent
+- Verifier key is NOT removed: maintenance runs in the fallible phase
 - Transaction appears in blockchain history as partial success
 
 ### Type Parameters
@@ -131,7 +131,7 @@ Midnight transactions execute in two phases:
 **Fallible Phase Failure:**
 - Transaction is recorded on-chain with non-`SucceedEntirely` status
 - `TxFailedError` is thrown with transaction data
-- Verifier key may be partially removed but contract state is inconsistent
+- Verifier key is NOT removed: maintenance runs in the fallible phase
 - Transaction appears in blockchain history as partial success
 
 ### Type Parameters
