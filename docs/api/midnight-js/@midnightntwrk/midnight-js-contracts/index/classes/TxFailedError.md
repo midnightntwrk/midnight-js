@@ -15,8 +15,7 @@ Read [TxFailedError.operation](#operation) for which operation failed, and
 with your own ledger copy: `record.tx.deserialize({ v9: Transaction })`.
 
 [TxFailedError.signingKey](#signingkey) is NAMED in the message but never rendered
-into it: after a failed deploy or replacement it may be the only copy of the
-authority over a contract that landed. It is not enumerable, so a logger that
+into it, because it is key material. It is not enumerable, so a logger that
 serializes an error's properties does not write it out.
 
 Branch on the registered code rather than `instanceof` where more than one

@@ -29,7 +29,7 @@ Midnight transactions execute in two phases:
 - Private state (if `privateStateId` provided) is NOT stored
 - Contract signing key is NOT stored in private state provider
 - Transaction appears in blockchain history as partial success
-- Contract may be partially deployed but not functional
+- Contract is NOT deployed: deployment runs in the fallible phase
 
 ## Param
 

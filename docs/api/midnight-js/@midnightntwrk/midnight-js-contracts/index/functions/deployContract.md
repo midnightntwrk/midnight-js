@@ -25,7 +25,7 @@ Configuration.
 
 TxFailedError If the transaction is submitted successfully but produces an error
                       when executed by the node, in either era. Carries the contract address and
-                      the signing key, because a `FailFallible` deployment landed.
+                      the signing key. On either status the contract was not deployed.
 
 ## Throws
 
