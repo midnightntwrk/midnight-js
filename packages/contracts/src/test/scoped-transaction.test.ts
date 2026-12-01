@@ -87,6 +87,21 @@ describe('scoped transaction failures', () => {
     );
   });
 
+  it('does not turn the failure into a string when no error logger is configured', async () => {
+    // Arrange
+    const toString = vi.fn(() => 'circuit failed');
+    const failure = { toString };
+
+    // Act
+    const rejection = withContractScopedTransaction(createMockProviders(), async () => {
+      throw failure;
+    });
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+    expect(toString).not.toHaveBeenCalled();
+  });
+
   it('logs <unnamed> when no scopeName is provided', async () => {
     // Arrange
     const { providers, error: logError } = withErrorLog();

@@ -34,7 +34,7 @@ const loggerProvider = {
 };
 ```
 
-winston takes the message first, so swap the arguments:
+winston takes the message first, so swap the arguments. This adapter supports only the `(fields, message)` form the framework uses; a message-only call such as `loggerProvider.warn('text')` loses its text:
 
 ```typescript
 import winston from 'winston';
