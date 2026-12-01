@@ -80,6 +80,7 @@ describe('resolveContractStateEra with an era newer than ledger 9', () => {
 
     // Assert
     expect(error).toBeInstanceOf(NetworkVersionStateMismatchError);
+    expect((error as NetworkVersionStateMismatchError).message).not.toMatch(/returned 'v9'/);
     expect(pdp.queryLatestProtocolVersion).toHaveBeenCalledTimes(1);
   });
 });

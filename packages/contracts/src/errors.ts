@@ -329,15 +329,15 @@ export class EraMismatchError extends MidnightJsError {
 }
 
 /**
- * An error indicating that the ledger version this operation read from the network is a different ledger era from
- * the one the contract state it fetched was written by, and that a fresh read of the network's ledger version
- * confirms the first reading was the stale half.
+ * An error indicating that the contract state this operation fetched was written by a newer ledger era than the
+ * ledger version it read from the network, and that a fresh read of the network's ledger version, no longer older
+ * than the state, confirms the first reading was the stale half.
  *
  * The two are read at separate moments, so during the fork window an operation can start from a
  * network version reading that is already behind the state it goes on to fetch.
  *
  * The message deliberately does NOT claim which of the two readings moved: the check establishes
- * that they disagree and that a fresh read agrees with the state, never a direction. Do not add
+ * that they disagree and that a fresh read is no longer older than the state, never a direction. Do not add
  * one.
  *
  * @see {@link EraDispatch} for the five-step check that produces this error.
@@ -356,8 +356,8 @@ export class NetworkVersionStateMismatchError extends MidnightJsError {
   ) {
     super(
       `This operation started while the network reported ledger '${networkVersion}', but the contract state it ` +
-        `fetched carries a '${stateEra}' version tag, and reading the network's ledger version again returned ` +
-        `'${stateEra}' as well. The ledger this operation started from is not the one the network now reports, ` +
+        `fetched carries a '${stateEra}' version tag, and reading the network's ledger version again returned a ` +
+        `ledger no older than '${stateEra}'. The ledger this operation started from is not the one the network now reports, ` +
         `which is what happens while the network crosses the ledger fork. Re-run the operation: it reads the ` +
         `network's ledger version again and runs against the ledger it now reports.`
     );
