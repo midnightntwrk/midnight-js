@@ -48,6 +48,7 @@ import {
   toLedger8CallEntryOptions
 } from './internal/ledger8-entry';
 import { ledger8ScopeOf } from './internal/ledger8-scope';
+import { assertCallPrivateStateIdNamed } from './internal/private-state-pairing';
 import * as Transaction from './internal/transaction';
 import {
   createUnprovenLedgerCallTx, encryptionPublicKeyResolverForZswapState, makeCalleeStateResolver,
@@ -461,6 +462,7 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
  * @throws IncompleteCallTxPrivateStateConfig If a `privateStateId` was given but a `privateStateProvider`
  *                                           was not. We assume that when a user gives a `privateStateId`,
  *                                           they want to update the private state store.
+ * @throws InvalidArgumentError If `privateStateId` is present but `undefined` or `null`.
  * @throws ConfigurationError If `providers.config` is missing.
  * @throws InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
  *         whitespace.
@@ -493,6 +495,9 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
 
   if (hasPrivateStateId && !hasPrivateStateProvider) {
     throw new IncompleteCallTxPrivateStateConfig();
+  }
+  if (hasPrivateStateId) {
+    assertCallPrivateStateIdNamed(options.privateStateId);
   }
 
   // The whole transaction is read from one coherent chain snapshot: the state read pins the block
@@ -565,6 +570,7 @@ export async function createLedger8UnprovenCallTx<C extends Ledger8Contract, PCK
  *         private state.
  * @throws InvalidArgumentError If the contract address is malformed, the artifact declares no such
  *         circuit, or `providers.config` is invalid.
+ * @throws InvalidArgumentError If `privateStateId` is present but `undefined` or `null`.
  * @throws ConfigurationError If `providers.config` is missing.
  * @throws ProviderEraUnsupportedError If a transaction provider does not serve the network's ledger era.
  * @throws IncompleteCallTxPrivateStateConfig If a `privateStateId` was given but a
