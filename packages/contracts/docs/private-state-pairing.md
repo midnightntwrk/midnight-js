@@ -13,12 +13,12 @@ the client. The refusals do not all run at the same point:
 - **Find** refuses after the attach: after the chain reads (deploy record,
   contract state, verifier keys) and after the signing key may already have
   been stored. The ledger 8 find refuses after `findLedger8Contract`.
-- **Call** (ledger 9) refuses after the ZK config provider is asked for the
-  artifact's era, and before anything is built.
+- **Call** refuses after the ZK config provider is asked for the artifact's
+  era, and before anything is built, in both eras.
 
 ## Presence, not value
 
-For deploy, find and the ledger 9 call, "given" means the property is PRESENT
+For deploy, find and call, "given" means the property is PRESENT
 on the options object, not that its value is defined. The two are handled
 differently on purpose:
 
@@ -29,11 +29,8 @@ differently on purpose:
   `InvalidArgumentError`. A caller who wrote `privateStateId: cfg.someId` with
   an undefined `someId` believes they named an id. Reading that as "no id" would
   run against no state at all, so the configuration is refused instead. For
-  deploy and find this check runs ahead of the pairing refusal; on a ledger 9
-  call it runs after `IncompleteCallTxPrivateStateConfig`.
-
-The ledger 8 call path checks the VALUE, not the presence: a `privateStateId`
-whose value is `undefined` runs the call with no private state.
+  deploy and find this check runs ahead of the pairing refusal; on a call it
+  runs after `IncompleteCallTxPrivateStateConfig`.
 
 ## The rule per entry point
 
