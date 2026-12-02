@@ -14,6 +14,7 @@
  */
 
 import { EnvironmentUnsupportedError } from '@midnightntwrk/midnight-js-protocol/errors';
+import type { MidnightLogger } from '@midnightntwrk/midnight-js-types';
 import type * as ws from 'isomorphic-ws';
 
 import { inflate } from './inflate';
@@ -42,9 +43,12 @@ export const DEFLATE_DECODE_GIVE_UP_CLOSE_CODE = 4004;
  */
 export const MAX_CONSECUTIVE_DECODE_FAILURES = 3;
 
-/** Minimal logger surface — compatible with Pino's `error(obj, msg)` shape and `console.error`. */
-export type DeflateLogger = {
-  warn?(message: string, context?: Record<string, unknown>): void;
+const warn = (logger: MidnightLogger | undefined, fields: object, message: string): void => {
+  try {
+    logger?.warn?.call(logger, fields, message);
+  } catch {
+    // SWALLOWS a fault of the configured logger only: a throwing logger must not stop the socket from closing.
+  }
 };
 
 const offerDeflate = (protocols?: string | string[]): string[] => {
@@ -79,7 +83,7 @@ const toArrayBuffer = (data: unknown): ArrayBuffer | null => {
 
 export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
   Base: T,
-  logger?: DeflateLogger
+  logger?: MidnightLogger
 ): T => {
   // Shared across every socket this class creates, because each reconnect builds a
   // new instance and a per-instance count could never notice a frame that fails
@@ -140,17 +144,18 @@ export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
             // repeat, the fatal code is what ends the stream rather than looping on it.
             consecutiveDecodeFailures += 1;
             const givingUp = consecutiveDecodeFailures >= MAX_CONSECUTIVE_DECODE_FAILURES;
-            logger?.warn?.(
-              givingUp
-                ? 'deflate-websocket: inflate failed repeatedly, failing the subscription'
-                : 'deflate-websocket: inflate failed, closing the socket',
+            warn(
+              logger,
               {
                 error: err instanceof Error ? err.message : String(err),
                 consecutiveFailures: consecutiveDecodeFailures,
                 code: err instanceof Error && 'cause' in err && err.cause instanceof Error && 'code' in err.cause
                   ? (err.cause as { code?: unknown }).code
                   : undefined
-              }
+              },
+              givingUp
+                ? 'deflate-websocket: inflate failed repeatedly, failing the subscription'
+                : 'deflate-websocket: inflate failed, closing the socket'
             );
             // Muting first is deliberate: the frames queued behind the hole belong to a
             // stream the consumer can no longer trust, and they are about to be replayed.
@@ -163,9 +168,11 @@ export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
             } catch (closeErr) {
               // Letting this reject would poison the queue for every later frame and
               // surface as an unhandled rejection far from its cause.
-              logger?.warn?.('deflate-websocket: closing the socket failed', {
-                error: closeErr instanceof Error ? closeErr.message : String(closeErr)
-              });
+              warn(
+                logger,
+                { error: closeErr instanceof Error ? closeErr.message : String(closeErr) },
+                'deflate-websocket: closing the socket failed'
+              );
             }
             return;
           }

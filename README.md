@@ -142,7 +142,7 @@ These repositories may track the latest stable release of Midnight.js rather tha
 | [@midnightntwrk/midnight-js-http-client-proof-provider](packages/http-client-proof-provider) | HTTP client for proof server |
 | [@midnightntwrk/midnight-js-fetch-zk-config-provider](packages/fetch-zk-config-provider) | Browser-based ZK artifact retrieval |
 | [@midnightntwrk/midnight-js-node-zk-config-provider](packages/node-zk-config-provider) | Node.js filesystem-based ZK artifact retrieval |
-| [@midnightntwrk/midnight-js-logger-provider](packages/logger-provider) | Pino logger wrapper for diagnostics |
+| [@midnightntwrk/midnight-js-logger-provider](packages/logger-provider) | Deprecated: pass a pino instance as `loggerProvider` instead |
 | [@midnightntwrk/midnight-js-compact](packages/compact) | Compact compiler manager |
 | [@midnightntwrk/midnight-js-protocol](packages/protocol) | Era-named re-exports of Midnight protocol packages (`/v8`, `/v9`, `/v9/*`) |
 | [@midnightntwrk/midnight-js-utils](packages/utils) | General utility functions |
@@ -185,7 +185,7 @@ interface MidnightProviders {
   readonly midnightProvider: MidnightProvider;              // Transaction submission
   readonly config: MidnightConfig;                          // Network ID and transaction TTL
   readonly contractModuleProvider?: ContractModuleProvider; // Cross-contract call modules
-  readonly loggerProvider?: LoggerProvider;                 // Optional logging
+  readonly loggerProvider?: LoggerProvider;                 // Optional logging, e.g. a pino instance
 }
 ```
 

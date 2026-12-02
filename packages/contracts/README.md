@@ -291,7 +291,7 @@ type ContractProviders = {
   walletProvider: WalletProvider;              // Transaction balancing
   midnightProvider: MidnightProvider;          // Transaction submission
   config: MidnightConfig;                      // Network id and transaction TTL
-  loggerProvider?: LoggerProvider;             // Optional logging
+  loggerProvider?: LoggerProvider;             // Optional logging, e.g. a pino instance
 };
 ```
 
