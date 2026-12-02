@@ -112,10 +112,12 @@ describe('Contracts API findDeployedContract with circuitIds [partly deployed co
     const found = await findCounter(counterProviders, contractAddress, [CIRCUIT_ID_INCREMENT]);
     const proveTx = vi.spyOn(counterProviders.proofProvider, 'proveTx');
 
-    const error = await found.callTx.reset().catch((e: unknown) => e);
+    // `decrement` has its key on chain and `decrement(0)` runs at any count, so without the
+    // refusal this call would go on to prove. A circuit with no key would fail before proving anyway.
+    const error = await found.callTx.decrement(0n).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(InvalidArgumentError);
-    expect((error as Error).message).toContain(`Circuit '${CIRCUIT_ID_RESET}' was not checked`);
+    expect((error as Error).message).toContain(`Circuit '${CIRCUIT_ID_DECREMENT}' was not checked`);
     expect(proveTx).not.toHaveBeenCalled();
   });
 
