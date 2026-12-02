@@ -16,7 +16,7 @@
 import { submitRemoveVerifierKeyTx, TxFailedError } from '@midnightntwrk/midnight-js-contracts';
 import type { ContractAddress } from '@midnightntwrk/midnight-js-protocol/v9';
 import { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { FailFallible, SucceedEntirely } from '@midnightntwrk/midnight-js-types';
+import { FailFallible } from '@midnightntwrk/midnight-js-types';
 import {
   createLogger,
   type EnvironmentConfiguration,
@@ -26,7 +26,7 @@ import {
   type TestEnvironment
 } from '@midnightntwrk/testkit-js';
 import path from 'path';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import * as api from '../src/counter-api';
 import { CIRCUIT_ID_DECREMENT, CIRCUIT_ID_RESET, CompiledCounterContract, CounterConfiguration } from '../src/counter-api';
@@ -36,15 +36,6 @@ const logger = createLogger(
   path.resolve(`${process.cwd()}`, 'logs', 'tests', `contracts_fail_fallible_${new Date().toISOString()}.log`)
 );
 
-const MAX_RACE_ATTEMPTS = 3;
-
-interface RaceResult {
-  readonly contractAddress: ContractAddress;
-  readonly providers: CounterProviders;
-  readonly winner: { readonly circuitId: string; readonly blockHeight: number };
-  readonly loser: { readonly circuitId: string; readonly error: TxFailedError };
-}
-
 const readContractState = async (providers: CounterProviders, contractAddress: ContractAddress) => {
   const read = await providers.publicDataProvider.queryContractState(contractAddress);
   if (read == null) {
@@ -53,11 +44,25 @@ const readContractState = async (providers: CounterProviders, contractAddress: C
   return read.contractState.deserialize({ v9: ContractState });
 };
 
-// A maintenance update carries the authority counter it was built against, and the ledger checks it
-// only when it applies the update, in the fallible phase. Two removals started together are both
-// built against the same counter; when they land in the same block, the second to apply fails that
-// check and is recorded as FailFallible. Each pays its fee from its own wallet, so neither can fail
-// on a spent fee coin instead.
+const signal = () => {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { released, release };
+};
+
+// Unit tests cover the mapping of the indexer's status and the "was not applied" message. For a
+// ledger 9 maintenance update, this is the only test that drives a FailFallible record through the
+// throw. It also runs for real what the unit tests mock: that the ledger skips a maintenance update
+// built against a counter that has since been used, and that the indexer reports it with a status
+// midnight-js reads as FailFallible. The message rests on both.
+//
+// A maintenance update carries the authority counter it was built against. The node accepts it at
+// submission and the ledger checks the counter only when it applies the update, in the fallible
+// phase. So a removal built against counter 0 and submitted after another removal has used that
+// counter is accepted and then recorded as FailFallible. Each removal pays its fee from its own
+// wallet, so the second cannot fail on a spent fee coin instead.
 describe('Contracts API maintenance update recorded as FailFallible', () => {
   let testEnvironment: TestEnvironment;
   let environmentConfiguration: EnvironmentConfiguration;
@@ -79,69 +84,66 @@ describe('Contracts API maintenance update recorded as FailFallible', () => {
     logger.info(`Running test=${expect.getState().currentTestName}`);
   });
 
-  const raceTwoRemovals = async (): Promise<RaceResult | undefined> => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('an update built against a used counter is reported as not applied, and the chain still holds its key [@slow]', async () => {
     const { counterProviders, contractAddress } = await api.deployCounterContract(wallet1, environmentConfiguration);
     // Shares the store holding the signing key; pays from the second wallet.
-    const secondPayer: CounterProviders = {
+    const stalePayer: CounterProviders = {
       ...initializeMidnightProviders(wallet2, environmentConfiguration, new CounterConfiguration(`fail-fallible-${Date.now()}`)),
       privateStateProvider: counterProviders.privateStateProvider
     };
-    const circuits = [CIRCUIT_ID_RESET, CIRCUIT_ID_DECREMENT] as const;
-    const outcomes = await Promise.allSettled([
-      submitRemoveVerifierKeyTx(counterProviders, CompiledCounterContract, contractAddress, circuits[0]),
-      submitRemoveVerifierKeyTx(secondPayer, CompiledCounterContract, contractAddress, circuits[1])
-    ]);
-    const won = outcomes.findIndex((o) => o.status === 'fulfilled');
-    const lost = outcomes.findIndex((o) => o.status === 'rejected');
-    const failedButReturned = outcomes.find(
-      (o) => o.status === 'fulfilled' && o.value.public.status !== SucceedEntirely
-    ) as PromiseFulfilledResult<Awaited<ReturnType<typeof submitRemoveVerifierKeyTx>>> | undefined;
-    if (failedButReturned !== undefined) {
+
+    // Both removals read the chain before either is submitted, so both are built against counter 0.
+    // The first is submitted once the second is ready to submit, and the second only after the first
+    // has finalized.
+    const staleReady = signal();
+    const firstFinalized = signal();
+    const submitFirst = wallet1.submitTx.bind(wallet1);
+    const submitStale = wallet2.submitTx.bind(wallet2);
+    vi.spyOn(wallet1, 'submitTx').mockImplementation(async (tx) => {
+      await staleReady.released;
+      return submitFirst(tx);
+    });
+    vi.spyOn(wallet2, 'submitTx').mockImplementation(async (tx) => {
+      staleReady.release();
+      await firstFinalized.released;
+      return submitStale(tx);
+    });
+
+    const first = submitRemoveVerifierKeyTx(counterProviders, CompiledCounterContract, contractAddress, CIRCUIT_ID_RESET);
+    const stale = submitRemoveVerifierKeyTx(stalePayer, CompiledCounterContract, contractAddress, CIRCUIT_ID_DECREMENT);
+    // Neither waits on a removal that has already settled.
+    void first.finally(firstFinalized.release).catch(() => undefined);
+    void stale.finally(staleReady.release).catch(() => undefined);
+    const [firstOutcome, staleOutcome] = await Promise.allSettled([first, stale]);
+
+    if (firstOutcome.status === 'rejected') {
+      throw firstOutcome.reason;
+    }
+    if (staleOutcome.status === 'fulfilled') {
       throw new Error(
-        `A removal recorded as '${failedButReturned.value.public.status}' was returned as a result instead of thrown as TxFailedError`
+        `The removal of '${CIRCUIT_ID_DECREMENT}' returned status '${staleOutcome.value.public.status}' ` +
+          'instead of throwing TxFailedError: either midnight-js did not throw, or the removal was built ' +
+          'after the first had landed'
       );
     }
-    if (won === -1 || lost === -1) {
-      logger.warn(`Race did not split: ${outcomes.map((o) => o.status).join(', ')}`);
-      return undefined;
+    const failed: unknown = staleOutcome.reason;
+    if (!(failed instanceof TxFailedError)) {
+      throw new Error(`The removal of '${CIRCUIT_ID_DECREMENT}' failed with something other than TxFailedError`, {
+        cause: failed
+      });
     }
-    const reason = (outcomes[lost] as PromiseRejectedResult).reason;
-    if (!(reason instanceof TxFailedError)) {
-      // The node can refuse the later update at submission instead, when the first has already
-      // been applied by the time it is checked.
-      logger.warn(`Race lost at submission rather than on chain: ${String(reason)}`);
-      return undefined;
-    }
-    const winner = (outcomes[won] as PromiseFulfilledResult<Awaited<ReturnType<typeof submitRemoveVerifierKeyTx>>>).value;
-    expect(winner.public.status).toEqual(SucceedEntirely);
-    return {
-      contractAddress,
-      providers: counterProviders,
-      winner: { circuitId: circuits[won], blockHeight: winner.public.blockHeight },
-      loser: { circuitId: circuits[lost], error: reason }
-    };
-  };
+    expect(failed.operation).toBe('remove-verifier-key');
+    expect(failed.record.status).toBe(FailFallible);
+    expect(failed.record.blockHeight).toBeGreaterThan(firstOutcome.value.public.blockHeight);
+    expect(failed.message).toContain(`the update for '${CIRCUIT_ID_DECREMENT}' was not applied`);
 
-  test('the losing update is reported as not applied, and the chain still holds its key [@slow]', async () => {
-    let race: RaceResult | undefined;
-    for (let attempt = 1; race === undefined && attempt <= MAX_RACE_ATTEMPTS; attempt++) {
-      race = await raceTwoRemovals();
-    }
-    if (race === undefined) {
-      throw new Error(
-        `No FailFallible maintenance update in ${MAX_RACE_ATTEMPTS} attempts: the two removals never landed in the same block.`
-      );
-    }
-    const { error } = race.loser;
-
-    expect(error.operation).toBe('remove-verifier-key');
-    expect(error.record.status).toBe(FailFallible);
-    expect(error.record.blockHeight).toBe(race.winner.blockHeight);
-    expect(error.message).toContain(`the update for '${race.loser.circuitId}' was not applied`);
-
-    const state = await readContractState(race.providers, race.contractAddress);
+    const state = await readContractState(counterProviders, contractAddress);
     expect(state.maintenanceAuthority.counter).toBe(1n);
-    expect(state.operation(race.winner.circuitId)?.verifierKey).toBeUndefined();
-    expect(state.operation(race.loser.circuitId)?.verifierKey).toBeDefined();
+    expect(state.operation(CIRCUIT_ID_RESET)?.verifierKey).toBeUndefined();
+    expect(state.operation(CIRCUIT_ID_DECREMENT)?.verifierKey).toBeDefined();
   });
 });
