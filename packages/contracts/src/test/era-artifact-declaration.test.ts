@@ -14,7 +14,7 @@
  */
 
 import { type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
-import { ArtifactRuntimeVersionUnavailableError, PROVIDER_ERROR_CODES, type ProverKey, type VerifierKey, ZKConfigProvider, type ZKIR } from '@midnightntwrk/midnight-js-types';
+import { ArtifactRuntimeVersionUnavailableError, type ProverKey, PROVIDER_ERROR_CODES, type VerifierKey, ZKConfigProvider, type ZKIR } from '@midnightntwrk/midnight-js-types';
 import { UTILS_ERROR_CODES, ZkArtifactContractInfoError } from '@midnightntwrk/midnight-js-utils';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 
