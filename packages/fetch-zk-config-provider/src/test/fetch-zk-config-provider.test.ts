@@ -414,7 +414,7 @@ describe('Fetch ZK config Provider', () => {
       ['the default (require)', {}],
       ['require-if-present', { verify: 'require-if-present' }],
       ['warn', { verify: 'warn' }]
-    ])('surfaces a refused manifest as an integrity error in %s mode, keeping the fetch failure on cause', async (_label, options) => {
+    ] as const)('surfaces a refused manifest as an integrity error in %s mode, keeping the fetch failure on cause', async (_label, options) => {
       // Arrange: the keys themselves read fine; only the manifest is refused. Reading the
       // refusal as "no manifest" would let the keys through unverified (or, downstream, drop
       // them silently), so the failed manifest load surfaces as an integrity error — the shape
