@@ -1,15 +1,15 @@
 {
   "manifest-version": "1",
-  "compiler-version": "0.36.1",
-  "compiler-commit": "7fa3a117c5e7efe9d2c51da04263e5f0b3509144",
-  "language-version": "0.28.0",
-  "runtime-version": "0.21.0",
+  "compiler-version": "0.37.0",
+  "compiler-commit": "60d8bf03033698ffcad47d905f861fcfae639859",
+  "language-version": "0.29.0",
+  "runtime-version": "0.22.0",
   "compiler": {
     "type": "directory",
     "contract-info.json": {
       "type": "file",
       "size": 3491,
-      "hash": "6ba332b2dd5d053ed626a173a5d8e36f0852f86fa8c4646066dc92072635e622"
+      "hash": "86fcf0684818869e4416a4d62558fd00b18ffa19973bec962764aabc08e25eb8"
     }
   },
   "contract": {
@@ -21,59 +21,59 @@
     },
     "index.js": {
       "type": "file",
-      "size": 61168,
-      "hash": "30fa4256bf0dd92515bd1cff6f4e55432fd8ec8ff5249bc49069b5997ed87e96"
+      "size": 62801,
+      "hash": "d30a6f35a9f3a22274fa1d92eadcdd1547b5f04855a36771724b25a125958438"
     },
     "index.js.map": {
       "type": "file",
-      "size": 2867,
-      "hash": "3b8d0ca082bab4ba76e63b9c5ec535bed91908a3ad1b911644c0c39fc4e56b5a"
+      "size": 2855,
+      "hash": "7ed2cf6fa430c4f6c956cc505f385b6a15af32ac9a1a74db56815f7943476bad"
     }
   },
   "zkir": {
     "type": "directory",
     "mintWithShieldedFee.bzkir": {
       "type": "file",
-      "size": 20965,
-      "hash": "807256a1185ca74b65184e434fb899ec4286fb42cc367e2c86969f2402e4c9ee"
+      "size": 21227,
+      "hash": "304083e9e81d46563fe601b8248d6b6ee464c9d2cdea71d3e534a5dba773ca47"
     },
     "mintWithShieldedFee.zkir": {
       "type": "file",
-      "size": 59106,
-      "hash": "4faadfabe8ebe14f4167a5300a42f08943c3db0232b8b11f1a3180916712c485"
+      "size": 59628,
+      "hash": "df31cdc9ec23ebc0ba11f9bffd7a651ba47d920f5ea82ae9ad8e83253768f607"
     },
     "mintWithUnshieldedFee.bzkir": {
       "type": "file",
-      "size": 20668,
-      "hash": "ce55ba133bb806eb230bac0a0f0fbfd05fb63783ba1d5a44b6e3521dbb6c899d"
+      "size": 20799,
+      "hash": "b93b3e060e908a7352662e544cf478625df1eddd15f09c92979d8d7339d616f2"
     },
     "mintWithUnshieldedFee.zkir": {
       "type": "file",
-      "size": 58010,
-      "hash": "474d068d010e3eea0ca5133e8ebc501d7e5c4c7111640b6d6a82f57250385bc4"
+      "size": 58271,
+      "hash": "b9ea9f75df39ff7f4760a7e24190cfeae80f055958c42f7a343da948770773e0"
     }
   },
   "keys": {
     "type": "directory",
     "mintWithShieldedFee.prover": {
       "type": "file",
-      "size": 45114103,
-      "hash": "c47ff5ba78eb5114a9d66c2107f12af21ba91032d4c51f1d38215dd42249964a"
+      "size": 45114365,
+      "hash": "c5a1eaadec8ef5f8825e1d3dff608bca0789155f11f6adf473783012cb4e9ede"
     },
     "mintWithShieldedFee.verifier": {
       "type": "file",
       "size": 2121,
-      "hash": "849300e0248d13b5cdc5184f59d0675eaf49e54a6acfcd8af44a04440bba3820"
+      "hash": "2ff1f31c689857af69ed99fa6826b48a722c04e583c4ed52cea9800bf305d1f2"
     },
     "mintWithUnshieldedFee.prover": {
       "type": "file",
-      "size": 22569422,
-      "hash": "0dc6b83202ee26201f1ad762f23596ab5974c13ae79cef8832545b204f0c4a95"
+      "size": 22569553,
+      "hash": "dc34cd99010fa6401fc9fb273019f9b0d85d4fc4c237e6e58fc714fc7b0c85b2"
     },
     "mintWithUnshieldedFee.verifier": {
       "type": "file",
       "size": 2121,
-      "hash": "b8acc50ce33d8c78b92772dab776b7060185b13097aa6c342e2ccd1f805ed7d4"
+      "hash": "35f341802248bba232aa995f2a5527c038e058ce6f0ecfad6776b35db61f9a4b"
     }
   }
 }

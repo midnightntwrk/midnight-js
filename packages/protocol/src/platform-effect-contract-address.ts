@@ -13,4 +13,4 @@
  * limitations under the License.
  */
 
-export * from '@midnight-ntwrk/platform-js/effect/ContractAddress';
+export * from '@midnightntwrk/platform-js/effect/ContractAddress';
