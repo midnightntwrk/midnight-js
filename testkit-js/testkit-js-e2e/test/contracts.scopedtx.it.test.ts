@@ -24,6 +24,7 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import type { EnvironmentConfiguration, MidnightWalletProvider, TestEnvironment } from '@midnightntwrk/testkit-js';
 import { createLogger, getTestEnvironment, initializeMidnightProviders } from '@midnightntwrk/testkit-js';
 import path from 'path';
+import pino from 'pino';
 
 import { CompiledDoubleCounterContract } from '../src/contract';
 import * as api from '../src/double-counter-api';
@@ -233,5 +234,33 @@ describe('Scoped Transaction Contract Tests', () => {
     const counterPS = await api.getCounterPrivateState(providers, contractAddress, CounterPrivateStateId);
     expect(counterPS).toBeDefined();
     expect(counterPS!.privateCounter).toEqual(privateState1!.privateCounter);
+  });
+
+  test('writes a scoped transaction failure to a pino loggerProvider as one structured line', async () => {
+    // Arrange
+    const lines: Record<string, unknown>[] = [];
+    const loggerProvider = pino({ level: 'error' }, { write: (line: string) => lines.push(JSON.parse(line)) });
+    const failure = new Error('scope body failed');
+
+    // Act
+    const rejection = withContractScopedTransaction<DoubleCounterContract>(
+      { ...providers, loggerProvider },
+      async () => {
+        throw failure;
+      },
+      { scopeName: 'pinoScope' }
+    );
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+    expect(lines).toEqual([
+      expect.objectContaining({
+        msg: expect.stringContaining("'pinoScope' failed while executing"),
+        scopeName: 'pinoScope',
+        phase: 'executing',
+        err: expect.objectContaining({ message: 'scope body failed', stack: failure.stack })
+      })
+    ]);
+    expect(lines[0]).not.toHaveProperty('0');
   });
 });
