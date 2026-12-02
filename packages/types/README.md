@@ -37,7 +37,7 @@ interface MidnightProviders<PCK, PSI, PS> {
   walletProvider: WalletProvider;                       // Transaction balancing
   midnightProvider: MidnightProvider;                   // Transaction submission
   config: MidnightConfig;                               // Network id and transaction TTL
-  loggerProvider?: LoggerProvider;                      // Optional logging
+  loggerProvider?: LoggerProvider;                      // Optional logging, e.g. a pino instance
 }
 
 interface MidnightConfig {
@@ -56,7 +56,8 @@ interface MidnightConfig {
 | `ProofProvider`        | ZK proof generation                      |
 | `WalletProvider`       | Transaction balancing and signing        |
 | `MidnightProvider`     | Transaction submission to network        |
-| `LoggerProvider`       | Logging utilities                        |
+| `LoggerProvider`       | Logger the framework writes to (a pino instance fits) |
+| `MidnightLogger`       | Narrow logger: `(fields, message)` methods |
 
 ## ZK Artifacts
 
@@ -187,15 +188,17 @@ copy or its bytes:
 ```typescript
 import { createLedger9MidnightProvider, createLedger9WalletProvider } from '@midnightntwrk/midnight-js-types';
 
-// The wallet runs its own copy of the ledger, so transactions cross as bytes.
-
-const walletProvider = createLedger9WalletProvider({
-  balanceTx: (tx, ttl) => wallet.balanceTransaction(tx.serialize(), ttl),
-  getCoinPublicKey: () => wallet.coinPublicKey,
-  getEncryptionPublicKey: () => wallet.encryptionPublicKey
-});
-const midnightProvider = createLedger9MidnightProvider((tx) => wallet.submitTransaction(tx.serialize()));
+const walletProvider = createLedger9WalletProvider(myWallet);
+const midnightProvider = createLedger9MidnightProvider((tx) => myWallet.submitTx(tx));
 ```
+
+`myWallet` is your wallet integration. It implements `balanceTx`,
+`getCoinPublicKey` and `getEncryptionPublicKey`, and has `submitTx(tx)` for
+finalized transactions. A wallet that runs its own copy of the ledger takes
+`tx.serialize()` and may answer with bytes. For one built on
+`@midnightntwrk/wallet-sdk` that serves both eras, see
+[`MidnightWalletProvider`](../../testkit-js/testkit-js/src/wallet/midnight-wallet-provider.ts)
+in testkit-js.
 
 ### Declaring the eras a provider serves
 

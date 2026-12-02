@@ -26,7 +26,7 @@
     "gen": "rm -rf gen && graphql-codegen",
     "clean": "rm -rf dist tsconfig.build.tsbuildinfo .rollup.cache",
     "build": "rollup -c rollup.config.mjs",
-    "test": "vitest run"
+    "test": "graphql-codegen --check && vitest run"
   },
   "dependencies": {
     "@apollo/client": "^4.3.8",
@@ -37,20 +37,20 @@
     "buffer": "^6.0.3",
     "cross-fetch": "^4.1.0",
     "graphql": "^17.1.0",
-    "graphql-ws": "^6.4.2",
+    "graphql-ws": "^6.4.3",
     "isomorphic-ws": "^5.0.0",
     "rxjs": "^7.8.2",
     "ws": "^8.23.0"
   },
   "devDependencies": {
-    "@graphql-codegen/cli": "^7.4.6",
-    "@graphql-codegen/client-preset": "^6.2.0",
-    "@graphql-codegen/typescript": "^6.1.2",
-    "@graphql-codegen/typescript-operations": "^6.1.10",
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1",
+    "@graphql-codegen/typescript": "^7.0.1",
+    "@graphql-codegen/typescript-operations": "^7.0.3",
     "@types/ws": "^8.18.2",
     "rollup": "^4.68.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   },
   "files": [
     "dist/"
