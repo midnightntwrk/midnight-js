@@ -13,21 +13,8 @@
  * limitations under the License.
  */
 
-/**
- * The ONE decision this module owns: whether a submit rejection means the
- * network crossed the ledger fork under the operation, or means what a submit
- * rejection ordinarily means.
- *
- * ERAS are compared, never the raw protocol-version integers — two readings one
- * node minor release apart are the same era.
- *
- * This module does NOT sanitize. The rejection arrives already rebuilt as
- * {@link ProviderFailedError} by the provider-call wrapper in `./submit-payload.ts`;
- * do not add a second sanitizer here that could redact differently.
- *
- * @see {@link ForkCrossedRemediation} for why a rejection is diagnosed at all,
- *      and why the re-read is a real second reading of the network.
- */
+// Owns one decision: whether a submit rejection means the network crossed the fork. Compares eras,
+// never integers. Does NOT sanitize: `./submit-payload.ts` already did (see ForkCrossedRemediation).
 
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol';
 import { CONTRACTS_ERROR_CODES, hasErrorCode } from '@midnightntwrk/midnight-js-utils';
@@ -37,80 +24,26 @@ import { type BreadcrumbSink, emitHeadResolution } from './breadcrumbs';
 import { type HeadEraReading, type HeadVersionSource, readHeadEra } from './era';
 import { atProviderMethod, type SubmitRunner } from './submit-payload';
 
-/**
- * Where an era sits on the timeline, for comparing two readings by DIRECTION
- * rather than merely by inequality.
- *
- * Read off `LEDGER_ERAS`, which is declared oldest-first, rather than
- * restated here — a second ordering could disagree with it.
- * `src/test/scoped-era.test.ts` pins the order.
- */
+// Timeline position from `LEDGER_ERAS` (oldest first; scoped-era.test.ts pins it), never restated.
 const eraPosition = (era: LedgerEra): number => LEDGER_ERAS.indexOf(era);
 
-/**
- * Diagnoses a rejected submission and throws — always.
- *
- * The return type is `Promise<never>`: there is no outcome in which a rejected
- * submission becomes a success, so a caller writes
- * `return handleSubmitRejection(...)` inside its `catch`.
- *
- * The fork verdict is FORWARD-ONLY. Compare timeline POSITIONS, never mere
- * inequality: a head that moved backwards is not a fork crossing, and saying so
- * would be false.
- *
- * ONLY a sanitized submit rejection is diagnosed. This framework's own coded
- * refusals are re-thrown untouched and the network is not asked about them, and
- * so is anything that arrives with no registered code at all — neither is
- * evidence about where the network head is.
- *
- * The fresh read is BREADCRUMBED, with its own `'post-rejection-re-read'`
- * provenance. It is the only head reading taken after bytes were already on
- * the wire, and it is the reading the verdict below rests on, so an operator
- * asked to act on a {@link ForkCrossedDuringOperationError} needs the integer it returned —
- * see `./breadcrumbs.ts`.
- *
- * @param pdp The read surface, for the one fresh head read. Declared as the
- * head-read slice rather than the whole provider, so a reader — and a test —
- * sees exactly which member is consulted; a full `PublicDataProvider`
- * satisfies it.
- * @param operation Which operation was rejected: the era it started against,
- * its kind, and the identifiers its remediation has to
- * name so a caller with several operations in flight can act on it.
- * @param rejection Whatever `submitTx` rejected with — `unknown`, because
- * a rejection is not obliged to be an `Error`.
- * @param logger The optional logger the post-rejection head reading is written to.
- * @returns Never; the returned promise always rejects.
- * @throws ForkCrossedDuringOperationError if a fresh head read reports a LATER era.
- * @throws SubmitRejectionUndiagnosedError if the fresh read reports an earlier
- * era, or if the read itself rejects — so neither failure is lost while the
- * question is unresolved, and both arrive carrying a registered code. A head
- * integer that cannot be placed on the era timeline arrives here too, on the
- * `'network-version-read-failed'` case, carried on `networkVersionReadFailure`.
- * @throws the rejection unchanged in every other case.
- * @see {@link ForkCrossedRemediation} for the four outcomes and the remediation
- *      each one carries.
- */
+// Always throws. FORWARD-ONLY verdict by timeline position; only a sanitized `ProviderFailedError`
+// is diagnosed (see ForkCrossedRemediation "The four outcomes"), and the re-read is breadcrumbed
+// (see "The re-read really is a second reading of the network").
 export const handleSubmitRejection = async (
   pdp: HeadVersionSource,
   operation: SubmittedOperation,
   rejection: unknown,
   logger?: BreadcrumbSink
 ): Promise<never> => {
-  // Matched POSITIVELY, on the ONE rejection shape this diagnosis is written
-  // for -- never as "anything that is not one of ours", which would fail open:
-  // an uncoded rejection would then be diagnosed, and during a fork window,
-  // the only time the head moves, it would come back as a confident fork
-  // claim about a failure that never reached the network.
+  // Matched POSITIVELY: "anything not ours" would fail open into a false fork claim.
   if (!hasErrorCode(rejection, CONTRACTS_ERROR_CODES.PROVIDER_FAILED)) {
     throw rejection;
   }
 
   let freshReading: HeadEraReading;
   try {
-    // `readHeadEra` rather than `latestNetworkLedgerVersion`: the same one round trip
-    // and the same `'construct'` era mapping, but it also yields the raw head
-    // integer -- which is the value an operator acting on the verdict below
-    // actually needs, and which the breadcrumb reports.
+    // `readHeadEra`: the breadcrumb reports the raw integer (see ForkCrossedRemediation).
     freshReading = await readHeadEra(pdp);
   } catch (networkVersionReadFailure) {
     // Nothing is dropped: reporting only the transport failure hides what happened to the
@@ -139,16 +72,7 @@ export const handleSubmitRejection = async (
   throw new ForkCrossedDuringOperationError(operation, freshEra, rejection);
 };
 
-/**
- * The submit step of an operation, with a rejection handed to {@link handleSubmitRejection}: the one
- * place a rejected submission is diagnosed as a fork crossing, whoever submits. `atProviderMethod`
- * still sanitizes the provider's failure; the diagnosis runs on its result.
- *
- * @param pdp The read surface, for the head re-read.
- * @param operation Which operation is submitting, and the head era it read.
- * @param circuitIds The circuits the provider-failure wrapper names.
- * @param logger The optional logger the re-read breadcrumb is written to.
- */
+// The one place a rejected submission is diagnosed, whoever submits; sanitizing happens first.
 export const diagnosedSubmit =
   (
     pdp: HeadVersionSource,
