@@ -541,10 +541,13 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
    * {@link IndexerProviderConfigError}; this provider offers no tx-anchored
    * balance stream.
    *
-   * See {@link blockOffsetToUnshieldedBalances$} for the per-subscription doc.
+   * The fork-block re-emission is dropped.
    *
    * @param contractAddress The address of the contract of interest.
    * @param config The configuration of the stream. Defaults to `latest`.
+   * @throws {IndexerInvariantError} On the stream, when an action's `stateAt` is neither its own
+   * block nor a later one.
+   * @see {@link SubscriptionShapes} for what the feed serves.
    */
   unshieldedBalancesObservable(
     contractAddress: ContractAddress,

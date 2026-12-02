@@ -191,8 +191,8 @@ How the cache works, and why:
   the store's salt and an HMAC fingerprint of the password and salt, taken under a random
   per-process key, both match the ones it was derived from.
 - After the first derivation, records in the current encryption version cost no further
-  derivation. A record in an older version, or written under a different salt, derives its key
-  again.
+  derivation. A record in an older version derives its key again. A record written under a
+  different salt is refused as a wrong key.
 - The key stays in memory until it is invalidated, and JavaScript cannot guarantee that the
   memory is erased afterwards.
 

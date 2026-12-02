@@ -1309,8 +1309,7 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
     },
 
     /**
-     * Clears the cached encryption key from process memory; the next operation asks the password
-     * provider again and re-derives the key.
+     * Clears the cached encryption key from process memory; the next operation re-derives the key.
      *
      * @remarks
      * Only on the value {@link levelPrivateStateProvider} returns, not on the

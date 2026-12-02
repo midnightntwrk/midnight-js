@@ -27,6 +27,7 @@ import {
 
 import { DEFAULT_TIMEOUT, httpClientProvingProvider, type ProvingProviderConfig } from './http-client-proving-provider';
 
+/** Default proving configuration: `timeout` is {@link DEFAULT_TIMEOUT}. */
 export const DEFAULT_CONFIG = {
   timeout: DEFAULT_TIMEOUT,
   zkConfig: undefined
@@ -60,6 +61,7 @@ export interface HttpClientProofProviderOptions<K extends string> extends Provin
  *
  * @param options Connection and proving configuration — see {@link HttpClientProofProviderOptions}
  * @returns A ProofProvider backed by {@link httpClientProvingProvider}
+ * @throws TypeError If `url` is not a valid URL; raised here, at construction.
  * @throws InvalidProtocolSchemeError If `url` is not http or https; raised here, at construction.
  */
 export function httpClientProofProvider<K extends string>(
@@ -74,6 +76,7 @@ export function httpClientProofProvider<K extends string>(
  * @param config Optional configuration for the underlying ProvingProvider
  * @returns A ProofProvider instance that uses ProvingProvider internally
  * @throws ConfigurationError If `zkConfigProvider` is missing.
+ * @throws TypeError If `url` is not a valid URL.
  * @throws InvalidProtocolSchemeError If `url` is not http or https.
  */
 export function httpClientProofProvider<K extends string>(

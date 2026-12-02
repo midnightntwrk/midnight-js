@@ -91,6 +91,7 @@ const buildEndpointUrl = (baseUrl: string, endpoint: string): URL => {
   return url;
 };
 
+/** Default timeout in milliseconds for one proof-server request, retries included. */
 export const DEFAULT_TIMEOUT = 300000;
 
 /**
@@ -194,9 +195,10 @@ export interface TimeoutAwareProvingProvider extends ProvingProvider {
 }
 
 /**
- * Creates the circuit-level proving provider: one `/check` and one `/prove` request per circuit,
+ * Creates the circuit-level proving provider: one `/check` and one `/prove` call per circuit,
  * for callers that drive proving step by step.
  *
+ * @throws TypeError At construction, when `url` is not a valid URL.
  * @throws InvalidProtocolSchemeError At construction, when `url` is not `http:` or `https:`.
  */
 export const httpClientProvingProvider = <K extends string>(

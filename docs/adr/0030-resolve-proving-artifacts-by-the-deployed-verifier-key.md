@@ -43,11 +43,13 @@ We will fail closed:
   error's `cause` chain (`findCodedCause`). It throws the first one in the INTEGRITY
   category, else the first in the TRANSIENT category, else `ZKArtifactNotFoundError`
   carrying every kept error. The error thrown is the coded cause found, which can be
-  nested inside what the source raised. "Down" or "tampered" is never reported as
-  "not found".
+  nested inside what the source raised. A failure that carries an INTEGRITY or
+  TRANSIENT code is never reported as "not found". An uncoded failure (for example a
+  raw file-system error) is reported as "not found", with the original kept as its
+  `cause`.
 - A builtin location resolves to no key material, for the proof server to supply.
 - When the HTTP proving client falls back to a single flat provider for a location
-  the registry did not resolve, it rethrows a `ZkArtifactIntegrityError` and an error
+  the registry did not resolve, it rethrows a `ZkArtifactIntegrityError` or an error
   with code `ZK_ARTIFACT_FETCH_FAILED`, and turns every other error into "no key
   material". This test is narrower than the registry's: it checks the top-level error
   only.
@@ -55,7 +57,8 @@ We will fail closed:
 ## Consequences
 
 - **Positive:** no address registration, and resolution survives redeploys and name
-  collisions. A tampered or unreachable artifact surfaces as itself, before proving.
+  collisions. A tampered or unreachable artifact with a coded error surfaces as itself,
+  before proving.
 - **Negative:** a source's verifier key is fetched and hashed once per circuit before
   it can match. Large artifacts are re-fetched on every resolution.
 
