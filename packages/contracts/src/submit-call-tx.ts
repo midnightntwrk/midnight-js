@@ -127,13 +127,7 @@ const ledger9CallFlow = async <C extends Contract.Any, PCK extends Contract.Prov
     : Transaction.scoped(providers as Ledger9ContractProviders<C, PCK>, callTxFn)
 };
 
-/*
- * OVERLOAD ORDER IS LOAD-BEARING: the ledger 8 overload below is declared FIRST, and the
- * overload that was already LAST stays last. Do not append. Pinned by
- * `src/test/typecheck/overloads.test-d.ts`. Every overload carries its own TSDoc, because TypeDoc
- * gives an uncommented signature the comment of the first commented sibling -- which published
- * this overload's caveat on the current-era overloads.
- */
+// Overload order is load-bearing, and every overload keeps its own TSDoc: see OverloadTyping.
 /**
  * The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
  * the raw contract instance rather than inside a `CompiledContract` container.
@@ -141,10 +135,8 @@ const ledger9CallFlow = async <C extends Contract.Any, PCK extends Contract.Prov
  * Which pipeline runs is decided by the NETWORK'S LEDGER VERSION, not by this overload: before the fork the
  * ledger 8 pipeline runs, after it the keep-state one.
  *
- * @see {@link KeepStatePipeline} for the era table, and for why a provider needs to serve v8
- *      handles only while the network is still before the fork.
- *
- * @see {@link OverloadTyping} for how the two eras are discriminated.
+ * @see {@link KeepStatePipeline}
+ * @see {@link OverloadTyping}
  */
 export async function submitCallTx<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>>(
   providers: Ledger8ContractProviders<C, PCK>,
@@ -198,27 +190,9 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
 ): Promise<Ledger9CallResult<C, PCK>>;
 
  /**
- * Creates and submits a transaction for the invocation of a circuit on a given contract.
- *
- * ## Transaction Execution Phases
- *
- * Midnight transactions execute in two phases:
- * 1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
- * 2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
- *
- * ## Failure Behavior
- *
- * **Guaranteed Phase Failure:**
- * - Transaction is rejected and not included in the blockchain
- * - `TxFailedError` is thrown with transaction data and circuit ID
- * - Private state updates are NOT stored (state remains unchanged)
- * - No on-chain record of the failed transaction
- *
- * **Fallible Phase Failure:**
- * - Transaction is recorded on-chain with non-`SucceedEntirely` status
- * - `TxFailedError` is thrown with transaction data and circuit ID
- * - Private state updates are NOT stored (state remains unchanged)
- * - Transaction appears in blockchain history as partial success
+ * Creates and submits a transaction for the invocation of a circuit on a given contract. On any
+ * status but `SucceedEntirely` no private state is stored; see
+ * `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the invocation lifecycle.
  * @param options Configuration.
@@ -228,20 +202,17 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  * @returns A `Promise` that resolves with the finalized transaction data for the invocation of
  *         `circuitId` on `contract` with the given `args`; or rejects with an error if the invocation fails.
  *
- * @throws {TxFailedError} When transaction fails in either guaranteed or fallible phase.
- *         The error contains the finalized transaction data and circuit ID for debugging.
- * @throws {EraMismatchError} When `options.compiledContract` belongs to neither Compact
- *         era, is a raw current-era contract instance passed instead of its `CompiledContract`
- *         container, or its artifacts declare no toolchain this framework can place or the other
- *         era's toolchain. Raised before
- *         anything is built or submitted; the ZK config provider is asked for the artifacts'
- *         declared runtime version, and no other provider is consulted.
+ * @throws {TxFailedError} When the chain records the call with a non-success status. It carries the
+ *         record and the circuit id; no private state is stored.
+ * @throws {EraMismatchError} With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
+ *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`). Raised before
+ *         anything is built or submitted; only the ZK config provider is asked, and any other
+ *         failure of it propagates unchanged.
  *
  * @remarks
- * The returned {@link Ledger9FinalizedCallTxData} (and the {@link Ledger9CallResult} variant)
- * is privacy-sensitive and carries the unproven transaction and private
- * state. See those types for handling guidance before logging, serializing,
- * or transmitting the result.
+ * The returned {@link Ledger9FinalizedCallTxData} (and the {@link Ledger9CallResult} variant) is
+ * privacy-sensitive; see those types.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
@@ -307,13 +278,7 @@ const ledger9CallAsyncFlow = async <C extends Contract.Any, PCK extends Contract
   };
 };
 
-/*
- * OVERLOAD ORDER IS LOAD-BEARING: the ledger 8 overload below is declared FIRST, and the
- * overload that was already LAST stays last. Do not append. Pinned by
- * `src/test/typecheck/overloads.test-d.ts`. Every overload carries its own TSDoc, because TypeDoc
- * gives an uncommented signature the comment of the first commented sibling -- which published
- * this overload's caveat on the current-era overloads.
- */
+// Overload order is load-bearing, and every overload keeps its own TSDoc: see OverloadTyping.
 /**
  * The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
  * the raw contract instance rather than inside a `CompiledContract` container.
@@ -321,10 +286,8 @@ const ledger9CallAsyncFlow = async <C extends Contract.Any, PCK extends Contract
  * Which pipeline runs is decided by the NETWORK'S LEDGER VERSION, not by this overload: before the fork the
  * ledger 8 pipeline runs, after it the keep-state one.
  *
- * @see {@link KeepStatePipeline} for the era table, and for why a provider needs to serve v8
- *      handles only while the network is still before the fork.
- *
- * @see {@link OverloadTyping} for how the two eras are discriminated.
+ * @see {@link KeepStatePipeline}
+ * @see {@link OverloadTyping}
  */
 export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>>(
   providers: Ledger8ContractProviders<C, PCK>,
@@ -335,35 +298,10 @@ export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends L
  * Creates and submits a transaction for the invocation of a circuit on a given contract,
  * returning immediately after submission without waiting for finalization.
  *
- * Unlike {@link submitCallTx}, this function does not wait for transaction finalization,
- * check transaction status, or update private state. The caller must handle these steps manually.
- *
- * ## Transaction Execution Phases
- *
- * Midnight transactions execute in two phases:
- * 1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
- * 2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
- *
- * ## Manual Post-Submission Steps
- *
- * After calling this function, you must manually:
- * 1. Watch for transaction finalization using `providers.publicDataProvider.watchForTxData(txId)`
- * 2. Check transaction status (compare against `SucceedEntirely`)
- * 3. Handle failures appropriately (throw errors, log, etc.)
- * 4. Update private state if transaction succeeded and `privateStateId` was provided
- *
- * ## Failure Behavior (Manual Handling Required)
- *
- * **Guaranteed Phase Failure:**
- * - Transaction is rejected and not included in the blockchain
- * - `watchForTxData` may reject or return error status
- * - You must NOT store private state updates
- *
- * **Fallible Phase Failure:**
- * - Transaction is recorded on-chain with non-`SucceedEntirely` status
- * - `watchForTxData` returns transaction data with failed status
- * - You must NOT store private state updates
- * - Transaction appears in blockchain history as partial success
+ * Unlike {@link submitCallTx}, it does not wait for finalization, check the status or store the
+ * private state: the caller watches with `publicDataProvider.watchForTxData(txId)`, checks for
+ * `SucceedEntirely`, and only then stores `callTxData.private.nextPrivateState`. The steps and a
+ * full example are in `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the invocation lifecycle.
  * @param options Configuration.
@@ -371,56 +309,21 @@ export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends L
  * @returns A `Promise` that resolves with the transaction ID and call transaction data immediately after submission;
  *         or rejects with an error if the submission fails.
  *
- * @throws {EraMismatchError} When `options.compiledContract` belongs to neither Compact
- *         era, is a raw current-era contract instance passed instead of its `CompiledContract`
- *         container, or its artifacts declare no toolchain this framework can place or the other
- *         era's toolchain. Raised before
- *         anything is built or submitted; the ZK config provider is asked for the artifacts'
- *         declared runtime version, and no other provider is consulted.
+ * @throws {EraMismatchError} With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
+ *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`). Raised before
+ *         anything is built or submitted; only the ZK config provider is asked, and any other
+ *         failure of it propagates unchanged.
  *
  * @remarks
- * The returned {@link Ledger9SubmittedCallTx} is privacy-sensitive and carries the
- * unproven transaction and private state via `callTxData`. See that type for
- * handling guidance before logging, serializing, or transmitting the result.
- *
- * @example
- * ```typescript
- * // 1. Submit
- * const { txId, callTxData } = await submitCallTxAsync(providers, options);
- *
- * // 2. Watch (when ready). The read surface reports both ledger eras, so the
- * //    record is era-tagged.
- * const record = await providers.publicDataProvider.watchForTxData(txId);
- *
- * // 3. Narrow to the v9 variant. This flow submits v9 transactions only, so a v8
- * //    record means the provider is pointed at the wrong network.
- * if (record.era !== 'v9') {
- *   throw new EraInvariantViolationError('watchForTxData', options.circuitId);
- * }
- *
- * // 4. Check status
- * if (record.status !== SucceedEntirely) {
- *   throw new TxFailedError('call', record, { circuitId: options.circuitId });
- * }
- *
- * // 5. Update private state manually if needed
- * if (options.privateStateId) {
- *   await providers.privateStateProvider
- *     .forContract(options.contractAddress)
- *     .set(options.privateStateId, callTxData.private.nextPrivateState);
- * }
- * ```
+ * The returned {@link Ledger9SubmittedCallTx} is privacy-sensitive; see that type.
  */
 export async function submitCallTxAsync<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK>
 ): Promise<Ledger9SubmittedCallTx<C, PCK>>;
 
-/*
- * The TSDoc below is the function-level summary, and it sits on the IMPLEMENTATION signature
- * because that is where TypeDoc reads a function's summary from. Per-era detail belongs on each
- * declared overload above, not here.
- */
+// The summary sits on the implementation signature: see OverloadTyping.
 /**
  * Creates and submits a transaction for the invocation of a circuit on a given contract,
  * returning immediately after submission without waiting for finalization.

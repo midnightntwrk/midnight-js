@@ -34,31 +34,10 @@ export {
   deployContract,
   Ledger9DeployContractOptionsShared
 } from './deploy-contract';
-// The one member of `./internal/breadcrumbs` that is CONSUMER-FACING: an aggregator has to import
-// the fixed message rather than retype it. The breadcrumb TYPES stay internal -- publishing the
-// shapes would pin them as API before a second consumer has asked for them.
+// Consumer-facing so an aggregator imports the fixed message; the breadcrumb types stay internal.
 export { DISPATCH_BREADCRUMB_MESSAGE } from './internal/breadcrumbs';
-// The era errors that serve BOTH eras. `TxFailedError` is the one failed-transaction error of both
-// eras.
-//
-// The fork-window refusals are the other group. `ForkCrossedDuringOperationError` is raised when a submission was
-// rejected and a fresh head read confirms the network crossed the fork under the operation, and it
-// carries the two-step remediation for that operation kind. `SubmitRejectionUndiagnosedError` is
-// the other half of that diagnosis, for a head that could not be re-read or that reported an
-// EARLIER era: reported as undiagnosable rather than as a fork, because neither case establishes
-// one, and carrying a registered code of its own so a retry handler branching on `hasErrorCode`
-// behaves the same whichever failure came first. The scoped-transaction era rules are reasons of
-// `EraMismatchError` -- a scope function bound to one era refuses a head of the other, and a
-// ledger 8 toolchain call cannot join a ledger 9 scope.
-//
-// The three `Incomplete*PrivateStateConfig` refusals are one family stating one client-side rule
-// per entry point -- call, deploy, find -- and they stay together on the flat surface; the deploy
-// one is raised by `deployContract` on both eras and by `submitDeployTx`. Client-side private-state
-// storage is era-independent, which is why the find rule is already one rule serving both eras; splitting
-// the family would make three related refusals importable from two places.
-//
-// Deliberately no test-file names here: which suite exercises what is the kind of claim that rots
-// the first time a test moves.
+// Errors that serve both eras: TxFailedError, the fork-window refusals (see ForkCrossedRemediation)
+// and the Incomplete*PrivateStateConfig family, kept together (see PrivateStatePairing).
 export {
   BlankVerifierKeySlotError,
   ContractNotFoundError,
@@ -126,8 +105,7 @@ export {
   type Ledger8SigningKeyReason,
   Ledger8UnconfirmedError
 } from './errors';
-// The ledger 8 types, flat. The entry-point overloads return them by these names, and a
-// dApp's declaration emit can name only what the package exports flat (TS4023).
+// The ledger 8 types, flat: a dApp's declaration emit can name only flat exports (TS4023; ADR 0018).
 export type {
   Ledger8CallOptionsWithInitialStates,
   Ledger8CallResultPrivate,

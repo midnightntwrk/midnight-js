@@ -135,6 +135,12 @@ emitters take the individual facts rather than an options bag they could pass
 through wholesale. `packages/contracts/src/test/breadcrumbs.test.ts` asserts it
 over the serialized breadcrumb.
 
+The same rule keeps a failure's `cause` off a breadcrumb. When the signing-key
+read fails on the attach path, the `'unreadable-entry'` breadcrumb names the
+address only: a store I/O message can name paths and OS-level metadata that must
+be redacted before it reaches a user-facing surface, and a log line is read by
+more people than a return value is.
+
 ## The sink, and the one thing that is swallowed
 
 `BreadcrumbSink` is declared as its own narrow shape rather than as

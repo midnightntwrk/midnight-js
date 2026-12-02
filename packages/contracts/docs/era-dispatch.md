@@ -446,7 +446,8 @@ The order is load-bearing:
    (`docs/adr/0007-never-latch-the-network-head-version.md`).
 4. If the fresh head now agrees with the state, the first reading was merely
    stale: the caller can fix it by re-running, so `NetworkVersionStateMismatchError`
-   says how.
+   says how. The message never claims which reading moved: the check shows only
+   that they disagreed and that a fresh read agrees with the state.
 5. If the fresh head still disagrees, the head was not stale and the two served
    answers cannot both describe one chain: `IndexerInconsistencyError`, with
    retry-later text and never a claim that a fork is under way.

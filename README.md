@@ -274,6 +274,8 @@ yarn lint:fix
 - **[DEVELOPMENT.md](./DEVELOPMENT.md)** - Detailed guide for working on packages, debugging, and Turborepo commands
 - **[TROUBLESHOOTING.md](./TROUBLESHOOTING.md)** - Common issues and solutions
 - **[Vite + WASM Resolution](./docs/guides/vite-wasm-resolution.md)** — Fixing duplicate WASM copies in Vite monorepo setups
+- **[Submitting Transactions and Handling Failure](./docs/guides/submitting-transactions-and-handling-failure.md)** — Transaction phases, what is stored on each status, blocking vs non-blocking submission
+- **[Handling Privacy-Sensitive Results](./docs/guides/privacy-sensitive-results.md)** — Which result members are private and what is safe to log
 
 ## Contributing
 
