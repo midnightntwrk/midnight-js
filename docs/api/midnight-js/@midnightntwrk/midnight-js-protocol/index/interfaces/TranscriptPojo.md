@@ -6,14 +6,9 @@
 
 # Interface: TranscriptPojo
 
-The result of one ledger 8 circuit call: every artifact
-wrapKeepStateCall (`../v9/wrap.ts`) needs to assemble a v9-native
-`ContractCallPrototype`.
-
-`preContractState` and `postContractState` are LIVE HANDLES from the ledger 8
-runtime; every other member is plain data. `postContractStateEncoded` is the
-post-state's encoded form, carried beside the handle so a caller has a value
-that outlives the runtime instance.
+The result of one ledger 8 circuit call: what `wrapKeepStateCall` needs to
+build a v9 call prototype. `preContractState` and `postContractState` are
+live ledger 8 handles; every other member is plain data.
 
 ## See
 
@@ -49,9 +44,7 @@ that outlives the runtime instance.
 
 > `readonly` **postContractState**: `StateValue`
 
-The state the call LEFT, i.e. compact-js's own `contractState`.
-
-See [TranscriptPojo.preContractState](#precontractstate): the two are the same type.
+The state the call LEFT. See [TranscriptPojo.preContractState](#precontractstate).
 
 ***
 
@@ -59,12 +52,8 @@ See [TranscriptPojo.preContractState](#precontractstate): the two are the same t
 
 > `readonly` **postContractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
 
-The post-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger): the same value
-[postContractState](#postcontractstate) holds, in the form that survives this process.
-
-`EncodedStateValue` is pinned identical across the ledger 8 and current
-runtimes, so this is the member era-agnostic code reads, and the one that
-can be persisted, cloned or sent to a worker.
+The post-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger), which can be
+persisted, cloned or sent to a worker, unlike the handle.
 
 ***
 
@@ -72,13 +61,9 @@ can be persisted, cloned or sent to a worker.
 
 > `readonly` **preContractState**: `StateValue`
 
-The state the call BOUND to, i.e. `partitionInputs.state`.
-
-Indistinguishable from [TranscriptPojo.postContractState](#postcontractstate) BY TYPE:
-compact-js resolves both to the same declaration, so swapping the two is
-not a compile error. Partitioning against the wrong one rejects a state the
-transcript's reads do not fit, or silently mis-charges one that merely
-differs in value, so the distinction rests on the member name alone.
+The state the call BOUND to. Same type as
+[TranscriptPojo.postContractState](#postcontractstate), so swapping them is not a compile
+error; partitioning against the wrong one is refused or mis-charged.
 
 ***
 

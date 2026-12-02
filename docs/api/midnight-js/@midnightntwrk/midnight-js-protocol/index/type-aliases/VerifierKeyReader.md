@@ -8,11 +8,7 @@
 
 > **VerifierKeyReader** = (`provableCircuitId`) => `Promise`\<`Uint8Array` \| `undefined`\>
 
-Reads verifier keys for the entry points a contract declares.
-
-A plain function rather than compact-js's `ZKConfiguration` service, so no
-Effect type reaches this package's callers; zkConfigurationLayer
-adapts it where the service is needed.
+Reads verifier keys for the entry points a contract declares; `undefined` when none is served.
 
 ## Parameters
 

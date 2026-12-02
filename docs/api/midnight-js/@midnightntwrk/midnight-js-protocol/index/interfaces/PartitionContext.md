@@ -14,12 +14,8 @@ map. Plain data on every member.
 
 ## See
 
- - [ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md) for why partitioning needs the context the
-circuit actually ran on, and why `CallContext` and `Effects` are declared
-once against ledger-v9.
- - [Ledger8Execution](../../documents/Ledger8Execution.md) for why each member is read off the
-context it is.
- - [EraBoundary](../../documents/EraBoundary.md)
+ - [ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md)
+ - [Ledger8Execution](../../documents/Ledger8Execution.md)
 
 ## Properties
 

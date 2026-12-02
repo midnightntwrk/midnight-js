@@ -14,6 +14,14 @@ validateConfig.
 
 ## Properties
 
+### logger?
+
+> `readonly` `optional` **logger?**: [`MidnightLogger`](../../../midnight-js/types/interfaces/MidnightLogger.md)
+
+Receives subscription transport warnings. A pino instance fits as is.
+
+***
+
 ### pollInterval?
 
 > `readonly` `optional` **pollInterval?**: `number`

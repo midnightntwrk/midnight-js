@@ -8,12 +8,8 @@
 
 Thrown when a serialized contract state, or an already-extracted
 `EncodedStateValue`, cannot be turned into a state a circuit can execute
-against. Raised by `extractLedger9EncodedStateValue` (`lib/era/envelope.ts`)
-and by `decodeExecutableStateValue` (`lib/v8/executable.ts`), which refuses a
-state that decodes but does not re-encode to the bytes it came from.
-
-Renders no raw hex and no decoded state contents — only the stage name and
-the wrapped `cause`.
+against, including a state that decodes but does not re-encode to the bytes
+it came from. Renders no hex and no decoded state, only the stage and `cause`.
 
 ## Param
 

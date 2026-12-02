@@ -10,12 +10,8 @@ Thrown when a maintenance update cannot be signed so that the ledger accepts
 it with the key held for the contract — see
 [MaintenanceAuthorityMismatchReason](../type-aliases/MaintenanceAuthorityMismatchReason.md) for the three ways.
 
-Raised BEFORE anything is signed or proven: the ledger would accept the
-signature into the transaction and refuse the update only at submission,
-after a proof has been paid for.
-
-Renders the contract address and no key material: neither the signing key
-nor any verifying key appears in the message.
+Raised before anything is signed or proven. Renders the contract address
+and no key material.
 
 ## Param
 
