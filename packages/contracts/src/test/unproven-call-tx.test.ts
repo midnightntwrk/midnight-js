@@ -876,6 +876,38 @@ describe('unproven-call-tx', () => {
       );
     });
 
+    it('refuses a privateStateId given as undefined before it reads any state', async () => {
+      // Arrange
+      const { getStates } = await import('../get-states');
+      const mockGetStates = vi.mocked(getStates, { partial: true });
+      mockGetStates.mockClear();
+      const providers = {
+        zkConfigProvider: createMockZKConfigProvider(),
+        publicDataProvider: createMockProviders().publicDataProvider,
+        walletProvider: createMockProviders().walletProvider,
+        privateStateProvider: createMockProviders().privateStateProvider,
+        config: MOCK_CONFIG
+      };
+      const options = {
+        contract: createMockContract(),
+        compiledContract: createMockCompiledContract(),
+        circuitId: 'testCircuit',
+        contractAddress: createMockContractAddress(),
+        privateStateId: undefined,
+        args: ['test-arg']
+      };
+
+      // Act
+      const rejection = createUnprovenCallTx(providers, options);
+
+      // Assert
+      await expect(rejection).rejects.toMatchObject({
+        name: 'InvalidArgumentError',
+        message: expect.stringContaining("'privateStateId' was given as undefined")
+      });
+      expect(mockGetStates).not.toHaveBeenCalled();
+    });
+
     describe('hands providers.contractModuleProvider to the runtime', () => {
       const runWithModuleProvider = async (privateState: 'with' | 'without') => {
         const seen: CircuitContext[] = [];
