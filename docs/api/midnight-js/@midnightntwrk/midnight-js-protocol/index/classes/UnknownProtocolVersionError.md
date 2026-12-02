@@ -8,9 +8,7 @@
 
 Thrown by `protocolVersionToLedger` (and, transitively, `versionOfRecord` /
 `latestNetworkLedgerVersion`) when a raw `protocolVersion` integer cannot be
-resolved to a `LedgerEra`. Those live in `./version`, which imports this
-module -- the dependency stays one-way, so they are named here rather than
-linked.
+resolved to a `LedgerEra`.
 
 `code` is the field to switch on to tell all four cases apart: it splits
 `reason` by the `path` that produced it.

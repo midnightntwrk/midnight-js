@@ -54,23 +54,14 @@ Everything runLedger8Circuit needs to run one circuit.
 
 > `readonly` **contractState**: [`ContractStatePojo`](ContractStatePojo.md)
 
-The contract state the call runs against, DECODED — the primary state in
-its era-neutral encoded form, with the balances the contract holds beside
-it.
+The decoded contract state the call runs against, with the contract's
+balances on the same value so both come from one read. Either era's reader
+produces it, so a contract already migrated after the fork runs the same way.
+A contract that holds nothing declares an empty map.
 
-Era-neutral rather than one era's serialized bytes, because a contract that
-an earlier post-fork call has already migrated carries a CURRENT-era
-envelope while still executing on the ledger 8 runtime. Chain bytes would
-have to be decoded by the era that wrote them; this shape is what both
-envelopes' readers produce, so one path serves a pre-fork contract and a
-migrated one alike.
+#### See
 
-The balance travels on the same value, so the two halves cannot come off
-different reads. executableStateFrom writes it onto a whole
-`ContractState`, which is the only form the ledger 8 runtime reads a
-balance from — handed a bare state value it substitutes an empty map, and a
-circuit reading a balance then executes against nothing with every guard
-green. That substitution is what #1345 was.
+[Ledger8Execution](../../documents/Ledger8Execution.md)
 
 ***
 
@@ -78,13 +69,8 @@ green. That substitution is what #1345 was.
 
 > `readonly` `optional` **nowSeconds?**: `number`
 
-The execution clock, in SECONDS since the epoch. Omitted, the wall clock is
-used.
-
-Lands on the query context's `block.secondsSinceEpoch`, which
-[TranscriptPojo.partitionContext](TranscriptPojo.md#partitioncontext) reports — so without pinning it a
-recorded fixture differs on every run
-(midnightntwrk/midnight-sdk#403).
+The execution clock, in SECONDS since the epoch; omitted means the wall
+clock. Pin it for a reproducible transcript.
 
 ***
 
