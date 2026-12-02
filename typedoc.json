@@ -33,6 +33,12 @@
     "@midnightntwrk/onchain-runtime-v4": {
       "*": "https://github.com/midnightntwrk/midnight-ledger"
     },
+    "@midnight-ntwrk/onchain-runtime-v3": {
+      "*": "https://github.com/midnightntwrk/midnight-ledger"
+    },
+    "@midnightntwrk/ledger-v8": {
+      "*": "https://github.com/midnightntwrk/midnight-ledger"
+    },
     "@apollo/client": {
       "ApolloClient": "#"
     },
