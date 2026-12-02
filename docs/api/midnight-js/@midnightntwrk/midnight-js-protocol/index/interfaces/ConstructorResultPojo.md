@@ -26,13 +26,8 @@ The freshly built state a ledger 8 constructor produced.
 
 > `readonly` **signingKey**: `string`
 
-The key the state's maintenance authority was built from: the caller's own
-when one was named, otherwise the one compact-js sampled.
-
-REQUIRED, unlike the request's, and that asymmetry is the point — a sampled
-key exists nowhere else, so a result that did not report it would leave the
-deployment as unmaintainable as the empty committee the ledger 8
-constructor writes on its own.
+The key the maintenance authority was built from: the caller's own, or the
+one compact-js sampled. Persist it: a sampled key exists nowhere else.
 
 ***
 

@@ -4,13 +4,17 @@
 
 [Midnight.js API Reference](../../../../packages.md) / [@midnightntwrk/midnight-js](../../README.md) / [types](../README.md) / LogLevel
 
-# Enumeration: LogLevel
+# ~~Enumeration: LogLevel~~
 
 A valid named log level.
 
+## Deprecated
+
+The framework does not read log levels. It will be removed in the next major release.
+
 ## Enumeration Members
 
-### DEBUG
+### ~~DEBUG~~
 
 > **DEBUG**: `"debug"`
 
@@ -18,19 +22,19 @@ Log levels used by Midnight.JS to report internal state.
 
 ***
 
-### ERROR
+### ~~ERROR~~
 
 > **ERROR**: `"error"`
 
 ***
 
-### FATAL
+### ~~FATAL~~
 
 > **FATAL**: `"fatal"`
 
 ***
 
-### INFO
+### ~~INFO~~
 
 > **INFO**: `"info"`
 
@@ -38,12 +42,12 @@ Log levels typically used by DAapp developers.
 
 ***
 
-### TRACE
+### ~~TRACE~~
 
 > **TRACE**: `"trace"`
 
 ***
 
-### WARN
+### ~~WARN~~
 
 > **WARN**: `"warn"`
