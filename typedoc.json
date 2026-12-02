@@ -27,7 +27,7 @@
     "@midnight-ntwrk/compact-runtime": {
       "*": "https://github.com/LFDT-Minokawa/compact"
     },
-    "@midnight-ntwrk/platform-js": {
+    "@midnightntwrk/platform-js": {
       "*": "https://github.com/midnightntwrk/midnight-sdk"
     },
     "@midnightntwrk/onchain-runtime-v4": {

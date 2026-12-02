@@ -661,19 +661,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/platform@npm:^0.96.1":
-  version: 0.96.1
-  resolution: "@effect/platform@npm:0.96.1"
-  dependencies:
-    find-my-way-ts: "npm:^0.1.6"
-    msgpackr: "npm:^1.11.10"
-    multipasta: "npm:^0.2.7"
-  peerDependencies:
-    effect: ^3.21.2
-  checksum: 10/36d8b1d43d636be02f9119e0e6d981565a88801ec097bda1cae0ed65bea9fb1963226140b3f6b714f4ea9091a248bc20bf2cc0d775b238a9ef4010ddea48fa65
-  languageName: node
-  linkType: hard
-
 "@effect/platform@npm:^0.97.0":
   version: 0.97.1
   resolution: "@effect/platform@npm:0.97.1"
@@ -1969,32 +1956,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnight-ntwrk/platform-js@npm:3.0.0":
-  version: 3.0.0
-  resolution: "@midnight-ntwrk/platform-js@npm:3.0.0"
-  dependencies:
-    "@effect/platform": "npm:^0.96.1"
-    effect: "npm:^3.21.0"
-    tslib: "npm:^2.8.1"
-  checksum: 10/1ca2b3bab95c909837de33d9f871c502e38091a40d14bb240a43e304abaae009172a414e4a9cdf49b5655e7c42b20fa62b17a6d8489e5942f4d8a19ba04de940
-  languageName: node
-  linkType: hard
-
-"@midnightntwrk/compact-js@npm:4.0.0":
-  version: 4.0.0
-  resolution: "@midnightntwrk/compact-js@npm:4.0.0"
+"@midnightntwrk/compact-js@npm:5.0.0":
+  version: 5.0.0
+  resolution: "@midnightntwrk/compact-js@npm:5.0.0"
   dependencies:
     "@effect/platform": "npm:^0.97.0"
     "@midnight-ntwrk/compact-runtime": "npm:0.21.0"
-    "@midnight-ntwrk/platform-js": "npm:^3.0.0"
     "@midnightntwrk/ledger-v8": "npm:8.1.3"
     "@midnightntwrk/ledger-v9": "npm:^1.0.2"
     "@midnightntwrk/onchain-runtime-v4": "npm:^4.0.2"
+    "@midnightntwrk/platform-js": "npm:4.0.0-rc.0"
     "@noble/hashes": "npm:^2.4.0"
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
     effect: "npm:^3.22.1"
     tslib: "npm:^2.8.1"
-  checksum: 10/e4dfddb3270a58d56151b0e99eb886bfadce2fc95264e65356617c9eaedf4ff03950abfd5174b12e242334a8bb8b1175e3d5b7c9a9d9c088e23ce85bc1edefc9
+  checksum: 10/431c5b1abee14b387f0e41627a2569a7c3c024ed5cc85dd4709f0730a405787a472f6818c623563beff527913f008feb0dd2c449b38e313c75567ecc2cabc294
   languageName: node
   linkType: hard
 
@@ -2223,11 +2199,11 @@ __metadata:
     "@midnight-ntwrk/compact-runtime": "npm:0.21.0"
     "@midnight-ntwrk/ledger-v8": "npm:@midnightntwrk/ledger-v8@8.1.3"
     "@midnight-ntwrk/onchain-runtime-v3": "npm:^3.0.0"
-    "@midnight-ntwrk/platform-js": "npm:3.0.0"
-    "@midnightntwrk/compact-js": "npm:4.0.0"
+    "@midnightntwrk/compact-js": "npm:5.0.0"
     "@midnightntwrk/ledger-v8": "npm:8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
     "@midnightntwrk/onchain-runtime-v4": "npm:4.0.2"
+    "@midnightntwrk/platform-js": "npm:4.0.0-rc.0"
     "@rollup/plugin-typescript": "npm:^12.3.1"
     "@vitest/coverage-v8": "npm:^5.1.1"
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
@@ -2292,6 +2268,17 @@ __metadata:
   version: 4.0.2
   resolution: "@midnightntwrk/onchain-runtime-v4@npm:4.0.2"
   checksum: 10/04ed84ed1f7eea9c6a56fe05820f81d7082b1bca9afcfbe4856039ac20e1e46fb0747e362ff9d45c74611c6d830b7c7d359cabb9750ac80bdf459349a14760c6
+  languageName: node
+  linkType: hard
+
+"@midnightntwrk/platform-js@npm:4.0.0-rc.0":
+  version: 4.0.0-rc.0
+  resolution: "@midnightntwrk/platform-js@npm:4.0.0-rc.0"
+  dependencies:
+    "@effect/platform": "npm:^0.97.0"
+    effect: "npm:^3.22.0"
+    tslib: "npm:^2.8.1"
+  checksum: 10/c08f7b05bdd14b630deaec23bb354345bfb939ba8caf687d2684c2f584cb9ef9d5ca5a6cd93dea6782bcf1729b32e9b45a11c6c252a6699aa71ecb18cb00c6b6
   languageName: node
   linkType: hard
 
@@ -9210,13 +9197,6 @@ __metadata:
     msgpackr-extract:
       optional: true
   checksum: 10/e210128fac395b6173cb6784926eec724ea5e3fca72639cd07fb0af762f4027a4026bb4096703bd3b8510eee7e9b351fd52721ddf9bc2091e354d5dff93d45dd
-  languageName: node
-  linkType: hard
-
-"multipasta@npm:^0.2.7":
-  version: 0.2.7
-  resolution: "multipasta@npm:0.2.7"
-  checksum: 10/244a7194ff508b3c5c1724f11c303f1c446cf6142cdbe82e57d5e59c44abb4942b1b983dd8c0d9c63080e684b2a8fa10f511df70d42dbef4d215ed7d41e76fcc
   languageName: node
   linkType: hard
 

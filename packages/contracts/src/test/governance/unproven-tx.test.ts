@@ -22,7 +22,7 @@ import {
   Transaction,
   type UnprovenTransaction
 } from '@midnightntwrk/midnight-js-protocol/v9';
-import { ContractState as CompactContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { ContractOperation, ContractState as CompactContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { LedgerTransaction, type UnprovenTx } from '@midnightntwrk/midnight-js-types';
 import { assertDefined } from '@midnightntwrk/midnight-js-utils';
 import { describe, expect, it, vi } from 'vitest';
@@ -99,12 +99,15 @@ describe('governance/unproven-tx', () => {
   });
 
   it('createUnprovenRemoveVerifierKeyTx returns an unproven v9 handle', async () => {
+    const stateWithOperation = new CompactContractState();
+    stateWithOperation.setOperation('op', new ContractOperation());
+
     const tx = await createUnprovenRemoveVerifierKeyTx(
       mockZKProvider,
       mockCompiledContract,
       dummyContractAddress,
       'op',
-      dummyContractState,
+      stateWithOperation,
       dummySigningKey,
       dummyCPK,
       MOCK_CONFIG
