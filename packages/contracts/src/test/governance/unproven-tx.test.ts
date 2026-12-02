@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import {
   MaintenanceUpdate,
@@ -99,8 +101,12 @@ describe('governance/unproven-tx', () => {
   });
 
   it('createUnprovenRemoveVerifierKeyTx returns an unproven v9 handle', async () => {
+    const keyedOperation = new ContractOperation();
+    keyedOperation.verifierKey = new Uint8Array(
+      readFileSync(new URL('../resources/compiled/shielded-map/keys/deposit.verifier', import.meta.url))
+    );
     const stateWithOperation = new CompactContractState();
-    stateWithOperation.setOperation('op', new ContractOperation());
+    stateWithOperation.setOperation('op', keyedOperation);
 
     const tx = await createUnprovenRemoveVerifierKeyTx(
       mockZKProvider,
