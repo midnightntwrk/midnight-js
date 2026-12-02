@@ -11,9 +11,7 @@
 Builds the transaction's Zswap offers once the composer holds every call's
 partition, in `calls` order. Returns serialized offer bytes per segment; an
 absent member is the normal shape of a segment that moves no shielded coin.
-
-A function rather than ready-made bytes: there is deliberately no way to
-supply an offer without being handed the partition it must be routed against.
+There is no way to supply an offer without being handed the partition.
 
 ## Parameters
 
@@ -35,5 +33,5 @@ readonly [`PartitionedCallTranscript`](PartitionedCallTranscript.md)[]
 
 ## See
 
-[ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md) for why the boundary is not known until the
-composer has split the transcripts.
+ - [ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md)
+ - [EraBoundary](../../documents/EraBoundary.md)

@@ -37,7 +37,7 @@ interface MidnightProviders<PCK, PSI, PS> {
   walletProvider: WalletProvider;                       // Transaction balancing
   midnightProvider: MidnightProvider;                   // Transaction submission
   config: MidnightConfig;                               // Network id and transaction TTL
-  loggerProvider?: LoggerProvider;                      // Optional logging
+  loggerProvider?: LoggerProvider;                      // Optional logging, e.g. a pino instance
 }
 
 interface MidnightConfig {
@@ -56,7 +56,8 @@ interface MidnightConfig {
 | `ProofProvider`        | ZK proof generation                      |
 | `WalletProvider`       | Transaction balancing and signing        |
 | `MidnightProvider`     | Transaction submission to network        |
-| `LoggerProvider`       | Logging utilities                        |
+| `LoggerProvider`       | Logger the framework writes to (a pino instance fits) |
+| `MidnightLogger`       | Narrow logger: `(fields, message)` methods |
 
 ## ZK Artifacts
 

@@ -548,11 +548,24 @@ export const logScopeFailure = (
 ): unknown => {
   if (outerTxCtx === undefined) {
     const scopeName = txOptions?.scopeName ?? '<unnamed>';
-    providers?.loggerProvider?.error?.call(
-      providers.loggerProvider,
-      { err, scopeName, phase },
-      `Scoped transaction '${scopeName}' failed while ${phase}: ${String(err)}`
-    );
+    try {
+      const logger = providers?.loggerProvider;
+      if (logger?.error) {
+        let description: string;
+        try {
+          description = String(err);
+        } catch {
+          description = '<unprintable error>';
+        }
+        logger.error.call(
+          logger,
+          { err, scopeName, phase },
+          `Scoped transaction '${scopeName}' failed while ${phase}: ${description}`
+        );
+      }
+    } catch {
+      // SWALLOWS a fault of the configured logger only: the caller must get `err` unchanged.
+    }
   }
   return err;
 };

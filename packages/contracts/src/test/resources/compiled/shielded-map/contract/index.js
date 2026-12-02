@@ -1,5 +1,5 @@
 import * as __compactRuntime from '@midnight-ntwrk/compact-runtime';
-__compactRuntime.checkRuntimeVersion('0.21.0');
+__compactRuntime.checkRuntimeVersion('0.22.0');
 
 const _descriptor_0 = new __compactRuntime.CompactTypeUnsignedInteger(65535n, 2);
 
@@ -335,7 +335,15 @@ export class Contract {
                                                  value: __compactRuntime.StateValue.newCell({ value: _descriptor_1.toValue(tmp_0),
                                                                                               alignment: _descriptor_1.alignment() }).encode() } },
                                        { push: { storage: false,
-                                                 value: __compactRuntime.StateValue.newNull().encode() } },
+                                                 value: __compactRuntime.StateValue.newArray()
+                                                          .arrayPush(__compactRuntime.StateValue.newNull())
+                                                          .encode() } },
+                                       { dup: { n: 2 } },
+                                       { dup: { n: 2 } },
+                                       'member',
+                                       { idx: { cached: true,
+                                                pushPath: false,
+                                                path: [ { tag: 'stack' }] } },
                                        { ins: { cached: true, n: 2 } },
                                        { swap: { n: 0 } }]);
     return [];
@@ -494,7 +502,7 @@ const _emptyContext = {
 const _dummyContract = new Contract({ dummy: (...args) => undefined });
 export const pureCircuits = {};
 export const expectedVk = {
-  'deposit': '43728dc21ac9b142576dd37d3cb5efa5d58ae65fc3f829ad90de864e9e13b18f',
+  'deposit': '11f2403e2752ee49c8c6f3cdf02831fc3e1ec5a54107cff63bcb1c321ad082a2',
 };
 
 export const circuitSignatures = {

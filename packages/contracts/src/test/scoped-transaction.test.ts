@@ -47,6 +47,61 @@ describe('scoped transaction failures', () => {
     expect(logError.mock.calls[0]?.[0]?.err).toBe(failure);
   });
 
+  it('rethrows the original failure when the logger itself throws', async () => {
+    // Arrange
+    const failure = new Error('circuit failed');
+    const providers = {
+      ...createMockProviders(),
+      loggerProvider: {
+        error: () => {
+          throw new Error('logger down');
+        },
+        isLevelEnabled: () => true
+      }
+    };
+
+    // Act
+    const rejection = withContractScopedTransaction(providers, async () => {
+      throw failure;
+    });
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+  });
+
+  it('logs and rethrows a thrown value that cannot be turned into a string', async () => {
+    // Arrange
+    const { providers, error: logError } = withErrorLog();
+    const failure: unknown = Object.create(null);
+
+    // Act
+    const rejection = withContractScopedTransaction(providers, async () => {
+      throw failure;
+    });
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      { err: failure, scopeName: '<unnamed>', phase: 'executing' },
+      "Scoped transaction '<unnamed>' failed while executing: <unprintable error>"
+    );
+  });
+
+  it('does not turn the failure into a string when no error logger is configured', async () => {
+    // Arrange
+    const toString = vi.fn(() => 'circuit failed');
+    const failure = { toString };
+
+    // Act
+    const rejection = withContractScopedTransaction(createMockProviders(), async () => {
+      throw failure;
+    });
+
+    // Assert
+    await expect(rejection).rejects.toBe(failure);
+    expect(toString).not.toHaveBeenCalled();
+  });
+
   it('logs <unnamed> when no scopeName is provided', async () => {
     // Arrange
     const { providers, error: logError } = withErrorLog();

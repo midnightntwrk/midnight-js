@@ -6,15 +6,9 @@
 
 # Interface: Ledger8Engine
 
-The public surface createLedger8Engine builds: the pre-fork ledger 8
-EXECUTION capabilities.
-
-The two execution members are ASYNCHRONOUS. They used to be synchronous, and
-the docblock here used to promise it: compact-js builds a circuit call on
-`Effect.tryPromise`, so `runSync` cannot discharge it and the promise is not
-satisfiable. Nothing else about the surface changed shape -- every value
-crossing it is still plain data or an era handle, and no `Effect` reaches a
-caller.
+The pre-fork ledger 8 execution capabilities createLedger8Engine
+builds. Every value crossing it is plain data or an era handle; no `Effect`
+reaches a caller.
 
 ## See
 
@@ -26,13 +20,9 @@ caller.
 
 > **composeMaintenanceTx**(`request`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Composes an UNPROVEN v8 transaction carrying one maintenance update --
-insert a verifier key, remove one, or replace the maintenance authority --
-built and signed by compact-js's ledger 8 `ContractExecutable`.
-
-ASYNCHRONOUS for the same reason [Ledger8Engine.executeCircuit](#executecircuit) is.
-Reads the FULL state off the bytes the chain holds, and refuses a signing
-key other than the committee's first member before anything is signed.
+Composes an UNPROVEN v8 transaction carrying one maintenance update
+(insert a verifier key, remove one, or replace the authority). Does not
+check whether the targeted key slot is occupied.
 
 #### Parameters
 
@@ -51,13 +41,19 @@ ComposeOptionError Naming `'networkId'`, `'ttl'`, `'signingKey'`,
 
 #### Throws
 
-MaintenanceAuthorityMismatchError When the signing key is not the
-  committee's first member.
+MaintenanceAuthorityMismatchError When the authority has no
+  committee, needs more than one signature, or the signing key is not its
+  first member.
 
 #### Throws
 
-ComposeFailedError At stage `'maintenance-update'` when compact-js
-  refuses to build or sign the update.
+ComposeFailedError At stage `'maintenance-update'` when the address,
+  compact-js or the ledger refuses the update, with that failure on `cause`;
+  a coded cause is rethrown as itself.
+
+#### Throws
+
+InvalidArgumentError When an untyped caller names an unknown update kind.
 
 ***
 
@@ -65,12 +61,8 @@ ComposeFailedError At stage `'maintenance-update'` when compact-js
 
 > **executeCircuit**\<`C`, `PS`\>(`options`): `Promise`\<[`TranscriptPojo`](TranscriptPojo.md)\>
 
-Runs one circuit against the decoded contract state the chain serves.
-
-Takes the state and the balances beside it as ONE value -- see
-[Ledger8CircuitOptions.contractState](Ledger8CircuitOptions.md#contractstate) -- because the balances a
-circuit reads do not live inside the primary state, and two separate
-options could describe two different blocks.
+Runs one circuit against the decoded contract state the chain serves,
+with the balances on the same value ([Ledger8CircuitOptions.contractState](Ledger8CircuitOptions.md#contractstate)).
 
 #### Type Parameters
 
@@ -100,7 +92,8 @@ StateConversionFailedError At stage `'state conversion'` when the
 
 #### Throws
 
-InvalidArgumentError When the contract declares no circuit of that name.
+InvalidArgumentError When the contract declares no circuit of that name, or
+  `nowSeconds` is not a finite number.
 
 ***
 
@@ -108,12 +101,8 @@ InvalidArgumentError When the contract declares no circuit of that name.
 
 > **executeConstructor**\<`C`, `PS`\>(`options`): `Promise`\<[`ConstructorResultPojo`](ConstructorResultPojo.md)\>
 
-Runs one ledger 8 constructor and returns the state it built.
-
-ASYNCHRONOUS for the same reason [Ledger8Engine.executeCircuit](#executecircuit) is.
-Stricter than the leg it replaced: compact-js registers a verifier key
-against every declared entry point and refuses a missing one, where the
-hand-written constructor left every slot blank.
+Runs one ledger 8 constructor and returns the state it built, with a
+verifier key registered for every declared entry point.
 
 #### Type Parameters
 
@@ -145,6 +134,11 @@ ComposeOptionError Naming option `'signingKey'` when a supplied key
 ComposeFailedError At stage `'deploy-verifier-key-blob'` when the
   ledger refuses the bytes served for a circuit.
 
+#### Throws
+
+ContractExecutionError When the key reader serves no key for a
+  declared entry point; compact-js's refusal is on `cause`.
+
 ***
 
 ### reexpressOperationsForLedger9()
@@ -153,9 +147,6 @@ ComposeFailedError At stage `'deploy-verifier-key-blob'` when the
 
 Re-expresses a ledger 8 contract's entry points as a ledger 9 contract state, so a
 keep-state call has an operation registry the ledger 9 composer can read.
-
-Fork-crossing work, which is why it sits here rather than on either era facade: the input is
-what the ledger 8 decoder read off the chain, and the output is for ledger 9.
 
 #### Parameters
 
@@ -167,11 +158,22 @@ readonly [`ContractEntryPointPojo`](ContractEntryPointPojo.md)[]
 
 `Uint8Array`
 
+#### Throws
+
+ComposeOptionError Naming `'contractStateBytes'` when no entry point carries a key.
+
+#### See
+
+[CrossEraOperationRegistry](../../documents/CrossEraOperationRegistry.md)
+
 ***
 
 ### wrapKeepStateCall()
 
 > **wrapKeepStateCall**(`options`): [`ContractCallPrototype`](https://github.com/midnightntwrk/midnight-ledger)
+
+Wraps a ledger 8 transcript into a v9 call prototype against the migrated
+v9 contract state, which must already register the circuit's operation.
 
 #### Parameters
 
@@ -182,3 +184,9 @@ readonly [`ContractEntryPointPojo`](ContractEntryPointPojo.md)[]
 #### Returns
 
 [`ContractCallPrototype`](https://github.com/midnightntwrk/midnight-ledger)
+
+#### Throws
+
+ComposeFailedError At stage `'wrap-call'` when the state registers
+  no operation for the circuit, or `'call-verifier-key'` when that
+  operation has no verifier key.

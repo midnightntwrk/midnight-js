@@ -10,8 +10,6 @@
 
 The sentinel that asks for the ledger's own INITIAL cost model instead of the chain's.
 
-Spelled out as a value a caller has to name, because the thing it selects is wrong for any chain
-that has been running: the initial parameters are the model the chain started with, and prices
-adjust per block. Partitioning against them draws the guaranteed/fallible boundary in the wrong
-place and the node then refuses the guaranteed segment with `Transcript(Execution(OutOfGas))` --
-after the caller has already paid to prove it.
+Wrong for any chain that has been running: the node then refuses the guaranteed segment with
+`Transcript(Execution(OutOfGas))` after the proof is paid for. See the `VersionTaggedPayloads`
+document of `@midnightntwrk/midnight-js-types`.

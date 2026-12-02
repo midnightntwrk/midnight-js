@@ -40,7 +40,7 @@ A provider for logging functions.
 
 ## Methods
 
-### isLevelEnabled()
+### ~~isLevelEnabled()~~
 
 > **isLevelEnabled**(`level`): `boolean`
 
@@ -53,3 +53,7 @@ A provider for logging functions.
 #### Returns
 
 `boolean`
+
+#### Deprecated
+
+The framework never calls it. It will be removed in the next major release.

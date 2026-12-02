@@ -86,6 +86,7 @@ import {
   EraInvariantViolationError,
   EraMismatchError,
   ForkCrossedDuringOperationError,
+  IncompleteCallTxPrivateStateConfig,
   IncompleteDeployContractPrivateStateConfig,
   IncompleteFindContractPrivateStateConfig,
   Ledger8AmbiguousEntryPointError,
@@ -1962,6 +1963,57 @@ describe('the ledger 8 native pipeline through the unchanged entry points', () =
     expect(finalized.circuitId).toBe(CIRCUIT_ID);
     expect(contractStatesOf(providers.privateStateProvider).get).not.toHaveBeenCalled();
     expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
+  });
+
+  type Ledger8CallEntryPoint = (
+    providers: Ledger8Providers,
+    options: Ledger8CallTxOptions<CoinReceiver016Contract, typeof CIRCUIT_ID>
+  ) => Promise<unknown>;
+  it.each<[string, Ledger8CallEntryPoint]>([
+    ['submitCallTx', (providers, options) => submitCallTx(providers, options)],
+    ['submitCallTxAsync', (providers, options) => submitCallTxAsync(providers, options)],
+    ['createUnprovenCallTx', (providers, options) => createUnprovenCallTx(providers, options)],
+    ['createLedger8UnprovenCallTx', (providers, options) => createLedger8UnprovenCallTx(providers, options)]
+  ])('%s refuses a privateStateId written as undefined, as the ledger 9 call does', async (_, entryPoint) => {
+    // Arrange
+    const providers = preForkProviders(v6Envelope);
+
+    // Act
+    const calling = entryPoint(providers, { ...callOptions(), privateStateId: undefined });
+
+    // Assert
+    await expect(calling).rejects.toMatchObject({
+      name: 'InvalidArgumentError',
+      code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+      message: expect.stringContaining("'privateStateId' was given as undefined")
+    });
+    expect(contractStatesOf(providers.privateStateProvider).get).not.toHaveBeenCalled();
+    expect(providers.proofProvider.proveTx).not.toHaveBeenCalled();
+    expect(providers.midnightProvider.submitTx).not.toHaveBeenCalled();
+  });
+
+  it('refuses a privateStateId written as undefined without a private state provider as an incomplete configuration', async () => {
+    // Arrange
+    const { privateStateProvider: _, ...withoutPrivateStates } = preForkProviders(v6Envelope);
+
+    // Act
+    // @ts-expect-error a JavaScript caller can pass a provider set without a private-state provider
+    const calling = submitCallTx(withoutPrivateStates, { ...callOptions(), privateStateId: undefined });
+
+    // Assert
+    await expect(calling).rejects.toBeInstanceOf(IncompleteCallTxPrivateStateConfig);
+  });
+
+  it('runs a call with neither a privateStateId nor a private state provider', async () => {
+    // Arrange
+    const { privateStateProvider: _, ...withoutPrivateStates } = preForkProviders(v6Envelope);
+
+    // Act
+    // @ts-expect-error a JavaScript caller can pass a provider set without a private-state provider
+    const finalized = await submitCallTx(withoutPrivateStates, callOptions());
+
+    // Assert
+    expect(finalized.circuitId).toBe(CIRCUIT_ID);
   });
 
   /**
