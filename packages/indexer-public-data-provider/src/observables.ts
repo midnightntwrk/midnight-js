@@ -185,21 +185,8 @@ export const withValidFetchData = <A>(): Rx.OperatorFunction<FetchResult<A>, Non
     Rx.filter((data): data is NonNullable<A> => data != null)
   );
 
-/**
- * Polls `query` immediately and then every `pollInterval` ms until
- * `predicate(data)` holds, then emits `mapFn(data)` once and completes.
- * Centralizes the cache policy (`no-cache` on initial/next/fetch), the
- * `withCompleteQueryData` unwrap, and the `take(1)` semantics that every
- * poll-until-first-match call site previously hand-rolled.
- *
- * Two forms:
- * 1. Type-guard `predicate` — `mapFn` receives the narrowed type and may
- *    access fields the predicate proved present without a cast.
- * 2. Plain `boolean` `predicate` — `mapFn` receives the un-narrowed
- *    `TQuery` and must cast or guard inside its body (the established
- *    `ExcludeEmptyAndNull<>` pattern at sites where the codegen union
- *    includes empty-object members).
- */
+// Polls now and every `pollInterval` ms, with `no-cache`, until `predicate` holds, then emits
+// `mapFn(data)` once. A type-guard predicate narrows what `mapFn` receives; a boolean one does not.
 export function pollUntilPresent<TQuery, TVars extends OperationVariables, TNarrowed extends TQuery, TResult>(
   apolloClient: ApolloClient,
   query: TypedDocumentNode<TQuery, TVars>,
@@ -386,19 +373,9 @@ export const waitForUnshieldedBalancesToAppear =
       pollInterval
     );
 
-/**
- * Subscribes to `UNSHIELDED_BALANCE_SUB($address, $offset)`: the same
- * server-filtered feed of this contract's actions as {@link blockOffsetToState$},
- * selecting the balances each action leaves instead of the state.
- *
- * Drops the indexer's fork-block re-emission of an action (its `stateAt` is a
- * later block than its own): a ledger fork translates the state, not the
- * balances, so the re-emission would repeat the action's balances as a second
- * element.
- *
- * @throws IndexerInvariantError When an action's `stateAt` is neither its own
- * block nor a later one.
- */
+// The contract-action feed of blockOffsetToState$, selecting balances. Drops the fork-block
+// re-emission (see SubscriptionShapes "What the feed serves"). Throws IndexerInvariantError when an
+// action's `stateAt` is neither its own block nor a later one.
 export const blockOffsetToUnshieldedBalances$ =
   (apolloClient: ApolloClient) =>
   (contractAddress: ContractAddress) =>

@@ -23,39 +23,13 @@ import type { ReadMethod } from '@midnightntwrk/midnight-js-types';
 
 import { UnknownRecordEraError } from './errors';
 
-/**
- * Resolves the ledger era of a record read from the indexer, so the read path
- * can dispatch the decode to the runtime that wrote the bytes.
- *
- * The `era` discriminant on a finalized-transaction record is derived from
- * the record's own `protocolVersion`, never asserted: stamping a literal
- * `'v9'` would let the discriminant disagree with the `protocolVersion` in the
- * same record, and a consumer that narrows on it would be misled.
- *
- * Resolved BEFORE any deserializer runs: each era has its own decoder, and the
- * era is what selects it.
- *
- * A `protocolVersion` this client cannot place on the era timeline is reported
- * as an `IndexerError` subclass, so the package's documented "catch any indexer
- * error with one `instanceof` check" contract holds on this path too.
- *
- * @param record The indexer record, carrying the raw `protocolVersion`.
- * @param method The read-surface method resolving the era, for the error message.
- * @param recordRef The transaction id or contract address being read, so a
- *                  failure names which record it was. Optional only because
- *                  not every call site has one to hand.
- * @returns The era the record was written under.
- * @throws UnknownRecordEraError if `protocolVersion` maps to no era at all — a
- *         network outside the node 1.x/2.x range this framework supports, or a
- *         value that is not a non-negative integer.
- */
+// The era is derived from the record's own `protocolVersion`, never asserted, before any decoder
+// runs (see ADR 0006). An unplaceable version becomes UnknownRecordEraError, an IndexerError,
+// with the original on `cause` (see ADR 0008).
 export const resolveReadEra = (record: VersionedRecord, method: ReadMethod, recordRef?: string): LedgerEra => {
   try {
     return versionOfRecord(record);
   } catch (error) {
-    // Re-reported rather than propagated so that an unmappable era reaches
-    // consumers as an IndexerError like every other failure from this package.
-    // The original is preserved on `cause`.
     if (error instanceof UnknownProtocolVersionError) {
       throw new UnknownRecordEraError(method, record.protocolVersion, { cause: error }, recordRef);
     }

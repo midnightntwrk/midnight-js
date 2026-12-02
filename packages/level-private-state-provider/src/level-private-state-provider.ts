@@ -97,60 +97,41 @@ export interface LevelPrivateStateProviderConfig {
    */
   readonly signingKeyStoreName: string;
   /**
-   * Provider function that returns the password used for encrypting private state.
+   * Returns the password used to encrypt private state.
    *
-   * The password must satisfy the strength policy enforced by `validatePassword`
-   * from `@midnightntwrk/midnight-js-utils`:
-   * - minimum 16 characters
-   * - at least 3 of: uppercase, lowercase, digits, special characters
-   * - no more than 3 consecutive identical characters
-   * - no sequential patterns of length 4+ (e.g. `1234`, `abcd`)
+   * The password must pass `validatePassword` from `@midnightntwrk/midnight-js-utils`: at least
+   * 16 characters, at least 3 of uppercase, lowercase, digits and special characters, no more than
+   * 3 identical characters in a row, and no sequence of 4 or more (`1234`, `abcd`). Custom export
+   * and import passwords follow the same policy. A violation is `PasswordValidationError` on
+   * storage, `PrivateStateExportError` / `SigningKeyExportError` (with `cause`) on export, and
+   * `ImportPasswordValidationError` (with `passwordError`) on import.
    *
-   * The same policy is applied to custom passwords passed to
-   * {@link ContractPrivateStates.exportPrivateStates} / `exportSigningKeys` and
-   * their `importPrivateStates` / `importSigningKeys` counterparts. Violations
-   * surface as `PasswordValidationError` on storage paths, wrapped as
-   * `PrivateStateExportError` / `SigningKeyExportError` (with `cause`) on
-   * export paths, and as `ImportPasswordValidationError` (with
-   * `passwordError`) on import paths.
+   * SECURITY: use a strong, secret password, never public key material or another non-secret value.
    *
-   * SECURITY: Use a strong, secret password. Never use public key material
-   * or other non-secret values as the password source.
-   *
-   * Private state is stored with `superjson`. Plain objects, arrays, `string`,
-   * `number`, `boolean`, `null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`,
-   * `RegExp`, `URL`, `Map`, `Set`, `Buffer` and the nine built-in typed arrays are
-   * read back unchanged, and shared references and cycles are preserved. Anything
-   * else — including `Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, and any
-   * subclass of the types above — is refused by
-   * {@link ContractPrivateStates.set} with a `PrivateStateSerializationError`,
+   * Private state is stored with `superjson`. Plain objects, arrays, `string`, `number`, `boolean`,
+   * `null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`, `RegExp`, `URL`, `Map`, `Set`,
+   * `Buffer` and the nine built-in typed arrays read back unchanged, with shared references and
+   * cycles kept. Anything else (`Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, any subclass of
+   * the above) is refused by {@link ContractPrivateStates.set} with `PrivateStateSerializationError`,
    * because storage would drop it, empty it or read it back as a different value.
    *
    * @example
    * ```typescript
-   * {
-   *   privateStoragePasswordProvider: async () => await getSecretPassword()
-   * }
+   * { privateStoragePasswordProvider: async () => await getSecretPassword() }
    * ```
    */
   readonly privateStoragePasswordProvider: PrivateStoragePasswordProvider;
   /**
-   * Account identifier used to scope storage. This ensures data isolation
-   * between different accounts/wallets using the same database.
+   * Account identifier that scopes storage, so accounts sharing one database stay apart.
    *
-   * For a new store, use the wallet's coin public key, `walletProvider.getCoinPublicKey()`,
-   * as it is. For an existing store, keep the value it was created with: another value
-   * opens another, empty store, and the private states and signing keys stored under the
-   * old value are no longer read.
-   *
-   * The accountId is hashed (SHA-256, first 32 chars) before being used
-   * in storage paths.
+   * For a new store, use the wallet's coin public key, `walletProvider.getCoinPublicKey()`, as it
+   * is. For an existing store, keep the value it was created with: another value opens another,
+   * empty store, and the private states and signing keys stored under the old value are no longer
+   * read. The value is hashed before it is used in storage paths.
    *
    * @example
    * ```typescript
-   * {
-   *   accountId: walletProvider.getCoinPublicKey()
-   * }
+   * { accountId: walletProvider.getCoinPublicKey() }
    * ```
    */
   readonly accountId: string;
@@ -220,12 +201,9 @@ const defaultLevelFactory: LevelFactory = (dbName: string) =>
 /** Tail of the pending operation chain for each database, keyed by database name. */
 const dbAccessQueues = new Map<string, Promise<void>>();
 
-/**
- * Serializes access to one database, so overlapping callers queue instead of
- * colliding on the LevelDB lock. The slot is claimed before the first `await`,
- * so queue order equals call order: callers must not await anything before
- * entering. Not reentrant.
- */
+// Queues callers of one database instead of colliding on the LevelDB lock. The slot is claimed
+// before the first `await` so queue order is call order; callers must not await before entering.
+// Not reentrant.
 const withDbLock = async <A>(dbName: string, operation: () => Promise<A>): Promise<A> => {
   const pending = dbAccessQueues.get(dbName);
   const current = pending === undefined ? operation() : pending.then(operation);
@@ -334,14 +312,8 @@ interface EncryptionCacheEntry {
   readonly passwordFingerprint: Uint8Array;
 }
 
-/**
- * Module-level cache for StorageEncryption instances, keyed by `${dbName}:${levelName}`.
- * This cache avoids repeated PBKDF2 key derivation (600,000 iterations) on each operation.
- *
- * Note: This cache has no size limit. For typical usage with a small number of
- * database/level combinations, this is acceptable. If using dynamic db/level names,
- * call `invalidateEncryptionCache()` to prevent unbounded growth.
- */
+// Keyed by `${dbName}:${levelName}`; unbounded, so dynamic names need `invalidateEncryptionCache()`
+// (see the package README, "Cache Management").
 const encryptionCache = new Map<string, EncryptionCacheEntry>();
 
 const KEY_CHECK_PLAINTEXT = 'midnight-private-state-key-check';
@@ -934,15 +906,12 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
       async exportPrivateStates(options?: ExportPrivateStatesOptions): Promise<PrivateStateExport> {
         const maxStates = options?.maxStates ?? MAX_EXPORT_STATES;
 
-        // Validate custom password if provided
         if (options?.password !== undefined) {
           validateExportPassword(options.password);
         }
 
-        // Determine export password - use provided password or storage password
         const exportPassword = options?.password ?? await getPasswordFromProvider(passwordProvider);
 
-        // Get all private states (not signing keys)
         const { privateState } = scopedNames;
         const ownStates = await getAllEntries<string, PS>(ctx, privateState, passwordProvider, prefix);
         const states = new Map<PSI, PS>(
@@ -959,8 +928,7 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
           );
         }
 
-        // Serialize states using superjson (to preserve types like BigInt, Buffer, etc.)
-        // Include metadata in the encrypted payload to ensure it's authenticated
+        // Metadata goes inside the encrypted payload, so it is authenticated (see ADR 0029).
         const payload: PrivateStatePayload<PSI> = {
           version: CURRENT_EXPORT_VERSION,
           exportedAt: new Date().toISOString(),
@@ -970,7 +938,7 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
           ) as Record<PSI, string>
         };
 
-        // Create new encryption instance for export (different salt from storage)
+        // A fresh salt, not the storage one (see ADR 0029).
         const exportEncryption = await StorageEncryption.create(exportPassword, { cryptoBackend: ctx.cryptoBackend });
         const encryptedPayload = await exportEncryption.encrypt(JSON.stringify(payload));
 
@@ -989,28 +957,22 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
         const conflictStrategy = options?.conflictStrategy ?? 'error';
         const maxStates = options?.maxStates ?? MAX_EXPORT_STATES;
 
-        // Validate format identifier
         if (exportData.format !== 'midnight-private-state-export') {
           throw new InvalidExportFormatError('Unrecognized export format');
         }
 
-        // Validate structure
         if (!exportData.encryptedPayload || !exportData.salt) {
           throw new InvalidExportFormatError('Missing required fields');
         }
 
-        // Validate salt format
         validateSalt(exportData.salt);
 
-        // Validate custom password if provided
         if (options?.password !== undefined) {
           validateImportPassword(options.password);
         }
 
-        // Determine import password - use provided password or storage password
         const importPassword = options?.password ?? await getPasswordFromProvider(passwordProvider);
 
-        // Decrypt the payload - use single generic error to prevent oracle attacks
         let payload: PrivateStatePayload<PSI>;
         try {
           const salt = Buffer.from(exportData.salt, 'hex');
@@ -1018,11 +980,10 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
           const decryptedJson = await importEncryption.decrypt(exportData.encryptedPayload);
           payload = JSON.parse(decryptedJson);
         } catch {
-          // Single generic error - don't reveal whether password was wrong or data was corrupted
+          // One generic error, so import is no password-or-corruption oracle (see ADR 0029).
           throw new ExportDecryptionError();
         }
 
-        // Validate payload structure (metadata is now inside encrypted payload)
         if (
           !payload.states ||
           typeof payload.states !== 'object' ||
@@ -1032,17 +993,15 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
           throw new ExportDecryptionError();
         }
 
-        // Validate version from authenticated payload
         if (!SUPPORTED_EXPORT_VERSIONS.includes(payload.version)) {
           throw new InvalidExportFormatError(
             `Export version ${payload.version} is not supported. Supported versions: ${SUPPORTED_EXPORT_VERSIONS.join(', ')}`
           );
         }
 
-        // stateIds are raw state IDs (not scoped with contract address)
+        // Raw state ids, not scoped with the contract address.
         const stateIds = Object.keys(payload.states) as PSI[];
 
-        // Validate state count matches and is within limits
         if (stateIds.length !== payload.stateCount) {
           throw new ExportDecryptionError();
         }
@@ -1053,7 +1012,6 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
           );
         }
 
-        // Check for conflicts if strategy is 'error'
         if (conflictStrategy === 'error') {
           let conflictCount = 0;
           for (const stateId of stateIds) {
@@ -1067,7 +1025,6 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
           }
         }
 
-        // Import states
         let imported = 0;
         let skipped = 0;
         let overwritten = 0;
@@ -1085,7 +1042,6 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
             }
           }
 
-          // Deserialize and store the state
           const state = superjson.parse<PS>(serializedState);
           await view.set(stateId, state);
 
@@ -1353,44 +1309,22 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
     },
 
     /**
-     * Clears the cached encryption key from process memory.
+     * Clears the cached encryption key from process memory; the next operation asks the password
+     * provider again and re-derives the key.
      *
      * @remarks
-     * This method is only available on the object returned by
-     * {@link levelPrivateStateProvider}; it is not part of the
-     * {@link PrivateStateProvider} interface contract. Code that needs to
-     * call it must hold a reference to the level-provider value rather than
-     * to the interface.
+     * Only on the value {@link levelPrivateStateProvider} returns, not on the
+     * {@link PrivateStateProvider} interface. The key is cached after the first read or write
+     * (see the package README, "Cache Management"). Call this at a security boundary: logout, session timeout, app or screen lock,
+     * or before a heap or core dump.
      *
-     * The provider caches the PBKDF2-derived AES key in memory after the first
-     * read or write, because re-deriving it on every operation (600,000
-     * iterations) would be prohibitively slow. Call this method when the
-     * application reaches a logical security boundary — for example:
+     * It does not protect on-disk backups: the store is encrypted already and the cached key is not
+     * part of a copy. For a portable, separately-passworded backup, use
+     * {@link ContractPrivateStates.exportPrivateStates} (one contract per export).
      *
-     * - user logout
-     * - session timeout
-     * - app lock / screen lock
-     * - before producing any in-process snapshot that could capture
-     *   heap contents (e.g., a debug heap dump or core dump)
-     *
-     * This method does **not** protect on-disk backups of the LevelDB store:
-     * the encrypted store is already on disk, the in-memory key is not part
-     * of the backup, and clearing the cache before copying the database
-     * files changes nothing about the resulting backup. To produce a
-     * portable, separately-passworded backup, use
-     * {@link ContractPrivateStates.exportPrivateStates} (one contract per export) instead.
-     *
-     * Subsequent operations will request the password from the configured
-     * provider and re-derive the key on first access.
-     *
-     * **Limitations.** JavaScript does not guarantee immediate erasure of
-     * memory due to immutable strings, non-deterministic garbage collection,
-     * and V8 runtime internals (string interning, JIT artifacts, function
-     * call stack copies). This method removes the application-level cache
-     * reference, but residual copies of key material may remain in runtime
-     * memory until reclaimed by GC. For threat models requiring cryptographic
-     * memory hygiene at the OS level, use a hardware-backed key store outside
-     * the JavaScript runtime.
+     * JavaScript cannot guarantee that memory is erased: residual copies of key material may stay in
+     * the runtime until garbage collection. For threat models that need OS-level memory hygiene, use a
+     * hardware-backed key store outside the JavaScript runtime.
      */
     async invalidateEncryptionCache(): Promise<void> {
       const { privateState, signingKey } = scopedNames;
@@ -1481,20 +1415,17 @@ const migrateSublevel = (
       try {
         await level.close();
       } catch {
-        // Don't mask the original error - just ignore the close failure
+        // A close failure must not mask the original error.
       }
     }
   });
 
 /**
- * Migrates existing unscoped private state and signing key data to account-scoped sublevels.
+ * Copies unscoped private state and signing key data into the account-scoped sublevels.
  *
- * This function copies data from the legacy unscoped locations to the new account-scoped
- * locations. The original data is preserved (not deleted) to allow for safe rollback if needed.
- * To remove old data after successful migration, manually clear the unscoped sublevels.
- *
- * Note: Running this function multiple times is safe but will re-copy all data, overwriting
- * any changes made in the scoped location since the last migration.
+ * The originals are kept, so a rollback is possible; clear the unscoped sublevels yourself once the
+ * migration is confirmed. Running it again re-copies everything and overwrites changes made in the
+ * scoped location since the last run.
  */
 export const migrateToAccountScoped = async (
   config: Partial<LevelPrivateStateProviderConfig> & Pick<LevelPrivateStateProviderConfig, 'accountId'>

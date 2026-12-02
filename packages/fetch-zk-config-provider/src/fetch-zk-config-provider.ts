@@ -208,10 +208,8 @@ export class FetchZkConfigProvider<K extends string> extends ZKConfigProvider<K>
    * that requires it.
    */
   override async getArtifactRuntimeVersion(): Promise<string> {
-    // The cached promise CLEARS ITSELF on failure, so a transient error is retried rather than
-    // remembered. Written as one self-clearing chain rather than as a stored promise compared
-    // against the slot: nothing can replace the slot between the rejection and this handler, so a
-    // comparison would only add a branch no test can reach.
+    // Clears itself on failure, so a transient error is retried, not remembered (see ADR 0012).
+    // Do not rewrite as a stored promise compared against the slot: that branch can never run.
     this.runtimeVersionPromise ??= this.fetchRuntimeVersion().catch((error: unknown) => {
       this.runtimeVersionPromise = undefined;
       throw error;
@@ -320,10 +318,8 @@ export class FetchZkConfigProvider<K extends string> extends ZKConfigProvider<K>
 }
 
 /**
- * Options for {@link fetchZkConfigProvider}. Combines the remote `baseURL` with fetch and integrity options.
- *
- * Named with a `Create` prefix because {@link FetchZkConfigProviderOptions} — the class constructor's
- * options — already exists; the prefix keeps both names unambiguous rather than being a style inconsistency.
+ * Options for {@link fetchZkConfigProvider}: the remote `baseURL` plus the constructor's
+ * {@link FetchZkConfigProviderOptions}.
  */
 export interface CreateFetchZkConfigProviderOptions extends FetchZkConfigProviderOptions {
   /** The endpoint to query for ZK artifacts. */

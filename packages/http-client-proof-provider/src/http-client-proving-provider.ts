@@ -193,6 +193,12 @@ export interface TimeoutAwareProvingProvider extends ProvingProvider {
   ): Promise<Uint8Array>;
 }
 
+/**
+ * Creates the circuit-level proving provider: one `/check` and one `/prove` request per circuit,
+ * for callers that drive proving step by step.
+ *
+ * @throws InvalidProtocolSchemeError At construction, when `url` is not `http:` or `https:`.
+ */
 export const httpClientProvingProvider = <K extends string>(
   url: string,
   zkConfigProvider: ZKConfigProvider<K> | ZKConfigRegistry,

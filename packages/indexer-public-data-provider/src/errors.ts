@@ -41,12 +41,8 @@ export abstract class IndexerError extends MidnightJsError {}
 /**
  * Raised when a GraphQL response includes one or more `GraphQLFormattedError`
  * entries. Aggregates all server-side errors into a single numbered message
- * and exposes the original array via {@link errors}.
- *
- * The field is named `errors` (not `cause`) because the standard ES2022
- * `Error.cause` slot is contractually a single underlying error, not a
- * peer collection. Reusing `cause` would confuse Node's `util.inspect`
- * causal chain, Sentry, and other structured loggers.
+ * and exposes the original array via {@link errors}, not `cause`: `cause` is one underlying
+ * error, and loggers follow it as a chain.
  *
  * Transport-level and other Apollo failures are reported via {@link IndexerQueryError}.
  */
@@ -447,8 +443,6 @@ export class DecoderEraUnsupportedError extends IndexerError {
  * A record whose era resolved but whose bytes then would not decode is neither
  * of these: it leaves as the `DeserializationError` the runtime produced.
  *
- * Exists so that both era-resolution failures reach a consumer through
- * `IndexerError`.
  * The underlying `UnknownProtocolVersionError` from
  * `@midnightntwrk/midnight-js-protocol` is preserved on `cause`.
  */

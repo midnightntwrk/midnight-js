@@ -178,6 +178,24 @@ provider.invalidateEncryptionCache();
 
 Cache is automatically invalidated after password rotation.
 
+How the cache works, and why:
+
+- Deriving the key with PBKDF2 at 600,000 iterations takes long enough that doing it on every
+  read and write would make the provider unusable, so the key is derived once and kept in
+  process memory. A bounded cache was not chosen: an evicted entry pays a full derivation again,
+  and an application typically opens a handful of sublevels.
+- There is one entry per database and sublevel (`${dbName}:${levelName}`), and the cache has no
+  size limit. An application that opens many differently named databases or sublevels should
+  call `invalidateEncryptionCache()`.
+- The password provider is still called on every operation. A cached key is reused only when
+  the store's salt and an HMAC fingerprint of the password and salt, taken under a random
+  per-process key, both match the ones it was derived from.
+- After the first derivation, records in the current encryption version cost no further
+  derivation. A record in an older version, or written under a different salt, derives its key
+  again.
+- The key stays in memory until it is invalidated, and JavaScript cannot guarantee that the
+  memory is erased afterwards.
+
 ## Migration
 
 ### From Unscoped Storage
