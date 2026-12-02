@@ -133,6 +133,7 @@ import {
   requireLedger8SigningKey,
   toStoredLedger8SigningKey
 } from './ledger8-signing-key';
+import { assertCallPrivateStateIdNamed } from './private-state-pairing';
 import { requireDeployedContract } from './required-reads';
 import { diagnosedSubmit } from './stale-head';
 import { atProviderMethod, proveBalanceSubmit } from './submit-payload';
@@ -676,7 +677,7 @@ export const toLedger8CallEntryOptions = (options: AnyLedger8CallTxOptions): Led
   contractAddress: options.contractAddress,
   circuitId: options.circuitId,
   args: 'args' in options ? options.args : [],
-  privateStateId: 'privateStateId' in options ? options.privateStateId : undefined,
+  ...('privateStateId' in options ? { privateStateId: options.privateStateId } : {}),
   additionalCoinEncPublicKeyMappings: options.additionalCoinEncPublicKeyMappings
 });
 
@@ -774,6 +775,7 @@ export interface Ledger8CallScope {
  * call ran against.
  * @throws InvalidArgumentError if the contract address is malformed, or if the artifact declares no
  * such circuit.
+ * @throws InvalidArgumentError if `privateStateId` is present but `undefined` or `null`.
  * @throws IncompleteCallTxPrivateStateConfig if a `privateStateId` is named with no private-state
  * provider.
  * @throws ScopedTransactionIdentityMismatchError if the scope holds states of another contract or private state.
@@ -810,8 +812,11 @@ export const buildLedger8CallTx = async (
   }
   assertValidMidnightConfig(providers.config);
 
-  if (options.privateStateId !== undefined && providers.privateStateProvider === undefined) {
-    throw new IncompleteCallTxPrivateStateConfig();
+  if ('privateStateId' in options) {
+    if (providers.privateStateProvider === undefined) {
+      throw new IncompleteCallTxPrivateStateConfig();
+    }
+    assertCallPrivateStateIdNamed(options.privateStateId);
   }
   const identity: Ledger8CallIdentity = { contractAddress: options.contractAddress, privateStateId: options.privateStateId };
   const scopeStates = scope?.statesFor(identity);

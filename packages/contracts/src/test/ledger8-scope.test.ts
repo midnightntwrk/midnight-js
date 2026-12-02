@@ -417,6 +417,21 @@ describe('a contract-scoped transaction on a pre-fork (ledger 8) network', () =>
     expect(providers.midnightProvider.submitTx).not.toHaveBeenCalled();
   });
 
+  it('refuses a privateStateId written as undefined in a scope, before anything is proved', async () => {
+    // Arrange
+    const { providers } = await ledger8Providers();
+
+    // Act
+    const error = await withLedger8ContractScopedTransaction(providers, async (txCtx) => {
+      await submitCallTx(providers, { ...callOptions('first', contractAddress), privateStateId: undefined }, txCtx);
+    }).catch((e: unknown) => e);
+
+    // Assert
+    expect(error).toBeInstanceOf(InvalidArgumentError);
+    expect(error).toHaveProperty('message', expect.stringContaining("'privateStateId' was given as undefined"));
+    expect(providers.proofProvider.proveTx).not.toHaveBeenCalled();
+  });
+
   it('refuses a call that stores private state when the scope cannot store it, before anything is proved', async () => {
     // Arrange
     const { providers } = await ledger8Providers();
