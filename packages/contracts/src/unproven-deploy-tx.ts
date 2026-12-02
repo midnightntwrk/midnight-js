@@ -130,16 +130,12 @@ export function createLedger9UnprovenDeployTxFromVerifierKeys<C extends Contract
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contract, and
  *         `'ledger8-artifacts-in-ledger9-container'` for a ledger 9 container whose artifacts declare
  *         ledger 8, before anything else.
- * @throws ConfigurationError If `config` is missing.
- * @throws InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
- *         whitespace.
- * @throws InvalidArgumentError If `config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+ * @throws ConfigurationError If `config` is missing; InvalidArgumentError if its `networkId` is
+ *         not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+ *         whole number that fits a `Date` (see ADR 0016).
  *
  * @remarks
- * The returned {@link Ledger9UnsubmittedDeployTxData} is privacy-sensitive and
- * carries the unproven transaction, signing key, initial private state, and
- * initial Zswap state. See that type for handling guidance before logging,
- * serializing, or transmitting the result.
+ * The returned {@link Ledger9UnsubmittedDeployTxData} is privacy-sensitive; see that type.
  */
 export async function createLedger9UnprovenDeployTxFromVerifierKeys<C extends Contract.Any>(
   zkConfigProvider: ZKConfigProvider<string>,
@@ -235,16 +231,12 @@ export async function createLedger9UnprovenDeployTx<C extends Contract.Any>(
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contract, and
  *         `'ledger8-artifacts-in-ledger9-container'` for a ledger 9 container whose artifacts declare
  *         ledger 8, before anything else.
- * @throws ConfigurationError If `providers.config` is missing.
- * @throws InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
- *         whitespace.
- * @throws InvalidArgumentError If `providers.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+ * @throws ConfigurationError If `providers.config` is missing; InvalidArgumentError if its `networkId` is
+ *         not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+ *         whole number that fits a `Date` (see ADR 0016).
  *
  * @remarks
- * The returned {@link Ledger9UnsubmittedDeployTxData} is privacy-sensitive and
- * carries the unproven transaction, signing key, initial private state, and
- * initial Zswap state. See that type for handling guidance before logging,
- * serializing, or transmitting the result.
+ * The returned {@link Ledger9UnsubmittedDeployTxData} is privacy-sensitive; see that type.
  */
 export async function createLedger9UnprovenDeployTx<C extends Contract.Any>(
   providers: Ledger9UnprovenDeployTxProviders<C>,
@@ -389,8 +381,8 @@ export function createUnprovenDeployTxFromVerifierKeys<C extends Contract.Any>(
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
- *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
- *         ZK config provider propagates unchanged.
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+ *         of the ZK config provider propagates unchanged.
  */
 export async function createUnprovenDeployTxFromVerifierKeys<C extends Contract.Any>(
   zkConfigProvider: ZKConfigProvider<string>,
@@ -446,8 +438,8 @@ export async function createUnprovenDeployTx<C extends Contract.Any>(
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
- *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
- *         ZK config provider propagates unchanged.
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+ *         of the ZK config provider propagates unchanged.
  */
 export async function createUnprovenDeployTx<C extends Contract.Any>(
   providers: Ledger9UnprovenDeployTxProviders<C>,

@@ -19,22 +19,10 @@
  * entry points accept through an additive overload alongside the current
  * (`compact-runtime@0.21`) `CompiledContract` container.
  *
- * Every declaration here is hand-written. The ledger 8 toolchain DOES emit an
- * `index.d.ts`, but it describes one contract in terms of
- * `compact-runtime@0.16` -- a package this one does not depend on and consumers
- * need not install -- where this family is a top type over the whole era. Three
- * things separate the eras at the type level: the circuit CONTEXT, which is the
- * one that fires for a real contract; the fact that ledger 8 circuits and
- * `initialState` return plain objects where the current era returns `Promise`s;
- * and the current era's `CompiledContract` container.
+ * Every declaration here is hand-written (see {@link OverloadTyping}). The single runtime era
+ * decision is `resolveArtifactEra` in `./internal/era`; do not add a second one here.
  *
- * There is no era decision in this file. The single RUNTIME decision is
- * `resolveArtifactEra` in `./internal/era`; do not add a second one here.
- *
- * @see {@link OverloadTyping} for why the declarations are hand-written and
- *      runtime-pinned, how openness is expressed without `any`, and why the
- *      order of the overloads is load-bearing.
- * @see {@link EraDispatch} for the runtime decision and what it may not use.
+ * @see {@link EraDispatch}
  */
 
 import type {
@@ -85,21 +73,12 @@ import type { Ledger8FoundDeployTxPublicData } from './tx-model';
  * The context a ledger 8 circuit receives as its first argument, as a
  * caller READS it.
  *
- * The member list is an invariant, not a description: it must be exactly the
- * ledger 8 runtime's REQUIRED members. `gasLimit`, the one optional member, is
- * therefore absent -- and naming it, or any future optional member, without
- * `?` would collapse {@link Ledger8CircuitParameters} to `never[]` for every
- * ledger 8 contract. `costModel` is named for the same reason rather than for
- * anything this type does on its own: {@link Ledger8CircuitContextArgument}
- * takes its keys from here.
+ * The members must be exactly the ledger 8 runtime's REQUIRED ones: naming an optional member
+ * (such as `gasLimit`) without `?` collapses {@link Ledger8CircuitParameters} to `never[]`. The
+ * era-internal members are `unknown` live values of the previous runtime. The parameter-position
+ * type is {@link Ledger8CircuitContextArgument}.
  *
- * The era-internal members are `unknown`: they are live values of the previous
- * runtime, and nothing outside that runtime may inspect them.
- *
- * This is not the type that stands in a circuit's parameter position -- see
- * {@link Ledger8CircuitContextArgument}.
- *
- * @see {@link OverloadTyping} for why the context needs two types.
+ * @see {@link OverloadTyping}
  */
 export interface Ledger8CircuitContext<PS = unknown> {
   readonly currentQueryContext: unknown;
@@ -111,18 +90,10 @@ export interface Ledger8CircuitContext<PS = unknown> {
 /**
  * The context in the position where a ledger 8 circuit ACCEPTS it.
  *
- * A parameter position is contravariant, so this type is the one that has to be
- * assignable INTO the ledger 8 runtime's real `CircuitContext` -- the opposite
- * direction from {@link Ledger8CircuitContext}. Every member is therefore
- * `never`, and it is derived by a mapped type so the two cannot drift apart on
- * a member.
+ * A parameter position is contravariant, so every member is `never`, mapped from
+ * {@link Ledger8CircuitContext} so the two cannot drift apart. Uninhabited, so no caller can hold one.
  *
- * Deliberately NOT exported: it is uninhabited, so no caller can obtain one,
- * and a type nobody can hold has no place on the surface.
- *
- * @see {@link OverloadTyping} for what this buys, and what broke when the
- *      circuit took {@link Ledger8CircuitContext} here instead.
- * @see {@link ErrorTaxonomy} for how the `Ledger8` names are used.
+ * @see {@link OverloadTyping}; ADR 0018 for the `Ledger8` names.
  */
 export type Ledger8CircuitContextArgument = { readonly [K in keyof Ledger8CircuitContext]: never };
 
@@ -165,18 +136,9 @@ export type Ledger8Witness<PS = unknown> = (...args: never[]) => readonly [PS, u
  * What a ledger 8 artifact's own `initialState` returns: a plain object,
  * NOT a `Promise`.
  *
- * A declaration OF THE ARTIFACT, not a framework result. It is the shape
- * {@link Ledger8Contract.initialState} is read through, and it is what makes
- * the era discriminable at the type level -- the current era's `initialState`
- * answers with a `Promise`.
- *
- * Deliberately NOT the ledger 8 counterpart of `Ledger9ContractConstructorResult`,
- * which is a framework result carrying `era` and `next*` members. There is no
- * ledger 8 counterpart of that type: the constructor output a ledger 8 deploy
- * would publish is spread across `Ledger8DeployedContract`'s `initial*`
- * members, and nothing constructs one today. This type was called
- * `Ledger8ConstructorResult`, which put a false pairing next to
- * `Ledger9ContractConstructorResult` on the published surface.
+ * A declaration of the artifact, not a framework result, and not the counterpart of
+ * `Ledger9ContractConstructorResult`. The current era's `initialState` answers with a `Promise`,
+ * which is what tells the eras apart at the type level.
  */
 export interface Ledger8InitialStateResult<PS = unknown> {
   readonly currentContractState: unknown;
@@ -209,10 +171,8 @@ export type Ledger8PrivateState<C extends Ledger8Contract> =
 /**
  * The name of a callable circuit on a ledger 8 contract.
  *
- * Keyed off `provableCircuits`, NOT `impureCircuits`: `provableCircuits` is the
- * map compact-js indexes to run a circuit, and the one the deploy pre-check
- * demands a verifier key for. Naming the other map lets an artifact whose two
- * maps differ ask for a key the caller cannot name, which is unsatisfiable.
+ * Keyed off `provableCircuits`, the map compact-js runs and the deploy pre-check demands a
+ * verifier key for; `impureCircuits` could ask for a key the caller cannot name.
  */
 export type Ledger8CircuitId<C extends Ledger8Contract> = keyof C['provableCircuits'] & string;
 
@@ -280,10 +240,7 @@ export interface Ledger8CallTxTarget<C extends Ledger8Contract, PCK extends Ledg
 /**
  * Base configuration for a ledger 8 call transaction.
  *
- * `args` is CONDITIONAL, mirroring the current era's `Ledger9CallOptionsWithArguments`: a circuit that
- * takes no arguments of its own has no `args` member at all, rather than one the caller has to
- * satisfy with an empty array, so the two eras do not disagree about the same zero-argument
- * circuit.
+ * A circuit with no arguments has no `args` member, as in the current era.
  */
 export type Ledger8CallTxOptionsBase<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>> =
   Ledger8CircuitParameters<C, PCK> extends []
@@ -386,7 +343,7 @@ export interface Ledger8CallResultPublic extends CallResultPublicBase {
    * It does not survive `structuredClone`, a `postMessage` to a worker, or
    * serialization — anything that walks it sees `__wbg_ptr`, an integer that
    * means nothing outside its module. Serialize it yourself if you need to
-   * keep it; see ADR-0010.
+   * keep it; see ADR 0010.
    */
   readonly nextContractState: Ledger8StateValue;
   /**
@@ -450,10 +407,8 @@ export type Ledger8FinalizedCallTxPublicData = Ledger8CallResultPublic & Finaliz
  */
 export interface Ledger8FinalizedCallTxData<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>> {
   /**
-   * The pipeline that produced this result: always ledger 8 here, even
-   * when the transaction that recorded it is a keep-state transaction tagged
-   * `'v9'`. Those are different facts, and only this one says which module
-   * produced the objects below.
+   * The pipeline that produced this result: always ledger 8 here, even when a keep-state
+   * transaction tagged `'v9'` recorded it (see ADR 0011).
    */
   readonly era: 'v8';
   readonly circuitId: PCK;
@@ -469,7 +424,7 @@ export interface Ledger8FinalizedCallTxData<C extends Ledger8Contract, PCK exten
  * Both state members are LIVE `onchain-runtime-v3` handles, valid only while
  * the ledger 8 runtime instance that produced them is loaded. Neither survives
  * `structuredClone`, a worker transfer or serialization; both are published
- * under ADR-0010 for callers that want the object rather than another decode of
+ * under ADR 0010 for callers that want the object rather than another decode of
  * the same bytes, and both carry an {@link EncodedStateValue} twin for
  * everything else.
  *
@@ -548,10 +503,8 @@ export interface Ledger8ContractCall<TState = Ledger8StateValue> {
  */
 export interface Ledger8UnsubmittedCallTxData<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>> {
   /**
-   * The pipeline that produced this result: always ledger 8 here, even
-   * when the transaction that recorded it is a keep-state transaction tagged
-   * `'v9'`. Those are different facts, and only this one says which module
-   * produced the objects below.
+   * The pipeline that produced this result: always ledger 8 here, even when a keep-state
+   * transaction tagged `'v9'` recorded it (see ADR 0011).
    */
   readonly era: 'v8';
   readonly public: Ledger8CallResultPublic;
@@ -576,10 +529,8 @@ export interface Ledger8UnsubmittedCallTxData<C extends Ledger8Contract, PCK ext
 export interface Ledger8SubmittedCallTx<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>>
   extends SubmittedCallTxBase<Ledger8UnsubmittedCallTxData<C, PCK>> {
   /**
-   * The pipeline that produced this result: always ledger 8 here, even
-   * when the transaction that recorded it is a keep-state transaction tagged
-   * `'v9'`. Those are different facts, and only this one says which module
-   * produced the objects below.
+   * The pipeline that produced this result: always ledger 8 here, even when a keep-state
+   * transaction tagged `'v9'` recorded it (see ADR 0011).
    */
   readonly era: 'v8';
   readonly circuitId: PCK;
@@ -627,22 +578,9 @@ interface Ledger8DeployContractOptionsShared<C extends Ledger8Contract> {
  */
 export interface Ledger8DeployContractOptionsBase<C extends Ledger8Contract>
   extends Ledger8DeployContractOptionsShared<C> {
-  /**
-   * DECLARED on this variant, and only ever `undefined`.
-   *
-   * Left off the variant entirely, `{ compiledContract, privateStateId: 'x' }`
-   * compiled: union excess-property checking admits a member declared on the
-   * SIBLING variant as long as one variant is satisfied, and `compiledContract` alone
-   * satisfies this one. The constructor then ran against `undefined`,
-   * `undefined` was stored under the caller's id, and the handle reported an
-   * `initialPrivateState` typed non-optional while actually undefined.
-   */
+  /** Always `undefined` on this variant (see {@link OverloadTyping}). */
   readonly privateStateId?: never;
-  /**
-   * DECLARED on this variant, and only ever `undefined` — see
-   * {@link Ledger8DeployContractOptionsBase.privateStateId} for why the member
-   * is present rather than absent.
-   */
+  /** Always `undefined` on this variant (see {@link OverloadTyping}). */
   readonly initialPrivateState?: never;
 }
 
@@ -650,12 +588,7 @@ export interface Ledger8DeployContractOptionsBase<C extends Ledger8Contract>
  * Deploy configuration for a ledger 8 contract that carries private state,
  * naming where the state the constructor produces is stored.
  *
- * Both members together or neither: a state with no id has nowhere to go, and
- * an id with no state stores `undefined` under a name a later call will read
- * back. The type refuses either half alone, and
- * `IncompleteDeployContractPrivateStateConfig` refuses it at run time for a
- * caller that reached it through an untyped route. The current era's
- * `Ledger9DeployContractOptionsWithPrivateState` is the same shape for the same reason.
+ * Both members together or neither; see {@link PrivateStatePairing}.
  */
 export interface Ledger8DeployContractOptionsWithPrivateState<C extends Ledger8Contract>
   extends Ledger8DeployContractOptionsShared<C> {
@@ -672,17 +605,8 @@ export interface Ledger8DeployContractOptionsWithPrivateState<C extends Ledger8C
 /**
  * Configuration for deploying a ledger 8 contract.
  *
- * `args` is CONDITIONAL, exactly as {@link Ledger8CallTxOptionsBase}'s is: a
- * constructor that takes no arguments of its own has no `args` member at all.
- * A ledger 8 constructor CAN take arguments — `Ledger8Contract.initialState`
- * says so, and the pipeline under this overload has always passed them through — so
- * denying them here made a zero-argument constructor the only deployable one.
- *
- * The conditional is applied to the WHOLE union, so it reaches both variants: a
- * constructor with parameters demands `args` whether or not private state is
- * named, and a nullary one carries the member on neither. Writing the union
- * inside one branch only would have made the private-state variant the one shape a
- * caller could not supply arguments on.
+ * A constructor with no arguments has no `args` member; one with parameters demands `args` on
+ * both variants (see {@link OverloadTyping}).
  *
  * `additionalCoinEncPublicKeyMappings`, which the current era's deploy options
  * also carry, stays absent by decision; see {@link KeepStatePipeline}.
@@ -834,37 +758,14 @@ export interface Ledger8FoundDeployTxData<C extends Ledger8Contract> {
      * The key this framework holds for the contract's maintenance authority, or
      * `undefined` when it holds none it can use.
      *
-     * ALWAYS PRESENT and possibly `undefined`, rather than optional. REQUIRED on
-     * {@link Ledger8FinalizedDeployTxData}: a deploy always has a key, because it built
-     * the authority; an attach has one only if a deploy on this machine stored
-     * it, or the caller supplied one through
-     * {@link Ledger8FindDeployedContractOptions.signingKey}.
-     *
-     * `undefined` COLLAPSES THREE CASES, and a caller that needs to tell them
-     * apart has to look at the logger rather than at this field:
-     *
-     * 1. nothing is stored for this address;
-     * 2. something is stored that this framework did not write -- an entry naming
-     *    the other signature kind, which the CURRENT era legitimately stores
-     *    under the same address in the same provider, or one whose value is not
-     *    the shape a ledger 8 key has;
-     * 3. the entry could not be READ at all, because `getSigningKey` rejected: a
-     *    wrong store password, a rotation-lock timeout, store I/O, or an entry the
-     *    provider refuses as not a signing key.
-     *
-     * Neither 2 nor 3 fails the attach. Both are reported to the logger provider
-     * as a DEBUG-level dispatch breadcrumb, which is the only place the three
-     * cases are distinguishable.
-     *
-     * The remedy for case 2, and for a refused entry in case 3, is the caller's
-     * either way: pass the ledger 8 key on
-     * {@link Ledger8FindDeployedContractOptions.signingKey}, which replaces the
-     * entry, or remove the entry with
-     * `privateStateProvider.removeSigningKey(address)` first.
+     * `undefined` covers three cases: nothing is stored for this address; an entry this framework
+     * did not write (the other signature kind, or not a ledger 8 key's shape); or an entry that could
+     * not be read. The attach does not fail; only the DEBUG dispatch breadcrumb tells the cases apart.
+     * Remedy: pass the ledger 8 key on {@link Ledger8FindDeployedContractOptions.signingKey} (it
+     * replaces the entry), or first remove the entry with `privateStateProvider.removeSigningKey(address)`.
      *
      * @remarks **Privacy-sensitive.** Signing-key material.
-     * @see {@link KeepStatePipeline} for why the member is not optional, and why
-     * an unreadable entry does not fail the attach.
+     * @see {@link KeepStatePipeline}
      */
     readonly signingKey: SigningKey | undefined;
     /**
@@ -1035,10 +936,8 @@ export interface Ledger8ContractMaintenanceTxInterface {
  */
 export interface Ledger8FoundContract<C extends Ledger8Contract> {
   /**
-   * The pipeline that produced this result: always ledger 8 here, even
-   * when the transaction that recorded it is a keep-state transaction tagged
-   * `'v9'`. Those are different facts, and only this one says which module
-   * produced the objects below.
+   * The pipeline that produced this result: always ledger 8 here, even when a keep-state
+   * transaction tagged `'v9'` recorded it (see ADR 0011).
    */
   readonly era: 'v8';
   /** The artifact this handle was built from: the caller's own contract instance, unchanged. */
@@ -1120,41 +1019,23 @@ export type AnyLedger8FindDeployedContractOptions = Ledger8FindDeployedContractO
 export type AnyLedger8FoundContract = Ledger8FoundContract<Ledger8Contract>;
 
 /**
- * The message for a contract belonging to neither era. This is the SINGLE place its text is
- * written.
+ * The message for a contract belonging to neither era, written only here. It names ledgers, not
+ * toolchain versions, so a runtime bump cannot make it stale.
  *
- * Names the two eras by LEDGER NUMBER, never by toolchain version: this text is thrown at users, and a
- * toolchain version number in it goes stale on every runtime bump.
+ * DO NOT DELETE AS UNUSED or inline it: `EraMismatchError` consumes it, and
+ * `src/test/typecheck/overloads.test-d.ts` pins the wording. Keep it ONE string literal: a `+`
+ * concatenation widens to `string` and costs {@link NeitherContractShape} its literal member.
  *
- * DO NOT DELETE AS UNUSED, and do not inline it either. It is consumed by
- * `EraMismatchError` in `./errors`, which is what `resolveArtifactEra` in `./internal/era`
- * raises when it is handed an object belonging to neither era.
- * `src/test/typecheck/overloads.test-d.ts` pins the wording verbatim, and it is not re-exported
- * from the package index.
- *
- * @see {@link OverloadTyping} for why the text is a runtime `const`, and why it is not wired into
- *      an overload.
+ * @see {@link OverloadTyping}
  */
-// WHY LEDGER NUMBERS, NOT TOOLCHAIN VERSIONS. Earlier wordings named the toolchains -- "neither a 0.16- nor a
-// 0.18-generated contract" -- and that text contradicted itself as soon as the current side moved:
-// a consumer on `0.19.0-rc.0`, which that release pinned, was told their object matched neither of
-// two versions, neither of which was theirs. The message is about which LEDGER an object belongs to,
-// so it names the ledger, not the toolchain version, and no future toolchain release invalidates it.
-// ONE string literal deliberately, never a `+` concatenation: TypeScript widens `'a' + 'b'` to
-// `string`, which would cost {@link NeitherContractShape} its string LITERAL member and break the
-// verbatim pin in `src/test/typecheck/overloads.test-d.ts`.
 export const NEITHER_ERA_CONTRACT_MESSAGE =
   'Object is neither a ledger 8 nor a ledger 9 generated contract.';
 
 /**
- * The type the catch-all overload of every era-dispatching entry point expects, so that an object
- * matching NEITHER era's shape is refused against a name whose own definition says what went
- * wrong.
+ * The named shape a neither-era contract is reported against. No overload takes it (there is no
+ * catch-all overload); the `__error` member only carries {@link NEITHER_ERA_CONTRACT_MESSAGE}.
  *
- * The `__error` member exists only to carry {@link NEITHER_ERA_CONTRACT_MESSAGE}; nothing
- * constructs a value of this type.
- *
- * @see {@link OverloadTyping} for why it is retained ahead of its consumer.
+ * @see {@link OverloadTyping}
  */
 export type NeitherContractShape = { readonly __error: typeof NEITHER_ERA_CONTRACT_MESSAGE }
 

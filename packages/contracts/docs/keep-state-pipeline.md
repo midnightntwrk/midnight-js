@@ -527,7 +527,10 @@ An ATTACH seeds through `Ledger8FindDeployedContractOptions.initialPrivateState`
 by the CURRENT era's own rule rather than a second copy of it: both eras reach
 `setOrGetInitialPrivateState` in `find-deployed-contract.ts`, because
 client-side storage is era-independent and there is nothing about ledger 8
-for the rule to differ on. It runs AFTER the attach has checked every
+for the rule to differ on. The seeding is deliberately kept out of
+`findLedger8Contract`: that function takes a three-member `Pick` of the providers
+and is a pure read path, and widening it to write would hide the one storage
+decision behind the era-specific chain reads. It runs AFTER the attach has checked every
 declared circuit's key, so a state seeded for a contract whose keys turn out not
 to match does not outlive the find that failed.
 

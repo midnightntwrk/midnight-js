@@ -61,21 +61,12 @@ const formatCircuitClause = (circuitId: string | readonly string[] | undefined):
  * An error indicating that a provider, or the read surface, answered in a
  * different ledger era from the one the flow submitted.
  *
- * The transaction methods and the read methods both carry two eras, but any ONE
- * flow through this package hands every provider a transaction handle of a
- * single era and cannot submit or report anything else. An answer in the other
- * era therefore means the provider answered with a handle of an era it was not
- * handed, or that the flow is pointed at a network whose records belong to the
- * other era.
+ * One flow hands every provider a handle of a single era, so an answer in the other era means the
+ * provider misbehaved or the flow points at the wrong network (see {@link EraDispatch}).
  *
- * {@link EraInvariantViolationError.expected} names the only era this flow can
- * accept back, and so which direction the violation went. For the current
- * era's flows that is the era they submit, which is always `'v9'` — the
- * default, so call sites that predate the ledger 8 pipelines read exactly
- * as they did before it existed. The ledger 8 finalizing path passes the
- * network's ledger version instead: it composes ledger 8 transactions but is
- * recorded by whichever ledger the network is on, so the network, not the pipeline, is what
- * the record has to agree with.
+ * {@link EraInvariantViolationError.expected} names the only era the flow accepts back: `'v9'` for
+ * the current era's flows, and the network's ledger version on the ledger 8 finalizing path, which
+ * is recorded by whichever ledger the network is on.
  *
  * {@link EraInvariantViolationError.received} names the era that actually came
  * back. An answer that is not a transaction handle at all is a different
@@ -128,11 +119,8 @@ export class EraInvariantViolationError extends MidnightJsError {
 /**
  * Why an object was refused as belonging to the wrong era, or to neither.
  *
- * One error class over every reason rather than a class per reason: a caller catches "this operation
- * cannot be placed on a ledger era" as one condition, and the reason is what tells it which mistake
- * it made. Some reasons are about the CALLER's contract object, some about the artifact set its ZK
- * config provider serves, and two about a transaction handed to `submitTx`. From the caller's side
- * that is one condition: something it passed does not belong to the era it is being run against.
+ * One class over every reason (see {@link ErrorTaxonomy}): a caller catches one condition and reads
+ * the reason to learn which mistake it made.
  */
 export type EraMismatchReason =
   /** A raw ledger 9 contract instance, passed where its `CompiledContract` container belongs. */
@@ -333,14 +321,11 @@ export class EraMismatchError extends MidnightJsError {
  * the one the contract state it fetched was written by, and that a fresh read of the network's ledger version
  * confirms the first reading was the stale half.
  *
- * The two are read at separate moments, so during the fork window an operation can start from a
- * network version reading that is already behind the state it goes on to fetch.
+ * During the fork window an operation can start from a reading already behind the state it
+ * fetches. Re-running the operation fixes it.
  *
- * The message deliberately does NOT claim which of the two readings moved: the check establishes
- * that they disagree and that a fresh read agrees with the state, never a direction. Do not add
- * one.
- *
- * @see {@link EraDispatch} for the five-step check that produces this error.
+ * @see {@link EraDispatch} for the check that produces this error, and why the message names no
+ * direction.
  */
 export class NetworkVersionStateMismatchError extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.NETWORK_VERSION_STATE_MISMATCH;
@@ -369,12 +354,9 @@ export class NetworkVersionStateMismatchError extends MidnightJsError {
  * An error indicating that the read surface reported a network ledger version and a contract state whose eras
  * disagree, and that the disagreement survived a fresh read of the network's ledger version.
  *
- * Distinct from {@link NetworkVersionStateMismatchError}, and the distinction is the point: there the network
- * version reading was merely stale and re-running fixes it. Here the network version is confirmed, so the served
- * state and the served network version cannot both describe one chain — which is a fault in the data served, not a
- * timing artefact the caller can correct. Deliberately NOT reported as a fork in progress: nothing
- * observed here establishes that one is under way, and telling a caller to wait out a fork that is
- * not happening is worse than telling it to retry.
+ * Unlike {@link NetworkVersionStateMismatchError}, the network version is confirmed, so this is a fault
+ * in the served data that this client cannot correct: retry later, and check the indexer if it
+ * persists. See {@link EraDispatch}.
  */
 export class IndexerInconsistencyError extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.INDEXER_INCONSISTENCY;
@@ -465,21 +447,13 @@ export class LedgerParametersUnservedError extends MidnightJsError {
  * three transaction methods, with the provider's own failure SANITIZED onto
  * `cause`. Raised on every submit path, whatever era the transaction belongs to.
  *
- * ## Why the external failure does not travel as-is
+ * `cause` is a plain {@link Error} with the original's class name and a redacted message, and
+ * nothing else: no own properties (an `AggregateError` keeps a sanitized `errors` list), no further
+ * `cause` chain. An error with a registered code and no `cause` (e.g. `ProviderEraUnsupportedError`,
+ * `InvalidTransactionHandleError`, `EraInvariantViolationError`) passes through unwrapped, so a
+ * caller can still narrow on it.
  *
- * A proof-server HTTP failure and a node submit rejection both routinely carry
- * payload material: a response body echoing the request, a message quoting the
- * serialized transaction, or vendor-specific own properties holding either.
- * Propagating such an error unchanged puts that material into whatever the
- * caller logs it with. So the cause is rebuilt here as a plain {@link Error}
- * carrying the original's CLASS NAME and a redacted message, and nothing else:
- * no own properties, and no further `cause` chain.
- *
- * This package's own coded errors are NOT wrapped: they carry no external
- * payload, and a caller narrowing on `ProviderEraUnsupportedError`,
- * `InvalidTransactionHandleError` or {@link EraInvariantViolationError} must keep seeing them.
- *
- * @see {@link KeepStatePipeline} for what redaction removes and what is dropped.
+ * @see {@link KeepStatePipeline} for why, and what redaction removes.
  */
 export class ProviderFailedError extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.PROVIDER_FAILED;
@@ -568,25 +542,8 @@ export interface SubmittedTransaction {
 /** {@link SubmittedContractOperation} or {@link SubmittedTransaction}. */
 export type SubmittedOperation = SubmittedContractOperation | SubmittedTransaction;
 
-// The remediation, written once per operation kind. The kinds do NOT share one
-// text, and the reason is not tone: after the network has crossed, a ledger 8
-// CALL can simply be run again -- it lands on the keep-state pipeline with no
-// change to the caller's code -- while a ledger 8 DEPLOY or MAINTENANCE
-// update cannot be run again at all, because ledger 8 has neither after
-// the fork. Telling a deployer or a maintainer to re-run would send them at a refusal.
-//
-// Every text opens with the same first step, and its position is load-bearing:
-// a submission rejected while the network was crossing the fork may still have been recorded,
-// so anything that repeats the operation has to come second. Each also NAMES the
-// thing to check, because "verify it did not finalize" is not an instruction a
-// caller with several operations in flight can act on otherwise.
-//
-// Every kind is reachable in production: `call` through `submitCallTx`,
-// `deploy` through `deployContract`'s, `submitDeployTx`'s and `submitLedger8DeployTx`'s
-// ledger 8 paths, and `maintenance`
-// through the ledger 8 overloads of the governance functions. `kind: 'deploy'`
-// is set at exactly one place, inside `deployLedger8Contract`, and `kind: 'maintenance'`
-// inside `submitLedger8MaintenanceTx`.
+// One remediation per operation kind; the verify-first step must stay first
+// (see ForkCrossedRemediation "What a caller is told to do").
 const FORK_CROSSED_MESSAGES: Readonly<
   Record<SubmittedOperationKind, (operation: SubmittedContractOperation, freshEra: LedgerEra) => string>
 > = Object.freeze({
@@ -1145,9 +1102,8 @@ export class IncompleteCallTxPrivateStateConfig extends MidnightJsError {
  * no initial private state to store. The message names the missing half.
  *
  * Raised by `deployContract` (both eras) and `submitDeployTx`, before any provider is touched.
- * It is the deploy member of the three-refusal family `IncompleteCallTxPrivateStateConfig` and
- * {@link IncompleteFindContractPrivateStateConfig} belong to — one client-side rule per entry
- * point, and client-side storage is era-independent.
+ *
+ * @see {@link PrivateStatePairing}
  */
 export class IncompleteDeployContractPrivateStateConfig extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.INCOMPLETE_DEPLOY_PRIVATE_STATE_CONFIG;
@@ -1164,9 +1120,10 @@ export class IncompleteDeployContractPrivateStateConfig extends MidnightJsError 
 }
 
 /**
- * An error indicating that an initial private state was specified for a contract find while a
- * private state ID was not. We can't store the initial private state if we don't have a private state ID,
- * and we need to let the user know that.
+ * An error indicating that a contract find was given an initial private state with no private state
+ * ID to store it under.
+ *
+ * @see {@link PrivateStatePairing}
  */
 export class IncompleteFindContractPrivateStateConfig extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.INCOMPLETE_FIND_PRIVATE_STATE_CONFIG;
@@ -1277,13 +1234,8 @@ const DEPLOY_KEY_STRANDED_REMEDIATION =
  * point NAME more than once, so which slot a call would dispatch on is
  * ambiguous.
  *
- * Two byte entry points can decode to the same name. Picking the first match
- * would let the pre-proving key check pass against one slot while the chain
- * dispatches the proof on another, which is a paid-for proof rejected at
- * submission — the exact late failure that check exists to prevent.
- *
- * It reports a chain state this package cannot act on, and there is no remediation a caller can apply
- * beyond reporting it.
+ * Raised before proving. There is no fix a caller can apply beyond reporting it; see
+ * {@link VerificationPath} for why it is refused rather than resolved to the first match.
  */
 export class Ledger8AmbiguousEntryPointError extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.LEDGER8_AMBIGUOUS_ENTRY_POINT;
@@ -1337,10 +1289,7 @@ const LEDGER8_SIGNING_KEY_MESSAGES: Readonly<Record<Ledger8SigningKeyReason, (co
  *
  * `reason` is `'unusable'` when a key the caller supplied in this call - on a ledger 8 deploy, an
  * attach, or an authority replacement - is not one ledger 8 can sign with. It is refused
- * BEFORE anything is composed or stored. Stored unchecked, a key the read rejects is reported on the
- * attach that supplied it and read as ABSENT on every later one, and the bad entry has by then
- * already replaced whatever was held there. The caller can correct it, because the value came from
- * the caller, in this call.
+ * BEFORE anything is composed or stored (see {@link KeepStatePipeline} for why).
  *
  * `reason` is `'unavailable'` when a ledger 8 maintenance update found no signing key it can
  * sign with for the contract it targets: nothing is stored for the address, the stored entry is not
@@ -1582,9 +1531,8 @@ const LEDGER8_CALL_UNSUPPORTED_MESSAGES: Readonly<
  * whose encryption public key it cannot resolve: not the calling wallet, not the burn address, and
  * not a key in the caller's `additionalCoinEncPublicKeyMappings`. Raised by a ledger 8 deploy
  * too, whose options carry no mappings, with `circuitId` set to `'initialState'`; the message then
- * names the constructor and gives the deploy-specific advice. Refusal rather than a best effort is the
- * only answer that cannot lose a coin: encrypting the output to the caller's own key would compose,
- * prove, balance and submit, and leave the recipient owning a coin it could never discover.
+ * names the constructor and gives the deploy-specific advice. On a call, add the recipient to
+ * `additionalCoinEncPublicKeyMappings`.
  *
  * @see {@link ErrorTaxonomy} for what the ledger 8 path is missing and why this refuses before
  * the offer is built.
