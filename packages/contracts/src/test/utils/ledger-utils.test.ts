@@ -562,19 +562,17 @@ describe('ledger-utils', () => {
         dummyEncPublicKey
       );
 
-      let refusal: unknown;
-      try {
-        assertCallTxWellFormed(tx, MOCK_CONFIG.networkId, LedgerParameters.initialParameters());
-      } catch (error) {
-        refusal = error;
-      }
+      const check = () => assertCallTxWellFormed(tx, MOCK_CONFIG.networkId, LedgerParameters.initialParameters());
 
-      expect(refusal).toBeInstanceOf(TxNotWellFormedError);
-      expect(refusal).toMatchObject({ code: CONTRACTS_ERROR_CODES.TX_NOT_WELL_FORMED, category: 'REJECTED' });
-      const { message, cause } = refusal as TxNotWellFormedError;
-      expect(cause).toBeInstanceOf(Error);
-      expect((cause as Error).message).toContain('claimed_shielded_spends');
-      expect(message).toContain((cause as Error).message);
+      expect(check).toThrow(TxNotWellFormedError);
+      expect(check).toThrow(
+        expect.objectContaining({
+          code: CONTRACTS_ERROR_CODES.TX_NOT_WELL_FORMED,
+          category: 'REJECTED',
+          message: expect.stringContaining('claimed_shielded_spends'),
+          cause: expect.objectContaining({ message: expect.stringContaining('claimed_shielded_spends') })
+        })
+      );
     });
   });
 
