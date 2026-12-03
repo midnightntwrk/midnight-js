@@ -7,6 +7,8 @@
 | `MidnightLogger` | `@midnightntwrk/midnight-js-types` | interface (#1778) |
 | `LogMethod` | `@midnightntwrk/midnight-js-types` | type (#1778) |
 | `IndexerProviderConfig.logger` | `@midnightntwrk/midnight-js-indexer-public-data-provider` | optional field, `MidnightLogger` (#1778) |
+| `TxNotWellFormedError` (`MIDNIGHT_JS_C_TX_NOT_WELL_FORMED`) | `@midnightntwrk/midnight-js-contracts` | error class (#1803) |
+| `TxFailedError.privateState` | `@midnightntwrk/midnight-js-contracts` | optional, non-enumerable field, `unknown` (#1806) |
 | `circuitIds` in the ledger 9 `findDeployedContract` options | `@midnightntwrk/midnight-js-contracts` | optional field, `readonly Contract.ProvableCircuitId<C>[]` (#1743) |
 
 ## Removed
@@ -49,8 +51,15 @@ in v6.0.0.
 
 ### `TxFailedError` messages (`@midnightntwrk/midnight-js-contracts`)
 
-On `FailFallible`, deploy and maintenance messages say the deploy or update was not applied. Before,
-they said it may have landed (#1769). Error class and code are unchanged.
+On `FailFallible`, deploy and maintenance messages say the deploy or update was not applied when the
+record holds exactly one fallible segment, and that it may have landed otherwise (#1769, #1806). When
+the operation computed a private state, the message says it is on `privateState` (#1806). Error
+class and code are unchanged.
+
+### Ledger 9 calls (`@midnightntwrk/midnight-js-contracts`)
+
+A call the ledger would refuse throws `TxNotWellFormedError` before proving, instead of failing
+later. A `ttlSeconds` above the chain's `global_ttl` is now refused before proving (#1803).
 
 ### `FetchZkConfigProvider` (`@midnightntwrk/midnight-js-fetch-zk-config-provider`)
 
@@ -70,8 +79,8 @@ serialised, `redact` applies.
 `@midnightntwrk/midnight-js-protocol`:
 
 - `@midnight-ntwrk/compact-runtime` `0.21.0` → `0.22.0`
-- `@midnight-ntwrk/compact-js` `3.0.2` → `@midnightntwrk/compact-js` `6.0.0`
-- `@midnight-ntwrk/platform-js` `3.0.0` → `@midnightntwrk/platform-js` `4.0.0-rc.0`
+- `@midnight-ntwrk/compact-js` `3.0.2` → `@midnightntwrk/compact-js` `6.1.0`
+- `@midnight-ntwrk/platform-js` `3.0.0` → `@midnightntwrk/platform-js` `4.0.0`
 
 The `midnight-js-protocol` sub-paths that re-export them (`./v9/compact-js`,
 `./v9/compact-js/effect`, `./platform-js*`, ...) are unchanged.

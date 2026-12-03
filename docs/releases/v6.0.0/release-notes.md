@@ -5,9 +5,9 @@
 **Node.js Requirement:** >=22.12
 
 v6.0.0 is a major release. It moves to the new Compact toolchain (compactc 0.37.0, compact-runtime
-0.22.0, compact-js 6.0.0), so ledger 9 contracts must be recompiled. It also adds partial circuit
-checks to `findDeployedContract`, lets you pass pino directly as the logger, and fixes error
-reporting in several places.
+0.22.0, compact-js 6.1.0), so ledger 9 contracts must be recompiled. It also adds partial circuit
+checks to `findDeployedContract`, checks a ledger 9 call with the ledger before proving, lets you
+pass pino directly as the logger, and fixes error reporting in several places.
 
 ## Breaking Changes
 
@@ -17,8 +17,8 @@ reporting in several places.
 |------|--------|--------|
 | `compactc` | 0.36.1 | 0.37.0 |
 | `@midnight-ntwrk/compact-runtime` | 0.21.0 | 0.22.0 |
-| `@midnightntwrk/compact-js` | 3.0.2 (`@midnight-ntwrk` scope) | 6.0.0 |
-| `@midnightntwrk/platform-js` | 3.0.0 (`@midnight-ntwrk` scope) | 4.0.0-rc.0 |
+| `@midnightntwrk/compact-js` | 3.0.2 (`@midnight-ntwrk` scope) | 6.1.0 |
+| `@midnightntwrk/platform-js` | 3.0.0 (`@midnight-ntwrk` scope) | 4.0.0 |
 
 The framework maps the runtime version in a contract's artifacts to a ledger era. Runtime 0.22 is
 now ledger 9; runtime 0.21 is no longer known. A ledger 9 contract compiled with compactc 0.36 is
@@ -88,6 +88,17 @@ await found.callTx.increment();
 `callTx` for a circuit not in the list throws `InvalidArgumentError` before proving. An empty list
 or an unknown circuit id is refused before any chain read. Without the field, nothing changes.
 
+### A ledger 9 call is checked by the ledger before proving (#1803)
+
+Before a ledger 9 call is proven, the ledger itself checks its unproven transaction
+(`Transaction.wellFormed` with the chain's ledger parameters; balancing, proofs, signatures and size
+limits are skipped). A call the ledger would refuse now fails before its proof is paid for, with the
+new `TxNotWellFormedError` (`MIDNIGHT_JS_C_TX_NOT_WELL_FORMED`, category `REJECTED`). The ledger's
+error is on `cause`. The check costs about 10 ms per call.
+
+Changed behaviour: a call whose `ttlSeconds` is above the chain's `global_ttl` is now refused before
+proving. Ledger 8 calls and a scope's merged transaction are not checked yet.
+
 ### Pass a pino logger directly (#1778)
 
 - `types` adds `MidnightLogger` and `LogMethod`: `(fields: object, message: string) => void`. A pino
@@ -104,13 +115,22 @@ or an unknown circuit id is refused before any chain read. Without the field, no
 The wrapper passed all arguments to pino as one array. Log lines had no `msg`, errors were logged
 as `{}`, and `redact` did not apply. It now forwards them as given and follows level changes.
 
-### `FailFallible` deploy or maintenance update did not land (#1769)
+### `TxFailedError` on `FailFallible`: honest outcome and the lost private state (#1769, #1806)
 
-`TxFailedError` said a `FailFallible` deploy or maintenance update may be on chain. It is not: the
-ledger runs deploys and maintenance updates only in the fallible phase and drops a failed fallible
-segment whole. The messages now say the deploy or update was not applied. The "retry leaves two
-copies" warning is gone. The "store the signing key, it may be the only copy" advice now applies
-only to `Ledger8UnconfirmedError` and `Ledger8NotStoredError`, where the outcome is really unknown.
+A `FailFallible` record keeps every guaranteed effect, and each fallible segment commits or rolls
+back on its own.
+
+- Deploy and maintenance messages say the operation was not applied only when the record holds
+  exactly one fallible segment. Otherwise (several segments, or no segment map) they say it may
+  have landed and ask you to read the chain. The "retry leaves two copies" warning is gone (#1769,
+  #1806).
+- The "store the signing key, it may be the only copy" advice now applies only to
+  `Ledger8UnconfirmedError` and `Ledger8NotStoredError`, where the outcome is really unknown (#1769).
+- `TxFailedError` now carries the private state the operation computed on `privateState`: the next
+  private state for a call or scope, the constructor's private state for a deploy. Before, it was
+  dropped, and for a call it existed nowhere else. It is hidden like `signingKey` (not in the
+  message, not enumerable, not in JSON) and never stored. Read the chain, then decide whether to
+  store it (#1806).
 
 ### Era read works with two installed copies of a package (#1785)
 
@@ -145,9 +165,9 @@ Removed in the next major release:
 |---------|--------|--------|---------|
 | `@midnight-ntwrk/compact-runtime` | `0.21.0` | `0.22.0` | `protocol` |
 | `@midnight-ntwrk/compact-js` | `3.0.2` | removed | `protocol` |
-| `@midnightntwrk/compact-js` | — | `6.0.0` | `protocol` |
+| `@midnightntwrk/compact-js` | — | `6.1.0` | `protocol` |
 | `@midnight-ntwrk/platform-js` | `3.0.0` | removed | `protocol` |
-| `@midnightntwrk/platform-js` | — | `4.0.0-rc.0` | `protocol` |
+| `@midnightntwrk/platform-js` | — | `4.0.0` | `protocol` |
 | `graphql-ws` | `^6.4.2` | `^6.4.3` | `indexer-public-data-provider` |
 
 ### Development and tooling

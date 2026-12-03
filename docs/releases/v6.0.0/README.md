@@ -10,7 +10,8 @@ to `@midnight-ntwrk/compact-runtime` 0.22.0. Most code needs no change.
 
 - [Release Notes](./release-notes.md): a one-page summary.
 - [Breaking Changes](./breaking-changes.md): the new Compact toolchain and three behaviour changes.
-- [New Features](./new-features.md): `circuitIds` in `findDeployedContract`, pass pino directly.
+- [New Features](./new-features.md): `circuitIds` in `findDeployedContract`, ledger check before
+  proving, private state on `TxFailedError`, pass pino directly.
 - [API Changes](./api-changes.md): added, deprecated and changed names.
 - [Migration Guide](./migration-guide.md): the upgrade step by step.
 
@@ -26,17 +27,21 @@ to `@midnight-ntwrk/compact-runtime` 0.22.0. Most code needs no change.
 4. **401/403 on ZK artifacts is an error, not "missing".** `FetchZkConfigProvider` throws
    `ZkArtifactFetchError` instead of reporting the file as absent (#1785).
 
-## New Features (2)
+## New Features (4)
 
 1. `findDeployedContract` can check only the circuits you name, with `circuitIds` (#1743).
 2. Pass a pino instance (or any `MidnightLogger`) directly as the logger. The indexer provider
    takes an optional `logger` (#1778).
+3. A ledger 9 call is checked by the ledger before proving; a call it would refuse fails early with
+   `TxNotWellFormedError` (#1803).
+4. `TxFailedError` carries the private state the failed operation computed, on `privateState`
+   (#1806).
 
 ## Key Fixes
 
 - `logger-provider` sends log lines to pino correctly: messages, errors and `redact` work again (#1778).
-- `TxFailedError` no longer says a `FailFallible` deploy or maintenance update may be on chain. It
-  is not (#1769).
+- `TxFailedError` on `FailFallible` says a deploy or maintenance update was not applied only when
+  the record proves it; otherwise it says it may have landed (#1769, #1806).
 - testkit-js no longer logs the wallet seed (#1763).
 
 ## Quick Migration
@@ -62,5 +67,5 @@ See [migration-guide.md](./migration-guide.md) for the details.
 
 ---
 
-**Last Updated:** December 2, 2026
+**Last Updated:** December 3, 2026
 **License:** Apache-2.0
