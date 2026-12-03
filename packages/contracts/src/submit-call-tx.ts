@@ -209,6 +209,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  * - Transaction is recorded on-chain with non-`SucceedEntirely` status
  * - `TxFailedError` is thrown with transaction data and circuit ID
  * - Private state updates are NOT stored (state remains unchanged)
+ * - The computed private state is on the error as `privateState`
  * - Transaction appears in blockchain history as partial success
  *
  * @param providers The providers used to manage the invocation lifecycle.
