@@ -931,6 +931,9 @@ const FAIL_FALLIBLE_OUTCOME =
   "The guaranteed effects were kept, so some of this operation's effects may be on chain. No private state " +
   'was stored locally. Read the record and the chain before repeating the operation.';
 
+const UNSTORED_PRIVATE_STATE =
+  'The private state this operation computed was not stored. It is on this error as `privateState`.';
+
 const MAY_HAVE_LANDED =
   'The record does not show that the failed segment was this operation, so it may have landed. ' +
   'Read the chain before repeating it.';
@@ -991,7 +994,8 @@ const describeTxFailure = (operation: TxFailedOperation, record: FinalizedTxRead
     head,
     describeFailedSegments(record),
     fallible ? FAIL_FALLIBLE_OUTCOME : undefined,
-    txFailedFollowUp(operation, fallible, circuits, record)
+    txFailedFollowUp(operation, fallible, circuits, record),
+    details.privateState === undefined ? undefined : UNSTORED_PRIVATE_STATE
   ]
     .filter((part): part is string => part !== undefined)
     .join(' ');
@@ -1011,9 +1015,9 @@ const describeTxFailure = (operation: TxFailedOperation, record: FinalizedTxRead
  * serializes an error's properties does not write it out.
  *
  * {@link TxFailedError.privateState} is the private state a call or a deploy
- * computed. Nothing stores it: on `FailFallible` some of the operation may be on
- * chain, so read the chain and decide whether to store it with your private state
- * provider. A scope carries only the state after its last call. It is hidden the
+ * computed. Nothing stores it, whatever the status. On `FailFallible` some of the
+ * operation may be on chain, so read the chain and decide whether to store it with
+ * your private state provider. A scope carries only the state after its last call. It is hidden the
  * same way as the signing key.
  *
  * Branch on the registered code rather than `instanceof` where more than one

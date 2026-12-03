@@ -397,9 +397,11 @@ try {
 }
 ```
 
-`TxFailedError.signingKey` is set after a failed deploy or replacement. Keep the key. It is not
-enumerable, so object spread, `JSON.stringify` and a logger that serializes the properties of an error
-leave it out.
+`TxFailedError.signingKey` is set after a failed deploy or replacement, and
+`TxFailedError.privateState` after a failed call or deploy. Nothing stores either. Read the chain
+first, and store them only if the operation landed. Both are not enumerable, so object spread,
+`JSON.stringify` and a logger that serializes the properties of an error leave them out. They do not
+survive `structuredClone` either.
 
 ## Architecture Documents
 

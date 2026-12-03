@@ -267,6 +267,29 @@ describe('TxFailedError', () => {
     expect(error.message).toContain('Read the chain before repeating');
   });
 
+  it('does not say a FailFallible call may have landed when the record names no single segment', () => {
+    const error = buildTxFailed('call', withSegments(failedRecord('v9', FailFallible), [true, false]));
+
+    expect(error.message).not.toContain('may have landed');
+  });
+
+  it.each(['call', 'deploy'] as const)('tells the caller the unstored private state is on the error (%s)', (operation) => {
+    const record = failedRecord('v9', FailFallible);
+
+    const error =
+      operation === 'call'
+        ? new TxFailedError('call', record, { circuitId: 'increment', privateState: { step: 1 } })
+        : new TxFailedError('deploy', record, { contractAddress: TX_FAILED_ADDRESS, signingKey: TX_FAILED_KEY, privateState: { step: 1 } });
+
+    expect(error.message).toContain('`privateState`');
+  });
+
+  it('does not point at a private state the error does not carry', () => {
+    const error = buildTxFailed('call', failedRecord('v9', FailFallible));
+
+    expect(error.message).not.toContain('`privateState`');
+  });
+
   it.each(['call', 'deploy'] as const)(
     'keeps the private state readable but out of the message, enumeration and serialization (%s)',
     (operation) => {

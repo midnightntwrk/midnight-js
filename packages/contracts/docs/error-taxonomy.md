@@ -47,7 +47,8 @@ Its constructor is `TxFailedError(operation, record, details)`:
   `record.era` before `record.tx` is touched. The message names the status, the
   transaction id and hash, the block height and the failed segments; every
   other field is read from `record`.
-- `contractAddress`, `circuitId` and `signingKey` are optional members. The
+- `contractAddress`, `circuitId`, `signingKey` and `privateState` are optional
+  members. `privateState` is set by a call or a deploy. The
   constructor requires the ones each operation always has: `contractAddress`
   and `signingKey` for a deploy or a replacement, `contractAddress` and
   `circuitId` for a verifier key update, `circuitId` for a call. A ledger 9
@@ -266,7 +267,7 @@ A failed deploy and a failed call are the same class, `TxFailedError`, but the
 remediation in the message differs by `operation` — the same reason
 `ForkCrossedDuringOperationError` writes a deploy's remediation separately. A failed call can simply be run again. A failed deploy
 left no contract, and a new attempt mints a fresh nonce, so it lands at a
-different address.
+different address, unless the message says the deploy may have landed.
 
 ## Messages state the consequence per status
 
@@ -279,10 +280,10 @@ movement it makes in the guaranteed segment, so the chain moved while the privat
 state was not stored. The error hands that private state back on `privateState`.
 
 Contract deployment and maintenance updates are the exception. The ledger applies
-them only in the fallible phase, and a failed fallible segment is dropped whole, so
-on `FailFallible` the contract was not deployed and the maintenance update was not
-applied, when theirs is the only fallible segment in the record. Only the guaranteed
-effects, such as fees, are kept. Each fallible segment commits or rolls back on its
+them only in the fallible phase, and a failed fallible segment is dropped whole.
+When theirs is the only fallible segment in the record, `FailFallible` means the
+contract was not deployed and the maintenance update was not applied. Only the
+guaranteed effects, such as fees, are kept. Each fallible segment commits or rolls back on its
 own, so a transaction with more than one (another transaction merged into it, for
 example) can fail in a different segment while the deploy or update lands. Then, and
 when the record names no segments, the message says the operation may have landed
