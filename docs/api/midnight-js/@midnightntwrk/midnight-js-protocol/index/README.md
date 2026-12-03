@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -96,6 +96,7 @@
 ## Functions
 
 - [findCodedCause](functions/findCodedCause.md)
+- [isNewerEra](functions/isNewerEra.md)
 - [latestNetworkLedgerVersion](functions/latestNetworkLedgerVersion.md)
 - [loadLedger8Engine](functions/loadLedger8Engine.md)
 - [loadLedger8Protocol](functions/loadLedger8Protocol.md)

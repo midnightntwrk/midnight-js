@@ -1,0 +1,57 @@
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+
+***
+
+[Midnight.js API Reference](../../../../packages.md) / [@midnightntwrk/midnight-js](../../README.md) / [contracts](../README.md) / TxNotWellFormedError
+
+# Class: TxNotWellFormedError
+
+The ledger refused a call's transaction before it was proven; its refusal is on `cause`.
+
+## Extends
+
+- [`MidnightJsError`](../../index/classes/MidnightJsError.md)
+
+## Constructors
+
+### Constructor
+
+> **new TxNotWellFormedError**(`message`, `options?`): `TxNotWellFormedError`
+
+#### Parameters
+
+##### message
+
+`string`
+
+##### options?
+
+`ErrorOptions`
+
+#### Returns
+
+`TxNotWellFormedError`
+
+#### Overrides
+
+[`MidnightJsError`](../../index/classes/MidnightJsError.md).[`constructor`](../../index/classes/MidnightJsError.md#constructor)
+
+## Properties
+
+### category
+
+> `readonly` **category**: [`MidnightJsErrorCategory`](../../index/type-aliases/MidnightJsErrorCategory.md)
+
+#### Overrides
+
+[`MidnightJsError`](../../index/classes/MidnightJsError.md).[`category`](../../index/classes/MidnightJsError.md#category)
+
+***
+
+### code
+
+> `readonly` **code**: `"MIDNIGHT_JS_C_TX_NOT_WELL_FORMED"`
+
+#### Overrides
+
+[`MidnightJsError`](../../index/classes/MidnightJsError.md).[`code`](../../index/classes/MidnightJsError.md#code)

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -15,12 +15,12 @@ a given contract.
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk) = [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js) = [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ### PCK
 
-`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\> = [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\> = [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 ### PS
 
-`PS` = [`Contract.PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PS` = [`Contract.PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -23,6 +23,14 @@ A call, or an insert or removal of a verifier key. A list when a scope made seve
 > `readonly` `optional` **contractAddress?**: `string`
 
 Set by a ledger 8 call, a deploy and the three maintenance operations. Not set by a ledger 9 call.
+
+***
+
+### privateState?
+
+> `readonly` `optional` **privateState?**: `unknown`
+
+A call (the next private state) or a deploy (the private state the constructor produced). Never stored.
 
 ***
 

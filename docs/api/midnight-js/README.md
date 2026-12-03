@@ -1,4 +1,4 @@
-**Midnight.js API Reference v5.0.3**
+**Midnight.js API Reference v6.0.0**
 
 ***
 

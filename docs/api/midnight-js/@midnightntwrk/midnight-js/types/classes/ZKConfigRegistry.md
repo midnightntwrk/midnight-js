@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -68,7 +68,7 @@ Resolves the ZK artifacts for a structured contract key.
 
 ##### location
 
-[`ContractKeyLocation`](https://github.com/midnightntwrk/midnight-sdk)
+[`ContractKeyLocation`](https://github.com/midnightntwrk/compact-js)
 
 The contract address, circuit, and deployed verifier key hash to resolve.
 

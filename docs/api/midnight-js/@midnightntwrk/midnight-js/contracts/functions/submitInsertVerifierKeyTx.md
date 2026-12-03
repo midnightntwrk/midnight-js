@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -30,7 +30,7 @@ Midnight transactions execute in two phases:
 **Fallible Phase Failure:**
 - Transaction is recorded on-chain with non-`SucceedEntirely` status
 - `TxFailedError` is thrown with transaction data
-- Verifier key is NOT added: maintenance runs in the fallible phase
+- Verifier key is NOT added: maintenance runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
 - Transaction appears in blockchain history as partial success
 
 ### Type Parameters
@@ -132,14 +132,14 @@ Midnight transactions execute in two phases:
 **Fallible Phase Failure:**
 - Transaction is recorded on-chain with non-`SucceedEntirely` status
 - `TxFailedError` is thrown with transaction data
-- Verifier key is NOT added: maintenance runs in the fallible phase
+- Verifier key is NOT added: maintenance runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
 - Transaction appears in blockchain history as partial success
 
 ### Type Parameters
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 ### Parameters
 
@@ -151,7 +151,7 @@ The providers to use to manage the transaction lifecycle.
 
 #### compiledContract
 
-[`CompiledContract`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `any`\>
+[`CompiledContract`](https://github.com/midnightntwrk/compact-js)\<`C`, `any`\>
 
 The contract the circuit belongs to.
 
@@ -164,7 +164,7 @@ The address of the contract containing the circuit for which
 
 #### circuitId
 
-[`ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+[`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 The circuit for which the verifier key should be inserted.
 

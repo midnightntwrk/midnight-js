@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -23,13 +23,13 @@ private state ID.
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 
 ### circuitIds?
 
-> `readonly` `optional` **circuitIds?**: readonly [`ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>[]
+> `readonly` `optional` **circuitIds?**: readonly [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>[]
 
 The circuits to check and to call. Use it for a contract that has only some of its circuits on
 chain, for example one that receives more verifier keys later through maintenance updates.
@@ -54,7 +54,7 @@ InvalidArgumentError when the list is empty or names a circuit the compiled cont
 
 ### compiledContract
 
-> `readonly` **compiledContract**: [`CompiledContract`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `any`\>
+> `readonly` **compiledContract**: [`CompiledContract`](https://github.com/midnightntwrk/compact-js)\<`C`, `any`\>
 
 The compiled contract to use to execute circuits.
 
