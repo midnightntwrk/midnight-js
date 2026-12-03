@@ -134,7 +134,8 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
       contractAddress: unprovenDeployTxData.public.contractAddress,
-      signingKey: unprovenDeployTxData.private.signingKey
+      signingKey: unprovenDeployTxData.private.signingKey,
+      privateState: unprovenDeployTxData.private.initialPrivateState
     });
   }
   if ('privateStateId' in options) {

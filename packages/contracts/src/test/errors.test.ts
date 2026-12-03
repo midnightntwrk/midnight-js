@@ -66,6 +66,17 @@ const TX_FAILED_KEY: SigningKey = { tag: 'schnorr', value: 'a1'.repeat(32) };
 const failedRecord = (era: 'v8' | 'v9', status: TxStatus): FinalizedTxRead =>
   era === 'v8' ? ledger8FailedRecord(status) : createMockFinalizedTxData(status);
 
+const withSegments = (record: FinalizedTxRead, fallible: readonly boolean[]): FinalizedTxRead => ({
+  ...record,
+  segmentStatusMap: new Map([
+    [0, SegmentSuccess],
+    ...fallible.map((success, index) => [index + 1, success ? SegmentSuccess : SegmentFail] as const)
+  ])
+});
+
+const onlyFallibleSegmentFailed = (era: 'v8' | 'v9'): FinalizedTxRead =>
+  withSegments(failedRecord(era, FailFallible), [false]);
+
 const buildTxFailed = (operation: TxFailedOperation, record: FinalizedTxRead): TxFailedError => {
   switch (operation) {
     case 'call':
@@ -173,7 +184,7 @@ describe('TxFailedError', () => {
   )(
     'says the update was not applied when the status is FailFallible (%s, %s)',
     (operation, era) => {
-      const error = buildTxFailed(operation, failedRecord(era, FailFallible));
+      const error = buildTxFailed(operation, onlyFallibleSegmentFailed(era));
 
       expect(error.message).toContain("the update for 'increment' was not applied");
       expect(error.message).not.toContain('may have landed');
@@ -181,7 +192,7 @@ describe('TxFailedError', () => {
   );
 
   it.each(TX_FAILED_ERAS)('says a FailFallible deployment did not deploy the contract (%s)', (era) => {
-    const error = buildTxFailed('deploy', failedRecord(era, FailFallible));
+    const error = buildTxFailed('deploy', onlyFallibleSegmentFailed(era));
 
     expect(error.message).toContain('the contract was not deployed');
     expect(error.message).not.toContain('may exist on chain');
@@ -190,7 +201,9 @@ describe('TxFailedError', () => {
   it.each(TX_FAILED_ERAS.flatMap((era) => [FailFallible, FailEntirely].map((status) => [era, status] as const)))(
     'says a failed replacement was not applied and the old key still authorizes the contract (%s, %s)',
     (era, status) => {
-      const error = buildTxFailed('replace-authority', failedRecord(era, status));
+      const record = status === FailFallible ? onlyFallibleSegmentFailed(era) : failedRecord(era, status);
+
+      const error = buildTxFailed('replace-authority', record);
 
       expect(error.message).toContain('the replacement was not applied');
       expect(error.message).toContain(status === FailFallible ? 'runs in the fallible phase' : 'Nothing landed');
@@ -236,11 +249,48 @@ describe('TxFailedError', () => {
     }
   );
 
+  const ambiguousFallibleRecords: readonly (readonly [string, FinalizedTxRead])[] = [
+    ['another fallible segment failed', withSegments(failedRecord('v9', FailFallible), [true, false])],
+    ['the record names no segments', failedRecord('v9', FailFallible)]
+  ];
+
+  it.each(
+    (['deploy', 'insert-verifier-key', 'remove-verifier-key', 'replace-authority'] as const).flatMap((operation) =>
+      ambiguousFallibleRecords.map(([label, record]) => [operation, label, record] as const)
+    )
+  )('does not say a FailFallible %s was not applied when %s', (operation, _label, record) => {
+    const error = buildTxFailed(operation, record);
+
+    expect(error.message).not.toMatch(/was not (deployed|applied)/);
+    expect(error.message).not.toContain('still hold the old key');
+    expect(error.message).toContain('may have landed');
+    expect(error.message).toContain('Read the chain before repeating');
+  });
+
+  it.each(['call', 'deploy'] as const)(
+    'keeps the private state readable but out of the message, enumeration and serialization (%s)',
+    (operation) => {
+      const privateState = { secret: 'deposit-secret-7f3a' };
+      const record = failedRecord('v9', FailFallible);
+
+      const error =
+        operation === 'call'
+          ? new TxFailedError('call', record, { circuitId: 'increment', privateState })
+          : new TxFailedError('deploy', record, { contractAddress: TX_FAILED_ADDRESS, signingKey: TX_FAILED_KEY, privateState });
+
+      expect(error.privateState).toBe(privateState);
+      expect(Object.keys(error)).not.toContain('privateState');
+      expect(JSON.stringify({ ...error })).not.toContain(privateState.secret);
+      expect(error.message).not.toContain(privateState.secret);
+    }
+  );
+
   it('sets no member the operation does not have', () => {
     const error = new TxFailedError('call', failedRecord('v9', FailEntirely), { circuitId: 'increment' });
 
     expect('signingKey' in error).toBe(false);
     expect('contractAddress' in error).toBe(false);
+    expect('privateState' in error).toBe(false);
   });
 
   it('refuses at compile time a deploy or a replacement without its signing key', () => {

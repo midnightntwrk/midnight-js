@@ -18,6 +18,7 @@ import { type EncodedStateValue, loadLedger8Protocol } from '@midnightntwrk/midn
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import {
   FailEntirely,
+  FailFallible,
   type FinalizedTx,
   LedgerTransaction,
   type PrivateStateId,
@@ -332,6 +333,22 @@ describe('a contract-scoped transaction on a pre-fork (ledger 8) network', () =>
 
     // Assert
     expect(error).toBeInstanceOf(TxFailedError);
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
+  });
+
+  it('hands the final private state of a FailFallible scope back on the error, and stores none', async () => {
+    // Arrange
+    const { providers } = await ledger8Providers(PRE_FORK_PROTOCOL_VERSION, FailFallible);
+
+    // Act
+    const error = await withLedger8ContractScopedTransaction(providers, async (txCtx) => {
+      await submitCallTx(providers, callOptions('first', contractAddress), txCtx);
+      await submitCallTx(providers, callOptions('second', contractAddress), txCtx);
+    }).catch((e: unknown) => e);
+
+    // Assert
+    expect(error).toBeInstanceOf(TxFailedError);
+    expect((error as TxFailedError).privateState).toBe('stored-private-state+first+second');
     expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 

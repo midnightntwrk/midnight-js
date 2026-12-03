@@ -419,7 +419,10 @@ describe('submit-call-tx', () => {
         vi.mocked(createLedger9UnprovenCallTx).mockResolvedValue(mockUnprovenCallTxData);
         vi.mocked(submitLedger9Payload).mockResolvedValue(mockFailedTxData);
 
-        await expect(submitCallTx(mockProviders, options)).rejects.toThrow(TxFailedError);
+        const error = await submitCallTx(mockProviders, options).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(TxFailedError);
+        expect((error as TxFailedError).privateState).toEqual(mockUnprovenCallTxData.private.nextPrivateState);
         expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
       });
 
@@ -431,10 +434,12 @@ describe('submit-call-tx', () => {
         vi.mocked(createLedger9UnprovenCallTx).mockResolvedValue(mockUnprovenCallTxData);
         vi.mocked(submitLedger9Payload).mockResolvedValue(mockFailedTxData);
 
-        await expect(withContractScopedTransaction(mockProviders, async (txCtx) => {
+        const error = await withContractScopedTransaction(mockProviders, async (txCtx) => {
           await submitCallTx(mockProviders, options, txCtx);
-        })).rejects.toThrow(TxFailedError);
+        }).catch((e: unknown) => e);
 
+        expect(error).toBeInstanceOf(TxFailedError);
+        expect((error as TxFailedError).privateState).toEqual(mockUnprovenCallTxData.private.nextPrivateState);
         expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
       });
 
