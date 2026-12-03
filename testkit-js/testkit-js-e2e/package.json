@@ -74,17 +74,17 @@
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "@vitest/runner": "^4.1.11",
-    "allure-commandline": "^2.46.1",
+    "allure-commandline": "^2.46.2",
     "allure-js-commons": "^3.15.0",
     "allure-vitest": "^3.15.0",
     "axios": "^1.21.1",
     "compact-runtime-ledger8": "npm:@midnight-ntwrk/compact-runtime@0.16.0",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
-    "rollup": "^4.68.2",
+    "rollup": "^4.68.8",
     "rxjs": "^7.8.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "files": [
     "dist/"
