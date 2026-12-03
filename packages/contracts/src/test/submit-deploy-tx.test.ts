@@ -242,7 +242,7 @@ describe('submit-deploy-tx', () => {
     });
 
     describe('a failed ledger 9 deploy', () => {
-      it('a failed ledger 9 deploy carries the contract address and signing key', async () => {
+      it('a failed ledger 9 deploy carries the contract address, the signing key and the constructor private state', async () => {
         const options = {
           compiledContract: mockCompiledContract,
           args: [],
@@ -250,7 +250,11 @@ describe('submit-deploy-tx', () => {
         };
         const deployedKey: SigningKey = { tag: 'schnorr', value: 'a1'.repeat(32) };
         const base = createMockUnprovenDeployTxData();
-        const mockUnprovenDeployTxData = { ...base, private: { ...base.private, signingKey: deployedKey } };
+        const constructorState = { minted: 'constructor-secret' };
+        const mockUnprovenDeployTxData = {
+          ...base,
+          private: { ...base.private, signingKey: deployedKey, initialPrivateState: constructorState }
+        };
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
         vi.mocked(submitLedger9Payload).mockResolvedValue(createMockFinalizedTxData(FailFallible));
 
@@ -261,6 +265,7 @@ describe('submit-deploy-tx', () => {
         expect((caught as TxFailedError).contractAddress).toBe(mockUnprovenDeployTxData.public.contractAddress);
         expect((caught as TxFailedError).signingKey).toBe(deployedKey);
         expect((caught as TxFailedError).message).not.toContain(deployedKey.value);
+        expect((caught as TxFailedError).privateState).toBe(constructorState);
       });
     });
 

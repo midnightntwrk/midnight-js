@@ -2358,6 +2358,7 @@ describe('the ledger 8 native pipeline through the unchanged entry points', () =
       expect((caught as Error).message).toContain('guaranteed');
       expect((caught as Error).message).not.toMatch(/state advanced/);
       expect((caught as Error).message).toMatch(/before repeating/i);
+      expect((caught as TxFailedError).privateState).toEqual({});
       expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
     });
   });
@@ -3476,7 +3477,7 @@ describe('deploying a ledger 8 contract through deployContract', () => {
     expect(providers.zkConfigProvider.getVerifierKeys).not.toHaveBeenCalled();
   });
 
-  it('carries the signing key on a FailFallible deployment and says the contract was not deployed', async () => {
+  it('carries the signing key on a FailFallible deployment and says it may have landed', async () => {
     const providers = deployProviders();
     providers.publicDataProvider.watchForDeployTxData = vi.fn().mockResolvedValue(ledger8EraRecord(FailFallible));
 
@@ -3489,7 +3490,27 @@ describe('deploying a ledger 8 contract through deployContract', () => {
 
     expect(caught).toBeInstanceOf(TxFailedError);
     expect((caught as TxFailedError).signingKey).toEqual(SAMPLED_KEY);
-    expect((caught as TxFailedError).message).toContain('the contract was not deployed');
+    expect((caught as TxFailedError).message).toContain('may have landed');
+  });
+
+  it('carries the constructor private state on a FailFallible deployment, and stores none', async () => {
+    const providers = deployProviders();
+    providers.publicDataProvider.watchForDeployTxData = vi.fn().mockResolvedValue(ledger8EraRecord(FailFallible));
+
+    let caught: unknown;
+    try {
+      await deployContract(providers, {
+        compiledContract: contract,
+        privateStateId: 'ledger8-private-state',
+        initialPrivateState: {}
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(TxFailedError);
+    expect((caught as TxFailedError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
   it('carries the signing key when the record cannot be attributed to the head it composed on', async () => {

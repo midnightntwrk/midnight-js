@@ -486,14 +486,20 @@ export const findLedger8Contract = async (
  * @param record The finalized record the read surface reported.
  * @param circuitId The circuit this flow ran.
  * @param contractAddress The contract the call targeted.
+ * @param privateState The next private state the call computed, carried onto the refusal unstored.
  * @throws TxFailedError if the recorded status is not `SucceedEntirely`.
  * @see {@link ErrorTaxonomy} for why the two eras cannot share a record type.
  */
-export const assertLedger8TxSucceeded = (record: FinalizedTxRead, circuitId: string, contractAddress: string): void => {
+export const assertLedger8TxSucceeded = (
+  record: FinalizedTxRead,
+  circuitId: string,
+  contractAddress: string,
+  privateState: unknown
+): void => {
   if (record.status === SucceedEntirely) {
     return;
   }
-  throw new TxFailedError('call', record, { circuitId, contractAddress });
+  throw new TxFailedError('call', record, { circuitId, contractAddress, privateState });
 };
 
 /**
@@ -507,17 +513,19 @@ export const assertLedger8TxSucceeded = (record: FinalizedTxRead, circuitId: str
  * @param contractAddress The address this deployment composed.
  * @param signingKey The key the deployment's maintenance authority was built
  * from, carried onto the refusal.
+ * @param privateState The private state the constructor produced, carried onto the refusal unstored.
  * @throws TxFailedError if the recorded status is not `SucceedEntirely`.
  */
 const assertLedger8DeploySucceeded = (
   record: FinalizedTxRead,
   contractAddress: string,
-  signingKey: SigningKey
+  signingKey: SigningKey,
+  privateState: unknown
 ): void => {
   if (record.status === SucceedEntirely) {
     return;
   }
-  throw new TxFailedError('deploy', record, { contractAddress, signingKey });
+  throw new TxFailedError('deploy', record, { contractAddress, signingKey, privateState });
 };
 
 /**
@@ -1054,7 +1062,7 @@ export const submitLedger8CallTx = async (
   const txData = await providers.publicDataProvider.watchForTxData(txId);
   // Attribute the record BEFORE reading anything off it -- see the helper.
   assertLedger8RecordEra(txData, head, circuitId, 'watchForTxData');
-  assertLedger8TxSucceeded(txData, circuitId, options.contractAddress);
+  assertLedger8TxSucceeded(txData, circuitId, options.contractAddress, nextPrivateState);
 
   if (options.privateStateId !== undefined && providers.privateStateProvider !== undefined) {
     await providers.privateStateProvider.forContract(options.contractAddress).set(options.privateStateId, nextPrivateState);
@@ -1341,7 +1349,7 @@ export const deployLedger8Contract = async (
     // method and its registered code where a caller branches on them.
     throw new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error);
   }
-  assertLedger8DeploySucceeded(deployTxData, deploy.contractAddress, signingKey);
+  assertLedger8DeploySucceeded(deployTxData, deploy.contractAddress, signingKey, deploy.nextPrivateState);
 
   // THE SIGNING KEY FIRST, before the private state. It is the sole backing of a
   // one-key authority at threshold 1, so a sampled key that reached only the
