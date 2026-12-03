@@ -13,4 +13,4 @@
  * limitations under the License.
  */
 
-export * from '@midnight-ntwrk/platform-js';
+export * from '@midnightntwrk/platform-js';

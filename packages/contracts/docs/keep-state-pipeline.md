@@ -459,8 +459,10 @@ recorded against the contract it created — attribute the record against the he
 this deploy composed on, refuse a non-success status, and only then store the
 private state. That order is load-bearing. A deploy the chain refused must leave
 no local private state ahead of it. `TxFailedError` with `operation` `'deploy'`
-says the contract was not deployed, which differs from the message for a failed
-call.
+says the contract was not deployed when the deploy is the only fallible segment in
+the record, and that it may have landed otherwise, which differs from the message
+for a failed call. It carries the constructor's private state on `privateState`,
+unstored.
 
 The private state is written through `privateStateProvider.forContract(contractAddress)`,
 so it lands under the deployed contract whatever other flows run at the same time.
@@ -610,8 +612,10 @@ the artifact's era like `deployContract` and `submitCallTx`. The ledger 8 path i
 7. Refuse a record from any era but ledger 8, then a non-success status with
    `TxFailedError` (`operation` `'insert-verifier-key'`, `'remove-verifier-key'`
    or `'replace-authority'`). A maintenance update runs in the fallible phase, so
-   on either status it was not applied. A replacement's error carries the new key
-   on `signingKey`; it authorizes nothing, and the old key still does.
+   on either status it was not applied, unless another fallible segment is in the
+   record; then the message says it may have landed. A replacement's error carries
+   the new key on `signingKey`; when the update was not applied it authorizes
+   nothing, and the old key still does.
    For a REPLACEMENT, every failure after the transaction may have landed — a
    submission rejected while the head moved (`ForkCrossedDuringOperationError`,
    `SubmitRejectionUndiagnosedError`), a record that cannot be read back, carries

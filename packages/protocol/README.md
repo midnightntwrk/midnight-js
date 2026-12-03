@@ -51,9 +51,9 @@ An era-named subpath always means the same ledger. At the next fork, a new
 | `./v9/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Effect-based Contract module for ledger 9 |
 | `./compact-js/v8/effect` | `@midnightntwrk/compact-js/v8/effect` | Effect-based Compact bindings for ledger 8 |
 | `./v9/onchain-runtime` | `@midnightntwrk/onchain-runtime-v4` | On-chain runtime (Impact VM) for ledger 9 |
-| `./platform-js` | `@midnight-ntwrk/platform-js` | Platform services |
-| `./platform-js/effect/Configuration` | `@midnight-ntwrk/platform-js/effect/Configuration` | Effect-based configuration |
-| `./platform-js/effect/ContractAddress` | `@midnight-ntwrk/platform-js/effect/ContractAddress` | Effect-based contract address resolution |
+| `./platform-js` | `@midnightntwrk/platform-js` | Platform services |
+| `./platform-js/effect/Configuration` | `@midnightntwrk/platform-js/effect/Configuration` | Effect-based configuration |
+| `./platform-js/effect/ContractAddress` | `@midnightntwrk/platform-js/effect/ContractAddress` | Effect-based contract address resolution |
 
 ## Source Layout
 

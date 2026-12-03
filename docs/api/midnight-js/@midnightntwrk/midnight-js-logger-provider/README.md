@@ -8,4 +8,4 @@
 
 ## Classes
 
-- [LoggerProvider](classes/LoggerProvider.md)
+- [~~LoggerProvider~~](classes/LoggerProvider.md)

@@ -40,7 +40,7 @@ export { IndexerPublicDataProvider } from './provider';
  * Constructs an indexer-backed `PublicDataProvider`.
  *
  * Two call forms:
- * 1. Object-config (preferred): `indexerPublicDataProvider({ queryURL, subscriptionURL, webSocket?, pollInterval? })`.
+ * 1. Object-config (preferred): `indexerPublicDataProvider({ queryURL, subscriptionURL, webSocket?, pollInterval?, logger? })`.
  * 2. Positional (deprecated, retained for backward compatibility): `indexerPublicDataProvider(queryURL, subscriptionURL, webSocket?)`.
  *
  * The returned concrete `IndexerPublicDataProvider` exposes `dispose()` to

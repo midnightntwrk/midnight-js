@@ -23,10 +23,8 @@ them.
 
 > `readonly` **balance**: [`ContractBalance`](../type-aliases/ContractBalance.md)
 
-The balances the contract holds, which are NOT part of the primary state:
-the ledger keeps them beside it, so a caller reading only `state` cannot
-reach them. A ledger 8 call that executes without them runs every
-circuit against an empty balance — see [Ledger8Execution](../../documents/Ledger8Execution.md).
+The balances the contract holds. They are not part of `state`, and a
+ledger 8 circuit executed without them reads every balance as zero.
 
 ***
 

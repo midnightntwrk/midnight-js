@@ -25,7 +25,7 @@ MidnightProviders
 ├── walletProvider         - Transaction balancing & signing
 ├── midnightProvider       - Transaction submission
 ├── config                 - Network id and transaction TTL (required)
-└── loggerProvider         - Optional diagnostics
+└── loggerProvider         - Optional diagnostics, e.g. a pino instance
 ```
 
 ## Packages
@@ -43,7 +43,7 @@ MidnightProviders
 | `@midnightntwrk/midnight-js-http-client-proof-provider` | HTTP client for proof server |
 | `@midnightntwrk/midnight-js-fetch-zk-config-provider` | Browser-based ZK artifact provider |
 | `@midnightntwrk/midnight-js-node-zk-config-provider` | Node.js filesystem ZK artifact provider |
-| `@midnightntwrk/midnight-js-logger-provider` | Pino logger wrapper |
+| `@midnightntwrk/midnight-js-logger-provider` | Deprecated: pass a pino instance as `loggerProvider` instead |
 | `@midnightntwrk/midnight-js-utils` | Shared utilities (hex, bech32m, assertions, error-code registry) |
 | `@midnightntwrk/midnight-js-compact` | Compact compiler manager |
 
@@ -590,7 +590,9 @@ try {
 } catch (e) {
   if (e instanceof TxFailedError && e.operation === 'deploy') {
     // e.record.status and e.record.segmentStatusMap say what the chain recorded.
-    // The contract was not deployed; e.signingKey authorizes nothing. Never log the error whole.
+    // Unless the message says it may have landed, the contract was not deployed and e.signingKey
+    // authorizes nothing. e.privateState holds the constructor's private state, unstored.
+    // Never log the error whole.
   }
   if (e instanceof EraMismatchError) {
     // e.reason says which era mistake it was, for example 'ledger8-deploy-on-ledger9-network'.
@@ -685,7 +687,7 @@ midnight-js/
 │   ├── http-client-proof-provider/    # Proof HTTP client
 │   ├── fetch-zk-config-provider/      # Browser ZK provider
 │   ├── node-zk-config-provider/       # Node.js ZK provider
-│   ├── logger-provider/               # Logging
+│   ├── logger-provider/               # Logging (deprecated)
 │   ├── utils/                         # Utilities
 │   └── compact/                       # Compiler tools
 ├── testkit-js/                        # Testing infrastructure

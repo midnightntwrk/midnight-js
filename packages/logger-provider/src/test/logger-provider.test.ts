@@ -16,32 +16,90 @@
 import { LogLevel } from '@midnightntwrk/midnight-js-types';
 import pino from 'pino';
 import pinoPretty from 'pino-pretty';
-import { vi } from 'vitest';
 
 import { LoggerProvider } from '../index';
 
-// We do not need to mock pino, just provide a fake implementation.
+const capture = (options: pino.LoggerOptions = {}) => {
+  const lines: Record<string, unknown>[] = [];
+  const logger = pino(options, { write: (line: string) => lines.push(JSON.parse(line)) });
+  return { logger, lines };
+};
 
 describe('Logger Provider', () => {
-  // define the test cases
-  const testCases = [['info'], ['warn'], ['error'], ['debug'], ['trace'], ['fatal']];
-  test.each(testCases)('loggerProvider.%s calls the underlying log function exactly once.', async (name) => {
-    // For each test instantiate a new logger.
-    const fakePino = {
-      info: vi.fn(),
-      warn: vi.fn(),
-      error: vi.fn(),
-      debug: vi.fn(),
-      trace: vi.fn(),
-      fatal: vi.fn(),
-      isLevelEnabled: vi.fn()
-    };
-    // @ts-expect-error fakePino is not a full implementation of a pino logger.
-    const logger = new LoggerProvider(fakePino);
-    // @ts-expect-error fakePino is not a full implementation of a pino logger.
-    logger[name]('Test');
-    // @ts-expect-error fakePino is not a full implementation of a pino logger.
-    expect(fakePino[name]).toHaveBeenCalledTimes(1);
+  test.each([
+    ['trace', 10],
+    ['debug', 20],
+    ['info', 30],
+    ['warn', 40],
+    ['error', 50],
+    ['fatal', 60]
+  ] as const)('%s writes one line at its own level', (name, level) => {
+    // Arrange
+    const { logger, lines } = capture({ level: 'trace' });
+    const provider = new LoggerProvider(logger);
+
+    // Act
+    provider[name]({ a: 1 }, 'Test');
+
+    // Assert
+    expect(lines).toEqual([expect.objectContaining({ level, a: 1, msg: 'Test' })]);
+  });
+
+  test('interpolates the message like pino does', () => {
+    // Arrange
+    const { logger, lines } = capture();
+    const provider = new LoggerProvider(logger);
+
+    // Act
+    provider.info('hello %s', 'world');
+
+    // Assert
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ msg: 'hello world' });
+    expect(lines[0]).not.toHaveProperty('0');
+  });
+
+  test('keeps structured fields at the top level so pino redact applies', () => {
+    // Arrange
+    const { logger, lines } = capture({ redact: ['secret'] });
+    const provider = new LoggerProvider(logger);
+
+    // Act
+    provider.warn({ secret: 's3', a: 1 }, 'msg');
+
+    // Assert
+    expect(lines[0]).toMatchObject({ secret: '[Redacted]', a: 1, msg: 'msg' });
+  });
+
+  test('serializes an error under err with its message and stack', () => {
+    // Arrange
+    const { logger, lines } = capture();
+    const provider = new LoggerProvider(logger);
+    const err = new Error('boom');
+
+    // Act
+    provider.error({ err }, 'failed');
+
+    // Assert
+    expect(lines[0]).toMatchObject({
+      msg: 'failed',
+      err: { type: 'Error', message: 'boom', stack: err.stack }
+    });
+  });
+
+  test('follows a level change made after the provider was created', () => {
+    // Arrange
+    const { logger, lines } = capture({ level: 'info' });
+    const { debug } = new LoggerProvider(logger);
+
+    // Act
+    logger.level = 'debug';
+    debug('now visible');
+    logger.level = 'error';
+    debug('now hidden');
+
+    // Assert
+    expect(lines.map((line) => line.msg)).toEqual(['now visible']);
   });
 
   test("'loggerProvider' returns true for enabled log level", async () => {

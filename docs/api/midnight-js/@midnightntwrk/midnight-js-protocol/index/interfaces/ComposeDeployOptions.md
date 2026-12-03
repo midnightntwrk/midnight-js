@@ -18,8 +18,7 @@ ALREADY carries its keys.
 
 ## See
 
- - [VerifierKeys](../../documents/VerifierKeys.md)
- - [EraBoundary](../../documents/EraBoundary.md)
+[VerifierKeys](../../documents/VerifierKeys.md)
 
 ## Properties
 
