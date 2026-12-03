@@ -24,7 +24,7 @@
 // Defaults to every linker and every persona.
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -93,12 +93,21 @@ export const LINKERS = {
     // resolves and verifies its own download. The version under test is the one
     // this repo pins as a devDependency, invoked directly.
     packageManager: undefined,
-    install: (cwd) =>
+    install: (cwd) => {
+      // pnpm 12 reads overrides only from `pnpm-workspace.yaml`, and edits that file
+      // during install, which it can do only on block-style YAML.
+      const { resolutions } = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8'));
+      writeFileSync(
+        path.join(cwd, 'pnpm-workspace.yaml'),
+        ['overrides:', ...Object.entries(resolutions).map(([name, spec]) => `  ${JSON.stringify(name)}: ${JSON.stringify(spec)}`), ''].join('\n'),
+        'utf8'
+      );
       execFileSync(
         'node',
         [PNPM_BIN, 'install', '--no-frozen-lockfile', '--ignore-scripts', '--store-dir', PNPM_STORE_DIR],
         { cwd, stdio: 'inherit' }
-      ),
+      );
+    },
     runCommand: (args) => [process.execPath, args],
     run: (cwd, args) => execFileSync(process.execPath, args, { cwd, stdio: 'inherit' })
   },
