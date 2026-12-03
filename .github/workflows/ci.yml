@@ -6,6 +6,11 @@ on:
       - 'main'
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish the version in package.json once every test lane of this run passes (main only)'
+        type: boolean
+        default: false
   schedule:
     - cron: "30 4 * * *"
 
@@ -28,7 +33,8 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     outputs:
-      build_shared: ${{ steps.build-targets.outputs.shared }}
+      # A manual release runs every lane: its evidence must cover the whole commit.
+      build_shared: ${{ inputs.release && 'true' || steps.build-targets.outputs.shared }}
       build_mn_js: ${{ steps.build-targets.outputs.midnight-js }}
       build_t_js: ${{ steps.build-targets.outputs.testkit-js }}
       build_consumer_e2e: ${{ steps.build-targets.outputs.consumer-e2e }}
@@ -128,8 +134,10 @@ jobs:
 
   # Release is a commit landing on main that changes the root package.json
   # version. Detection is convention-independent, so it covers both the
-  # `chore(release):` prep commit and any merge-commit message. Steps only run
-  # on push-to-main; on every other event the job succeeds with empty outputs
+  # `chore(release):` prep commit and any merge-commit message. A manual run with
+  # `release: true` is a release of the package.json version as-is, e.g. to
+  # finish a release whose own run went red. Steps only run on push-to-main or a
+  # manual release; on every other event the job succeeds with empty outputs
   # (is_release != 'true'), so `publish` below stays skipped.
   detect-release:
     name: Detect release
@@ -139,20 +147,30 @@ jobs:
       version: ${{ steps.rel.outputs.version }}
       version_number: ${{ steps.rel.outputs.version_number }}
     steps:
+      - name: Refuse manual release outside main
+        if: inputs.release && github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::A manual release can only run from main (got ${REF})."
+          exit 1
+
       - name: Checkout
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || inputs.release) && github.ref == 'refs/heads/main'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
           fetch-depth: 2
 
       - name: Detect version bump
         id: rel
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || inputs.release) && github.ref == 'refs/heads/main'
+        env:
+          MANUAL: ${{ inputs.release }}
         run: |
           set -euo pipefail
           prev=$(git show HEAD~1:package.json | jq -r .version)
           curr=$(jq -r .version package.json)
-          if [ "$prev" != "$curr" ]; then
+          if [ "$MANUAL" = "true" ] || [ "$prev" != "$curr" ]; then
             {
               echo "is_release=true"
               echo "version=v${curr}"
@@ -167,9 +185,10 @@ jobs:
   # Publishes to npmjs (@midnightntwrk, OIDC trusted publishing). Gated on the
   # build/test/e2e jobs in the SAME run, so a release can never publish ahead of
   # its e2e — replacing the former standalone CD workflow, which re-ran e2e that
-  # CI had already run. When packages/** changed, it then cuts the GitHub Release
-  # (and its v<version> tag on this commit) with the test evidence of those jobs
-  # and the integrity of the published packages attached.
+  # CI had already run. When packages/** changed (always, on a manual release),
+  # it then cuts the GitHub Release (and its v<version> tag on this commit) with
+  # the test evidence of those jobs and the integrity of the published packages
+  # attached.
   publish:
     name: Publish release
     needs: [ci-midnightjs, ci-testkit, consumer-e2e, hardfork, detect-release]
@@ -228,6 +247,9 @@ jobs:
             found && /^## / { exit }
             found
           ' CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "Release of v${VERSION_NUMBER} from main @ $(git rev-parse --short HEAD)." > release_notes.md
+          fi
 
       # Before the first publish: publishing is not atomic, so a release with
       # missing or failed evidence must stop here.
@@ -258,13 +280,13 @@ jobs:
             testkit-js: 'testkit-js/**'
 
       - name: Validate Packages Before Publishing
-        if: steps.changes.outputs.midnight-js == 'true'
+        if: inputs.release || steps.changes.outputs.midnight-js == 'true'
         uses: ./.github/actions/validate-packages
         with:
           workspace-path: './packages'
 
       - name: Publish packages
-        if: steps.changes.outputs.midnight-js == 'true'
+        if: inputs.release || steps.changes.outputs.midnight-js == 'true'
         run: node .github/scripts/publish-packages.mjs
         env:
           MIDNIGHT_WORKSPACE_DIR: 'packages'
@@ -272,33 +294,60 @@ jobs:
           MIDNIGHT_PUBLISHED_MANIFEST: published-packages-v${{ needs.detect-release.outputs.version_number }}.txt
 
       - name: Bump testkit-js versions
-        if: steps.changes.outputs.testkit-js == 'true'
+        if: inputs.release || steps.changes.outputs.testkit-js == 'true'
         env:
           VERSION_NUMBER: ${{ needs.detect-release.outputs.version_number }}
         run: yarn workspaces foreach -R --from "./testkit-js/*" --exclude "./packages/*" version "$VERSION_NUMBER"
 
       - name: Build testkit-js packages
-        if: steps.changes.outputs.testkit-js == 'true'
+        if: inputs.release || steps.changes.outputs.testkit-js == 'true'
         run: yarn build:testkit
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Validate testkit-js Packages Before Publishing
-        if: steps.changes.outputs.testkit-js == 'true'
+        if: inputs.release || steps.changes.outputs.testkit-js == 'true'
         uses: ./.github/actions/validate-packages
         with:
           workspace-path: './testkit-js'
 
       - name: Publish testkit-js packages
-        if: steps.changes.outputs.testkit-js == 'true'
+        if: inputs.release || steps.changes.outputs.testkit-js == 'true'
         run: node .github/scripts/publish-packages.mjs
         env:
           MIDNIGHT_WORKSPACE_DIR: 'testkit-js'
           MIDNIGHT_PUBLISH_DRY_RUN: ${{ vars.NPM_PUBLISH_DRY_RUN == 'true' }}
           MIDNIGHT_PUBLISHED_MANIFEST: published-packages-v${{ needs.detect-release.outputs.version_number }}.txt
 
+      # A manual release can finish a version whose GitHub Release already exists.
+      - name: Check for an existing GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.detect-release.outputs.version }}
+        run: |
+          if error=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" 2>&1 >/dev/null); then
+            echo "::notice::Release $TAG already exists - attaching the evidence to it."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [ "$error" = "release not found" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not check for release ${TAG}: ${error}"
+            exit 1
+          fi
+
+      - name: Attach evidence to the existing GitHub Release
+        if: vars.NPM_PUBLISH_DRY_RUN != 'true' && steps.release.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.detect-release.outputs.version }}
+          BUNDLE: ${{ steps.evidence.outputs.bundle }}
+          SUMMARY: ${{ steps.evidence.outputs.summary }}
+          PUBLISHED: published-packages-v${{ needs.detect-release.outputs.version_number }}.txt
+        run: gh release upload "$TAG" "$BUNDLE" "$SUMMARY" "$PUBLISHED" --repo "$GITHUB_REPOSITORY" --clobber
+
       - name: Create GitHub Release
-        if: steps.changes.outputs.midnight-js == 'true' && vars.NPM_PUBLISH_DRY_RUN != 'true'
+        if: (inputs.release || steps.changes.outputs.midnight-js == 'true') && vars.NPM_PUBLISH_DRY_RUN != 'true' && steps.release.outputs.exists != 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # ratchet:softprops/action-gh-release@v3.0.4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
