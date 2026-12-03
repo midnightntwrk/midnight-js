@@ -412,6 +412,17 @@ Prerequisites for the local path: on `main` with a clean working tree, all previ
 PRs merged, and GPG signing configured. After pushing, open a PR to `main`; merging it
 publishes the release.
 
+#### Retry a stable publish
+
+To finish a release after its automatic publish fails, open **Actions → CI → Run workflow**,
+select `main`, and enable **Publish the current main version**. This runs the manual publish
+job in `ci.yml` under the `npm-publish-stable` environment. It requires a completed `ci.yml`
+push run for the same commit with all required test evidence; missing or failed evidence
+stops the job before publishing. Already-published package versions are skipped, and an
+existing GitHub Release receives the new evidence.
+
+Leave the option disabled to run CI without publishing.
+
 #### What happens on merge to `main`
 
 When the release PR is merged, the version bump on `main` triggers the `publish` job in the CI workflow. Once the build, unit, integration, and e2e jobs pass in the same run, it:
