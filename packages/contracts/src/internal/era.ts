@@ -24,6 +24,7 @@ import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors
 import type { LedgerParameters, ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import {
+  isNewerEra,
   LEDGER_ERAS,
   type StateKind
 } from '@midnightntwrk/midnight-js-protocol/version';
@@ -1149,12 +1150,11 @@ export const assertEraCompatible = (
  * @param state The contract-state read the operation fetched.
  * @param pdp The read surface, for the fresh head read the impossible case needs.
  * @param logger The optional logger the encoding and re-read breadcrumbs are written to.
- * @returns The era whose decoder owns these bytes: `'v8'` for a ledger 8 envelope, `'v9'` for a
- * current-era one.
+ * @returns The era whose decoder owns these bytes: the era of the envelope.
  * @throws NetworkVersionReadFailedError, carrying the transport failure on `cause`, if the fresh head read rejects — so the
  * disagreement that was under investigation is not lost behind a bare transport error.
- * @throws NetworkVersionStateMismatchError if a fresh head read agrees with the state's era.
- * @throws IndexerInconsistencyError if a fresh head read still disagrees with it.
+ * @throws NetworkVersionStateMismatchError if a fresh head read is not older than the state's era.
+ * @throws IndexerInconsistencyError if a fresh head read is still older than it.
  * @throws UnknownLedgerEraError if the contract state is not a `SerializedContractState`: the shape of a
  * pre-5.0.0 provider.
  */
@@ -1174,37 +1174,13 @@ export const resolveContractStateEra = async (
   // decoded a state is the fact an operator needs when the state decodes but
   // the call behaves oddly, and only the accepted path reaches a decoder.
   emitEncoding(logger, stateEra);
-  // Ledger 8 wrote it, which is the only thing this pipeline can
-  // read -- under EITHER head. Pre-fork this is a native call; post-fork it is
-  // keep-state. Both are ordinary, and neither involves the head.
-  switch (stateEra) {
-    case 'v8':
-      return stateEra;
-    case 'v9':
-      break;
-    default:
-      return assertNever(stateEra, 'resolveContractStateEra');
-  }
-
-  // From here the state carries a CURRENT-era envelope.
-  //
-  // Under a post-fork head that is ORDINARY, and it is what makes keep-state
-  // more than a single call: the fork migrates the contract's envelope from
-  // ledger 8 to current-era, and the ledger carries the ledger 8 VERIFIER KEYS
-  // across unchanged. So the bytes are the current decoder's to
-  // read while the artifacts that fit the contract are still the ledger 8 ones.
-  //
-  // The envelope answers ONE question -- which decoder may read these bytes --
-  // and it is not the question of whether the caller's artifacts fit this
-  // contract. The key check
-  // answers it, against the keys this state actually declares; see
-  // `assertSnapshotVerifierKey`.
-  if (head === stateEra) {
+  // Not newer than the head: ordinary. An older envelope is what keep-state operates on, and the
+  // key check, not the envelope, judges whether the caller's artifacts fit it.
+  if (!isNewerEra(stateEra, head)) {
     return stateEra;
   }
 
-  // Under a PRE-fork head a current-era envelope is impossible: the envelope is
-  // newer than the block dating it, and no runtime can have written it yet.
+  // An envelope newer than the block dating it is impossible: no runtime can have written it yet.
   // Either the operation's head reading went stale under it, or the two answers
   // cannot both describe one chain -- a fresh read is what separates the two.
   let freshReading: HeadEraReading;
@@ -1227,7 +1203,7 @@ export const resolveContractStateEra = async (
 
   emitHeadResolution(logger, freshReading, 'disagreement-re-read');
 
-  if (freshReading.head !== stateEra) {
+  if (isNewerEra(stateEra, freshReading.head)) {
     throw new IndexerInconsistencyError(freshReading.head, stateEra);
   }
   throw new NetworkVersionStateMismatchError(head, stateEra);
