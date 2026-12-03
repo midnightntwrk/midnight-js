@@ -102,20 +102,8 @@ const constantTimeBufferEqual = (aBuf: Buffer, bBuf: Buffer): boolean => {
   return result === 0;
 };
 
-/**
- * Compares two Buffers or Uint8Arrays in constant time.
- *
- * @param a - First buffer to compare.
- * @param b - Second buffer to compare.
- * @returns `true` if the buffers are equal, `false` otherwise.
- *
- * @remarks
- * If the inputs differ in length, an error is thrown (not constant-time for length mismatch).
- * This matches the Node.js native timingSafeEqual behavior (which throws on length mismatch).
- *
- * For fixed-length buffers (e.g., hashes), this is safe. For variable-length buffers, callers should be
- * aware of potential timing leakage.
- */
+// Constant time for equal lengths; throws on a length mismatch, like Node's timingSafeEqual, so it
+// is safe for fixed-length values only.
 export const timingSafeEqual = (a: Buffer | Uint8Array, b: Buffer | Uint8Array): boolean => {
   const aBuf = Buffer.isBuffer(a) ? a : Buffer.from(a);
   const bBuf = Buffer.isBuffer(b) ? b : Buffer.from(b);

@@ -16,19 +16,9 @@
 import { PRIVATE_STATE_ROOT_PATH, PrivateStateSerializationError } from '@midnightntwrk/midnight-js-types';
 import { Buffer } from 'buffer';
 
-/**
- * Prototypes `superjson` restores to their own type, matched by identity so that a
- * subclass — which it would restore as the base type, without the subclass methods —
- * is refused instead.
- *
- * The typed arrays are the nine `superjson` names; `BigInt64Array` and
- * `BigUint64Array` are absent because it throws on them. `Buffer` is here because
- * this package registers a transformer for it in `level-private-state-provider.ts`;
- * without that registration a stored `Buffer` fails on the way back out.
- *
- * `Array`, `Map`, `Set` and plain objects are restored too, and are handled in the
- * walk rather than here because their members have to be visited.
- */
+// Matched by prototype identity: superjson restores a subclass as its base type, so a subclass is
+// refused. No BigInt64Array/BigUint64Array (superjson throws on them). Buffer needs the transformer
+// registered in level-private-state-provider.ts. Array, Map, Set and objects are walked instead.
 const RESTORED_PROTOTYPES: ReadonlySet<unknown> = new Set<unknown>([
   Date.prototype,
   RegExp.prototype,
@@ -150,24 +140,9 @@ const walk = (value: unknown, path: string, stateId: string | undefined, visited
   }
 };
 
-/**
- * Asserts that a private state can be stored and read back unchanged, throwing on
- * the first member that cannot, named by its path within the state.
- *
- * This is a runtime gate only. "Survives storage" is a deep structural property of
- * a value, not something a TypeScript type can express, so there is no assertion
- * signature to narrow to.
- *
- * Reporting is deterministic: a state with several offending members always names
- * the same one.
- *
- * @param state The private state about to be serialized.
- * @param privateStateId The state being written, named in the error.
- *
- * @throws {PrivateStateSerializationError} If any part of the state would be
- *                                          dropped, emptied or restored as a
- *                                          different value.
- */
+// Throws PrivateStateSerializationError naming the path of the first member storage would drop,
+// empty or restore differently; always the same member for one state. Runtime-only: no type can
+// express "survives storage".
 export const assertSerializablePrivateState = (state: unknown, privateStateId?: string): void => {
   walk(state, PRIVATE_STATE_ROOT_PATH, privateStateId, new WeakSet<object>());
 };

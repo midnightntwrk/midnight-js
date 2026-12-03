@@ -23,20 +23,13 @@ import type { ContractAddress, TransactionId } from '@midnightntwrk/midnight-js-
 import type { LedgerEra, StateKind } from '@midnightntwrk/midnight-js-protocol/version';
 
 /**
- * The provider methods that carry a transaction handle.
- *
- * Closed rather than a bare `string` so a caught error can be switched on
- * exhaustively, and so a typo in a throw site is a compile error.
+ * The provider methods that carry a transaction handle; a closed union, so a caught error can be
+ * switched on exhaustively.
  */
 export type TransactionMethod = 'proveTx' | 'balanceTx' | 'submitTx';
 
 /**
- * The {@link PublicDataProvider} methods that report an era-tagged
- * finalized-transaction record.
- *
- * Declared here, alongside the interface that owns those methods, rather than
- * in a consuming package — otherwise every consumer outside that package falls
- * back to `string` and the closure is lost exactly where it is needed.
+ * The {@link PublicDataProvider} methods that report an era-tagged finalized-transaction record.
  */
 export type ReadMethod = 'watchForTxData' | 'watchForDeployTxData';
 
@@ -72,28 +65,15 @@ export type WatchOperation =
   | 'watchForTxData';
 
 /**
- * Stable error-code strings for the providers.
- *
- * Most of the group belongs to the provider methods. Two sets do not, and are here
- * because this is the one provider-scoped group there is: `PRIVATE_STATE_NOT_SERIALIZABLE`
- * belongs to the private-state provider, and `INVALID_LEDGER_STATE`,
- * `LEDGER_STATE_DECODER_MISSING` and `LEDGER_STATE_DECODE_FAILED` belong to the serialized states
- * (`SerializedContractState`, `SerializedLedgerParameters`, `SerializedZswapChainState`).
- *
- * Declared in this package because this is where the provider interfaces and the
- * transaction handle are defined, and where most of the classes live; two others
- * come from
- * `@midnightntwrk/midnight-js-indexer-public-data-provider`, which depends on
- * this package. `@midnightntwrk/midnight-js-utils` re-exports the group and
- * folds it into the registry `hasErrorCode` consults.
+ * Stable error-code strings for the providers, including the private-state provider
+ * (`PRIVATE_STATE_NOT_SERIALIZABLE`) and the serialized states (`INVALID_LEDGER_STATE`,
+ * `LEDGER_STATE_DECODER_MISSING`, `LEDGER_STATE_DECODE_FAILED`). `@midnightntwrk/midnight-js-utils`
+ * re-exports the group for `hasErrorCode`; see ADR 0017 for where each code group lives.
  */
 export const PROVIDER_ERROR_CODES = Object.freeze({
   DECODER_ERA_UNSUPPORTED: 'MIDNIGHT_JS_PR_DECODER_ERA_UNSUPPORTED',
   UNKNOWN_RECORD_ERA: 'MIDNIGHT_JS_PR_UNKNOWN_RECORD_ERA',
-  // Distinct from DECODER_ERA_UNSUPPORTED above, which belongs to the READ surface:
-  // that one means "this record cannot be decoded", raised while decoding. This
-  // one means "this provider does not serve that era", raised from its declaration
-  // or from its method before any work.
+  // "This provider does not serve that era", unlike DECODER_ERA_UNSUPPORTED (see ProviderEraDeclarations).
   PROVIDER_ERA_UNSUPPORTED: 'MIDNIGHT_JS_PR_PROVIDER_ERA_UNSUPPORTED',
   PRIVATE_STATE_NOT_SERIALIZABLE: 'MIDNIGHT_JS_PR_PRIVATE_STATE_NOT_SERIALIZABLE',
   INVALID_PROTOCOL_SCHEME: 'MIDNIGHT_JS_PR_INVALID_PROTOCOL_SCHEME',
@@ -619,14 +599,8 @@ export class InvalidProtocolSchemeError extends MidnightJsError {
 
 /**
  * An error indicating that a {@link ZKConfigProvider} cannot report which `compact-runtime` its
- * artifact set was compiled against.
- *
- * Every contract operation establishes an artifact's era from that declared version, so a provider
- * that cannot serve it cannot be used for contract operations. Every provider this framework ships
- * can serve it; a provider written outside it may not, which is the case named here.
- *
- * Raised rather than answered with a default, because every default would be a guess about which
- * ledger era a caller's artifacts belong to.
+ * artifact set was compiled against, so it cannot be used for contract operations. Every provider
+ * this framework ships can; a provider written outside it may not. No era is assumed (see ADR 0012).
  */
 export class ArtifactRuntimeVersionUnavailableError extends MidnightJsError {
   readonly code = ARTIFACT_RUNTIME_VERSION_UNAVAILABLE;
@@ -660,10 +634,7 @@ export class PrivateStateExportError extends MidnightJsError {
 }
 
 /**
- * The reasons a private state cannot be stored.
- *
- * Each names what storage would do to the member rather than what the member is,
- * so the remedy follows from the reason.
+ * The reasons a private state cannot be stored, each named by what storage would do to the member.
  */
 export type PrivateStateSerializationFailure =
   | 'function'

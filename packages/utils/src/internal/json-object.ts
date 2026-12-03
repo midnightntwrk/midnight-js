@@ -13,15 +13,7 @@
  * limitations under the License.
  */
 
-/**
- * Whether a `JSON.parse` result is a JSON OBJECT, as opposed to an array or `null`.
- *
- * Arrays are excluded deliberately. `typeof [] === 'object'` and `[] !== null`, so a naive check
- * admits them, and a parser that admits an array then reports it as an object missing its members
- * -- which sends a caller to fix a document that is not the one they served.
- *
- * Not exported from the package barrel: it is shared between this package's own parsers, not part
- * of the published surface.
- */
+// A JSON object, not an array or null: an admitted array would be reported as an object missing
+// its members, sending the caller to fix the wrong document.
 export const isJsonObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
