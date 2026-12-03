@@ -209,6 +209,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  * - Transaction is recorded on-chain with non-`SucceedEntirely` status
  * - `TxFailedError` is thrown with transaction data and circuit ID
  * - Private state updates are NOT stored (state remains unchanged)
+ * - The computed private state is on the error as `privateState`
  * - Transaction appears in blockchain history as partial success
  *
  * @param providers The providers used to manage the invocation lifecycle.
@@ -221,6 +222,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  *
  * @throws {TxFailedError} When transaction fails in either guaranteed or fallible phase.
  *         The error contains the finalized transaction data and circuit ID for debugging.
+ * @throws {TxNotWellFormedError} If the ledger refuses the call's transaction; nothing is proven.
  * @throws {EraMismatchError} When `options.compiledContract` belongs to neither Compact
  *         era, is a raw current-era contract instance passed instead of its `CompiledContract`
  *         container, or its artifacts declare no toolchain this framework can place or the other
