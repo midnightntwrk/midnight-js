@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,4 +6,4 @@
 
 # Type Alias: AnyProvableCircuitId
 
-> **AnyProvableCircuitId** = [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<[`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)\>
+> **AnyProvableCircuitId** = [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<[`Contract.Any`](https://github.com/midnightntwrk/compact-js)\>

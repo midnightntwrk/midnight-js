@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -71,6 +71,10 @@ InvalidArgumentError If its `networkId` is not a non-empty string without surrou
 
 InvalidArgumentError If `options.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
 
+## Throws
+
+TxNotWellFormedError If the ledger refuses the call's transaction; nothing is proven.
+
 ## Remarks
 
 The returned [Ledger9UnsubmittedCallTxData](../interfaces/Ledger9UnsubmittedCallTxData.md) is privacy-sensitive and carries
@@ -86,7 +90,7 @@ transmitting the result.
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 
@@ -122,7 +126,7 @@ transmitting the result.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 

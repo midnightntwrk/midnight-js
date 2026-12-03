@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -12,7 +12,7 @@ The freshly built state a ledger 8 constructor produced.
 
 ### contractState
 
-> `readonly` **contractState**: `ContractState`
+> `readonly` **contractState**: [`ContractState`](https://github.com/midnightntwrk/midnight-ledger)
 
 ***
 

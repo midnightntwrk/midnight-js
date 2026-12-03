@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -25,7 +25,9 @@ Configuration.
 
 TxFailedError If the transaction is submitted successfully but produces an error
                       when executed by the node, in either era. Carries the contract address and
-                      the signing key. On either status the contract was not deployed.
+                      the signing key, and the constructor's private state on `privateState`,
+                      unstored. The contract was not deployed, unless the message says it may
+                      have landed.
 
 ## Throws
 
@@ -138,13 +140,13 @@ Deploys a contract that declares no private state, so no private state id is req
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 ### Parameters
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>, `unknown`\>
+[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -164,7 +166,7 @@ Deploys a contract that declares private state, naming where to store the initia
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 ### Parameters
 

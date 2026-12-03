@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -26,7 +26,7 @@ for finalization cannot answer with.
 
 ### calls
 
-> `readonly` **calls**: readonly [`Ledger8ContractCall`](Ledger8ContractCall.md)\<`StateValue`\>[]
+> `readonly` **calls**: readonly [`Ledger8ContractCall`](Ledger8ContractCall.md)\<[`StateValue`](https://github.com/midnightntwrk/midnight-ledger)\>[]
 
 Proof data for every contract call this circuit made, as the current era's
 `Ledger9CallResult.calls` carries. Always exactly ONE entry, the root call: a

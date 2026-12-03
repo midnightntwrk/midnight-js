@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -91,7 +91,7 @@ accepted.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
@@ -101,7 +101,7 @@ accepted.
 
 #### compiledContract
 
-[`CompiledContract`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `any`\>
+[`CompiledContract`](https://github.com/midnightntwrk/compact-js)\<`C`, `any`\>
 
 The contract the circuit belongs to.
 
@@ -133,7 +133,7 @@ to a recipient other than the calling wallet, or `undefined` for none.
 
 #### args
 
-[`CircuitParameters`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `PCK`\>
+[`CircuitParameters`](https://github.com/midnightntwrk/compact-js)\<`C`, `PCK`\>
 
 The circuit's own arguments.
 
