@@ -1956,21 +1956,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/compact-js@npm:6.0.0":
-  version: 6.0.0
-  resolution: "@midnightntwrk/compact-js@npm:6.0.0"
+"@midnightntwrk/compact-js@npm:6.1.0":
+  version: 6.1.0
+  resolution: "@midnightntwrk/compact-js@npm:6.1.0"
   dependencies:
     "@effect/platform": "npm:^0.97.0"
     "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:^1.0.2"
     "@midnightntwrk/onchain-runtime-v4": "npm:^4.0.2"
-    "@midnightntwrk/platform-js": "npm:4.0.0-rc.0"
+    "@midnightntwrk/platform-js": "npm:4.0.0"
     "@noble/hashes": "npm:^2.4.0"
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
     effect: "npm:^3.22.1"
     tslib: "npm:^2.8.1"
-  checksum: 10/af62f79bdc8daf240c0328bc3ff64455e4e3d9de376665c4703acefdf1cdbc4d66da01a264ed42e37771165d0d7a3862cfd1a06f5e4c5449d55a9e69ffa862fb
+  checksum: 10/8b26c0d330176618ce8803b526ee95569bbbb3fdc7f0a6f6a3377b62d26fd6b416ea06e2061dd007532e2083ebddf635eae77ceb42ff916877775d5d0f8e2794
   languageName: node
   linkType: hard
 
@@ -2199,11 +2199,11 @@ __metadata:
     "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
     "@midnight-ntwrk/ledger-v8": "npm:@midnightntwrk/ledger-v8@8.1.3"
     "@midnight-ntwrk/onchain-runtime-v3": "npm:^3.0.0"
-    "@midnightntwrk/compact-js": "npm:6.0.0"
+    "@midnightntwrk/compact-js": "npm:6.1.0"
     "@midnightntwrk/ledger-v8": "npm:8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
     "@midnightntwrk/onchain-runtime-v4": "npm:4.0.2"
-    "@midnightntwrk/platform-js": "npm:4.0.0-rc.0"
+    "@midnightntwrk/platform-js": "npm:4.0.0"
     "@rollup/plugin-typescript": "npm:^12.3.1"
     "@vitest/coverage-v8": "npm:^5.1.1"
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
@@ -2271,14 +2271,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/platform-js@npm:4.0.0-rc.0":
-  version: 4.0.0-rc.0
-  resolution: "@midnightntwrk/platform-js@npm:4.0.0-rc.0"
+"@midnightntwrk/platform-js@npm:4.0.0":
+  version: 4.0.0
+  resolution: "@midnightntwrk/platform-js@npm:4.0.0"
   dependencies:
     "@effect/platform": "npm:^0.97.0"
     effect: "npm:^3.22.0"
     tslib: "npm:^2.8.1"
-  checksum: 10/c08f7b05bdd14b630deaec23bb354345bfb939ba8caf687d2684c2f584cb9ef9d5ca5a6cd93dea6782bcf1729b32e9b45a11c6c252a6699aa71ecb18cb00c6b6
+  checksum: 10/f41aef444710b46d59e45a9c2cf765064a03a165661ac4eaf7003181cf8d595ddfa2bc070c6ef05f638c1e99eb5c4b216ce57dcbf5678f7f75028078728c4828
   languageName: node
   linkType: hard
 
