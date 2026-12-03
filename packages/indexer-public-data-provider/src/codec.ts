@@ -14,7 +14,7 @@
  */
 
 import {
-  LEDGER_ERAS,
+  isNewerEra,
   type LedgerEra,
   protocolVersionToLedger,
   UnknownProtocolVersionError
@@ -217,15 +217,6 @@ const stateBytesAndLedgerVersion = (
   const raw = new Uint8Array(toByteArray(hexState));
   return { raw, ledgerVersion: ledgerVersionOfContractState(raw) };
 };
-
-/**
- * Whether `left` is a strictly newer ledger era than `right`.
- *
- * Positional: an era's index in `LEDGER_ERAS` is its place on the timeline,
- * so a newer era appended there needs no change here.
- */
-const isNewerEra = (left: LedgerEra, right: LedgerEra): boolean =>
-  LEDGER_ERAS.indexOf(left) > LEDGER_ERAS.indexOf(right);
 
 /**
  * Whether the `protocolVersion` handed to {@link toContractStateRead} may be

@@ -17,6 +17,7 @@ import { UnknownProtocolVersionError, type VersionResolutionPath } from './error
 import {
   CURRENT_LEDGER_ERA,
   type CurrentLedgerEra,
+  isNewerEra,
   LEDGER_ERAS,
   type LedgerEra,
   RETAINED_LEDGER_ERAS,
@@ -30,6 +31,7 @@ import { LEDGER_TRANSACTION_TAGS, TRANSACTION_STAGES, type TransactionStage } fr
 export {
   CURRENT_LEDGER_ERA,
   type CurrentLedgerEra,
+  isNewerEra,
   LEDGER_ERAS,
   LEDGER_STATE_KINDS,
   LEDGER_STATE_TAGS,

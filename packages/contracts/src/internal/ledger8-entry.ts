@@ -36,7 +36,7 @@ import type {
   LedgerEraFacade
 } from '@midnightntwrk/midnight-js-protocol';
 import {
-  LEDGER_ERAS,
+  isNewerEra,
   type LedgerEra,
   loadLedger8Engine,
   loadLedgerEra,
@@ -940,7 +940,7 @@ export const buildLedger8CallTxFromStates = async (
     'ledgerParameters',
     'SerializedLedgerParameters'
   );
-  if (LEDGER_ERAS.indexOf(initialContractState.era) > LEDGER_ERAS.indexOf(head)) {
+  if (isNewerEra(initialContractState.era, head)) {
     throw new InvalidArgumentError(
       `options.initialContractState was written by the '${initialContractState.era}' ledger, but options.head ` +
         `is '${head}'. A contract state is never newer than the network it was read from: read the head and ` +
