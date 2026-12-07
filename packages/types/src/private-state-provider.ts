@@ -54,8 +54,8 @@ export const MAX_EXPORT_STATES = 10000;
  */
 export interface ExportPrivateStatesOptions {
   /**
-   * Password used to encrypt the export.
-   * Must be at least 16 characters.
+   * Password used to encrypt the export. It must pass the implementation's password policy
+   * (in the level provider, `validatePassword`: at least 16 characters, among other rules).
    * If not provided, uses the storage password.
    */
   readonly password?: string;
@@ -150,8 +150,8 @@ export const MAX_EXPORT_SIGNING_KEYS = 10000;
  */
 export interface ExportSigningKeysOptions {
   /**
-   * Password used to encrypt the export.
-   * Must be at least 16 characters.
+   * Password used to encrypt the export. It must pass the implementation's password policy
+   * (in the level provider, `validatePassword`: at least 16 characters, among other rules).
    * If not provided, uses the storage password.
    */
   readonly password?: string;
@@ -254,37 +254,21 @@ export interface ContractPrivateStates<PSI extends PrivateStateId = PrivateState
    * Retrieve the private state at the given private state ID.
    *
    * @param privateStateId The private state identifier.
-   * @returns The stored private state, or `null` if either:
-   *   - the key is absent from the underlying store, or
-   *   - the stored value deserializes to `undefined`.
+   * @returns The stored private state, or `null` when the key is absent or the stored value is
+   *   `undefined`; the two are not told apart (store a sentinel if it matters).
    *
-   *   Callers should treat both `null` outcomes equivalently as "no usable
-   *   value". The provider does not distinguish between an absent key and an
-   *   explicitly-undefined stored value; if the distinction matters for your
-   *   application, store a sentinel value instead.
-   *
-   * @throws If the password returned by the configured password provider does
-   *   not satisfy the minimum strength policy. Validation runs on every
-   *   invocation against the password returned by the provider — it is not
-   *   cached.
-   * @throws If the password does not match the store, even when no value is
-   *   stored, or if decryption of the stored value fails (salt mismatch,
-   *   unsupported encryption version, or authentication tag mismatch).
-   *   Decryption errors are propagated to the caller and do **not** collapse
-   *   to `null`.
-   * @throws Underlying store I/O errors are propagated; callers should not
-   *   include them in user-facing messages without redacting paths and
-   *   OS-level metadata.
+   * @throws If the password from the password provider fails the password policy; it is checked
+   *   on every call, not cached.
+   * @throws If the password does not match the store, even when nothing is stored, or if
+   *   decryption fails (for example a salt mismatch, an unsupported encryption version, an
+   *   authentication tag mismatch, a parse error or a missing crypto backend). A decryption
+   *   failure is thrown, never turned into `null`.
+   * @throws Store I/O errors, unchanged; redact paths and OS metadata before showing them to users.
    *
    * @remarks
-   * Implementations may lazily migrate legacy or unencrypted entries on
-   * read, which means a successful logical read can trigger a write to the
-   * underlying store. In read-only environments (mounted-read-only file
-   * systems, quota-exhausted backends), `get` may reject with an I/O error
-   * even when the value is present and decryptable. The list of decryption
-   * failure modes above is illustrative, not exhaustive — payload
-   * encoding/parse errors, crypto-backend availability errors, and other
-   * corruption modes are also surfaced as throws rather than `null`.
+   * An implementation may migrate a legacy or unencrypted entry on read, so a read can write: on
+   * read-only or quota-exhausted storage, `get` may reject with an I/O error even when the value is
+   * present and decryptable.
    */
   get(privateStateId: PSI): Promise<PS | null>;
 
@@ -312,10 +296,9 @@ export interface ContractPrivateStates<PSI extends PrivateStateId = PrivateState
    * @returns A JSON-serializable export structure that can be saved or transmitted.
    * @throws {PrivateStateExportError} If no states exist to export, the state
    *   limit is exceeded, or a caller-supplied `options.password` does not
-   *   satisfy the minimum-length policy.
+   *   satisfy the password policy.
    * @throws If the password returned by the configured password provider
-   *   does not satisfy the minimum strength policy (validation runs on
-   *   every invocation).
+   *   does not satisfy the password policy (validation runs on every invocation).
    * @throws If reading existing entries fails for any of the reasons listed
    *   on {@link ContractPrivateStates.get} (wrong password, decryption
    *   failure, store I/O).
@@ -390,36 +373,17 @@ export interface PrivateStateProvider<PSI extends PrivateStateId = PrivateStateI
    * Retrieve the signing key for a contract.
    *
    * @param address The address of the contract for which to get the signing key.
-   * @returns The stored signing key, or `null` if either:
-   *   - no signing key is stored for the given address, or
-   *   - the stored value deserializes to `undefined`.
-   *
-   *   Callers should treat both `null` outcomes equivalently as "no usable
-   *   value".
+   * @returns The stored signing key, or `null` when none is stored or the stored value is
+   *   `undefined`; treat both as "no usable value".
    *
    * @throws {InvalidArgumentError} If `address` is not a valid contract address.
-   * @throws If the password returned by the configured password provider does
-   *   not satisfy the minimum strength policy. Validation runs on every
-   *   invocation against the password returned by the provider — it is not
-   *   cached.
-   * @throws If the password does not match the store, even when no value is
-   *   stored, or if decryption of the stored value fails (salt mismatch,
-   *   unsupported encryption version, or authentication tag mismatch).
-   *   Decryption errors are propagated to the caller and do **not** collapse
-   *   to `null`.
-   * @throws Underlying store I/O errors are propagated; callers should not
-   *   include them in user-facing messages without redacting paths and
-   *   OS-level metadata.
+   * @throws Everything {@link ContractPrivateStates.get} throws, for the same reasons: a password
+   *   that fails the policy (checked on every call), a password that does not match the store, a
+   *   decryption failure (never turned into `null`), and store I/O errors (redact before showing).
    *
    * @remarks
-   * Implementations may lazily migrate legacy or unencrypted entries on
-   * read, which means a successful logical read can trigger a write to the
-   * underlying store. In read-only environments, `getSigningKey` may reject
-   * with an I/O error even when the value is present and decryptable. The
-   * list of decryption failure modes above is illustrative, not exhaustive
-   * — payload encoding/parse errors, crypto-backend availability errors,
-   * and other corruption modes are also surfaced as throws rather than
-   * `null`.
+   * Like `get`, a read can migrate a legacy entry and so write: on read-only storage it may reject
+   * with an I/O error even when the key is present and decryptable.
    */
   getSigningKey(address: ContractAddress): Promise<SigningKey | null>;
 
@@ -446,10 +410,9 @@ export interface PrivateStateProvider<PSI extends PrivateStateId = PrivateStateI
    * @returns A JSON-serializable export structure that can be saved or transmitted.
    * @throws {SigningKeyExportError} If no keys exist to export, the key limit
    *   is exceeded, or a caller-supplied `options.password` does not satisfy
-   *   the minimum-length policy.
+   *   the password policy.
    * @throws If the password returned by the configured password provider
-   *   does not satisfy the minimum strength policy (validation runs on
-   *   every invocation).
+   *   does not satisfy the password policy (validation runs on every invocation).
    * @throws If reading existing entries fails for any of the reasons listed
    *   on {@link PrivateStateProvider.getSigningKey}.
    */

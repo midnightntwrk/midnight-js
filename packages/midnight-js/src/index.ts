@@ -22,11 +22,7 @@ export * as contracts from '@midnightntwrk/midnight-js-contracts';
 export * as types from '@midnightntwrk/midnight-js-types';
 export * as utils from '@midnightntwrk/midnight-js-utils';
 
-// The era vocabulary: what a consumer needs to say which ledger produced a
-// payload or a record, and to handle the failure when that resolution has no
-// answer. Which names qualify, what importing the barrel does and does not
-// cost, and why these come off leaf subpaths rather than protocol's root
-// barrel are all recorded in BarrelPublishedSurface.
+// The era vocabulary, from leaf subpaths (see BarrelPublishedSurface).
 export {
   CURRENT_LEDGER_ERA,
   type CurrentLedgerEra,
@@ -38,18 +34,8 @@ export {
   versionOfRecord
 } from '@midnightntwrk/midnight-js-protocol/version';
 
-// The resolvers above reject or throw with `UnknownProtocolVersionError`. The
-// remaining classes are the protocol errors that reach a barrel consumer
-// unwrapped through `contracts`; each travels with the code it carries and the
-// types its payload names, so one can catch by class and read the payload
-// without a cast. `NO_CIRCUIT` travels with `ComposeFailedError` for the same
-// reason: it is the value that error's `circuitId` carries when the refusal
-// names no circuit, and comparing against a hand-written string instead is
-// exactly what the constant exists to avoid. `PayloadNotATransactionError` arrives from
-// decoding transaction bytes rather than from the era pipeline, and has a private constructor:
-// it is published to be caught, not built. The error base, its categories and
-// the general errors are published so a consumer can handle every midnight-js
-// error from the barrel. See BarrelPublishedSurface.
+// The protocol errors that reach a consumer through `contracts`, each with its code and payload
+// types, plus the error base and general errors (see BarrelPublishedSurface).
 export {
   COMMON_ERROR_CODES,
   ComposeFailedError,

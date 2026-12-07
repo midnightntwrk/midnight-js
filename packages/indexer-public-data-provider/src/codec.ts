@@ -153,21 +153,10 @@ export interface TransactionDecodeContext {
 }
 
 /**
- * Wraps one finalized transaction in a handle of the era it was written under,
- * and tags the result with that era. Only the header is checked; the caller
- * decodes the handle with its own ledger copy, so no ledger runtime is loaded.
- *
- * `era` is the authority on which header is checked, and it is derived from the
- * record's own `protocolVersion` by `resolveReadEra` (`./era.ts`) before this
- * is called. Nothing here re-derives it: the era and the `era` on the
- * returned record are the same fact.
- *
- * A payload without the header of that era leaves as a `DeserializationError`,
- * carrying the era, the `protocolVersion`, the method and the
- * record on its context. This layer deliberately does not re-attribute the
- * failure: whether the record disagrees with itself or the consumer's ledger
- * package is a different vintage than the network's are indistinguishable from
- * here, and the deserializer's own mitigation covers both.
+ * Wraps one finalized transaction in a handle of `era` (already derived from the record's
+ * `protocolVersion` by `resolveReadEra`) and tags the result with it. Only the header is checked,
+ * so no ledger runtime is loaded. A wrong header leaves as `DeserializationError` with era,
+ * `protocolVersion`, method and record on its context, not re-attributed (see ADR 0008).
  *
  * @param hexTransaction The hex-encoded serialized transaction, as the indexer
  *                       serves it.
@@ -222,22 +211,10 @@ const stateBytesAndLedgerVersion = (
  * Whether the `protocolVersion` handed to {@link toContractStateRead} may be
  * trusted as an upper bound on the ledger version in the state's version tag.
  *
- * `'check'` is the default and the case to reach for: the version is known
- * to describe the same block as the bytes, so bytes from a newer runtime are an
- * indexer fault. A call site earns it either by reading the version out of the
- * same resolution that produced the state — a `transaction` or `block` subtree
- * carrying the state itself — or by pinning both Query-root fields to one fixed
- * block offset.
- *
- * `'skip'` is for the one shape that earns neither: `block` and `contract`
- * asked for as Query-root siblings on an *unpinned* read. The indexer resolves
- * those concurrently, from independent reads, and with no offset both follow
- * the chain tip — so a block indexed between the two puts them on either side
- * of a fork, giving a newer version tag under an older block with nothing wrong
- * anywhere. Only the comparison is dropped; the version tag still decides
- * decodability, which is what actually keeps a wrong-era payload away from the
- * decoder. The `protocolVersion` must still resolve to an era: one this build
- * cannot place is refused under `'skip'` as under `'check'`.
+ * `'check'` (the default): the version describes the same block as the bytes, as on a pinned read,
+ * so a newer state is an indexer fault. `'skip'`: an unpinned read whose block and state can
+ * straddle a fork; only the comparison is dropped, and a `protocolVersion` this build cannot place
+ * is still refused. See {@link ContractStateReads}.
  */
 export type UpperBoundCheck = 'check' | 'skip';
 

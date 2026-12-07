@@ -17,18 +17,12 @@ import { MidnightJsError } from '@midnightntwrk/midnight-js-protocol/errors';
 
 import { UTILS_ERROR_CATEGORIES, UTILS_ERROR_CODES } from './error-codes';
 
-// A serialized value may carry a `namespace:version:` prefix ahead of its
-// binary body (e.g. `midnight:v8:<bytes>`). This tag is a defence-in-depth
-// discriminant only: it is attacker-controlled input, never an authority on
-// the decoded body — the node re-validates the body itself regardless of
-// what this prefix claims.
+// The `namespace:version:` prefix ahead of a body is attacker-controlled: it routes, and the
+// decoder and the node still validate the body.
 const MAX_TAG_PREFIX_BYTES = 64;
 const COLON = 0x3a;
-// Square brackets are part of the real wire format: the ledger runtimes
-// write versions like `contract-state[v8]` and
-// `transaction[v12](signature[v2],proof,pedersen-schnorr[v1])`. They are
-// printable, non-control characters, so accepting them does not reopen the
-// log-injection hole the pattern exists to close.
+// Brackets and parentheses are real wire format (`transaction[v12](signature[v2],proof,…)`) and
+// printable, so they do not reopen the log-injection hole the pattern closes.
 const SEGMENT_PATTERN = /^[a-z0-9_[\](),-]+$/i;
 
 const DEFENCE_IN_DEPTH_NOTE =
@@ -114,11 +108,7 @@ export const parseSerializedTag = (bytes: Uint8Array): ParsedSerializedTag => {
   const version = prefixText.slice(firstColonIndex + 1);
 
   if (!SEGMENT_PATTERN.test(namespace) || !SEGMENT_PATTERN.test(version)) {
-    // Deliberately does not echo the raw namespace/version text back into the
-    // message: they are attacker-controlled and unvalidated at this point, so
-    // embedding them verbatim would let a crafted tag inject arbitrary
-    // content (e.g. control characters, fake log lines) into this error's
-    // message — the exact risk this validation exists to close off.
+    // Never echo the raw text: it is attacker-controlled and would inject content into the message.
     throw malformedTagError(
       "Malformed 'namespace:version:' tag prefix — namespace and version must each be non-empty and match " +
         '/^[a-z0-9_[\\](),-]+$/i.'

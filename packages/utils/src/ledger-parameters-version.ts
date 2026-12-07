@@ -13,33 +13,23 @@
  * limitations under the License.
  */
 
-// The `./version` leaf subpath, not the package root: the root barrel re-exports the
-// ledger/compact-js/onchain-runtime namespaces, which every `utils` consumer would then pull in.
+// The `./version` leaf, not the package root, so no ledger is loaded (see ModuleGraphAndLazyLoading
+// in packages/protocol/docs/module-graph-and-lazy-loading.md).
 import { LEDGER_ERAS, LEDGER_STATE_TAGS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 
 import { parseSerializedTag, TagParseError } from './serialized-tag';
 
-// The tags are `LEDGER_STATE_TAGS` from `protocol`, the one table every package reads. The lookup is
-// keyed by era and searched, never keyed by the network-supplied tag, so an unexpected tag cannot
-// resolve through `Object.prototype`.
+// Searched by era, never indexed by the network-supplied tag, so a tag cannot resolve through
+// `Object.prototype`.
 
 /**
  * Reads which ledger runtime wrote a serialized set of ledger parameters, from the version tag in
  * front of the body — without deserializing the body.
  *
- * The sibling of {@link ledgerVersionOfContractState}, and it exists for the same reason: the
- * indexer serves ledger parameters PER BLOCK, they are era-tagged, and each era's deserializer
- * refuses the other era's bytes on the header tag. A reader that decodes them with a fixed era's
- * runtime therefore works on one side of a fork and fails on the other — with a raw deserialization
- * failure that names neither the era nor the field.
- *
- * The tag is network-supplied input and is never the authority on the body; the node remains the
- * sole authority on what the bytes decode to. What this check buys is a cheap, early rejection of
- * anything that is not a parameter set from a supported runtime, before those bytes reach a
- * decoder — and, for a caller that holds two runtimes, the answer to which one to hand them to.
- *
- * Supported public API, deliberately: a caller refused a pre-fork block's parameters by an era-fixed
- * read path has to decode them itself, and needs this to pick the runtime to decode them with.
+ * Ledger parameters are served per block and era-tagged, so a decoder fixed to one era fails on the
+ * other side of a fork; use this to pick the runtime. The tag only routes: that runtime's decoder
+ * still validates the body. Anything that is not a parameter set from a supported runtime is
+ * refused cheaply here, before it reaches a decoder.
  *
  * @param raw The serialized ledger parameters, as the network returned it.
  * @returns The ledger era whose runtime wrote `raw`.
