@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../../README.md)
 
 ***
 
@@ -1253,6 +1253,12 @@ Re-exports [TxFailedError](../../../contracts/classes/TxFailedError.md)
 ### TxFailedOperation
 
 Re-exports [TxFailedOperation](../../../contracts/type-aliases/TxFailedOperation.md)
+
+***
+
+### TxNotWellFormedError
+
+Re-exports [TxNotWellFormedError](../../../contracts/classes/TxNotWellFormedError.md)
 
 ***
 

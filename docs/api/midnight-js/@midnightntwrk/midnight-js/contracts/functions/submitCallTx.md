@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -92,7 +92,7 @@ Calls a circuit on a contract that declares no private state.
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 
@@ -122,7 +122,7 @@ Calls a circuit on a contract that declares private state, naming where that sta
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
@@ -153,7 +153,7 @@ call is added to the scope rather than submitted on its own.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
@@ -187,7 +187,7 @@ Calls a circuit inside a scoped transaction, on a contract that declares no priv
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 

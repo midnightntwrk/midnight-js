@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -32,6 +32,7 @@
 - [ScopedTransactionIdentityMismatchError](classes/ScopedTransactionIdentityMismatchError.md)
 - [SubmitRejectionUndiagnosedError](classes/SubmitRejectionUndiagnosedError.md)
 - [TxFailedError](classes/TxFailedError.md)
+- [TxNotWellFormedError](classes/TxNotWellFormedError.md)
 - [VerifierKeyMismatchError](classes/VerifierKeyMismatchError.md)
 - [ZswapOutputResolutionError](classes/ZswapOutputResolutionError.md)
 
