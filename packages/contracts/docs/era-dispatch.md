@@ -391,9 +391,9 @@ era should be. The null prototype buys a correct diagnosis, not a correct
 verdict — which is why the test that pins it asserts which era gets blamed
 rather than asserting the prototype.
 
-Neither guard is a live boundary today: both call sites pass literals, and this
-module is not reachable from outside the package. They are here so a future call
-site threading a value through cannot quietly widen what the table admits.
+The `head` guard is a live boundary: `buildLedger8CallTxFromStates` passes the
+caller's `options.head` straight through, so the head can be any value a
+JavaScript caller wrote.
 
 `packages/protocol/docs/shared-table-discipline.md` prescribes the null
 prototype and the freeze for a table indexed by a value, which this one is.
@@ -403,11 +403,21 @@ frozen nor null-prototyped.
 
 ## Pairing the head against the fetched state
 
-`resolveContractStateEra` refuses an operation whose fetched contract state is
-newer than its network head. A state that is not newer is accepted: an older
-envelope is what keep-state operates on. Eras are compared by their order in
-`LEDGER_ERAS` (`isNewerEra` from `@midnightntwrk/midnight-js-protocol/version`),
-so a new era needs no change here.
+`resolveContractStateEra` decides which era's decoder is handed a fetched
+contract state, and refuses only the one combination that cannot describe one
+chain: an envelope NEWER than the head dating the read. The envelope decides, the
+head only bounds it; the two are never compared for equality
+(`docs/adr/0028-date-a-fetched-contract-state-by-its-envelope-bounded-by-the-head.md`).
+Eras are compared by their order in `LEDGER_ERAS` (`isNewerEra` from
+`@midnightntwrk/midnight-js-protocol/version`), so a new era needs no change here.
+
+A state that is not newer than the head is accepted. A ledger 8 envelope is
+accepted under either head. Pre-fork that is a native call; post-fork it is
+keep-state, served by a read pinned to a pre-fork block, by a record of one
+action's own state, or by an indexer older than `4.4.0-rc.6` (midnight-indexer
+#1605). A current-era envelope under a post-fork head is the ordinary migrated
+contract. Only an envelope newer than the head is impossible, because no runtime
+can have written it yet.
 
 The envelope is `contractState.era` on the read record. Only
 `SerializedContractState.fromBytes` makes a `SerializedContractState`, and it refuses

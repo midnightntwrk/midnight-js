@@ -13,23 +13,9 @@
  * limitations under the License.
  */
 
-/**
- * What the entry points do around the ledger 8 pipelines: acquire the era
- * and the engine, refuse the pairings that cannot run, and carry the composed
- * transaction through the provider methods.
- *
- * Split from `./ledger8-pipeline.ts` on purpose. That module is the
- * orchestration ORDER and is pure; this one is the part that touches the
- * outside world.
- *
- * A successful operation reads the head ONCE. Two re-reads exist beyond it and neither happens on
- * the ordinary path. EVERY head reading is breadcrumbed with a `HeadReadingProvenance` naming
- * which it is — adding a reading without one is the mistake that list exists to prevent.
- *
- * @see {@link KeepStatePipeline} for the acquisition rules, the era each head crosses in, and
- *      how a provider's own failure is sanitized.
- * @see {@link Breadcrumbs} for all four readings and what each provenance means.
- */
+// The ledger 8 entry points: the part of the pipeline that touches the outside world;
+// `./ledger8-pipeline.ts` is the pure order (see KeepStatePipeline). Every head reading is
+// breadcrumbed with its `HeadReadingProvenance` (see Breadcrumbs).
 
 import type {
   Ledger8SigningKey,
@@ -139,11 +125,7 @@ import { diagnosedSubmit } from './stale-head';
 import { atProviderMethod, proveBalanceSubmit } from './submit-payload';
 import { createEncryptionPublicKeyResolver } from './utils';
 
-/**
- * The providers a ledger 8 operation reaches. A `Pick` of the provider set
- * the entry points already receive, so nothing at a call site changes while a
- * reader — and a test — sees exactly which members are consulted.
- */
+// A `Pick`, so a reader and a test see exactly which members are consulted.
 export interface Ledger8EntryProviders {
   readonly publicDataProvider: PublicDataProvider;
   readonly zkConfigProvider: ZKConfigProvider<string>;
@@ -151,47 +133,21 @@ export interface Ledger8EntryProviders {
   readonly walletProvider: WalletProvider;
   readonly midnightProvider: MidnightProvider;
   readonly config: MidnightConfig;
-  /**
-   * OPTIONAL, exactly as it is on the provider set the entry points receive.
-   * Only the dispatch breadcrumbs read it, so an absent logger costs an
-   * operation nothing.
-   */
+  // Optional: only the dispatch breadcrumbs read it.
   readonly loggerProvider?: BreadcrumbSink;
 }
 
-/**
- * What {@link acquireLedger8Runtime} consults: the read surface for the one
- * head read, and the three transaction providers for their era declarations.
- *
- * Narrower than {@link Ledger8EntryProviders} — no ZK config, no logger — so a
- * reader can see that acquisition reads nothing else, and so a test can drive
- * it without standing up a provider set it does not exercise. A full
- * `Ledger8EntryProviders` satisfies it structurally.
- */
+// Narrow on purpose: a reader and a test see that acquisition reads nothing else.
 export interface Ledger8RuntimeProviders extends TransactionProviders {
   readonly publicDataProvider: HeadVersionSource;
 }
 
-/**
- * The era facade and the ledger 8 engine, acquired once at an operation's
- * asynchronous start.
- *
- * The engine's own state type is fixed here, at the one place the real engine
- * is acquired: everything downstream is generic in it and never looks inside.
- */
+// Acquired once at the operation's start. The engine's state type is fixed only here.
 export interface Ledger8Runtime {
   readonly resolved: ResolvedOperationEra;
   readonly engine: Ledger8ExecutionEngine<Ledger8StateValue>;
-  /**
-   * The ledger 8 facade, which reads the contract's on-chain state.
-   *
-   * Separate from `resolved.era` on purpose. `resolved.era` follows the network head and is what a
-   * transaction is composed on; this one follows the bytes the chain holds, which the fork does not
-   * rewrite. Post-fork the two differ, and that difference IS keep-state.
-   *
-   * Acquiring it costs nothing extra here: the engine beside it has already pulled the ledger 8
-   * runtime, and the era load is memoised.
-   */
+  // Reads the chain's bytes; `resolved.era` composes for the head. Post-fork they differ, and that
+  // difference IS keep-state (see KeepStatePipeline).
   readonly ledger8Era: LedgerEraFacade;
 }
 
@@ -207,47 +163,21 @@ const admitLedger8Runtime = (
 ): Ledger8Runtime => {
   const { resolved } = runtime;
   assertEraCompatible('v8', resolved.head, kind);
-  // AFTER the era gate, and both before the selection breadcrumb and before any
-  // composition: a proof is the expensive step and the first of the three, so a
-  // provider that cannot take this operation's payload has to be found now rather
-  // than after one has been paid for.
+  // Before any composition: a provider that cannot take the payload is found before a proof is paid for.
   assertProvidersSupportEra(resolved.head, providers);
-  // AFTER the gates: a selection breadcrumb written before them would claim a
-  // pipeline for an operation the very next line refuses.
+  // After the gates, so the breadcrumb never claims a pipeline for a refused operation.
   emitPipelineSelection(breadcrumbs?.logger, resolved, 'v8', breadcrumbs?.contractAddress);
 
   return runtime;
 };
 
-/**
- * Resolves the head era and acquires the ledger 8 engine, then refuses the
- * `(ledger 8 artifact, head era)` pairings that cannot run and the provider
- * sets that cannot carry a ledger 8 transaction.
- *
- * The two acquisitions are independent and are started together; keep them that
- * way. Every ledger 8 operation that reads the network funnels through here — the call,
- * deploy and maintenance paths — so the provider check belongs here rather than in each of them.
- * The two builders that read nothing from the network skip it; `submitTx` checks their transaction.
- * The era checked is `resolved.head`, not the artifact's.
- *
- * @param providers The provider set, for the one head read and for the three
- * transaction providers' era declarations.
- * @param kind Whether this operation deploys a contract, calls one already
- * deployed, or maintains one — the cell where the era table differs.
- * @param breadcrumbs The optional logger the network-version-read and
- * pipeline-selection breadcrumbs are written to, and the contract this
- * operation names — omitted by a deploy, which has no address yet.
- * @returns The resolved era facts and the acquired engine.
- * @throws EraMismatchError with reason `'ledger8-deploy-on-ledger9-network'` for a ledger 8 deploy on a post-fork head.
- * @throws EraMismatchError with reason `'ledger8-maintenance-on-ledger9-network'` for a ledger 8 maintenance update on a post-fork head.
- * @throws UnknownProtocolVersionError if the head integer is off the era timeline.
- * @throws Ledger8RuntimeMissingError if the ledger 8 runtime cannot be acquired.
- * @throws ProviderEraUnsupportedError if a transaction provider does not serve the era this
- * operation's payloads will carry, which is the head era.
- * @see {@link EraDispatch} for the pairing table, and for why the provider check
- * reads the head era rather than the artifact's.
- * @see {@link KeepStatePipeline} for why both acquisitions start together.
- */
+// The one acquisition funnel for every ledger 8 operation that reads the network. Both acquisitions
+// start together; keep it that way. The provider check uses the HEAD era, not the artifact's
+// (ADR 0014; EraDispatch "Refusing a provider set"; KeepStatePipeline).
+// Throws: `EraMismatchError` (`'ledger8-deploy-on-ledger9-network'`,
+// `'ledger8-maintenance-on-ledger9-network'`) on a post-fork head; `UnknownProtocolVersionError` for a
+// head off the timeline; `Ledger8RuntimeMissingError`; `ProviderEraUnsupportedError` for a provider
+// that does not serve the head era.
 export const acquireLedger8Runtime = async (
   providers: Ledger8RuntimeProviders,
   kind: SubmittedOperationKind,
@@ -308,43 +238,16 @@ export function assertLedger8TransactionProviders<P extends object>(
 }
 
 /**
- * Proves, balances and submits a ledger-8-executed transaction, and
- * returns the transaction id.
+ * The handle's era is the HEAD's, never the contract toolchain's. Only a `submitTx` rejection gets
+ * the fork diagnosis: proving and balancing touch no chain state. A provider rejection is sanitized
+ * by {@link atProviderMethod} (see KeepStatePipeline; ForkCrossedRemediation).
  *
- * The era is NOT the same on both heads: the pipeline composed the transaction
- * for the head, so a pre-fork head crosses as a v8 handle and a post-fork head as
- * a v9 one. The handle's era names the ledger runtime that produced the
- * transaction, never the toolchain that produced the contract.
- *
- * ## `submitTx` is the one that gets a second look
- *
- * A rejection at `proveTx` or `balanceTx` is what it says it is. A rejection at
- * `submitTx` is the one that can mean the network moved while this transaction
- * was being built, so that one — and only that one — is handed to
- * {@link handleSubmitRejection}, which re-reads the head and compares eras. The
- * proving and balancing methods touch no chain state and cannot tell a fork
- * crossing from anything else, so asking the network about their rejections
- * would be a round trip that could not change the answer.
- *
- * @param providers The read surface (for the fork-crossing head re-read) plus
- * the proof, wallet and submission providers.
- * @param unprovenTx The unproven transaction the pipeline composed and sealed.
- * @param operation Which operation this is: the head era it resolved, whether
- * it is a call or a deploy, and the identifiers a fork-crossing refusal has to
- * name.
- * @returns The transaction id the network assigned.
- * @throws InvariantViolationError if `unprovenTx` is not in the head's era,
- * before any provider is called.
- * @throws EraInvariantViolationError if a provider answers in the other era.
- * @throws InvalidTransactionHandleError if a provider answers with something
- * other than a handle at the next stage.
- * @throws ProviderFailedError if a provider rejects, with its own failure
- * sanitized onto `cause` — see {@link atProviderMethod}.
+ * @throws InvariantViolationError if `unprovenTx` is not in the head's era, before any provider call.
+ * @throws EraInvariantViolationError, InvalidTransactionHandleError if a provider answers in the
+ * other era or with something other than the next-stage handle.
+ * @throws ProviderFailedError if a provider rejects, with its failure sanitized onto `cause`.
  * @throws ForkCrossedDuringOperationError, SubmitRejectionUndiagnosedError if the submission was
- * rejected and the head has moved, or cannot be compared — see
- * {@link handleSubmitRejection}.
- * @see {@link KeepStatePipeline} for the era table and why sealing the
- *      post-fork transaction as `'v8'` would be false.
+ * rejected and the head moved or cannot be compared (see `handleSubmitRejection`).
  */
 export const submitLedger8Tx = async (
   providers: Pick<
@@ -385,33 +288,18 @@ export interface Ledger8FoundState {
 }
 
 /**
- * Attaches to an already-deployed ledger 8 contract: a READ path, so no
- * composition and no submission.
+ * A read path that still dates the envelope and checks every key, so a mis-dispatch is caught at
+ * attach time; the record stays era-tagged (see KeepStatePipeline).
  *
- * It still resolves the head era, dates the fetched state's envelope against
- * it, and byte-matches the local verifier key — the checks that make a later
- * call safe, done once here so a mis-dispatch is caught at attach time.
- *
- * The deploy record is returned version-tagged rather than narrowed.
- *
- * @param providers The provider set.
- * @param request The contract, its address and the entry points to check.
- * @returns The deploy record as the read surface reported it, and the deploy-time state
- * `queryDeployContractState` serves.
  * @throws ContractNotFoundError if the read surface serves no deploy-time state.
- * @throws UnknownLedgerEraError, InvalidSerializedStateError if the deploy-time state is not a
- * contract state of a known era.
- * @throws InvalidArgumentError if the artifact declares no callable circuits,
- * or if the address is malformed.
+ * @throws UnknownLedgerEraError, InvalidSerializedStateError if that state is not a contract state of
+ * a known era.
+ * @throws InvalidArgumentError if the address is malformed or the artifact declares no callable circuit.
  * @throws EraMismatchError, UnknownLedgerEraError from era resolution.
- * @throws NetworkVersionStateMismatchError, IndexerInconsistencyError if the fetched
- * envelope's era disagrees with the head.
- * @throws StateDecodeFailedError if the envelope will not decode on this era.
- * @throws StateInconsistentError if the decoded state is internally inconsistent.
+ * @throws {@link NetworkVersionStateMismatchError}, IndexerInconsistencyError for an envelope newer than the head.
+ * @throws StateDecodeFailedError, StateInconsistentError if the envelope does not decode cleanly.
  * @throws Ledger8AmbiguousEntryPointError if the state names a circuit twice.
- * @throws BlankVerifierKeySlotError, VerifierKeyMismatchError if the chain's
- * slot is empty or holds different bytes.
- * @see {@link KeepStatePipeline} for why the record keeps its version tag.
+ * @throws BlankVerifierKeySlotError, VerifierKeyMismatchError if a chain slot is empty or differs.
  */
 export const findLedger8Contract = async (
   providers: Pick<Ledger8EntryProviders, 'publicDataProvider' | 'zkConfigProvider' | 'loggerProvider'>,
@@ -426,13 +314,7 @@ export const findLedger8Contract = async (
   assertEraCompatible('v8', resolved.head, 'call');
   emitPipelineSelection(providers.loggerProvider, resolved, 'v8', request.contractAddress);
 
-  // EVERY cheap refusal happens before the deploy record is watched for, and
-  // that order is the whole value of checking here: `watchForDeployTxData` is
-  // an UNBOUNDED watch, so a mis-dispatch checked after it would not be
-  // reported until the record arrived -- which for a wrong address may be
-  // never. An empty circuit list is refused first of all: it would otherwise
-  // make the loop below a no-op and attach to any state at all without
-  // checking a single key.
+  // Every cheap refusal before the UNBOUNDED watch below, empty circuit list first (see KeepStatePipeline).
   if (request.circuitIds.length === 0) {
     throw new InvalidArgumentError(
       `Contract at '${request.contractAddress}' cannot be attached to: the artifact declares no callable ` +
@@ -440,9 +322,7 @@ export const findLedger8Contract = async (
     );
   }
 
-  // ONE snapshot for every key checked, never one read per circuit: two reads
-  // could answer differently and leave half the keys checked against one state
-  // and half against another.
+  // One snapshot for every key: per-circuit reads could check keys against different states.
   const snapshot = await readLedger8Snapshot(
     ledger8Era,
     // `resolved.era`, not a second `loadLedgerEra`: the facade bound to this head was acquired at
@@ -462,10 +342,7 @@ export const findLedger8Contract = async (
     );
   }
 
-  // Tagged, not attributed to the head: a contract found on chain was deployed
-  // in whichever era was current THEN, so either variant is a legitimate answer
-  // here and there is no era to compare against. The current era's path narrows
-  // to v9 at this same read because v9 is its only legitimate answer.
+  // Tagged, not attributed: a found contract was deployed in whichever era was current then.
   const deployTxData = requireTaggedRecord(
     await providers.publicDataProvider.watchForDeployTxData(request.contractAddress),
     'watchForDeployTxData'
@@ -528,40 +405,15 @@ const assertLedger8DeploySucceeded = (
   throw new TxFailedError('deploy', record, { contractAddress, signingKey, privateState });
 };
 
-/**
- * Refuses a finalized record the head this operation resolved cannot have
- * recorded.
- *
- * Compares the record against the HEAD, not against a fixed era. It does NOT
- * assert that the result's `era` and the record's `public.era` agree: those
- * legitimately disagree, since `era: 'v8'` with `public.era: 'v9'` IS a
- * keep-state transaction.
- *
- * KEEP THIS AHEAD OF THE STATUS CHECK. `status` is a field of the very record
- * whose provenance is in doubt.
- *
- * @param record The finalized record the read surface returned.
- * @param head The era the network head was on when this operation started.
- * @param circuitId The circuit this flow ran, named in the refusal. A deploy
- * names the constructor's own vocabulary, having no circuit of its own.
- * @param method The read-surface method that returned the record: a call watches
- * for its transaction id, a deploy for its address. Named rather than fixed so
- * the refusal points a caller at the method that actually answered.
- * @throws EraInvariantViolationError if the record's era is not the head's.
- * @see {@link EraDispatch} for why a mislabelled record fails silently without
- * this, and why the check precedes the status read.
- */
+// Dated against the HEAD; `era` and `public.era` may legitimately differ (keep-state). KEEP THIS
+// AHEAD OF THE STATUS CHECK (see EraDispatch "Dating a finalized record against the head").
 export const assertLedger8RecordEra = (
   record: FinalizedTxRead,
   head: LedgerEra,
   circuitId: string,
   method: ReadMethod
 ): void => {
-  // Shape before era: a tag that names no era is a DIFFERENT fault from one
-  // naming the wrong era, and it wants a different remediation. Telling a
-  // caller whose provider emitted no tag to check the era its provider answers
-  // in points them away from the fault. This is the same split the
-  // current era's `requireLedger9Record` makes in its own default branch.
+  // Shape before era: a missing tag is a different fault from a wrong one, with another remedy.
   const tagged = requireTaggedRecord(record, method, circuitId);
   if (tagged.era === head) {
     return;
@@ -593,32 +445,12 @@ const requireLedger8Record = (
 /** The private-state members a ledger 8 call reads and writes. */
 export type Ledger8PrivateStateSurface = Pick<PrivateStateProvider, 'forContract'>;
 
-/**
- * The private-state members a ledger 8 DEPLOY reads and writes: the call
- * path's, plus the signing-key write only a deployer ever makes.
- *
- * Widened here rather than on {@link Ledger8PrivateStateSurface} so a reader —
- * and a test — can see that a CALL never writes a signing key.
- */
+// Widened here, not on `Ledger8PrivateStateSurface`, so it shows that a CALL never writes a signing key.
 export type Ledger8DeployPrivateStateSurface = Ledger8PrivateStateSurface &
   Pick<PrivateStateProvider, 'setSigningKey'>;
 
-/**
- * Reads the private state a ledger 8 call runs against, or `undefined`
- * when the caller named no private-state id.
- *
- * NO ID is not an error — a ledger 8 contract may carry no private state.
- * AN ID WITH NOTHING STORED UNDER IT is an error, and must stay one: passing
- * `undefined` down produces a valid proof against a default state and then
- * writes the result back under the caller's id. Nothing errors at any stage.
- *
- * @param privateStates The private states of the called contract.
- * @param privateStateId The id the caller named, or `undefined` for a contract
- * that carries no private state.
- * @returns The stored private state, or `undefined` when no id was named.
- * @throws PrivateStateNotFoundError if an id was named and the provider holds nothing under it.
- * @see {@link KeepStatePipeline} for the full failure mode.
- */
+// No id is fine; an id with nothing stored MUST stay an error, or a default state is proved
+// silently (see KeepStatePipeline "Reading the private state").
 const readLedger8PrivateState = async (
   privateStates: ContractPrivateStates,
   privateStateId: string | undefined
@@ -627,12 +459,7 @@ const readLedger8PrivateState = async (
     return undefined;
   }
   const privateState = await privateStates.get(privateStateId);
-  // The current era raises the same first sentence from `get-states.ts`, and the
-  // REMEDIATION is appended rather than replacing it: a CALL cannot seed the id
-  // it was handed - its options carry no `initialPrivateState` - so the state
-  // must already have been written by an earlier operation, and naming which
-  // operations those are is what separates "nothing is stored under this id"
-  // from "there is no way to store anything under it".
+  // Same first sentence as the current era, plus a remediation: a call cannot seed its own id.
   if (privateState === undefined || privateState === null) {
     throw new PrivateStateNotFoundError(
       `No private state found at private state ID '${privateStateId}'. A ledger 8 call cannot ` +
@@ -656,30 +483,13 @@ export interface Ledger8CallEntryOptions {
   readonly additionalCoinEncPublicKeyMappings?: ReadonlyMap<CoinPublicKey, EncPublicKey>;
 }
 
-/**
- * The providers a ledger 8 call entry point needs.
- *
- * `privateStateProvider` is OPTIONAL, mirroring the current era: an entry
- * point may legitimately be called with a provider set that omits it, for a
- * contract that carries no private state. Naming a `privateStateId` without
- * one is the caller error, and it is reported as such.
- */
+// `privateStateProvider` is optional, as in the current era; a `privateStateId` without it is refused.
 export interface Ledger8CallEntryProviders extends Ledger8EntryProviders {
   readonly privateStateProvider?: Ledger8PrivateStateSurface;
 }
 
-/**
- * Reshapes the options a ledger 8 call entry point received into the
- * uniform shape this layer reads.
- *
- * `args` is a CONDITIONAL member on the caller's type — a circuit that takes
- * no arguments of its own has no `args` at all, rather than one the caller has
- * to satisfy with an empty array — so it is read with an `in` check and
- * defaulted here, in one place, rather than at each entry point.
- *
- * @param options The options a ledger 8 call entry point received.
- * @returns The same call in the shape this layer reads.
- */
+// `args` is a conditional member (absent for a zero-argument circuit), so it is read with `in` and
+// defaulted once, here.
 export const toLedger8CallEntryOptions = (options: AnyLedger8CallTxOptions): Ledger8CallEntryOptions => ({
   compiledContract: options.compiledContract,
   contractAddress: options.contractAddress,
@@ -689,12 +499,7 @@ export const toLedger8CallEntryOptions = (options: AnyLedger8CallTxOptions): Led
   additionalCoinEncPublicKeyMappings: options.additionalCoinEncPublicKeyMappings
 });
 
-/**
- * The ledger 8 execution data, built in ONE place: the async entry point
- * publishes it as it stands, and the finalizing entry point merges the record onto its
- * public half. Two construction sites could report different executions of the
- * same call.
- */
+// Built in ONE place: two construction sites could report different executions of one call.
 const toLedger8CallTxData = (
   call: Ledger8CallPipelineResult<Ledger8StateValue>
 ): AnyLedger8UnsubmittedCallTxData => ({
@@ -718,15 +523,7 @@ const toLedger8CallTxData = (
   calls: call.calls
 });
 
-/**
- * A ledger 8 call built and not submitted: the execution data the public builder hands back,
- * and the era the network head was on.
- *
- * The head is here rather than on `Ledger8UnsubmittedCallTxData`: that type names the era of the
- * PIPELINE, this is the era of the NETWORK, and post-fork they differ. The submit step checks the
- * transaction against it and the finalizing step attributes the record with it, so neither reads
- * the head a second time — a second reading could answer differently mid-operation.
- */
+// Carries the NETWORK's head era (not the pipeline's), so no later step reads the head again (ADR 0007).
 export interface Ledger8BuiltCall {
   readonly data: AnyLedger8UnsubmittedCallTxData;
   readonly head: LedgerEra;
@@ -759,61 +556,24 @@ export interface Ledger8CallScope {
   statesFor(identity: Ledger8CallIdentity): Ledger8ScopeStates | undefined;
 }
 
-/**
- * Builds one ledger 8 call and submits nothing: the local refusals, the private-state read,
- * the era acquisition, the verifier-key fetch and the pipeline, in that order. Persists nothing.
- *
- * Does NOT read the artifact era. Its callers have already resolved it, and a second read would
- * cost a second round trip to the ZK config provider per operation.
- *
- * The verifier key the pre-proving check compares is fetched BEFORE the pipeline runs, because the
- * pipeline's key check has to happen before any proof exists.
- *
- * The pipeline is handed a RESOLVER, never a bare encryption key, so shielded outputs are encrypted
- * per recipient and an unresolvable recipient is refused rather than mis-encrypted.
- *
- * In a scope, the call runs on the runtime the scope acquired. It reads the contract state and the
- * stored private state only while the scope holds no call; after that it runs on the states the
- * scope's last call ended on. Nothing is stored in the scope here.
- *
- * @param providers The provider set.
- * @param options The call, in the shape this layer reads.
- * @param scope The scope the call is built in, if any.
- * @returns The execution data, the head era the transaction was composed for, and the states the
- * call ran against.
- * @throws InvalidArgumentError if the contract address is malformed, or if the artifact declares no
- * such circuit.
- * @throws InvalidArgumentError if `privateStateId` is present but `undefined` or `null`.
- * @throws IncompleteCallTxPrivateStateConfig if a `privateStateId` is named with no private-state
- * provider.
- * @throws ScopedTransactionIdentityMismatchError if the scope holds states of another contract or private state.
- * @throws PrivateStateNotFoundError if a named `privateStateId` has nothing stored under it.
- * @throws EraMismatchError, UnknownLedgerEraError from era resolution.
- * @throws NetworkVersionStateMismatchError, IndexerInconsistencyError if the fetched envelope's era
- * disagrees with the head.
- * @throws StateDecodeFailedError if the envelope will not decode on this era.
- * @throws StateInconsistentError if the decoded state is internally inconsistent.
- * @throws Ledger8AmbiguousEntryPointError if the state names the circuit twice.
- * @throws BlankVerifierKeySlotError, VerifierKeyMismatchError from the pre-proving key check.
- * @throws Ledger8CallUnsupportedError with reason `'shielded-spend'` if the circuit spends a coin the
- * contract already held.
- * @throws Ledger8CallUnsupportedError with reason `'unmappable-recipient'` if a shielded output pays a
- * recipient that is not the calling wallet, the burn address, or a key in
- * `additionalCoinEncPublicKeyMappings`.
- * @throws ProviderEraUnsupportedError if a transaction provider does not serve the head's era.
- * @see {@link KeepStatePipeline} for the per-recipient encryption rule and what a bare key would
- *      cost.
- */
+// Builds one ledger 8 call and persists nothing. The artifact era is not read again (one ZK config
+// round trip per operation). The verifier key is fetched before the pipeline, so the key check runs
+// before any proof. The pipeline gets a RESOLVER, never a bare key (see KeepStatePipeline "The order
+// one call runs in" and "Shielded outputs are encrypted PER RECIPIENT"). In a scope, states come
+// from the scope after its first call.
+// Throws: `InvalidArgumentError` (bad address, unknown circuit, `privateStateId` present but
+// `undefined`/`null`); `IncompleteCallTxPrivateStateConfig`; `ScopedTransactionIdentityMismatchError`;
+// `PrivateStateNotFoundError`; `EraMismatchError`,
+// `UnknownLedgerEraError`; `NetworkVersionStateMismatchError`, `IndexerInconsistencyError`;
+// `StateDecodeFailedError`, `StateInconsistentError`; `Ledger8AmbiguousEntryPointError`;
+// `BlankVerifierKeySlotError`, `VerifierKeyMismatchError`; `Ledger8CallUnsupportedError`
+// (`'shielded-spend'`, `'unmappable-recipient'`); `ProviderEraUnsupportedError`.
 export const buildLedger8CallTx = async (
   providers: Ledger8CallEntryProviders,
   options: Ledger8CallEntryOptions,
   scope?: Ledger8CallScope
 ): Promise<Ledger8BuiltCall> => {
-  // The same two local refusals the current-era path makes before any provider
-  // is touched. A malformed address would otherwise cost a network round trip
-  // to discover, and an unknown circuit id would surface as a blank
-  // verifier-key slot -- a diagnosis pointing at the chain when the fault is a
-  // typo in the caller's own call.
+  // Local refusals first: an unknown circuit id would otherwise surface as a blank key slot on chain.
   assertIsContractAddress(options.contractAddress);
   if (!Object.hasOwn(options.compiledContract.provableCircuits, options.circuitId)) {
     throw new InvalidArgumentError(`Circuit '${options.circuitId}' is undefined`);
@@ -848,18 +608,9 @@ export const buildLedger8CallTx = async (
     }));
   const localVerifierKey = await providers.zkConfigProvider.getVerifierKey(options.circuitId);
 
-  // Read ONCE and used for both the circuit's coin public key and the
-  // resolver's notion of "the wallet's own key". Two reads of the same wallet
-  // member could disagree, and a resolver built against a different key than
-  // the circuit executed under is exactly the mismatch that mis-encrypts.
-  //
-  // NORMALIZED, exactly as every current-era call site normalizes it. A real
-  // wallet hands this over Bech32m-encoded; the ledger 8 runtime's
-  // `encodeCoinPublicKey` accepts hex only and throws `Invalid character 'm' at
-  // position 0` from inside the WASM on anything else. `parseCoinPublicKeyToHex`
-  // passes hex through unchanged, so this is free for a wallet that already
-  // answers in hex. DO NOT DROP IT: the testkit wallet answers in hex, so no
-  // test in this repo can catch its absence.
+  // Read ONCE, for both the circuit and the resolver: two reads could disagree and mis-encrypt.
+  // Normalized because the ledger 8 `encodeCoinPublicKey` takes hex only and a real wallet answers
+  // Bech32m. DO NOT DROP IT: the testkit wallet answers hex, so no test here catches its absence.
   const coinPublicKey = parseCoinPublicKeyToHex(providers.walletProvider.getCoinPublicKey(), networkId);
 
   const snapshot =
@@ -897,25 +648,8 @@ export const buildLedger8CallTx = async (
   return { data: toLedger8CallTxData(call), head: resolved.head, states: { snapshot, privateState } };
 };
 
-/**
- * Builds one ledger 8 call on states the caller read itself, and submits nothing. Reads
- * neither the head nor the contract state: both come from `options`, with their eras.
- *
- * Runs the same checks, execution and composition as {@link buildLedger8CallTx} through
- * {@link composeLedger8Call}; only the snapshot comes from the caller instead of the network.
- *
- * @param zkConfigProvider The source of the circuit's local verifier key.
- * @param options The call and the states it runs against.
- * @param walletEncryptionPublicKey The calling wallet's encryption key, for outputs paying it.
- * @returns The execution data of the call.
- * @throws InvalidArgumentError if the contract address is malformed, the artifact declares no such
- * circuit, or `options.config` is invalid.
- * @throws UnknownLedgerEraError if `options.head`, or the era a state names, is not a ledger era.
- * @throws InvalidArgumentError if a state is not a serialized state.
- * @throws InvalidArgumentError if the state was written by a later ledger than `options.head`.
- * @throws InvalidSerializedStateError if a state's bytes do not carry the era it is labelled with.
- * @throws Everything {@link composeLedger8Call} raises.
- */
+// `buildLedger8CallTx` on states the caller read itself: reads neither the head nor the state.
+// Refuses a state written by a later ledger than `options.head` (InvalidArgumentError).
 export const buildLedger8CallTxFromStates = async (
   zkConfigProvider: Pick<ZKConfigProvider<string>, 'getVerifierKey'>,
   options: AnyLedger8CallOptionsWithInitialStates,
@@ -1009,23 +743,8 @@ const submitBuiltLedger8Call = async (
   return { txId, circuitId: options.circuitId, callTxData: data, head };
 };
 
-/**
- * Runs a ledger 8 call and returns immediately after submission.
- *
- * Stores nothing: without waiting for finalization there is no evidence the
- * chain accepted the call, and writing the next private state on the strength
- * of a submission alone is what leaves a caller's local state ahead of the
- * chain. The next private state is handed back so the caller can store it once
- * it has watched the transaction itself — the same division of labour the
- * current era's asynchronous submit follows.
- *
- * @param providers The provider set.
- * @param options The call the entry point received.
- * @returns The transaction id, the circuit, the next private state, and the
- * execution data — everything but a finalized record, which a submission that
- * does not wait for one cannot have.
- * @throws Every error {@link buildLedger8CallTx} and {@link submitLedger8Tx} raise.
- */
+// Stores nothing: a submission is no evidence the chain accepted the call (see KeepStatePipeline
+// "The asynchronous call stores nothing").
 export const submitLedger8CallTxAsync = async (
   providers: Ledger8CallEntryProviders,
   options: Ledger8CallEntryOptions
@@ -1034,23 +753,9 @@ export const submitLedger8CallTxAsync = async (
   return { era: 'v8', txId, circuitId, callTxData };
 };
 
-/**
- * Runs a ledger 8 call and waits for the chain to record it, storing the
- * next private state only once it has.
- *
- * The finalized record is returned VERSION-TAGGED rather than narrowed: a
- * ledger 8 call is recorded by whichever era the network head is on, and
- * narrowing to one variant here would refuse the very records this pipeline exists
- * to produce.
- *
- * @param providers The provider set.
- * @param options The call the entry point received.
- * @returns The circuit, the next private state, and the finalized record.
- * @throws TxFailedError if the node recorded a non-success status —
- * see {@link assertLedger8TxSucceeded}. Raised BEFORE the private state is
- * stored, so a failed call never leaves the local state ahead of the chain.
- * @throws Every error {@link submitLedger8CallTxAsync} raises.
- */
+// The record stays era-tagged (see EraDispatch "Dating a finalized record against the head").
+// TxFailedError is raised before the private state is stored (see KeepStatePipeline "The order
+// after submission").
 export const submitLedger8CallTx = async (
   providers: Ledger8CallEntryProviders,
   options: Ledger8CallEntryOptions
@@ -1068,9 +773,7 @@ export const submitLedger8CallTx = async (
     await providers.privateStateProvider.forContract(options.contractAddress).set(options.privateStateId, nextPrivateState);
   }
 
-  // The finalized answer is the SAME execution data the async entry point published,
-  // with the record merged onto its public half. Built from one place so the
-  // two surfaces cannot report different executions of the same call.
+  // The same execution data the async entry point published, with the record merged on.
   return {
     era: 'v8',
     circuitId,
@@ -1089,14 +792,7 @@ export interface Ledger8DeployEntryOptions {
   readonly signingKey?: SigningKey;
 }
 
-/**
- * The providers a ledger 8 deploy entry point needs.
- *
- * `privateStateProvider` is REQUIRED here where the call path's is optional, and
- * that follows the provider set a caller actually holds: `MidnightProviders`
- * declares it, and both this path and the attach path write through it without a
- * guard.
- */
+// `privateStateProvider` is required here: the deploy and attach paths write through it unguarded.
 export interface Ledger8DeployEntryProviders extends Ledger8EntryProviders {
   readonly privateStateProvider: Ledger8DeployPrivateStateSurface;
 }
@@ -1119,13 +815,7 @@ export const toLedger8DeployEntryOptions = (
   signingKey: options.signingKey
 });
 
-/**
- * The constructor and the composition, once the era facade and the engine are in hand: shared by
- * the builder that reads the head and the one that reads nothing.
- *
- * The verifier keys are fetched for EVERY entry point the artifact declares, off the artifact
- * rather than off any state, and only here -- behind the era and provider gates of the caller.
- */
+// Verifier keys for EVERY declared entry point, off the artifact, only behind the callers' gates.
 const composeLedger8Deploy = async (
   era: LedgerEraFacade,
   engine: Ledger8ExecutionEngine<Ledger8StateValue>,
@@ -1157,32 +847,15 @@ const composeLedger8Deploy = async (
 /** A ledger 8 deploy built and not submitted, with the head era it was built on. */
 export interface Ledger8BuiltDeploy {
   readonly deploy: Ledger8DeployPipelineResult;
-  /**
-   * The era the network head was on when this deploy started, for the same reason
-   * {@link Ledger8BuiltCall.head} carries it: the finalizing step needs it to attribute the record
-   * it fetches, and re-reading the head there could answer differently.
-   */
+  // The head era at the deploy's start, so the finalizing step never re-reads it (ADR 0007).
   readonly head: LedgerEra;
 }
 
-/**
- * Builds one ledger 8 deploy and submits nothing: the signing-key check, the era acquisition,
- * the verifier-key fetch, the constructor and the composition, in that order. Stores nothing.
- *
- * Reachable only on a pre-fork head; {@link acquireLedger8Runtime} refuses the post-fork case
- * before any verifier key is fetched or the constructor runs.
- *
- * @param providers The provider set.
- * @param options The deployment, in the shape this layer reads.
- * @returns The composed deploy and the head era.
- * @throws Ledger8SigningKeyError with reason `'unusable'` if a supplied key is not one ledger 8
- * can sign with. Raised before the head is read.
- * @throws EraMismatchError with reason `'ledger8-deploy-on-ledger9-network'` on a post-fork head.
- * @throws ComposeFailedError with stage `'deploy-verifier-key'` if the keys do not name every entry
- * point.
- * @throws Ledger8CallUnsupportedError with reason `'unmappable-recipient'` if the constructor pays a
- * third party.
- */
+// Pre-fork only: the post-fork case is refused before any key is fetched (see KeepStatePipeline
+// "The ledger 8 deploy"). Stores nothing.
+// Throws: `Ledger8SigningKeyError` `'unusable'` (before the head read); `EraMismatchError`
+// `'ledger8-deploy-on-ledger9-network'`; `ComposeFailedError` `'deploy-verifier-key'`;
+// `Ledger8CallUnsupportedError` `'unmappable-recipient'` if the constructor pays a third party.
 export const buildLedger8DeployTx = async (
   providers: Ledger8EntryProviders,
   options: Ledger8DeployEntryOptions
@@ -1277,30 +950,8 @@ export const toLedger8UnsubmittedDeployTxData = (deploy: Ledger8DeployPipelineRe
 const mayHaveLanded = (error: unknown): boolean =>
   error instanceof ForkCrossedDuringOperationError || error instanceof SubmitRejectionUndiagnosedError;
 
-/**
- * Deploys a ledger 8 contract and waits for the chain to record it, storing
- * the private state and the signing key only once it has: {@link buildLedger8DeployTx},
- * {@link submitLedger8Tx}, then watch, attribute the record against the head, refuse a
- * non-success status, and only then store. A deploy that the chain refused must leave no local
- * state ahead of it — a second attempt lands at a different address.
- *
- * Does NOT read the artifact era nor check the private-state pairing: its callers have done both
- * before any provider is touched.
- *
- * @param providers The provider set.
- * @param options The deployment, in the shape this layer reads.
- * @returns The finalized deploy data, the signing key now stored against the minted address.
- * @throws TxFailedError if the node recorded a non-success status.
- * @throws Ledger8UnconfirmedError with operation `'deploy'` if the submission was rejected in a way
- * that leaves open that it landed, or if the record cannot be read back and attributed to the head
- * at all, the record's era included.
- * @throws Ledger8NotStoredError with operation `'deploy'` if the deployment was CONFIRMED and the
- * private-state provider then refused to store the signing key or the initial
- * private state. It carries the key either way.
- * @throws Every error {@link buildLedger8DeployTx} and {@link submitLedger8Tx} raise.
- * @see {@link KeepStatePipeline} for why every slot has to be registered, and
- * for the order after submission.
- */
+// Build, submit, watch, attribute, refuse a failed status, and only then store (see KeepStatePipeline
+// "The order after submission"). Callers have already read the artifact era and checked pairing.
 export const deployLedger8Contract = async (
   providers: Ledger8DeployEntryProviders,
   options: Ledger8DeployEntryOptions
@@ -1325,16 +976,10 @@ export const deployLedger8Contract = async (
     throw mayHaveLanded(error) ? new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error) : error;
   }
 
-  // PAST THIS POINT the transaction is on the network and may finalize whatever
-  // happens here, so every refusal below carries the signing key. A sampled key
-  // discarded here leaves a contract on chain that nobody can ever maintain,
-  // which is the harm this path exists to remove.
+  // Past this point every refusal carries the signing key (see ErrorTaxonomy "After submission").
   let deployTxData: Ledger8FinalizedTxData;
   try {
-    // The ADDRESS, not the transaction id: a deployment is recorded against the
-    // contract it created, and `watchForDeployTxData` is the read surface's own
-    // method for that. Attributed BEFORE anything is read off it: a deploy runs
-    // only on a pre-fork head, so its record can only be a ledger 8 one.
+    // Watched by ADDRESS; attributed before anything is read off it (pre-fork only, so ledger 8).
     deployTxData = requireLedger8Record(
       await providers.publicDataProvider.watchForDeployTxData(deploy.contractAddress),
       head,
@@ -1342,26 +987,13 @@ export const deployLedger8Contract = async (
       'watchForDeployTxData'
     );
   } catch (error) {
-    // EVERY way this step can fail -- the read surface rejecting, a record from
-    // the wrong era, a record with no readable tag at all -- leaves the same
-    // caller holding the same problem, so one class carries the key over all of
-    // them. The failure itself rides on `cause`, so an era violation keeps its
-    // method and its registered code where a caller branches on them.
+    // One class carries the key over every failure here; the failure itself rides on `cause`.
     throw new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error);
   }
   assertLedger8DeploySucceeded(deployTxData, deploy.contractAddress, signingKey, deploy.nextPrivateState);
 
-  // THE SIGNING KEY FIRST, before the private state. It is the sole backing of a
-  // one-key authority at threshold 1, so a sampled key that reached only the
-  // returned handle left an address nobody could ever maintain. Nothing forces
-  // it to go second, and going second is a window in which the private-state write
-  // rejects and the only copy of the key dies with this call frame.
-  //
-  // BOTH writes are wrapped, so the region's promise holds to its last
-  // statement: past the confirmation above, every refusal carries the key. A raw
-  // store rejection here reads to a caller as "the deploy failed, retry", and a
-  // retry mints a fresh nonce and a SECOND contract at a different address while
-  // the first sits on chain unmaintainable.
+  // The signing key FIRST, and both writes wrapped so every refusal carries the key (see
+  // KeepStatePipeline "The order after submission").
   try {
     await providers.privateStateProvider.setSigningKey(deploy.contractAddress, signingKey);
   } catch (error) {
@@ -1413,19 +1045,7 @@ export interface Ledger8MaintenanceEntryProviders extends Ledger8EntryProviders 
   readonly privateStateProvider: Pick<PrivateStateProvider, 'getSigningKey' | 'setSigningKey'>;
 }
 
-/**
- * Reads the key a ledger 8 maintenance update is signed with.
- *
- * Every way of not having one is a refusal here, where the attach path reports the same entries
- * as absent: an attach can call circuits without the key, and a maintenance update cannot do
- * anything without it.
- *
- * @param privateStateProvider The signing-key half of the private-state provider.
- * @param contractAddress The contract being maintained.
- * @param sink The configured logger, or `undefined`.
- * @returns The ledger 8 key held for the address.
- * @throws Ledger8SigningKeyError with reason `'unavailable'` if nothing usable is stored, or the store cannot be read.
- */
+// Refuses where the attach path reports absent: maintenance can do nothing without the key.
 const readLedger8MaintenanceSigningKey = async (
   privateStateProvider: Pick<PrivateStateProvider, 'getSigningKey'>,
   contractAddress: string,
@@ -1491,31 +1111,8 @@ const assertLedger8MaintenanceSucceeded = (
   }
 };
 
-/**
- * Runs one ledger 8 maintenance update end to end and waits for the chain to record it: check
- * the request, acquire the era, read the signing key, compose through the pipeline, prove, balance,
- * submit, and attribute the record. A successful replacement then stores the new key.
- *
- * Reachable only on a pre-fork head; {@link acquireLedger8Runtime} refuses the post-fork case
- * before the key is read. The record is therefore always a ledger 8 one, and anything else is an
- * era violation rather than a variant to report.
- *
- * @param providers The provider set.
- * @param request The contract, its address and the update.
- * @returns The finalized ledger 8 record.
- * @throws InvalidArgumentError if the address is malformed, or the artifact declares no such circuit.
- * @throws Ledger8SigningKeyError with reason `'unusable'` if a replacement key is not one ledger 8 can sign with.
- * Raised before the head is read.
- * @throws EraMismatchError with reason `'ledger8-maintenance-on-ledger9-network'` on a post-fork head.
- * @throws Ledger8SigningKeyError with reason `'unavailable'` if no usable key is held for the address.
- * @throws MaintenanceAuthorityMismatchError if the held key is not the contract's authority. Raised
- * before anything is proven.
- * @throws EraInvariantViolationError if the record comes back from an era other than ledger 8.
- * @throws TxFailedError if the node recorded a non-success status.
- * @throws Ledger8NotStoredError with operation `'replace-authority'` if a replacement was CONFIRMED and the store then refused
- * the new key. It carries the key.
- * @throws Every error {@link runLedger8MaintenancePipeline} and {@link submitLedger8Tx} raise.
- */
+// Pre-fork only, so the record is always a ledger 8 one; anything else is an era violation (see
+// KeepStatePipeline "Contract maintenance on ledger 8").
 export const submitLedger8MaintenanceTx = async (
   providers: Ledger8MaintenanceEntryProviders,
   request: Ledger8MaintenanceEntryRequest
