@@ -48,7 +48,7 @@ const transpiledCurrentEraShape = (): object => ({
 
 describe('resolveArtifactEra: the era comes from what the artifact declares', () => {
   it('places a ledger 9 container from the runtime version its compiler recorded', async () => {
-    const source = declaring('0.21.0');
+    const source = declaring('0.22.0');
 
     const era = await resolveArtifactEra(createMockCompiledContract(), source);
 
@@ -148,7 +148,7 @@ describe('resolveArtifactEra: the era comes from what the artifact declares', ()
     // from a ledger 8 artifact -- `constructor.name` reads 'Function' on both -- so routing on that
     // name sent a current-era contract into the ledger 8 pipeline. The declared runtime version
     // separates them, and it is the same on both sides of any transpilation.
-    const source = declaring('0.21.0');
+    const source = declaring('0.22.0');
 
     await expect(resolveArtifactEra(transpiledCurrentEraShape(), source)).rejects.toBeInstanceOf(
       EraMismatchError

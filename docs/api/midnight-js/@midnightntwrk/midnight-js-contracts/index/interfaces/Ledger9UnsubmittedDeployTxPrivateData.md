@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -28,13 +28,13 @@ object across a trust boundary.
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 
 ### initialPrivateState
 
-> `readonly` **initialPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+> `readonly` **initialPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 The initial private state of the contract deployed to the blockchain. This
 value is persisted if the transaction succeeds.

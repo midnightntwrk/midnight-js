@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { CURRENT_LEDGER_ERA, LEDGER_ERAS, RETAINED_LEDGER_ERAS } from '../lib/shared/ledger-version';
+import { CURRENT_LEDGER_ERA, isNewerEra, LEDGER_ERAS, RETAINED_LEDGER_ERAS } from '../lib/shared/ledger-version';
 import * as version from '../version';
 
 // `lib/shared/ledger-version.ts` exists to break a module cycle: `errors.ts` needs
@@ -40,6 +40,21 @@ describe('LEDGER_ERAS', () => {
   // assertion above, and still let the two drift apart on the next edit.
   it('is the same object the version module publishes', () => {
     expect(version.LEDGER_ERAS).toBe(LEDGER_ERAS);
+  });
+});
+
+describe('isNewerEra', () => {
+  it.each([
+    ['v9', 'v8', true],
+    ['v8', 'v9', false],
+    ['v8', 'v8', false],
+    ['v9', 'v9', false]
+  ] as const)('%s is newer than %s: %s', (left, right, expected) => {
+    expect(isNewerEra(left, right)).toBe(expected);
+  });
+
+  it('is the same function the version module publishes', () => {
+    expect(version.isNewerEra).toBe(isNewerEra);
   });
 });
 

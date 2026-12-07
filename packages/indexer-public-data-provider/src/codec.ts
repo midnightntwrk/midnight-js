@@ -14,7 +14,7 @@
  */
 
 import {
-  LEDGER_ERAS,
+  isNewerEra,
   type LedgerEra,
   protocolVersionToLedger,
   UnknownProtocolVersionError
@@ -208,16 +208,8 @@ const stateBytesAndLedgerVersion = (
 };
 
 /**
- * Whether `left` is a strictly newer ledger era than `right`.
- *
- * Positional: an era's index in `LEDGER_ERAS` is its place on the timeline,
- * so a newer era appended there needs no change here.
- */
-const isNewerEra = (left: LedgerEra, right: LedgerEra): boolean =>
-  LEDGER_ERAS.indexOf(left) > LEDGER_ERAS.indexOf(right);
-
-/**
- * Whether a block's `protocolVersion` bounds the era in a contract state's version tag.
+ * Whether the `protocolVersion` handed to {@link toContractStateRead} may be
+ * trusted as an upper bound on the ledger version in the state's version tag.
  *
  * `'check'` (the default): the version describes the same block as the bytes, as on a pinned read,
  * so a newer state is an indexer fault. `'skip'`: an unpinned read whose block and state can

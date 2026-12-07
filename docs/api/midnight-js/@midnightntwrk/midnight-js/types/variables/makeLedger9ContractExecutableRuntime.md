@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Variable: makeLedger9ContractExecutableRuntime
 
-> `const` **makeLedger9ContractExecutableRuntime**: (`zkConfigProvider`, `options`) => [`ManagedRuntime`](#)\<[`ContractExecutable.ContractExecutable.Context`](https://github.com/midnightntwrk/midnight-sdk), `ConfigError.ConfigError`\>
+> `const` **makeLedger9ContractExecutableRuntime**: (`zkConfigProvider`, `options`) => [`ManagedRuntime`](#)\<[`ContractExecutable.ContractExecutable.Context`](https://github.com/midnightntwrk/compact-js), `ConfigError.ConfigError`\>
 
 Constructs an Effect managed runtime configured to execute contract executables.
 
@@ -26,6 +26,6 @@ Values that will be mapped into and made available within the constructed runtim
 
 ## Returns
 
-[`ManagedRuntime`](#)\<[`ContractExecutable.ContractExecutable.Context`](https://github.com/midnightntwrk/midnight-sdk), `ConfigError.ConfigError`\>
+[`ManagedRuntime`](#)\<[`ContractExecutable.ContractExecutable.Context`](https://github.com/midnightntwrk/compact-js), `ConfigError.ConfigError`\>
 
-An Effect [ManagedRuntime](#) that can be used to execute [ContractExecutable](https://github.com/midnightntwrk/midnight-sdk) instances.
+An Effect [ManagedRuntime](#) that can be used to execute [ContractExecutable](https://github.com/midnightntwrk/compact-js) instances.

@@ -39,7 +39,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EraMismatchError, NetworkVersionReadFailedError } from '../errors';
 import { GetCurrentStatesForIdentity, MergeUnsubmittedCallTxData, TransactionContextImpl, TypeId } from '../internal/transaction';
-import { createUnprovenLedgerCallTx, makeCalleeStateResolver, zswapCallsToNewCoins } from '../internal/utils';
+import { assertCallTxWellFormed, createUnprovenLedgerCallTx, makeCalleeStateResolver, zswapCallsToNewCoins } from '../internal/utils';
 import { createUnprovenCallTx, createUnprovenCallTxFromInitialStates } from '../unproven-call-tx';
 import { createUnprovenDeployTxFromVerifierKeys } from '../unproven-deploy-tx';
 import {
@@ -72,6 +72,7 @@ vi.mock('../internal/utils', async () => {
   return {
     createUnprovenLedgerDeployTx: vi.fn(() => ['mock-contract-address', new runtime.ContractState(), ledger.Transaction.fromParts('undeployed')]),
     createUnprovenLedgerCallTx: vi.fn(() => ledger.Transaction.fromParts('undeployed')),
+    assertCallTxWellFormed: vi.fn(),
     createEncryptionPublicKeyResolver: vi.fn().mockReturnValue(() => 'encrypted-key'),
     encryptionPublicKeyResolverForZswapState: vi.fn().mockReturnValue(() => 'encrypted-key'),
     // Both: the call path uses zswapCallsToNewCoins, and the deploy this file sets up with reaches
@@ -159,6 +160,7 @@ describe('unproven-call-tx', () => {
         stage: 'Unproven'
       });
       expect(result.private.unprovenTx.serialize()).toEqual(built.serialize());
+      expect(assertCallTxWellFormed).toHaveBeenLastCalledWith(built, options.config.networkId, expect.any(LedgerParameters));
     });
 
     it('should create unproven call tx from initial states with private state', async () => {
@@ -874,6 +876,38 @@ describe('unproven-call-tx', () => {
         options.privateStateId,
         '00'.repeat(32)
       );
+    });
+
+    it('refuses a privateStateId given as undefined before it reads any state', async () => {
+      // Arrange
+      const { getStates } = await import('../get-states');
+      const mockGetStates = vi.mocked(getStates, { partial: true });
+      mockGetStates.mockClear();
+      const providers = {
+        zkConfigProvider: createMockZKConfigProvider(),
+        publicDataProvider: createMockProviders().publicDataProvider,
+        walletProvider: createMockProviders().walletProvider,
+        privateStateProvider: createMockProviders().privateStateProvider,
+        config: MOCK_CONFIG
+      };
+      const options = {
+        contract: createMockContract(),
+        compiledContract: createMockCompiledContract(),
+        circuitId: 'testCircuit',
+        contractAddress: createMockContractAddress(),
+        privateStateId: undefined,
+        args: ['test-arg']
+      };
+
+      // Act
+      const rejection = createUnprovenCallTx(providers, options);
+
+      // Assert
+      await expect(rejection).rejects.toMatchObject({
+        name: 'InvalidArgumentError',
+        message: expect.stringContaining("'privateStateId' was given as undefined")
+      });
+      expect(mockGetStates).not.toHaveBeenCalled();
     });
 
     describe('hands providers.contractModuleProvider to the runtime', () => {

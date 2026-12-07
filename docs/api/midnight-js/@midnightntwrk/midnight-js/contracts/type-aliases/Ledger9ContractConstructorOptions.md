@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -15,4 +15,4 @@ the target of a circuit invocation.
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)

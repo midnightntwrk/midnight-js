@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -54,6 +54,7 @@ dependency, the platform or user code, and midnight-js passed it through unchang
 - [`ScopedTransactionIdentityMismatchError`](../../contracts/classes/ScopedTransactionIdentityMismatchError.md)
 - [`SubmitRejectionUndiagnosedError`](../../contracts/classes/SubmitRejectionUndiagnosedError.md)
 - [`TxFailedError`](../../contracts/classes/TxFailedError.md)
+- [`TxNotWellFormedError`](../../contracts/classes/TxNotWellFormedError.md)
 - [`VerifierKeyMismatchError`](../../contracts/classes/VerifierKeyMismatchError.md)
 - [`ZswapOutputResolutionError`](../../contracts/classes/ZswapOutputResolutionError.md)
 - [`ArtifactRuntimeVersionUnavailableError`](../../types/classes/ArtifactRuntimeVersionUnavailableError.md)
@@ -108,6 +109,7 @@ dependency, the platform or user code, and midnight-js passed it through unchang
 - [`ScopedTransactionIdentityMismatchError`](../../../midnight-js-contracts/index/classes/ScopedTransactionIdentityMismatchError.md)
 - [`SubmitRejectionUndiagnosedError`](../../../midnight-js-contracts/index/classes/SubmitRejectionUndiagnosedError.md)
 - [`TxFailedError`](../../../midnight-js-contracts/index/classes/TxFailedError.md)
+- [`TxNotWellFormedError`](../../../midnight-js-contracts/index/classes/TxNotWellFormedError.md)
 - [`VerifierKeyMismatchError`](../../../midnight-js-contracts/index/classes/VerifierKeyMismatchError.md)
 - [`ZswapOutputResolutionError`](../../../midnight-js-contracts/index/classes/ZswapOutputResolutionError.md)
 - [`IndexerError`](../../../midnight-js-indexer-public-data-provider/index/classes/IndexerError.md)

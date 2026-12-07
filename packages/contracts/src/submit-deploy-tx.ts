@@ -87,8 +87,9 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  * - `TxFailedError` is thrown with transaction data
  * - Private state (if `privateStateId` provided) is NOT stored
  * - Contract signing key is NOT stored in private state provider
+ * - The constructor's private state is on the error as `privateState`
  * - Transaction appears in blockchain history as partial success
- * - Contract is NOT deployed: deployment runs in the fallible phase
+ * - Contract is NOT deployed: deployment runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
  *
  * @param providers The providers used to manage the deploy lifecycle.
  * @param options Configuration.
@@ -134,7 +135,8 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
       contractAddress: unprovenDeployTxData.public.contractAddress,
-      signingKey: unprovenDeployTxData.private.signingKey
+      signingKey: unprovenDeployTxData.private.signingKey,
+      privateState: unprovenDeployTxData.private.initialPrivateState
     });
   }
   if ('privateStateId' in options) {
