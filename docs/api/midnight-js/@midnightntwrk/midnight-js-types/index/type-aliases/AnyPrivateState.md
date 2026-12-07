@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,4 +6,4 @@
 
 # Type Alias: AnyPrivateState
 
-> **AnyPrivateState** = [`Contract.PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<[`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)\>
+> **AnyPrivateState** = [`Contract.PrivateState`](https://github.com/midnightntwrk/compact-js)\<[`Contract.Any`](https://github.com/midnightntwrk/compact-js)\>

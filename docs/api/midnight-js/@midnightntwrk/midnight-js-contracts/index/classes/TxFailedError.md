@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -17,6 +17,12 @@ with your own ledger copy: `record.tx.deserialize({ v9: Transaction })`.
 [TxFailedError.signingKey](#signingkey) is NAMED in the message but never rendered
 into it, because it is key material. It is not enumerable, so a logger that
 serializes an error's properties does not write it out.
+
+[TxFailedError.privateState](#privatestate) is the private state a call or a deploy
+computed. Nothing stores it, whatever the status. On `FailFallible` some of the
+operation may be on chain, so read the chain and decide whether to store it with
+your private state provider. A scope carries only the state after its last call. It is hidden the
+same way as the signing key.
 
 Branch on the registered code rather than `instanceof` where more than one
 copy of this package may be loaded.
@@ -52,6 +58,10 @@ What the operation was about. Each operation requires the members it always has.
 ###### contractAddress
 
 `string`
+
+###### privateState?
+
+`unknown`
 
 ###### signingKey
 
@@ -121,6 +131,10 @@ What the operation was about. Each operation requires the members it always has.
 
 `string`
 
+###### privateState?
+
+`unknown`
+
 #### Returns
 
 `TxFailedError`
@@ -166,6 +180,12 @@ What the operation was about. Each operation requires the members it always has.
 ### operation
 
 > `readonly` **operation**: [`TxFailedOperation`](../type-aliases/TxFailedOperation.md)
+
+***
+
+### privateState?
+
+> `readonly` `optional` **privateState?**: `unknown`
 
 ***
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Function: loadLedger8Protocol()
 
-> **loadLedger8Protocol**(): `Promise`\<`__module`\>
+> **loadLedger8Protocol**(): `Promise`\<[`__module`](https://github.com/midnightntwrk/midnight-ledger)\>
 
 The only sanctioned runtime path to the v8 ledger era.
 
@@ -17,7 +17,7 @@ A failed load is not memoised: the rejection propagates as
 
 ## Returns
 
-`Promise`\<`__module`\>
+`Promise`\<[`__module`](https://github.com/midnightntwrk/midnight-ledger)\>
 
 The v8 ledger module, memoised after the first successful load.
 

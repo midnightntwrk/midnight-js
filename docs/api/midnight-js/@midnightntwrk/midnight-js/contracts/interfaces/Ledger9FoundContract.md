@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -16,7 +16,7 @@ Base type for a deployed contract that has been found on the blockchain.
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 
@@ -40,7 +40,7 @@ contract that was deployed.
 
 ### compiledContract
 
-> `readonly` **compiledContract**: [`CompiledContract`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `any`\>
+> `readonly` **compiledContract**: [`CompiledContract`](https://github.com/midnightntwrk/compact-js)\<`C`, `any`\>
 
 The compiled contract this handle executes circuits from, exactly as the
 caller supplied it.

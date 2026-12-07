@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -50,6 +50,10 @@ IncompleteCallTxPrivateStateConfig If a `privateStateId` was given but a `privat
 
 ## Throws
 
+InvalidArgumentError If `privateStateId` is present but `undefined` or `null`.
+
+## Throws
+
 ConfigurationError If `providers.config` is missing.
 
 ## Throws
@@ -60,6 +64,10 @@ InvalidArgumentError If its `networkId` is not a non-empty string without surrou
 ## Throws
 
 InvalidArgumentError If `providers.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+
+## Throws
+
+TxNotWellFormedError If the ledger refuses the call's transaction; nothing is proven.
 
 ## Remarks
 
@@ -76,7 +84,7 @@ transmitting the result.
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 
@@ -108,7 +116,7 @@ transmitting the result.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
