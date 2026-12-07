@@ -67,7 +67,7 @@ const PNPM_STORE_DIR = path.join(WORK_DIR, 'pnpm-store');
  * whatever the machine happens to have -- CI's is 1.22 -- and a `packageManager`
  * field would only turn that mismatch into an error rather than fixing it.
  */
-const YARN_BIN = path.join(REPOSITORY_ROOT, '.yarn', 'releases', 'yarn-4.14.1.cjs');
+const YARN_BIN = path.join(REPOSITORY_ROOT, '.yarn', 'releases', 'yarn-4.19.0.cjs');
 
 /**
  * Resolved from this repository's own pinned devDependency, not from PATH and not
