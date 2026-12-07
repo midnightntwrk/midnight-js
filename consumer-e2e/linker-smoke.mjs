@@ -124,6 +124,9 @@ export const LINKERS = {
         [
           'nodeLinker: pnp',
           'enableGlobalCache: false',
+          'npmPreapprovedPackages:',
+          '  - "@midnight-ntwrk/*"',
+          '  - "@midnightntwrk/*"',
           // Upstream packaging defects, surfaced by PnP because it refuses an
           // undeclared dependency where a hoisted tree silently satisfies one.
           // These are patches for OTHER people's manifests, not for ours; each
