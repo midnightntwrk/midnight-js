@@ -72,14 +72,8 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  * {@link ZKConfigRegistry} that supplies ZK configuration artifacts and key material. A registry is
  * required to prove transactions that make cross-contract calls, which carry one proof per contract
  * in the call tree.
- * @param costModel - Cost model applied during transaction proving on the CURRENT ledger era.
- *
- * **Not consulted on ledger 8 (`v8`)**, which uses that era's own cost model instead. This
- * is not an oversight and not a silent fallback: ledger 8 ships its own `CostModel`
- * class and type-checks `prove()`'s argument against it across the WASM boundary, so the value
- * passed here would be rejected outright. Pairing the transaction with its own era's model is the
- * only correct pairing, so an override is not offered at all rather than offered and quietly
- * ignored.
+ * @param costModel - Cost model for proving a v9 transaction. Not used for v8, which proves with its
+ * own era's cost model (see ADR 0014).
  * @returns A {@link ProofProvider} whose `proveTx` method delegates to the wallet.
  * @throws InvalidArgumentError raised by `proveTx`, before any proving starts, if
  * `proveTxConfig.timeout` is set (including `0`): the wallet proving API takes no timeout.
@@ -91,7 +85,6 @@ export const dappConnectorProofProvider = async <K extends string>(
 ): Promise<ProofProvider> => {
   const provingProvider = await dappConnectorProvingProvider(api, zkConfigProvider);
   return createProofProviderFromHandlers({
-    // See the `costModel` parameter above for why the v8 handler does not take one.
     v8: async (tx, config) => {
       refuseTimeout(config);
       return proveLedger8Transaction(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction }), provingProvider);

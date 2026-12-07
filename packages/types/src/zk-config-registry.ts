@@ -62,37 +62,22 @@ export class ZKArtifactNotFoundError extends MidnightJsError {
 }
 
 /**
- * Resolves canonical contract key locations to ZK artifacts across a *set* of compiled-contract
- * artifact sources.
+ * Resolves contract key locations to ZK artifacts across a set of compiled-contract sources, as
+ * needed for a cross-contract call (one proof per contract in the call tree).
  *
- * A cross-contract call transaction carries one proof per contract in the call tree, so proving
- * requires artifacts for several compiled contracts, keyed by `(contractAddress, circuitId)`. No
- * registration of addresses is required: the binding is *derived* by joining on the verifier key.
- * Each location embeds the SHA-256 of the call's deployed verifier key (known at transaction
- * assembly from the contract's resolved on-chain state), and resolution selects the source whose
- * local verifier key for the circuit matches. The join is sound because it is the predicate the
- * chain itself enforces — a proof must verify against the deployed key — and it makes the
- * resolution immune to redeploys, multiple deployments of one contract, and circuit-name
- * collisions across contracts.
- *
- * The sources are the per-contract {@link ZKConfigProvider}s the application already constructs. The
- * location→source binding and each source's verifier-key hashes are memoized; the (potentially
- * multi-MB) artifacts themselves are re-fetched from the bound source rather than retained, so the
- * registry's memory does not grow with the number of distinct locations resolved.
+ * Pass one {@link ZKConfigProvider} per compiled contract the application can call to the
+ * constructor; no addresses. A location names the hash of the deployed verifier key, and the registry picks the
+ * source whose verifier key for the circuit matches, so redeploys, several deployments of one
+ * contract and circuit-name collisions all resolve correctly. Bindings and key hashes are
+ * memoized; artifacts are fetched again from the bound source, not kept. See ADR 0030.
  */
 export class ZKConfigRegistry {
   private readonly sources: readonly ZKConfigProvider<string>[];
 
-  /**
-   * Binds a resolved key location to the source that serves it — a single source reference per
-   * location, so it can be held for the registry's lifetime without retaining artifact bytes.
-   */
+  // One source reference per resolved location: held for the registry's lifetime, no artifact bytes.
   private readonly boundSource = new Map<string, ZKConfigProvider<string>>();
 
-  /**
-   * Memoizes each source's verifier-key hash per circuit, so source selection reuses computed
-   * hashes instead of re-fetching and re-hashing keys on every new location.
-   */
+  // Each source's verifier-key hash per circuit, so a new location does not re-fetch and re-hash keys.
   private readonly vkHashByCircuit = new Map<ZKConfigProvider<string>, Map<string, string>>();
 
   /**

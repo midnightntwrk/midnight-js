@@ -214,8 +214,7 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
     config?: BlockHeightConfig | BlockHashConfig
   ): Promise<ContractStateAndParametersRead | null> {
     assertIsContractAddress(address);
-    // The deployed indexer resolves `contract(offset:)` "as of" the given block (the latest
-    // contract action at or before it), which is what cross-contract reads require.
+    // Pinned or not decides whether the block bounds the state's era (see ContractStateReads).
     const offset = toBlockOffset(config);
     return this.client
       .query({
@@ -235,14 +234,9 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
         }
         const block = data?.block ?? null;
         if (block === null) {
-          // A served state with no block to date it is an inconsistent indexer,
-          // not an absent contract. Dating it would mean guessing the era.
+          // Undated state is an indexer fault, not an absent contract.
           throw IndexerDataError.undatedState();
         }
-        // Unpinned: `block` is a Query-root sibling of `contract` and both
-        // followed the chain tip, so a block indexed between the two reads
-        // leaves them on either side of a fork. Pinned: both resolved against
-        // the offset the caller named, so the bound is real.
         return toContractStateAndParametersRead(state, block.protocolVersion, block.ledgerParameters, {
           method: 'queryContractState',
           contractAddress: address,
@@ -256,15 +250,8 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
     config?: BlockHeightConfig | BlockHashConfig
   ): Promise<PublicStatesRead | null> {
     assertIsContractAddress(address);
-    // One request pinned to a single block yields a coherent triple: `block` supplies the ledger
-    // parameters and the contract's zswap commitment tree resolved from that block's ledger state,
-    // and `contract` supplies the contract state as of the same block. The zswap tree is taken from
-    // the block (not the contract's last action) on purpose — the ledger keeps only a window of past
-    // commitment-tree roots, so a tree from the contract's last modification can age out and be
-    // unusable for building transactions; the queried block's tree is the one execution needs.
-    // With `offset` pinned, both fields resolve at that one anchor with no race between them.
-    // `getPublicStates` also reaches here with no offset, and then they do race — which is why the
-    // era bound on the contract state is skipped for exactly that case below.
+    // The zswap tree comes from the queried block, not the contract's last action: the ledger keeps
+    // only a window of past roots (see ContractStateReads). Unpinned, the era bound is skipped.
     const offset = toBlockOffset(config);
     return this.client
       .query({
@@ -285,10 +272,7 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
         if (!block || contractState == null || contractZswapState == null) {
           return null;
         }
-        // The zswap chain state carries no era to date: both runtimes write
-        // `zswap-ledger-state[v5]` and each reads the other's bytes back unchanged. That is
-        // measured, not assumed — see `test/ledger-parameters.test.ts` and
-        // `docs/architecture/era-tagged-payload-decoders.md`.
+        // The zswap chain state has no era tag of its own (measured; see ContractStateReads).
         return toPublicStatesRead(contractZswapState, contractState, block.ledgerParameters, block.protocolVersion, {
           method: 'queryZSwapAndContractState',
           contractAddress: address,
@@ -369,9 +353,7 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
     return Rx.firstValueFrom(
       waitForContractToAppear(this.client, this.pollInterval)(contractAddress)(null).pipe(
         boundWait('watchForContractState', contractAddress, maxWaitMs),
-        // `waitForContractToAppear` polls an unpinned `CONTRACT_STATE_QUERY`, so
-        // the block dating the state is an independently-resolved sibling of it
-        // and the two can straddle a fork. No caller can pin this one.
+        // Polls an unpinned query, so the era bound is always skipped (see ContractStateReads).
         Rx.map(({ state, protocolVersion }) =>
           toContractStateRead(state, protocolVersion, {
             method: 'watchForContractState',
@@ -559,10 +541,13 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
    * {@link IndexerProviderConfigError}; this provider offers no tx-anchored
    * balance stream.
    *
-   * See {@link blockOffsetToUnshieldedBalances$} for the per-subscription doc.
+   * The fork-block re-emission is dropped.
    *
    * @param contractAddress The address of the contract of interest.
    * @param config The configuration of the stream. Defaults to `latest`.
+   * @throws {IndexerInvariantError} On the stream, when an action's `stateAt` is neither its own
+   * block nor a later one.
+   * @see {@link SubscriptionShapes} for what the feed serves.
    */
   unshieldedBalancesObservable(
     contractAddress: ContractAddress,
