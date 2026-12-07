@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../../README.md)
 
 ***
 
@@ -464,6 +464,12 @@ Re-exports [LogLevel](../../../types/enumerations/LogLevel.md)
 
 ***
 
+### LogMethod
+
+Re-exports [LogMethod](../../../types/type-aliases/LogMethod.md)
+
+***
+
 ### makeLedger9ContractExecutableRuntime
 
 Re-exports [makeLedger9ContractExecutableRuntime](../../../types/variables/makeLedger9ContractExecutableRuntime.md)
@@ -485,6 +491,12 @@ Re-exports [MAX_EXPORT_STATES](../../../types/variables/MAX_EXPORT_STATES.md)
 ### MidnightConfig
 
 Re-exports [MidnightConfig](../../../types/interfaces/MidnightConfig.md)
+
+***
+
+### MidnightLogger
+
+Re-exports [MidnightLogger](../../../types/interfaces/MidnightLogger.md)
 
 ***
 

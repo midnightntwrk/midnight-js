@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,18 +8,10 @@
 
 > **loadLedger8Engine**(): `Promise`\<[`Ledger8Engine`](../interfaces/Ledger8Engine.md)\>
 
-The only sanctioned runtime path to the engine's public surface.
+Loads the ledger 8 engine on the first call, never as a side effect of
+importing the package root.
 
-The ledger 8 `compact-runtime@0.16` glue and
-`@midnight-ntwrk/onchain-runtime-v3` WASM load only on the first call — never
-as a side effect of importing the package root.
-
-A failed load is not memoised: the next call retries the import. A
-[Ledger8RuntimeMissingError](../classes/Ledger8RuntimeMissingError.md) from the ledger 8 runtime acquisition
-propagates unchanged. Every other failure is wrapped in
-[Ledger8RuntimeMissingError](../classes/Ledger8RuntimeMissingError.md), including the coded
-`Ledger8RuntimeInvalidError` the envelope decoder raises for an incomplete
-runtime, and a raw module-resolution error on the engine chunk itself.
+A failed load is not memoised: the next call retries the import.
 
 ## Returns
 
@@ -30,8 +22,8 @@ The engine's public surface, memoised after the first successful
 
 ## Throws
 
-Ledger8RuntimeMissingError If the ledger 8 runtime, or the `./v8/engine`
-  chunk itself, cannot be acquired.
+Ledger8RuntimeMissingError If the `./v8/engine` chunk cannot be
+  loaded; the import failure is on `cause`.
 
 ## See
 

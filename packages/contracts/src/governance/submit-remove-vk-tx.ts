@@ -88,7 +88,8 @@ const ledger9RemoveVerifierKeyFlow = async <C extends Contract.Any>(
  * Constructs and submits a transaction that removes the current verifier key stored
  * on the blockchain for the given circuit ID at the given contract address.
  *
- * On any status but `SucceedEntirely` the update was not applied; see
+ * On any status but `SucceedEntirely` the update was not applied, unless the record holds another
+ * fallible segment (the message then says it may have landed); see
  * `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers to use to manage the transaction lifecycle.

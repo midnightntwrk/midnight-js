@@ -17,7 +17,7 @@
  * The ledger 8 contract type family: the shape of a contract produced by
  * the PREVIOUS Compact toolchain (`compact-runtime@0.16`), which the current
  * entry points accept through an additive overload alongside the current
- * (`compact-runtime@0.21`) `CompiledContract` container.
+ * (`compact-runtime@0.22`) `CompiledContract` container.
  *
  * Every declaration here is hand-written (see {@link OverloadTyping}). The single runtime era
  * decision is `resolveArtifactEra` in `./internal/era`; do not add a second one here.

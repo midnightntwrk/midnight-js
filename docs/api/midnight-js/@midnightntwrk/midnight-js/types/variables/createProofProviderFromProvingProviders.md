@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,7 +8,7 @@
 
 > `const` **createProofProviderFromProvingProviders**: (`provingProviders`) => [`ProofProvider`](../interfaces/ProofProvider.md)
 
-Assembles a [ProofProvider](../interfaces/ProofProvider.md) from one ProvingProvider per ledger
+Assembles a [ProofProvider](../interfaces/ProofProvider.md) from one [ProvingProvider](https://github.com/midnightntwrk/midnight-ledger) per ledger
 era, deriving the routing and the `supportedEras` declaration from the
 proving providers given.
 

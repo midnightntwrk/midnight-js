@@ -15,10 +15,6 @@
 
 // Ledger 8 execution on compact-js's era-pinned entries; see ADR 0015 and Ledger8Execution.
 
-import * as CoinPublicKey from '@midnight-ntwrk/platform-js/effect/CoinPublicKey';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as PlatformContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
 import * as Contract from '@midnightntwrk/compact-js/effect/Contract';
 import * as ContractConfigurationError from '@midnightntwrk/compact-js/effect/ContractConfigurationError';
 import {
@@ -27,6 +23,10 @@ import {
   ZKConfiguration,
   ZKConfigurationReadError
 } from '@midnightntwrk/compact-js/v8/effect';
+import * as CoinPublicKey from '@midnightntwrk/platform-js/effect/CoinPublicKey';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as PlatformContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import * as glue from 'compact-runtime-ledger8';
 import { Cause, Clock, Effect, Exit, Layer, Option, type Types } from 'effect';
 

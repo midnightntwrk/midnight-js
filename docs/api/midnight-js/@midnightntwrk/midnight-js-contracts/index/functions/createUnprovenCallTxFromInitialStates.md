@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -62,7 +62,7 @@ InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 
@@ -98,7 +98,7 @@ InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 

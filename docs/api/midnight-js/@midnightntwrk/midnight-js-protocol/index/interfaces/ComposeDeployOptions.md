@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -18,8 +18,7 @@ ALREADY carries its keys.
 
 ## See
 
- - [VerifierKeys](../../documents/VerifierKeys.md)
- - [EraBoundary](../../documents/EraBoundary.md)
+[VerifierKeys](../../documents/VerifierKeys.md)
 
 ## Properties
 

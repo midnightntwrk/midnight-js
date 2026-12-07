@@ -17,6 +17,16 @@ import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors
 
 import { IncompleteDeployContractPrivateStateConfig } from '../errors';
 
+/** Refuses a call's `privateStateId` that is present but holds `undefined` or `null`. */
+export const assertCallPrivateStateIdNamed = (privateStateId: string | undefined | null): void => {
+  if (privateStateId === undefined || privateStateId === null) {
+    throw new InvalidArgumentError(
+      "'privateStateId' was given as undefined. Name a private state id, or omit the property entirely " +
+        'for a call that stores no private state.'
+    );
+  }
+};
+
 /**
  * Refuses half a deploy private-state pairing, mirroring the option types: beside an id the
  * `initialPrivateState` KEY must be present (its value may be `undefined`); without an id only

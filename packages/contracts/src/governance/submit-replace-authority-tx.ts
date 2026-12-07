@@ -79,7 +79,8 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
 /**
  * Constructs and submits a transaction that replaces the contract's maintenance authority, then
  * overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
- * update was not applied and the stored key is unchanged; see
+ * stored key is unchanged and the update was not applied, unless the record holds another fallible
+ * segment (the message then says it may have landed); see
  * `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers to use to manage the transaction lifecycle.

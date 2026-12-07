@@ -277,7 +277,10 @@ export class TransactionContextImpl<
     const { callTxData: unprovenCallTxData, privateStateTarget, circuitId } = current;
     const finalizedTxData = await submitLedger9Payload(this.providers, this.submitTxOptions!);
     if (finalizedTxData.status !== SucceedEntirely) {
-      throw new TxFailedError('call', finalizedTxData, { circuitId: this.submitTxOptions!.circuitId ?? circuitId });
+      throw new TxFailedError('call', finalizedTxData, {
+        circuitId: this.submitTxOptions!.circuitId ?? circuitId,
+        privateState: unprovenCallTxData.private.nextPrivateState
+      });
     }
     if (privateStateTarget) {
       await this.providers.privateStateProvider!

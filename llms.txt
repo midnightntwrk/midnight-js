@@ -590,7 +590,9 @@ try {
 } catch (e) {
   if (e instanceof TxFailedError && e.operation === 'deploy') {
     // e.record.status and e.record.segmentStatusMap say what the chain recorded.
-    // The contract was not deployed; e.signingKey authorizes nothing. Never log the error whole.
+    // Unless the message says it may have landed, the contract was not deployed and e.signingKey
+    // authorizes nothing. e.privateState holds the constructor's private state, unstored.
+    // Never log the error whole.
   }
   if (e instanceof EraMismatchError) {
     // e.reason says which era mistake it was, for example 'ledger8-deploy-on-ledger9-network'.

@@ -27,6 +27,10 @@ So on `FailFallible`:
 - a **maintenance update** was not applied, and the old maintenance authority
   still controls the contract.
 
+The last two hold only when the deploy or the update was the transaction's
+only fallible segment. If the record holds another fallible segment, the
+`TxFailedError` message says the deploy or the update may have landed.
+
 ## What midnight-js stores, and when
 
 The blocking entry points (`submitCallTx`, `deployContract`, `submitDeployTx`,
@@ -38,7 +42,8 @@ The blocking entry points (`submitCallTx`, `deployContract`, `submitDeployTx`,
   the signing key.
 - On any other status they store nothing and throw `TxFailedError`. The error
   carries the record (`error.record`), so you can read the status and the
-  failed segments.
+  failed segments. For a call or a deploy it also carries the private state the
+  circuit or the constructor computed (`error.privateState`), unstored.
 - On the ledger 8 deploy and authority-replacement paths, a record that
   cannot be confirmed (unreadable, or from an era the head could not have
   recorded) throws `Ledger8UnconfirmedError` instead. It carries the signing

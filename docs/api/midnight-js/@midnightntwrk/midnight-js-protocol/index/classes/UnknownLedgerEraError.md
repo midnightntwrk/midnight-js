@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -7,15 +7,9 @@
 # Class: UnknownLedgerEraError
 
 Thrown when a ledger era was requested by a value that is not a member of
-`LEDGER_ERAS`. Raised by `loadLedgerEra` (`lib/era/load-era.ts`) and by
-`extractEncodedStateValue` (`lib/era/envelope.ts`).
-
-Two sources: an untyped JavaScript caller passing a value that is not a
-`LedgerEra`, and a provider returning a value with no era or an unknown
-one. The second is named by `context`.
-
-Carries no `version` field, unlike every other era-aware error here — there
-is no valid era to name.
+`LEDGER_ERAS`: an untyped JavaScript caller passed one, or a provider
+returned a value with no era or an unknown one (named by `context`). Has no
+`version` field: there is no valid era to name.
 
 ## Param
 

@@ -66,8 +66,9 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
 
 /**
  * Creates and submits a deploy transaction for the given contract. On any status but
- * `SucceedEntirely` nothing is stored and the contract was not deployed; see
- * `docs/guides/submitting-transactions-and-handling-failure.md`.
+ * `SucceedEntirely` nothing is stored, the constructor's private state is on the error as
+ * `privateState`, and the contract was not deployed, unless the message says it may have landed;
+ * see `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the deploy lifecycle.
  * @param options Configuration.
@@ -110,7 +111,8 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
       contractAddress: unprovenDeployTxData.public.contractAddress,
-      signingKey: unprovenDeployTxData.private.signingKey
+      signingKey: unprovenDeployTxData.private.signingKey,
+      privateState: unprovenDeployTxData.private.initialPrivateState
     });
   }
   if ('privateStateId' in options) {

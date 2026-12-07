@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Type Alias: Ledger9CallResultPrivate\<C, PCK\>
 
-> **Ledger9CallResultPrivate**\<`C`, `PCK`\> = [`CallResultPrivateBase`](../../types/interfaces/CallResultPrivateBase.md)\<[`Contract.CircuitReturnType`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `PCK`\>, [`Contract.PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>\>
+> **Ledger9CallResultPrivate**\<`C`, `PCK`\> = [`CallResultPrivateBase`](../../types/interfaces/CallResultPrivateBase.md)\<[`Contract.CircuitReturnType`](https://github.com/midnightntwrk/compact-js)\<`C`, `PCK`\>, [`Contract.PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>\>
 
 The private (sensitive) portions of the call result.
 
@@ -14,11 +14,11 @@ The private (sensitive) portions of the call result.
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ### PCK
 
-`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 ## Remarks
 

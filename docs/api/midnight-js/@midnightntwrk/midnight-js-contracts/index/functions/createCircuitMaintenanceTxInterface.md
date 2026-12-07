@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -75,7 +75,7 @@ that call, when the method runs.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
@@ -97,7 +97,7 @@ The circuit ID the interface is for.
 
 #### compiledContract
 
-[`CompiledContract`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `any`\>
+[`CompiledContract`](https://github.com/midnightntwrk/compact-js)\<`C`, `any`\>
 
 The contract the circuit belongs to.
 

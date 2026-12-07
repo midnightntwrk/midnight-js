@@ -1,12 +1,22 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
 [Midnight.js API Reference](../../../packages.md) / [@midnightntwrk/midnight-js-logger-provider](../README.md) / LoggerProvider
 
-# Class: LoggerProvider
+# ~~Class: LoggerProvider~~
 
-Implementation of LoggerProvider that returns a [Logger](#) instance.
+Implementation of the `LoggerProvider` interface from `@midnightntwrk/midnight-js-types` that
+forwards every call to a pino `Logger`.
+
+## Deprecated
+
+Pass a pino instance directly as `loggerProvider`; it already satisfies the interface.
+This package will be removed in the next major release.
+
+## Implements
+
+- [`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md)
 
 ## Constructors
 
@@ -26,43 +36,63 @@ Implementation of LoggerProvider that returns a [Logger](#) instance.
 
 ## Properties
 
-### debug
+### ~~debug~~
 
 > **debug**: `LogFn`
 
+#### Implementation of
+
+[`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md).[`debug`](../../midnight-js/types/interfaces/LoggerProvider.md#debug)
+
 ***
 
-### error
+### ~~error~~
 
 > **error**: `LogFn`
 
+#### Implementation of
+
+[`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md).[`error`](../../midnight-js/types/interfaces/LoggerProvider.md#error)
+
 ***
 
-### fatal
+### ~~fatal~~
 
 > **fatal**: `LogFn`
 
+#### Implementation of
+
+[`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md).[`fatal`](../../midnight-js/types/interfaces/LoggerProvider.md#fatal)
+
 ***
 
-### info
+### ~~info~~
 
 > **info**: `LogFn`
 
+#### Implementation of
+
+[`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md).[`info`](../../midnight-js/types/interfaces/LoggerProvider.md#info)
+
 ***
 
-### trace
+### ~~trace~~
 
 > **trace**: `LogFn`
 
 ***
 
-### warn
+### ~~warn~~
 
 > **warn**: `LogFn`
 
+#### Implementation of
+
+[`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md).[`warn`](../../midnight-js/types/interfaces/LoggerProvider.md#warn)
+
 ## Methods
 
-### isLevelEnabled()
+### ~~isLevelEnabled()~~
 
 > **isLevelEnabled**(`level`): `boolean`
 
@@ -75,3 +105,11 @@ Implementation of LoggerProvider that returns a [Logger](#) instance.
 #### Returns
 
 `boolean`
+
+#### Deprecated
+
+The framework never calls it. It will be removed in the next major release.
+
+#### Implementation of
+
+[`LoggerProvider`](../../midnight-js/types/interfaces/LoggerProvider.md).[`isLevelEnabled`](../../midnight-js/types/interfaces/LoggerProvider.md#islevelenabled)

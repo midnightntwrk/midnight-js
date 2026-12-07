@@ -31,13 +31,15 @@ We will let the envelope decide which era's decoder reads the bytes, and use the
 head only as an upper bound. `resolveContractStateEra` in
 `packages/contracts/src/internal/era.ts` implements it:
 
-- A ledger 8 envelope is accepted under either head.
-- A current-era envelope is accepted under a current-era head.
-- A current-era envelope under a PRE-fork head is impossible, because no runtime
-  can have written it yet. The head is re-read once, fresh (ADR 0007). If the
-  fresh head agrees with the envelope, the first reading was stale and the
+- A state whose envelope is not NEWER than the head is accepted: a ledger 8
+  envelope under either head, a current-era envelope under a current-era head.
+  Eras are compared by their order in `LEDGER_ERAS` (`isNewerEra`), so a new era
+  needs no change here.
+- An envelope newer than the head is impossible, because no runtime can have
+  written it yet. The head is re-read once, fresh (ADR 0007). If the fresh head is
+  no longer older than the envelope, the first reading was stale and the
   operation is refused as `NetworkVersionStateMismatchError`, which says to re-run.
-  If it still disagrees, the two answers cannot describe one chain:
+  If it is still older, the two answers cannot describe one chain:
   `IndexerInconsistencyError`. A failed re-read is refused as
   `NetworkVersionReadFailedError` with the transport failure on `cause`.
 

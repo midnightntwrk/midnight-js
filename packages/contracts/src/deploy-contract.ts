@@ -249,7 +249,9 @@ export async function deployContract<C extends Contract.Any>(
  * @param options Configuration.
  *
  * @throws TxFailedError If the chain records the deployment with a non-success status, in either era.
- *         It carries the contract address and the signing key; the contract was not deployed.
+ *         It carries the contract address, the signing key and the constructor's private state on
+ *         `privateState`, unstored. The contract was not deployed, unless the message says it may
+ *         have landed.
  * @throws EraMismatchError With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`), before

@@ -34,8 +34,8 @@ const assignDefined = (target: object, values: Readonly<Record<string, unknown>>
   Object.assign(target, Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)));
 };
 
-const hideSigningKey = (target: object, signingKey: SigningKey): void => {
-  Object.defineProperty(target, 'signingKey', { value: signingKey, enumerable: false });
+const hideMember = (target: object, name: 'signingKey' | 'privateState', value: unknown): void => {
+  Object.defineProperty(target, name, { value, enumerable: false });
 };
 
 // `SubmitTxOptions.circuitId` is a single id or a list — a merged transaction
@@ -317,9 +317,9 @@ export class EraMismatchError extends MidnightJsError {
 }
 
 /**
- * An error indicating that the ledger version this operation read from the network is a different ledger era from
- * the one the contract state it fetched was written by, and that a fresh read of the network's ledger version
- * confirms the first reading was the stale half.
+ * An error indicating that the contract state this operation fetched was written by a newer ledger era than the
+ * ledger version it read from the network, and that a fresh read of the network's ledger version, no longer older
+ * than the state, confirms the first reading was the stale half.
  *
  * During the fork window an operation can start from a reading already behind the state it
  * fetches. Re-running the operation fixes it.
@@ -341,8 +341,8 @@ export class NetworkVersionStateMismatchError extends MidnightJsError {
   ) {
     super(
       `This operation started while the network reported ledger '${networkVersion}', but the contract state it ` +
-        `fetched carries a '${stateEra}' version tag, and reading the network's ledger version again returned ` +
-        `'${stateEra}' as well. The ledger this operation started from is not the one the network now reports, ` +
+        `fetched carries a '${stateEra}' version tag, and reading the network's ledger version again returned a ` +
+        `ledger no older than '${stateEra}'. The ledger this operation started from is not the one the network now reports, ` +
         `which is what happens while the network crosses the ledger fork. Re-run the operation: it reads the ` +
         `network's ledger version again and runs against the ledger it now reports.`
     );
@@ -814,6 +814,17 @@ export class ZswapOutputResolutionError extends MidnightJsError {
   }
 }
 
+/** The ledger refused a call's transaction before it was proven; its refusal is on `cause`. */
+export class TxNotWellFormedError extends MidnightJsError {
+  readonly code = CONTRACTS_ERROR_CODES.TX_NOT_WELL_FORMED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.TX_NOT_WELL_FORMED];
+
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'TxNotWellFormedError';
+  }
+}
+
 /** No contract is deployed at the given address on the network the providers point to. */
 export class ContractNotFoundError extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.CONTRACT_NOT_FOUND;
@@ -861,6 +872,8 @@ export interface TxFailedDetails {
   readonly circuitId?: string | readonly string[];
   /** A deploy (the authority the contract was built with) or a replacement (the new authority). */
   readonly signingKey?: SigningKey;
+  /** A call (the next private state) or a deploy (the private state the constructor produced). Never stored. */
+  readonly privateState?: unknown;
 }
 
 const TX_FAILED_NOUNS: Readonly<Record<TxFailedOperation, string>> = {
@@ -875,7 +888,25 @@ const FAIL_FALLIBLE_OUTCOME =
   "The guaranteed effects were kept, so some of this operation's effects may be on chain. No private state " +
   'was stored locally. Read the record and the chain before repeating the operation.';
 
-const txFailedFollowUp = (operation: TxFailedOperation, fallible: boolean, circuits: string): string | undefined => {
+const UNSTORED_PRIVATE_STATE =
+  'The private state this operation computed was not stored. It is on this error as `privateState`.';
+
+const MAY_HAVE_LANDED =
+  'The record does not show that the failed segment was this operation, so it may have landed. ' +
+  'Read the chain before repeating it.';
+
+const onlyOneFallibleSegment = (record: FinalizedTxRead): boolean =>
+  [...(record.segmentStatusMap?.keys() ?? [])].filter((segment) => segment !== 0).length === 1;
+
+const txFailedFollowUp = (
+  operation: TxFailedOperation,
+  fallible: boolean,
+  circuits: string,
+  record: FinalizedTxRead
+): string | undefined => {
+  if (operation !== 'call' && fallible && !onlyOneFallibleSegment(record)) {
+    return MAY_HAVE_LANDED;
+  }
   switch (operation) {
     case 'call':
       return fallible
@@ -920,7 +951,8 @@ const describeTxFailure = (operation: TxFailedOperation, record: FinalizedTxRead
     head,
     describeFailedSegments(record),
     fallible ? FAIL_FALLIBLE_OUTCOME : undefined,
-    txFailedFollowUp(operation, fallible, circuits)
+    txFailedFollowUp(operation, fallible, circuits, record),
+    details.privateState === undefined ? undefined : UNSTORED_PRIVATE_STATE
   ]
     .filter((part): part is string => part !== undefined)
     .join(' ');
@@ -939,6 +971,12 @@ const describeTxFailure = (operation: TxFailedOperation, record: FinalizedTxRead
  * into it, because it is key material. It is not enumerable, so a logger that
  * serializes an error's properties does not write it out.
  *
+ * {@link TxFailedError.privateState} is the private state a call or a deploy
+ * computed. Nothing stores it, whatever the status. On `FailFallible` some of the
+ * operation may be on chain, so read the chain and decide whether to store it with
+ * your private state provider. A scope carries only the state after its last call. It is hidden the
+ * same way as the signing key.
+ *
  * Branch on the registered code rather than `instanceof` where more than one
  * copy of this package may be loaded.
  */
@@ -948,6 +986,7 @@ export class TxFailedError extends MidnightJsError {
   declare readonly contractAddress?: ContractAddress;
   declare readonly circuitId?: string | readonly string[];
   declare readonly signingKey?: SigningKey;
+  declare readonly privateState?: unknown;
 
   /**
    * @param operation The operation whose transaction failed.
@@ -957,7 +996,7 @@ export class TxFailedError extends MidnightJsError {
   constructor(
     operation: 'deploy' | 'replace-authority',
     record: FinalizedTxRead,
-    details: { readonly contractAddress: ContractAddress; readonly signingKey: SigningKey }
+    details: { readonly contractAddress: ContractAddress; readonly signingKey: SigningKey; readonly privateState?: unknown }
   );
   constructor(
     operation: 'insert-verifier-key' | 'remove-verifier-key',
@@ -967,7 +1006,11 @@ export class TxFailedError extends MidnightJsError {
   constructor(
     operation: 'call',
     record: FinalizedTxRead,
-    details: { readonly circuitId: string | readonly string[]; readonly contractAddress?: ContractAddress }
+    details: {
+      readonly circuitId: string | readonly string[];
+      readonly contractAddress?: ContractAddress;
+      readonly privateState?: unknown;
+    }
   );
   constructor(
     readonly operation: TxFailedOperation,
@@ -978,7 +1021,10 @@ export class TxFailedError extends MidnightJsError {
     this.name = 'TxFailedError';
     assignDefined(this, { contractAddress: details.contractAddress, circuitId: details.circuitId });
     if (details.signingKey !== undefined) {
-      hideSigningKey(this, details.signingKey);
+      hideMember(this, 'signingKey', details.signingKey);
+    }
+    if (details.privateState !== undefined) {
+      hideMember(this, 'privateState', details.privateState);
     }
   }
 }
@@ -1391,7 +1437,7 @@ export class Ledger8UnconfirmedError extends MidnightJsError {
   ) {
     super(LEDGER8_UNCONFIRMED_MESSAGES[operation](contractAddress, cause), { cause });
     this.name = 'Ledger8UnconfirmedError';
-    hideSigningKey(this, signingKey);
+    hideMember(this, 'signingKey', signingKey);
   }
 }
 
@@ -1482,7 +1528,7 @@ export class Ledger8NotStoredError extends MidnightJsError {
   ) {
     super(LEDGER8_NOT_STORED_MESSAGES[operation](contractAddress, stage), { cause });
     this.name = 'Ledger8NotStoredError';
-    hideSigningKey(this, signingKey);
+    hideMember(this, 'signingKey', signingKey);
   }
 }
 

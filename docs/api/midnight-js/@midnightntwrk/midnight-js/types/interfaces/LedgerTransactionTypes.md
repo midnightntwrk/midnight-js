@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -16,15 +16,15 @@ The ledger transaction class of each era at each [TransactionStage](../type-alia
 
 #### Finalized
 
-> **Finalized**: `FinalizedTransaction`
+> **Finalized**: [`FinalizedTransaction`](https://github.com/midnightntwrk/midnight-ledger)
 
 #### Unbound
 
-> **Unbound**: `Transaction`\<`SignatureEnabled`, `Proof`, `PreBinding`\>
+> **Unbound**: [`Transaction`](https://github.com/midnightntwrk/midnight-ledger)\<[`SignatureEnabled`](https://github.com/midnightntwrk/midnight-ledger), [`Proof`](https://github.com/midnightntwrk/midnight-ledger), [`PreBinding`](https://github.com/midnightntwrk/midnight-ledger)\>
 
 #### Unproven
 
-> **Unproven**: `UnprovenTransaction`
+> **Unproven**: [`UnprovenTransaction`](https://github.com/midnightntwrk/midnight-ledger)
 
 ***
 

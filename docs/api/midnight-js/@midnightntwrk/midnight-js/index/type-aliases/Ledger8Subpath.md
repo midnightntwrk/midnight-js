@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -9,8 +9,7 @@
 > **Ledger8Subpath** = `"/v8"` \| `"/v8/engine"`
 
 Which lazily-loaded subpath export [Ledger8RuntimeMissingError](../classes/Ledger8RuntimeMissingError.md) failed
-to acquire. Each chunk pulls a different set of ledger 8 dependencies, so
-naming the wrong one sends an operator to an entry point that loaded fine.
+to acquire.
 
 ## See
 

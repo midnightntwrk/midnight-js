@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,17 +6,8 @@
 
 # Class: ComposeFailedError
 
-Thrown when a transaction cannot be composed because a circuit's operation
-is missing, under-registered, or names a circuit the contract does not have.
-`stage` (see [ComposeStage](../type-aliases/ComposeStage.md)) names which composition step failed and is
-a closed union, so a consumer can `switch` on it exhaustively; `version`
-names the ledger era the composition was running against.
-
-Most stages carry no `cause`. The exceptions are the stages where a runtime
-library rejected what it was handed, enumerated under `cause` below.
-
-`circuitId` names the entry point, never its raw contents: this class renders
-no hex and no byte-array dump.
+Thrown when a transaction cannot be composed at one composition step. The
+message names the entry point and renders no hex or byte dump.
 
 ## Param
 
@@ -35,18 +26,14 @@ Which composition step failed — see [ComposeStage](../type-aliases/ComposeStag
 
 **circuitId**
 
-The entry-point name, already decoded. [NO\_CIRCUIT](../variables/NO_CIRCUIT.md)
-  for `'call-empty'`, the one stage raised before any circuit is looked up.
+The entry-point name, already decoded, or [NO\_CIRCUIT](../variables/NO_CIRCUIT.md).
 
 ## Param
 
 **cause**
 
-The runtime's own failure, present only for the stages where
-  the ledger rejected caller-supplied bytes — `'call-contract-state'`,
-  `'call-partition-context'`, `'call-partition'`, `'call-prototype'`,
-  `'deploy-verifier-key-blob'` — and for `'maintenance-update'`, where it is
-  the failure of platform-js, compact-js or the ledger, whichever refused.
+The refusing library's own failure, for the stages
+  [ComposeStage](../type-aliases/ComposeStage.md) marks "cause".
 
 ## See
 
