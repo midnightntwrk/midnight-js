@@ -23,12 +23,8 @@ export interface EraDeclaringProvider {
 }
 
 /**
- * The three providers one transaction passes through, in the order it passes
- * through them.
- *
- * Structural rather than the full `MidnightProviders` set, so the check can be
- * applied to any subset that happens to carry the three providers — including the
- * reduced sets the contracts package threads through its internal entry points.
+ * The three providers one transaction passes through, in order. Any object carrying them fits,
+ * not only a full `MidnightProviders` set.
  */
 export interface TransactionProviders {
   readonly proofProvider: EraDeclaringProvider;
@@ -36,38 +32,26 @@ export interface TransactionProviders {
   readonly midnightProvider: EraDeclaringProvider;
 }
 
-// Declared and consulted in pipeline order — prove, balance, submit — so a set
-// with several gaps reports the one a caller would reach first rather than
-// whichever the check happened to notice.
+// Pipeline order, so the first gap a caller would reach is the one reported (see ADR 0014).
 const PROVIDERS_IN_PIPELINE_ORDER: readonly (readonly [keyof TransactionProviders, TransactionMethod])[] = Object.freeze([
   ['proofProvider', 'proveTx'],
   ['walletProvider', 'balanceTx'],
   ['midnightProvider', 'submitTx']
 ] as const);
 
-// A declaration is only believed when it is actually a list of strings. Anything
-// else — a missing field on a provider built against an older
-// `midnight-js-types`, or a bare string from a JavaScript caller — reads as
-// "declares nothing", which refuses. Reading it as "declares everything" would
-// turn a provider that has never heard of this check into one that silently
-// passes it.
+// Anything but a list of strings (an older provider, a JS caller's bare string) declares nothing
+// and so refuses; reading it as "everything" would let such a provider pass silently.
 const declarationOf = (provider: EraDeclaringProvider): readonly string[] => {
   const declared: unknown = provider?.supportedEras;
   return Array.isArray(declared) ? declared.filter((era): era is string => typeof era === 'string') : [];
 };
 
 /**
- * Refuses an operation whose ledger era is not served by all three transaction
- * providers, before the operation does any work.
+ * Refuses an operation whose ledger era is not served by all three transaction providers.
+ * Call it at the start of an operation: proving is the expensive step and comes first.
  *
- * CALL THIS AT THE START OF AN OPERATION. The placement is the point: proving is
- * the expensive step and it is the first of the three transaction methods.
- *
- * It does not make the providers safe by itself. A declaration is a claim, so a
- * provider built from per-era handlers still refuses an era it has no handler
- * for when the handle arrives, before doing any work.
- *
- * Generic in the era, so a further ledger era needs no change here.
+ * A declaration is a claim only; a provider built from per-era handlers still refuses an era it
+ * has no handler for when the handle arrives.
  *
  * @param era The ledger era this operation will run on.
  * @param providers The three providers the transaction will pass through.

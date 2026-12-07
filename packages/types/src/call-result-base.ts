@@ -33,11 +33,8 @@ import type {
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 
 /**
- * The public, non-sensitive half of a circuit execution that every era carries.
- *
- * Both members are plain data: an operation sequence and a pair of transcript
- * halves. Era-specific post-state — a live runtime handle in either era — is
- * NOT here, because no such handle may cross an era boundary.
+ * The public, non-sensitive half of a circuit execution that every era carries: plain data only,
+ * with no era-specific runtime handle (see ADR 0009).
  */
 export interface CallResultPublicBase {
   /**
@@ -78,16 +75,10 @@ export interface ContractCallPrivateBase {
 }
 
 /**
- * The private, ZK-confidential half of a circuit execution that every era
- * carries.
- *
- * Generic over the two members whose types are genuinely era-specific: the
- * circuit's own return value and the contract's private state. Everything else
- * is one shared declaration, including `nextZswapLocalState` — the two
- * runtimes' `ZswapLocalState` interfaces are mutually assignable, asserted in
- * both directions by `packages/protocol/src/test/v8-executable.test.ts`, so one
- * type serves both eras rather than a third type parameter that would only ever
- * be filled with structurally equal arguments.
+ * The private, ZK-confidential half of a circuit execution that every era carries, generic over
+ * the circuit's return value and the private state. `nextZswapLocalState` is shared: the two
+ * runtimes' types are mutually assignable, asserted by
+ * `packages/protocol/src/test/v8-executable.test.ts` (see ADR 0009).
  *
  * @remarks **Privacy-sensitive.** Every member carries data the zero-knowledge
  * proofs were designed to keep confidential. Do not log, serialize or transmit
