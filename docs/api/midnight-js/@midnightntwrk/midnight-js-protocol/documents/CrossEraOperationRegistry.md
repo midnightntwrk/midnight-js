@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -69,6 +69,10 @@ The refusal belongs here, not one layer down. Left to the composer, the failure
 would name a CIRCUIT — the first one looked up and not found — and send a caller
 to audit an entry point that is fine. Raised here it names the real condition:
 the state carried no keys at all.
+
+An entry point WITHOUT a key is skipped rather than refused one by one. A
+contract may declare an entry point this call never touches, and if the circuit
+being called is the one missing a key, the composer names it precisely.
 
 ## Related reading
 

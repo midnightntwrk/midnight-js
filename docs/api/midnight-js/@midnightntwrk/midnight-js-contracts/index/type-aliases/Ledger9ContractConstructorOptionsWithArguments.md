@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Type Alias: Ledger9ContractConstructorOptionsWithArguments\<C\>
 
-> **Ledger9ContractConstructorOptionsWithArguments**\<`C`\> = [`Contract.InitializeParameters`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\> *extends* \[\] ? [`Ledger9ContractConstructorOptionsBase`](../interfaces/Ledger9ContractConstructorOptionsBase.md)\<`C`\> : [`Ledger9ContractConstructorOptionsBase`](../interfaces/Ledger9ContractConstructorOptionsBase.md)\<`C`\> & `object`
+> **Ledger9ContractConstructorOptionsWithArguments**\<`C`\> = [`Contract.InitializeParameters`](https://github.com/midnightntwrk/compact-js)\<`C`\> *extends* \[\] ? [`Ledger9ContractConstructorOptionsBase`](../interfaces/Ledger9ContractConstructorOptionsBase.md)\<`C`\> : [`Ledger9ContractConstructorOptionsBase`](../interfaces/Ledger9ContractConstructorOptionsBase.md)\<`C`\> & `object`
 
 Conditional type that optionally adds the inferred contract constructor argument types
 to the constructor options.
@@ -15,4 +15,4 @@ to the constructor options.
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -9,13 +9,12 @@
 One entry point a contract state declares, with the verifier key registered
 against it if there is one.
 
-`verifierKey` and `verifierKeyHash` are both absent for a blank slot — the
+`verifierKey` and `verifierKeyHash` are both absent for a blank slot, the
 shape a constructor-built state has before a deploy fills it in.
 
 ## See
 
-[FailClosedDecoding](../../documents/FailClosedDecoding.md) for why they are absent rather than
-zero-length or a hash of nothing.
+[FailClosedDecoding](../../documents/FailClosedDecoding.md)
 
 ## Properties
 

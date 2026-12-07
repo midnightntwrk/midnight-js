@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -18,11 +18,11 @@ network head is on: a ledger 8 head runs [withLedger8ContractScopedTransaction](
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
-`PCK` *extends* `string` = [`ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PCK` *extends* `string` = [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 ### Parameters
 

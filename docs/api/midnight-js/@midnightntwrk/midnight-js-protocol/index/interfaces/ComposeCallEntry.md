@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -14,13 +14,8 @@ including its verifier key, which the call's key location hashes; a
 constructor-built state will not do, because it declares its entry points
 with blank keys.
 
-`communicationCommitmentRandomness` is the randomness the runtime bound a
-cross-contract callee to its caller with. The root call — being no one's
-callee — omits it and gets fresh randomness.
-
-## See
-
-[EraBoundary](../../documents/EraBoundary.md)
+`communicationCommitmentRandomness` binds a cross-contract callee to its
+caller; the root call omits it.
 
 ## Properties
 
@@ -61,8 +56,6 @@ callee — omits it and gets fresh randomness.
 The ledger parameters the chain held at the block this call is built against, serialized —
 `ContractStateAndParametersRead.ledgerParameters`, serialized and passed through untouched — or
 [INITIAL\_LEDGER\_PARAMETERS](../variables/INITIAL_LEDGER_PARAMETERS.md) to partition against the ledger's initial cost model instead.
-
-Required, and deliberately so. See [LedgerParametersOption](../type-aliases/LedgerParametersOption.md).
 
 ***
 

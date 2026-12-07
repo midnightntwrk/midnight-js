@@ -22,7 +22,7 @@ import type {
   LedgerEraFacade
 } from '@midnightntwrk/midnight-js-protocol';
 import {
-  LEDGER_ERAS,
+  isNewerEra,
   type LedgerEra,
   loadLedger8Engine,
   loadLedgerEra,
@@ -119,6 +119,7 @@ import {
   requireLedger8SigningKey,
   toStoredLedger8SigningKey
 } from './ledger8-signing-key';
+import { assertCallPrivateStateIdNamed } from './private-state-pairing';
 import { requireDeployedContract } from './required-reads';
 import { diagnosedSubmit } from './stale-head';
 import { atProviderMethod, proveBalanceSubmit } from './submit-payload';
@@ -362,14 +363,20 @@ export const findLedger8Contract = async (
  * @param record The finalized record the read surface reported.
  * @param circuitId The circuit this flow ran.
  * @param contractAddress The contract the call targeted.
+ * @param privateState The next private state the call computed, carried onto the refusal unstored.
  * @throws TxFailedError if the recorded status is not `SucceedEntirely`.
  * @see {@link ErrorTaxonomy} for why the two eras cannot share a record type.
  */
-export const assertLedger8TxSucceeded = (record: FinalizedTxRead, circuitId: string, contractAddress: string): void => {
+export const assertLedger8TxSucceeded = (
+  record: FinalizedTxRead,
+  circuitId: string,
+  contractAddress: string,
+  privateState: unknown
+): void => {
   if (record.status === SucceedEntirely) {
     return;
   }
-  throw new TxFailedError('call', record, { circuitId, contractAddress });
+  throw new TxFailedError('call', record, { circuitId, contractAddress, privateState });
 };
 
 /**
@@ -383,17 +390,19 @@ export const assertLedger8TxSucceeded = (record: FinalizedTxRead, circuitId: str
  * @param contractAddress The address this deployment composed.
  * @param signingKey The key the deployment's maintenance authority was built
  * from, carried onto the refusal.
+ * @param privateState The private state the constructor produced, carried onto the refusal unstored.
  * @throws TxFailedError if the recorded status is not `SucceedEntirely`.
  */
 const assertLedger8DeploySucceeded = (
   record: FinalizedTxRead,
   contractAddress: string,
-  signingKey: SigningKey
+  signingKey: SigningKey,
+  privateState: unknown
 ): void => {
   if (record.status === SucceedEntirely) {
     return;
   }
-  throw new TxFailedError('deploy', record, { contractAddress, signingKey });
+  throw new TxFailedError('deploy', record, { contractAddress, signingKey, privateState });
 };
 
 // Dated against the HEAD; `era` and `public.era` may legitimately differ (keep-state). KEEP THIS
@@ -486,7 +495,7 @@ export const toLedger8CallEntryOptions = (options: AnyLedger8CallTxOptions): Led
   contractAddress: options.contractAddress,
   circuitId: options.circuitId,
   args: 'args' in options ? options.args : [],
-  privateStateId: 'privateStateId' in options ? options.privateStateId : undefined,
+  ...('privateStateId' in options ? { privateStateId: options.privateStateId } : {}),
   additionalCoinEncPublicKeyMappings: options.additionalCoinEncPublicKeyMappings
 });
 
@@ -552,8 +561,9 @@ export interface Ledger8CallScope {
 // before any proof. The pipeline gets a RESOLVER, never a bare key (see KeepStatePipeline "The order
 // one call runs in" and "Shielded outputs are encrypted PER RECIPIENT"). In a scope, states come
 // from the scope after its first call.
-// Throws: `InvalidArgumentError` (bad address, unknown circuit); `IncompleteCallTxPrivateStateConfig`;
-// `ScopedTransactionIdentityMismatchError`; `PrivateStateNotFoundError`; `EraMismatchError`,
+// Throws: `InvalidArgumentError` (bad address, unknown circuit, `privateStateId` present but
+// `undefined`/`null`); `IncompleteCallTxPrivateStateConfig`; `ScopedTransactionIdentityMismatchError`;
+// `PrivateStateNotFoundError`; `EraMismatchError`,
 // `UnknownLedgerEraError`; `NetworkVersionStateMismatchError`, `IndexerInconsistencyError`;
 // `StateDecodeFailedError`, `StateInconsistentError`; `Ledger8AmbiguousEntryPointError`;
 // `BlankVerifierKeySlotError`, `VerifierKeyMismatchError`; `Ledger8CallUnsupportedError`
@@ -570,8 +580,11 @@ export const buildLedger8CallTx = async (
   }
   assertValidMidnightConfig(providers.config);
 
-  if (options.privateStateId !== undefined && providers.privateStateProvider === undefined) {
-    throw new IncompleteCallTxPrivateStateConfig();
+  if ('privateStateId' in options) {
+    if (providers.privateStateProvider === undefined) {
+      throw new IncompleteCallTxPrivateStateConfig();
+    }
+    assertCallPrivateStateIdNamed(options.privateStateId);
   }
   const identity: Ledger8CallIdentity = { contractAddress: options.contractAddress, privateStateId: options.privateStateId };
   const scopeStates = scope?.statesFor(identity);
@@ -661,7 +674,7 @@ export const buildLedger8CallTxFromStates = async (
     'ledgerParameters',
     'SerializedLedgerParameters'
   );
-  if (LEDGER_ERAS.indexOf(initialContractState.era) > LEDGER_ERAS.indexOf(head)) {
+  if (isNewerEra(initialContractState.era, head)) {
     throw new InvalidArgumentError(
       `options.initialContractState was written by the '${initialContractState.era}' ledger, but options.head ` +
         `is '${head}'. A contract state is never newer than the network it was read from: read the head and ` +
@@ -754,7 +767,7 @@ export const submitLedger8CallTx = async (
   const txData = await providers.publicDataProvider.watchForTxData(txId);
   // Attribute the record BEFORE reading anything off it -- see the helper.
   assertLedger8RecordEra(txData, head, circuitId, 'watchForTxData');
-  assertLedger8TxSucceeded(txData, circuitId, options.contractAddress);
+  assertLedger8TxSucceeded(txData, circuitId, options.contractAddress, nextPrivateState);
 
   if (options.privateStateId !== undefined && providers.privateStateProvider !== undefined) {
     await providers.privateStateProvider.forContract(options.contractAddress).set(options.privateStateId, nextPrivateState);
@@ -977,7 +990,7 @@ export const deployLedger8Contract = async (
     // One class carries the key over every failure here; the failure itself rides on `cause`.
     throw new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error);
   }
-  assertLedger8DeploySucceeded(deployTxData, deploy.contractAddress, signingKey);
+  assertLedger8DeploySucceeded(deployTxData, deploy.contractAddress, signingKey, deploy.nextPrivateState);
 
   // The signing key FIRST, and both writes wrapped so every refusal carries the key (see
   // KeepStatePipeline "The order after submission").

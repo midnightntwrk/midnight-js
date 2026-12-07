@@ -24,16 +24,17 @@ import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors
 import type { LedgerParameters, ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import {
+  isNewerEra,
   LEDGER_ERAS,
   type StateKind
 } from '@midnightntwrk/midnight-js-protocol/version';
 import {
-  ArtifactRuntimeVersionUnavailableError,
   type ContractStateRead,
   type FinalizedTxRead,
   InvalidSerializedStateError,
   type Ledger9FinalizedTxData,
   LedgerTransaction,
+  PROVIDER_ERROR_CODES,
   type PublicDataProvider,
   type PublicStatesRead,
   type ReadMethod,
@@ -49,7 +50,8 @@ import {
   deserializeLedger9CompactContractState,
   deserializeLedger9Parameters,
   deserializeLedger9ZswapChainState,
-  ZkArtifactContractInfoError
+  hasErrorCode,
+  UTILS_ERROR_CODES
 } from '@midnightntwrk/midnight-js-utils';
 
 import {
@@ -484,7 +486,7 @@ const ASYNC_FUNCTION = 'AsyncFunction';
 // must be a CONSTRAINT: a bare conditional type is computed and discarded, so it never fails a build.
 const RUNTIME_VERSION_TO_ERA = Object.freeze({
   '0.16': 'v8',
-  '0.21': 'v9'
+  '0.22': 'v9'
 } as const satisfies Readonly<Record<`${number}.${number}`, LedgerEra>>);
 
 // Compile-time gate: every pipeline era must map from some declared runtime version.
@@ -580,10 +582,11 @@ export const resolveArtifactEra = async (
     runtimeVersion = await source.getArtifactRuntimeVersion();
   } catch (error) {
     // Only failures that are statements about the era become era refusals; any other propagates (ADR 0012).
-    if (error instanceof ZkArtifactContractInfoError) {
+    // Matched by error CODE, not `instanceof`, so a second installed copy of the package still matches (ADR 0017).
+    if (hasErrorCode(error, UTILS_ERROR_CODES.ZK_ARTIFACT_CONTRACT_INFO_INVALID)) {
       throw new EraMismatchError('artifact-era-undeclared', { cause: error });
     }
-    if (error instanceof ArtifactRuntimeVersionUnavailableError) {
+    if (hasErrorCode(error, PROVIDER_ERROR_CODES.ARTIFACT_RUNTIME_VERSION_UNAVAILABLE)) {
       throw new EraMismatchError('provider-cannot-declare-era', { cause: error });
     }
     throw error;
@@ -861,19 +864,9 @@ export const resolveContractStateEra = async (
   const stateEra = contractState.era;
   // Reported on the accepted path too: which era decoded a state is what an operator needs.
   emitEncoding(logger, stateEra);
-  // A ledger 8 envelope is accepted under either head: native pre-fork, keep-state post-fork.
-  switch (stateEra) {
-    case 'v8':
-      return stateEra;
-    case 'v9':
-      break;
-    default:
-      return assertNever(stateEra, 'resolveContractStateEra');
-  }
-
-  // A current-era envelope under a post-fork head is the migrated contract. Whether the caller's
-  // artifacts fit it is `assertSnapshotVerifierKey`'s question, not the envelope's.
-  if (head === stateEra) {
+  // Not newer than the head: ordinary. An older envelope is what keep-state operates on; whether the
+  // caller's artifacts fit it is `assertSnapshotVerifierKey`'s question, not the envelope's.
+  if (!isNewerEra(stateEra, head)) {
     return stateEra;
   }
 
@@ -894,7 +887,7 @@ export const resolveContractStateEra = async (
 
   emitHeadResolution(logger, freshReading, 'disagreement-re-read');
 
-  if (freshReading.head !== stateEra) {
+  if (isNewerEra(stateEra, freshReading.head)) {
     throw new IndexerInconsistencyError(freshReading.head, stateEra);
   }
   throw new NetworkVersionStateMismatchError(head, stateEra);

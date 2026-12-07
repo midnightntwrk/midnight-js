@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Type Alias: Ledger9CircuitId\<C\>
 
-> **Ledger9CircuitId**\<`C`\> = [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+> **Ledger9CircuitId**\<`C`\> = [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 The circuit ids of a contract compiled with the ledger 9 Compact toolchain.
 

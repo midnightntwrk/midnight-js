@@ -6,6 +6,12 @@ on:
       - 'main'
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_stable:
+        description: Publish the current main version after testing it in this run
+        type: boolean
+        required: true
+        default: false
   schedule:
     - cron: "30 4 * * *"
 
@@ -28,7 +34,7 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     outputs:
-      build_shared: ${{ steps.build-targets.outputs.shared }}
+      build_shared: ${{ inputs.publish_stable && 'true' || steps.build-targets.outputs.shared }}
       build_mn_js: ${{ steps.build-targets.outputs.midnight-js }}
       build_t_js: ${{ steps.build-targets.outputs.testkit-js }}
       build_consumer_e2e: ${{ steps.build-targets.outputs.consumer-e2e }}
@@ -85,7 +91,7 @@ jobs:
       # defect at runtime.
       should_run: ${{ needs.ci.outputs.build_mn_js == 'true' || needs.ci.outputs.build_consumer_e2e == 'true' || needs.ci.outputs.build_shared == 'true' }}
       should_prerelease: ${{
-          github.event_name != 'schedule' &&
+          !inputs.publish_stable && github.event_name != 'schedule' &&
           (github.ref_name == 'main' || contains(github.event.head_commit.message, '[do_publish]') || github.event_name == 'workflow_dispatch')
         }}
     secrets: inherit
@@ -119,7 +125,7 @@ jobs:
     with:
       should_run: ${{ needs.ci.outputs.build_t_js == 'true' || needs.ci.outputs.build_shared == 'true' }}
       should_prerelease: ${{
-          github.event_name != 'schedule' &&
+          !inputs.publish_stable && github.event_name != 'schedule' &&
           (github.ref_name == 'main' || contains(github.event.head_commit.message, '[do_publish]') || github.event_name == 'workflow_dispatch')
         }}
       network: undeployed
@@ -317,3 +323,166 @@ jobs:
           # as a pre-release and must NOT become the "Latest" release.
           prerelease: ${{ contains(needs.detect-release.outputs.version_number, '-') }}
           make_latest: ${{ contains(needs.detect-release.outputs.version_number, '-') && 'false' || 'true' }}
+
+  # npm matches the calling workflow filename against each package's trusted publisher.
+  publish-manual:
+    name: Publish current main
+    needs: [ci-midnightjs, ci-testkit, consumer-e2e, hardfork]
+    if: github.repository == 'midnightntwrk/midnight-js' && github.event_name == 'workflow_dispatch' && inputs.publish_stable
+    runs-on: ubuntu-latest
+    environment: npm-publish-stable
+    concurrency:
+      group: ${{ github.workflow }}-publish
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      packages: write
+    steps:
+      - name: Guard - main only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Stable publishing can only run from main (got ${{ github.ref }})."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+        with:
+          turbo-cache: 'false'
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Read version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version package.json)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Collect test evidence
+        id: evidence
+        uses: ./.github/actions/collect-test-evidence
+        with:
+          run-id: ${{ github.run_id }}
+          version: ${{ steps.version.outputs.version }}
+          sha: ${{ github.sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build packages
+        run: yarn build:core
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Extract release notes
+        env:
+          VERSION_NUMBER: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # CHANGELOG headers use bare versions in brackets ("## [4.1.0]").
+          # Extract the section between this version's header and the next "## ".
+          awk -v ver="$VERSION_NUMBER" '
+            $0 ~ ("^## \\[" ver "\\]") { found=1; next }
+            found && /^## / { exit }
+            found
+          ' CHANGELOG.md > release_notes.md
+          # Fall back to a minimal body when CHANGELOG has no section for this version.
+          if [ ! -s release_notes.md ]; then
+            echo "Manual release of v${VERSION_NUMBER} from main @ $(git rev-parse --short HEAD)." > release_notes.md
+          fi
+
+      - name: Link test evidence in release notes
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SUMMARY: ${{ steps.evidence.outputs.summary }}
+          PUBLISHED: published-packages-${{ steps.version.outputs.tag }}.txt
+        run: |
+          printf "\n**Test evidence:** \`%s\` and the tarball attached to this release (CI run %s).\n" "$SUMMARY" "$RUN_URL" >> release_notes.md
+          printf "\n**Published packages:** \`%s\` lists the sha512 integrity of each @midnightntwrk package; compare it with \`npm view <package>@<version> dist.integrity\`.\n" "$PUBLISHED" >> release_notes.md
+
+      - name: Validate packages before publishing
+        uses: ./.github/actions/validate-packages
+        with:
+          workspace-path: './packages'
+
+      - name: Publish packages
+        run: node .github/scripts/publish-packages.mjs
+        env:
+          MIDNIGHT_WORKSPACE_DIR: 'packages'
+          MIDNIGHT_PUBLISH_DRY_RUN: ${{ vars.NPM_PUBLISH_DRY_RUN == 'true' }}
+          MIDNIGHT_PUBLISHED_MANIFEST: published-packages-${{ steps.version.outputs.tag }}.txt
+
+      - name: Bump testkit-js versions
+        env:
+          VERSION_NUMBER: ${{ steps.version.outputs.version }}
+        run: yarn workspaces foreach -R --from "./testkit-js/*" --exclude "./packages/*" version "$VERSION_NUMBER"
+
+      - name: Build testkit-js packages
+        run: yarn build:testkit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Validate testkit-js packages before publishing
+        uses: ./.github/actions/validate-packages
+        with:
+          workspace-path: './testkit-js'
+
+      - name: Publish testkit-js packages
+        run: node .github/scripts/publish-packages.mjs
+        env:
+          MIDNIGHT_WORKSPACE_DIR: 'testkit-js'
+          MIDNIGHT_PUBLISH_DRY_RUN: ${{ vars.NPM_PUBLISH_DRY_RUN == 'true' }}
+          MIDNIGHT_PUBLISHED_MANIFEST: published-packages-${{ steps.version.outputs.tag }}.txt
+
+      - name: Check for an existing GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if error=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" 2>&1 >/dev/null); then
+            echo "::notice::Release $TAG already exists - attaching the evidence to it."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [ "$error" = "release not found" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not check for release ${TAG}: ${error}"
+            exit 1
+          fi
+
+      - name: Attach evidence to the existing GitHub Release
+        if: vars.NPM_PUBLISH_DRY_RUN != 'true' && steps.release.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          BUNDLE: ${{ steps.evidence.outputs.bundle }}
+          SUMMARY: ${{ steps.evidence.outputs.summary }}
+          PUBLISHED: published-packages-${{ steps.version.outputs.tag }}.txt
+        run: gh release upload "$TAG" "$BUNDLE" "$SUMMARY" "$PUBLISHED" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Create GitHub Release
+        if: vars.NPM_PUBLISH_DRY_RUN != 'true' && steps.release.outputs.exists != 'true'
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # ratchet:softprops/action-gh-release@v3.0.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Release ${{ steps.version.outputs.tag }}
+          body_path: release_notes.md
+          files: |
+            ${{ steps.evidence.outputs.bundle }}
+            ${{ steps.evidence.outputs.summary }}
+            published-packages-${{ steps.version.outputs.tag }}.txt
+          fail_on_unmatched_files: true
+          draft: false
+          # A version with a pre-release identifier (e.g. 5.0.0-beta.1) is flagged
+          # as a pre-release and must NOT become the "Latest" release.
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+          make_latest: ${{ contains(steps.version.outputs.version, '-') && 'false' || 'true' }}

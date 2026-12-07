@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -8,7 +8,7 @@
 
 ## Enumerations
 
-- [LogLevel](enumerations/LogLevel.md)
+- [~~LogLevel~~](enumerations/LogLevel.md)
 
 ## Classes
 
@@ -74,6 +74,7 @@
 - [LedgerTransactionTypes](interfaces/LedgerTransactionTypes.md)
 - [LoggerProvider](interfaces/LoggerProvider.md)
 - [MidnightConfig](interfaces/MidnightConfig.md)
+- [MidnightLogger](interfaces/MidnightLogger.md)
 - [MidnightProvider](interfaces/MidnightProvider.md)
 - [MidnightProviders](interfaces/MidnightProviders.md)
 - [PrivateStateExport](interfaces/PrivateStateExport.md)
@@ -119,6 +120,7 @@
 - [Latest](type-aliases/Latest.md)
 - [Ledger9ContractExecutableRuntimeOptions](type-aliases/Ledger9ContractExecutableRuntimeOptions.md)
 - [Ledger9UnboundTransaction](type-aliases/Ledger9UnboundTransaction.md)
+- [LogMethod](type-aliases/LogMethod.md)
 - [MidnightProviderHandlers](type-aliases/MidnightProviderHandlers.md)
 - [NetworkId](type-aliases/NetworkId.md)
 - [PositionedRecord](type-aliases/PositionedRecord.md)

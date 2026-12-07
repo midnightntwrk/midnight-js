@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -40,6 +40,20 @@ re-exports it and is what rollup emits as `dist/engine.js`, the chunk
 `loadLedger8Engine` reaches by dynamic import. Keeping it a separate entry is
 what holds the ledger 8 `compact-runtime@0.16` glue and the
 `@midnight-ntwrk/onchain-runtime-v3` WASM out of the package root.
+
+The root also re-exports the option, parameter and result types of the era
+facade's compose methods, and `INITIAL_LEDGER_PARAMETERS`, from
+`lib/era/load-era.ts`. Without them a caller could not name what the facade
+takes or returns, and could reach the constant only as a hand-written literal.
+The constant is a plain string in a module that imports nothing at run time, so
+the re-export adds nothing to the eager graph; `dist-laziness.test.ts` holds it.
+
+`./prove`, `./transaction`, `./errors` and `./version` are leaf subpaths and are
+deliberately not on the root barrel: the root links far more, and a consumer that
+needs one of them should not link the rest. `./prove` keeps the ledger 8 runtime
+behind the dynamic import in `loadLedger8Protocol`, so importing it does not load
+the v8 WASM. `dist-laziness.test.ts` checks that `./transaction` links no ledger
+statically; `./prove` has no such check.
 
 ## Where `LEDGER_ERAS` lives, and the cycle it avoids
 

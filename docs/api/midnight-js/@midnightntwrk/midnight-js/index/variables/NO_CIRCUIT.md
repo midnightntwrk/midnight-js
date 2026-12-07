@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,13 +8,9 @@
 
 > `const` **NO\_CIRCUIT**: `"(none)"` = `"(none)"`
 
-What `circuitId` a [ComposeFailedError](../classes/ComposeFailedError.md) names when the failure happened
-before any circuit was looked up — only `'call-empty'` reaches this today.
-
-Exported, and one literal rather than a per-module copy, so a consumer
-reading `circuitId` off a caught error can compare against it instead of
-matching a string this package could change, and so it can never be mistaken
-for a real entry point a caller might try to resolve.
+The `circuitId` a [ComposeFailedError](../classes/ComposeFailedError.md) names when no circuit applies:
+`'call-empty'`, and `'maintenance-update'` for an authority replacement.
+Compare `circuitId` against this constant rather than against its value.
 
 ## See
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,11 +11,9 @@
 The opening of the tag every serialized ledger transaction carries, on both
 eras.
 
-Stops before the bracketed version deliberately: a `[vN]` is the wire-schema
-version of the serialized OBJECT and never a ledger era — ledger 8's
-transactions are tagged `transaction[v9]`.
+Stops before the bracketed `[vN]`: that is the object's schema version,
+never a ledger era (ledger 8's transactions are tagged `transaction[v9]`).
 
 ## See
 
-packages/contracts/docs/verification-path.md for the same rule stated
-     about verifier-key tags.
+ADR 0022
