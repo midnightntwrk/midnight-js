@@ -8,6 +8,7 @@
 
 ## Documents
 
+- [ContractStateReads](documents/ContractStateReads.md)
 - [ErrorBoundaries](documents/ErrorBoundaries.md)
 - [SubscriptionShapes](documents/SubscriptionShapes.md)
 

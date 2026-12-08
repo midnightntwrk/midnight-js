@@ -45,8 +45,7 @@ InvalidArgumentError If `transactionContext` was not made by `withContractScoped
 ## Throws
 
 IncompleteCallTxPrivateStateConfig If a `privateStateId` was given but a `privateStateProvider`
-                                          was not. We assume that when a user gives a `privateStateId`,
-                                          they want to update the private state store.
+                                          was not.
 
 ## Throws
 
@@ -54,16 +53,9 @@ InvalidArgumentError If `privateStateId` is present but `undefined` or `null`.
 
 ## Throws
 
-ConfigurationError If `providers.config` is missing.
-
-## Throws
-
-InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
-        whitespace.
-
-## Throws
-
-InvalidArgumentError If `providers.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+ConfigurationError If `providers.config` is missing; InvalidArgumentError if its `networkId` is
+        not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+        whole number that fits a `Date` (see ADR 0016).
 
 ## Throws
 
@@ -71,10 +63,7 @@ TxNotWellFormedError If the ledger refuses the call's transaction; nothing is pr
 
 ## Remarks
 
-The returned [Ledger9UnsubmittedCallTxData](../interfaces/Ledger9UnsubmittedCallTxData.md) is privacy-sensitive and carries
-the unproven transaction, ZK inputs/outputs, and next private state. See
-that type for handling guidance before logging, serializing, or
-transmitting the result.
+The returned [Ledger9UnsubmittedCallTxData](../interfaces/Ledger9UnsubmittedCallTxData.md) is privacy-sensitive; see that type.
 
 ## Call Signature
 

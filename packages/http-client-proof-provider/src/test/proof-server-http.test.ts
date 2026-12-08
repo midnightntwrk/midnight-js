@@ -42,7 +42,11 @@ const listen = async (handler: (req: IncomingMessage, res: ServerResponse) => vo
   return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
 };
 
-const close = (server: Server): Promise<void> => new Promise((resolve) => server.close(() => resolve()));
+// Drops open connections first: a server that never answers would otherwise keep `close` waiting.
+const close = (server: Server): Promise<void> => {
+  server.closeAllConnections();
+  return new Promise((resolve) => server.close(() => resolve()));
+};
 
 const zkConfigStub: Partial<ZKConfigProvider<string>> = {
   get: () =>
@@ -98,5 +102,41 @@ describe('proof server redirects', () => {
       expect(redirectTargetRequests).toBe(0);
       expect(proofServerRequests).toBe(1);
     });
+  });
+});
+
+// The timeout tests in http-client-proving-provider.test.ts replace `cross-fetch`, so they show that
+// a signal is passed, not that the real fetch honours it. This one runs the real fetch against a
+// local server that accepts the request and never answers.
+describe('proof server timeout', () => {
+  let proofServer: { server: Server; url: string } | undefined;
+
+  afterEach(async () => {
+    if (proofServer !== undefined) {
+      await close(proofServer.server);
+      proofServer = undefined;
+    }
+  });
+
+  // Its own short limit, so a timeout that never fires fails here by name rather than at the
+  // package's 180 s test timeout.
+  it('ends a request the server never answers at the timeout, without retrying', { timeout: 5_000 }, async () => {
+    let requests = 0;
+    proofServer = await listen(() => {
+      requests++;
+    });
+    const timeout = 300;
+    const started = Date.now();
+
+    const result = httpClientProvingProvider(proofServer.url, zkConfigProvider, { timeout }).prove(
+      new Uint8Array([1]),
+      'circuit'
+    );
+
+    await expect(result).rejects.toThrow(ProofServerError);
+    const elapsed = Date.now() - started;
+    expect(elapsed).toBeGreaterThanOrEqual(timeout);
+    expect(elapsed).toBeLessThan(timeout + 1_000);
+    expect(requests).toBe(1);
   });
 });

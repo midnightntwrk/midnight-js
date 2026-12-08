@@ -9,21 +9,12 @@
 An error indicating that a provider, or the read surface, answered in a
 different ledger era from the one the flow submitted.
 
-The transaction methods and the read methods both carry two eras, but any ONE
-flow through this package hands every provider a transaction handle of a
-single era and cannot submit or report anything else. An answer in the other
-era therefore means the provider answered with a handle of an era it was not
-handed, or that the flow is pointed at a network whose records belong to the
-other era.
+One flow hands every provider a handle of a single era, so an answer in the other era means the
+provider misbehaved or the flow points at the wrong network (see [EraDispatch](../../documents/EraDispatch.md)).
 
-[EraInvariantViolationError.expected](#expected) names the only era this flow can
-accept back, and so which direction the violation went. For the current
-era's flows that is the era they submit, which is always `'v9'` — the
-default, so call sites that predate the ledger 8 pipelines read exactly
-as they did before it existed. The ledger 8 finalizing path passes the
-network's ledger version instead: it composes ledger 8 transactions but is
-recorded by whichever ledger the network is on, so the network, not the pipeline, is what
-the record has to agree with.
+[EraInvariantViolationError.expected](#expected) names the only era the flow accepts back: `'v9'` for
+the current era's flows, and the network's ledger version on the ledger 8 finalizing path, which
+is recorded by whichever ledger the network is on.
 
 [EraInvariantViolationError.received](#received) names the era that actually came
 back. An answer that is not a transaction handle at all is a different

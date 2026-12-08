@@ -9,23 +9,14 @@
 The context a ledger 8 circuit receives as its first argument, as a
 caller READS it.
 
-The member list is an invariant, not a description: it must be exactly the
-ledger 8 runtime's REQUIRED members. `gasLimit`, the one optional member, is
-therefore absent -- and naming it, or any future optional member, without
-`?` would collapse [Ledger8CircuitParameters](../type-aliases/Ledger8CircuitParameters.md) to `never[]` for every
-ledger 8 contract. `costModel` is named for the same reason rather than for
-anything this type does on its own: Ledger8CircuitContextArgument
-takes its keys from here.
-
-The era-internal members are `unknown`: they are live values of the previous
-runtime, and nothing outside that runtime may inspect them.
-
-This is not the type that stands in a circuit's parameter position -- see
-Ledger8CircuitContextArgument.
+The members must be exactly the ledger 8 runtime's REQUIRED ones: naming an optional member
+(such as `gasLimit`) without `?` collapses [Ledger8CircuitParameters](../type-aliases/Ledger8CircuitParameters.md) to `never[]`. The
+era-internal members are `unknown` live values of the previous runtime. The parameter-position
+type is Ledger8CircuitContextArgument.
 
 ## See
 
-[OverloadTyping](../../documents/OverloadTyping.md) for why the context needs two types.
+[OverloadTyping](../../documents/OverloadTyping.md)
 
 ## Type Parameters
 

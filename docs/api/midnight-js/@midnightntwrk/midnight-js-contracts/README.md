@@ -9,10 +9,12 @@
 ## Documents
 
 - [Breadcrumbs](documents/Breadcrumbs.md)
+- [CrossContractOffers](documents/CrossContractOffers.md)
 - [EraDispatch](documents/EraDispatch.md)
 - [ErrorTaxonomy](documents/ErrorTaxonomy.md)
 - [KeepStatePipeline](documents/KeepStatePipeline.md)
 - [OverloadTyping](documents/OverloadTyping.md)
+- [PrivateStatePairing](documents/PrivateStatePairing.md)
 - [ForkCrossedRemediation](documents/ForkCrossedRemediation.md)
 - [VerificationPath](documents/VerificationPath.md)
 

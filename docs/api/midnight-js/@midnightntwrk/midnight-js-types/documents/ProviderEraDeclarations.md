@@ -28,6 +28,14 @@ same gap costs one comparison.
 
 It is generic in the era, so a further ledger era needs no change there.
 
+The framework's entry points (`submitCallTx`, `deployContract` and the others) run
+this check. A flow that calls the three methods by hand does not: with a v8 handle,
+a proof provider that serves v8 (such as `httpClientProofProvider`) and a wallet
+built with `createLedger9WalletProvider`, the transaction proves and is then refused
+at `balanceTx` with `ProviderEraUnsupportedError`, after a full proving cycle. Build
+the wallet and midnight providers with `createWalletProviderFromHandlers` and
+`createMidnightProviderFromHandlers`, each with a `v8` handler.
+
 ## The declaration is a claim, and nothing verifies it
 
 The pre-flight check does not make the providers safe by itself, and is not meant to.

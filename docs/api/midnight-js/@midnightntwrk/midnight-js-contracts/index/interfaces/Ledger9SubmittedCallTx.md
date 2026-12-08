@@ -11,12 +11,9 @@ Contains the transaction ID and call transaction data without waiting for finali
 
 ## Remarks
 
-**Privacy-sensitive type.** The `callTxData` field carries
-[Ledger9UnsubmittedCallTxData](Ledger9UnsubmittedCallTxData.md) and transitively the unproven transaction
-and the call's private state. Treat as confidential when logging,
-serializing, or transmitting — read only `txId` or destructure specific
-non-sensitive fields rather than spreading or stringifying the whole
-object.
+**Privacy-sensitive type.** The `callTxData` field carries [Ledger9UnsubmittedCallTxData](Ledger9UnsubmittedCallTxData.md)
+and transitively the unproven transaction and the call's private state. Read only `txId` when
+logging or sending it; see `docs/guides/privacy-sensitive-results.md`.
 
 ## Extends
 
@@ -62,11 +59,8 @@ See [Ledger9FinalizedCallTxData.circuitId](Ledger9FinalizedCallTxData.md#circuit
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 ***
 

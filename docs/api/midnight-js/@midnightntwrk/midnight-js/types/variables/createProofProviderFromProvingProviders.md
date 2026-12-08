@@ -8,12 +8,9 @@
 
 > `const` **createProofProviderFromProvingProviders**: (`provingProviders`) => [`ProofProvider`](../interfaces/ProofProvider.md)
 
-Assembles a [ProofProvider](../interfaces/ProofProvider.md) from one [ProvingProvider](https://github.com/midnightntwrk/midnight-ledger) per ledger
-era, deriving the routing and the `supportedEras` declaration from the
-proving providers given.
-
-This is the route for an in-process prover that crosses the fork, which needs
-one instance per era; the package document explains why.
+Assembles a [ProofProvider](../interfaces/ProofProvider.md) from one [ProvingProvider](https://github.com/midnightntwrk/midnight-ledger) per ledger era, deriving the
+routing and `supportedEras` from them. Use it for an in-process prover that crosses the fork: it
+needs one instance per era (see ADR 0014 and ProviderEraDeclarations).
 
 ## Parameters
 
@@ -42,10 +39,8 @@ InvalidArgumentError if `provingProviders` is not an object, has no key
 
 ## Throws
 
-InvalidArgumentError raised by `proveTx`, before any proving starts,
-        if `proveTxConfig.timeout` is set (including `0`): a `ProvingProvider`
-        takes no per-request configuration. To bound proving time, use
-        `httpClientProofProvider`, which honours it.
+InvalidArgumentError raised by `proveTx`, before any proving starts, if
+        `proveTxConfig.timeout` is set (including `0`); `httpClientProofProvider` honours it.
 
 ## Throws
 

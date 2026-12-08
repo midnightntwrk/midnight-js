@@ -10,18 +10,10 @@ Data for a finalized deploy transaction submitted in this process.
 
 ## Remarks
 
-**Privacy-sensitive type.** Inherits [Ledger9UnsubmittedDeployTxData](Ledger9UnsubmittedDeployTxData.md)'s
-`private` field, which transitively carries the unproven transaction,
-`newCoins`, signing key, initial private state, and `initialZswapState`.
-Treat as confidential when logging, serializing, or transmitting —
-destructure only the non-sensitive fields (`public.txId`,
-`public.blockHeight`, etc.) rather than spreading or stringifying the whole
-object.
-
-The framework deliberately exposes these references to support retry,
-replay, debug, and redacted-telemetry workflows — raw transmission to
-observability platforms (log shippers, error reporters, analytics) is
-not an intended use.
+**Privacy-sensitive type.** Inherits [Ledger9UnsubmittedDeployTxData](Ledger9UnsubmittedDeployTxData.md)'s `private` field,
+which transitively carries the unproven transaction, `newCoins`, signing key, initial private
+state, and `initialZswapState`. Read only `public` when logging or sending it; see
+`docs/guides/privacy-sensitive-results.md`.
 
 ## Extends
 
@@ -39,11 +31,8 @@ not an intended use.
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 #### Inherited from
 

@@ -13,25 +13,9 @@
 Constructs and submits a transaction that adds a new verifier key to the
 blockchain for the given circuit ID at the given contract address.
 
-## Transaction Execution Phases
-
-Midnight transactions execute in two phases:
-1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
-2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
-
-## Failure Behavior
-
-**Guaranteed Phase Failure:**
-- Transaction is rejected and not included in the blockchain
-- `TxFailedError` is thrown with transaction data
-- Verifier key is NOT added to the contract
-- No on-chain record of the failed transaction
-
-**Fallible Phase Failure:**
-- Transaction is recorded on-chain with non-`SucceedEntirely` status
-- `TxFailedError` is thrown with transaction data
-- Verifier key is NOT added: maintenance runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
-- Transaction appears in blockchain history as partial success
+On any status but `SucceedEntirely` the update was not applied, unless the record holds another
+fallible segment (the message then says it may have landed); see
+`docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ### Type Parameters
 
@@ -81,9 +65,8 @@ A promise that resolves with the finalized transaction data under `public`, tagg
 
 ### Throws
 
-When transaction fails in either guaranteed or fallible phase.
-        The error contains the finalized transaction data for debugging. Raised by both eras;
-        `record.era` tells which.
+When the chain records the update with a non-success status; the update
+        was not applied. Raised by both eras; `record.era` tells which.
 
 ### Throws
 
@@ -103,10 +86,7 @@ When the ledger 8 overload holds a key that is not
 When the circuit's verifier key slot already holds a key, or the
         ledger 8 artifact declares no such circuit. Raised before anything is composed.
 
-TODO: We'll likely want to modify ZKConfigProvider provider so that the verifier keys are
-      automatically rotated in this function. This likely involves storing key versions
-      along with keys in ZKConfigProvider. By default, artifacts for the latest version
-      would be fetched to build transactions.
+TODO: rotate verifier keys automatically through the ZK config provider (store key versions).
 
 ## Call Signature
 
@@ -115,25 +95,9 @@ TODO: We'll likely want to modify ZKConfigProvider provider so that the verifier
 Constructs and submits a transaction that adds a new verifier key to the
 blockchain for the given circuit ID at the given contract address.
 
-## Transaction Execution Phases
-
-Midnight transactions execute in two phases:
-1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
-2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
-
-## Failure Behavior
-
-**Guaranteed Phase Failure:**
-- Transaction is rejected and not included in the blockchain
-- `TxFailedError` is thrown with transaction data
-- Verifier key is NOT added to the contract
-- No on-chain record of the failed transaction
-
-**Fallible Phase Failure:**
-- Transaction is recorded on-chain with non-`SucceedEntirely` status
-- `TxFailedError` is thrown with transaction data
-- Verifier key is NOT added: maintenance runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
-- Transaction appears in blockchain history as partial success
+On any status but `SucceedEntirely` the update was not applied, unless the record holds another
+fallible segment (the message then says it may have landed); see
+`docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ### Type Parameters
 
@@ -183,9 +147,8 @@ A promise that resolves with the finalized transaction data under `public`, tagg
 
 ### Throws
 
-When transaction fails in either guaranteed or fallible phase.
-        The error contains the finalized transaction data for debugging. Raised by both eras;
-        `record.era` tells which.
+When the chain records the update with a non-success status; the update
+        was not applied. Raised by both eras; `record.era` tells which.
 
 ### Throws
 
@@ -205,7 +168,4 @@ When the ledger 8 overload holds a key that is not
 When the circuit's verifier key slot already holds a key, or the
         ledger 8 artifact declares no such circuit. Raised before anything is composed.
 
-TODO: We'll likely want to modify ZKConfigProvider provider so that the verifier keys are
-      automatically rotated in this function. This likely involves storing key versions
-      along with keys in ZKConfigProvider. By default, artifacts for the latest version
-      would be fetched to build transactions.
+TODO: rotate verifier keys automatically through the ZK config provider (store key versions).

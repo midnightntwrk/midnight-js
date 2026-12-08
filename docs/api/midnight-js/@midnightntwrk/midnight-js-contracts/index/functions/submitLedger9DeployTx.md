@@ -6,31 +6,10 @@
 
 # Function: submitLedger9DeployTx()
 
-Creates and submits a deploy transaction for the given contract.
-
-## Transaction Execution Phases
-
-Midnight transactions execute in two phases:
-1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
-2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
-
-## Failure Behavior
-
-**Guaranteed Phase Failure:**
-- Transaction is rejected and not included in the blockchain
-- `TxFailedError` is thrown with transaction data
-- Private state (if `privateStateId` provided) is NOT stored
-- Contract signing key is NOT stored in private state provider
-- Contract is NOT deployed
-
-**Fallible Phase Failure:**
-- Transaction is recorded on-chain with non-`SucceedEntirely` status
-- `TxFailedError` is thrown with transaction data
-- Private state (if `privateStateId` provided) is NOT stored
-- Contract signing key is NOT stored in private state provider
-- The constructor's private state is on the error as `privateState`
-- Transaction appears in blockchain history as partial success
-- Contract is NOT deployed: deployment runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
+Creates and submits a deploy transaction for the given contract. On any status but
+`SucceedEntirely` nothing is stored, the constructor's private state is on the error as
+`privateState`, and the contract was not deployed, unless the message says it may have landed;
+see `docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ## Param
 
@@ -63,8 +42,8 @@ When the network version cannot be placed on the era timeline.
 
 ## Throws
 
-When transaction fails in either guaranteed or fallible phase.
-        The error contains the finalized transaction data for debugging.
+When the chain records the deployment with a non-success status. It
+        carries the record, the contract address and the signing key; nothing is stored.
 
 ## Throws
 
@@ -79,10 +58,7 @@ When `privateStateId` is present with an undefined value. Raised before anything
 
 ## Remarks
 
-The returned [Ledger9FinalizedDeployTxData](../interfaces/Ledger9FinalizedDeployTxData.md) is privacy-sensitive and carries
-the unproven transaction, signing key, and initial private state. See that
-type for handling guidance before logging, serializing, or transmitting the
-result.
+The returned [Ledger9FinalizedDeployTxData](../interfaces/Ledger9FinalizedDeployTxData.md) is privacy-sensitive; see that type.
 
 ## Call Signature
 
