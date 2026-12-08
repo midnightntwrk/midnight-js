@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { findLongCommentBlocks } from './check-comment-blocks.mjs';
 
