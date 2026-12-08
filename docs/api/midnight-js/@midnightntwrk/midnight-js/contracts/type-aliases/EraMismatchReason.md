@@ -10,8 +10,5 @@
 
 Why an object was refused as belonging to the wrong era, or to neither.
 
-One error class over every reason rather than a class per reason: a caller catches "this operation
-cannot be placed on a ledger era" as one condition, and the reason is what tells it which mistake
-it made. Some reasons are about the CALLER's contract object, some about the artifact set its ZK
-config provider serves, and two about a transaction handed to `submitTx`. From the caller's side
-that is one condition: something it passed does not belong to the era it is being run against.
+One class over every reason (see [ErrorTaxonomy](../../documents/ErrorTaxonomy.md)): a caller catches one condition and reads
+the reason to learn which mistake it made.

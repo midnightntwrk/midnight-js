@@ -10,11 +10,9 @@ Contains all information resulting from circuit execution.
 
 ## Remarks
 
-**Privacy-sensitive type.** The `private` field is a
-[Ledger9CallResultPrivate](../type-aliases/Ledger9CallResultPrivate.md) carrying ZK-confidential data. Treat the whole
-object as confidential when logging, serializing, or transmitting — read
-only the `public` field or destructure specific non-sensitive fields rather
-than spreading or stringifying the whole object.
+**Privacy-sensitive type.** The `private` field is a [Ledger9CallResultPrivate](../type-aliases/Ledger9CallResultPrivate.md) carrying
+ZK-confidential data. Read only `public` when logging or sending it; see
+`docs/guides/privacy-sensitive-results.md`.
 
 ## Extended by
 
@@ -52,11 +50,8 @@ for a call in the tree. Treat as confidential alongside [private](#private).
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 ***
 

@@ -6,10 +6,8 @@
 
 # Function: findDeployedContract()
 
-Creates an instance of [Ledger9FoundContract](../interfaces/Ledger9FoundContract.md) given the address of a deployed contract and an
-optional private state ID at which an existing private state is stored. When given, the current value
-at the private state ID is used as the `initialPrivateState` value in the `finalizedDeployTxData`
-property of the returned `Ledger9FoundContract`.
+Creates a [Ledger9FoundContract](../interfaces/Ledger9FoundContract.md) for a deployed contract. With `privateStateId`, the state
+stored there is reported as `initialPrivateState` (see [PrivateStatePairing](../../documents/PrivateStatePairing.md)).
 
 ## Param
 
@@ -48,21 +46,13 @@ EraInvariantViolationError A v9 deploy record whose deploy state the provider ta
 
 ## Throws
 
-UnknownLedgerEraError The deploy record carries no readable era tag.
+UnknownLedgerEraError The deploy record carries no readable era tag, or its deploy state is
+                             not a `SerializedContractState` (a pre-5.0.0 provider).
 
 ## Throws
 
-UnknownLedgerEraError The deploy state is not a `SerializedContractState`: the shape of a pre-5.0.0
-                                provider.
-
-## Throws
-
-InvalidArgumentError Thrown if `contractAddress` is not correctly formatted as a contract address.
-
-## Throws
-
-InvalidArgumentError `circuitIds` is empty or names a circuit `contract` does not declare.
-                             Raised before anything is read from the chain.
+InvalidArgumentError `contractAddress` is malformed, or `circuitIds` is empty or names a
+                             circuit `contract` does not declare. Raised before any chain read.
 
 ## Throws
 
@@ -73,19 +63,15 @@ ContractTypeError One or more circuits defined on `contract` (only those named i
 
 ## Throws
 
-IncompleteFindContractPrivateStateConfig If an `initialPrivateState` is given but no
-                                                 `privateStateId` is given to store it under.
+IncompleteFindContractPrivateStateConfig If an `initialPrivateState` is given with no `privateStateId`.
 
 ## Throws
 
-EraMismatchError If `options.compiledContract` belongs to neither Compact era, or
-                                 is a raw current-era contract instance passed instead of its
-                                 `CompiledContract` container, or its artifacts declare no
-                                 toolchain this framework can place or the other era's
-                                 toolchain. Raised before anything is
-                                 read from the chain; the ZK config provider is asked for the
-                                 artifacts' declared runtime version, and no other provider is
-                                 consulted.
+EraMismatchError With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
+        `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
+        `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`), before
+        anything is read from the chain. Only the ZK config provider is asked; any other failure
+        of it propagates unchanged.
 
 ## Call Signature
 
@@ -94,20 +80,13 @@ EraMismatchError If `options.compiledContract` belongs to neither Compact era, o
 The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
 the raw contract instance rather than inside a `CompiledContract` container.
 
-Nothing is COMPOSED and nothing is submitted: no transaction leaves this call. It reads the
-network's ledger version, checks the fetched state's version tag against it, and byte-matches every local verifier
-key against the slot the chain holds — the checks that make a later call against this contract
-safe, done once here so a mis-dispatch is caught at attach time rather than at the first call.
+Nothing is composed or submitted. It reads the network's ledger version, checks the fetched
+state's version tag against it, and byte-matches every local verifier key against the slot the
+chain holds, so a mismatch is caught at attach time.
 
-It does write LOCALLY. Supplying `initialPrivateState` alongside `privateStateId` names the
-contract address on the private-state provider and stores that state under the id, so the calls
-made through `callTx` read it back. Supplying it with no id is a caller error —
-`IncompleteFindContractPrivateStateConfig` — because there is nowhere to put the state, and so
-is writing `privateStateId` with an undefined value. Naming an id the provider holds nothing
-under is refused too, rather than attaching against a state the contract never had.
-
-The deploy record is returned ERA-TAGGED rather than narrowed to the current era, so it needs
-narrowing on `era` before `tx` is touched.
+It writes locally: `initialPrivateState` with `privateStateId` is stored under that id; see
+[PrivateStatePairing](../../documents/PrivateStatePairing.md) for the refused combinations. The deploy record is returned
+era-tagged, so narrow it on `era` before reading `tx`.
 
 ### Type Parameters
 
@@ -134,10 +113,18 @@ narrowing on `era` before `tx` is touched.
 IncompleteFindContractPrivateStateConfig if an `initialPrivateState` is supplied with no
         `privateStateId` to store it under.
 
+### Throws
+
+InvalidArgumentError if `privateStateId` is present with an undefined value.
+
+### Throws
+
+PrivateStateNotFoundError if a `privateStateId` is given without `initialPrivateState`
+        and nothing is stored under it.
+
 ### See
 
-[OverloadTyping](../../documents/OverloadTyping.md) for how the two eras are discriminated, and why the record is
-era-tagged.
+[OverloadTyping](../../documents/OverloadTyping.md)
 
 ## Call Signature
 

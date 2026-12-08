@@ -32,7 +32,7 @@ Valid only while the ledger 8 runtime instance that produced it is loaded.
 It does not survive `structuredClone`, a `postMessage` to a worker, or
 serialization — anything that walks it sees `__wbg_ptr`, an integer that
 means nothing outside its module. Serialize it yourself if you need to
-keep it; see ADR-0010.
+keep it; see ADR 0010.
 
 ***
 

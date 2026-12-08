@@ -16,7 +16,7 @@ it is part of `Ledger9FoundDeployTxData`.
 
 ## See
 
-[ErrorTaxonomy](../../documents/ErrorTaxonomy.md) for how the `Ledger8` names are used.
+ADR 0018 for how the `Ledger8` names are used.
 
 ## Extends
 

@@ -42,9 +42,8 @@ ledger 8 pipeline runs, after it the keep-state one.
 
 ### See
 
- - [KeepStatePipeline](../../documents/KeepStatePipeline.md) for the era table, and for why a provider needs to serve v8
-     handles only while the network is still before the fork.
- - [OverloadTyping](../../documents/OverloadTyping.md) for how the two eras are discriminated.
+ - [KeepStatePipeline](../../documents/KeepStatePipeline.md)
+ - [OverloadTyping](../../documents/OverloadTyping.md)
 
 ## Call Signature
 

@@ -6,15 +6,14 @@
 
 # Interface: Ledger9UnsubmittedDeployTxData\<C\>
 
-Base type for data relevant to an unsubmitted deployment transaction.
+Data for an unsubmitted deployment transaction.
 
 ## Remarks
 
-**Privacy-sensitive type.** Transitively contains
-[Ledger9UnsubmittedDeployTxPrivateData](Ledger9UnsubmittedDeployTxPrivateData.md) via the `private` field (signing key
-and initial private state). When logging, serializing, or transmitting,
-read only the `public` field or destructure specific non-sensitive fields
-— never spread or stringify the whole object.
+**Privacy-sensitive type.** Extends [Ledger9UnsubmittedDeployTxDataBase](Ledger9UnsubmittedDeployTxDataBase.md) and further
+embeds [Ledger9UnsubmittedTxData](Ledger9UnsubmittedTxData.md) (carrying the unproven transaction) plus the contract
+constructor's `initialZswapState` under the `private` field. Read only `public` when logging or
+sending it; see `docs/guides/privacy-sensitive-results.md`.
 
 ## Extends
 
@@ -36,11 +35,8 @@ read only the `public` field or destructure specific non-sensitive fields
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 #### Inherited from
 

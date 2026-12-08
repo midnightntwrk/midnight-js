@@ -6,90 +6,17 @@
 
 # Function: httpClientProofProvider()
 
-HTTP Client Proof Provider
-
-This package provides two levels of abstraction for interacting with a Midnight proof server:
-
-## High-Level: Transaction Proving (ProofProvider)
-Use `httpClientProofProvider` for most use cases. It handles complete transactions
-by using the low-level ProvingProvider internally.
-
-```typescript
-import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
-import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
-
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
-  zkConfigProvider
-);
-// A transaction is passed to a provider as a handle that carries its era, and the
-// proven handle comes back in the same era. The provider's own refusals carry a
-// stable `code` you can match with `hasErrorCode`. A failure from inside proof
-// generation is whatever the ledger runtime raises, on either era, and carries no
-// midnight-js code.
-const unprovenTx = LedgerTransaction.seal('v9', 'Unproven', ledgerUnprovenTx);
-const provenTx = await proofProvider.proveTx(unprovenTx);
-const ledgerProvenTx = provenTx.deserialize({ v9: Transaction }); // Transaction from your own ledger-v9
-```
-
-### Both ledger eras
-This provider serves the v8 era as well as v9, so its `supportedEras` is
-`['v8', 'v9']`. A v8 handle is proved the same way and comes back as a v8 handle:
-
-```typescript
-const proven = await proofProvider.proveTx(ledger8UnprovenTx);
-// proven.era is 'v8'
-```
-
-Note that `createLedger9ProofProvider` in `@midnightntwrk/midnight-js-types` refuses the v8 era —
-it adapts a v9-only `ProvingProvider` — so reach for this provider, not that helper, when
-you need both eras.
-
-#### Proving is only the first step
-Read this before wiring a v8 flow. `createLedger9WalletProvider` and `createLedger9MidnightProvider` both
-refuse the v8 era. Through the framework's own entry points (`submitCallTx` and
-`deployContract`), `assertProvidersSupportEra` detects this upfront and raises
-`ProviderEraUnsupportedError` (naming `balanceTx`) before any proving work is done. However,
-for a flow that calls the three transaction methods by hand, the transaction **proves
-successfully and is then refused at `balanceTx` with `ProviderEraUnsupportedError`** — after a
-full proving cycle, not at the first step. To run one end to end, build the wallet and
-midnight providers with `createWalletProviderFromHandlers` and
-`createMidnightProviderFromHandlers`, with a `v8` handler each.
-
-## Low-Level: Circuit Proving (ProvingProvider)
-Use `httpClientProvingProvider` for advanced scenarios where you need fine-grained
-control over individual circuit proving operations.
-
-```typescript
-import { httpClientProvingProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
-
-const provingProvider = httpClientProvingProvider(
-  'http://localhost:6300',
-  zkConfigProvider
-);
-const checkResult = await provingProvider.check(serializedPreimage, circuitId);
-const proof = await provingProvider.prove(serializedPreimage, circuitId);
-```
-
-## Architecture
-```
-ProofProvider (httpClientProofProvider)
-    ↓ uses
-ProvingProvider (httpClientProvingProvider)
-    ↓ calls
-Proof Server (/check, /prove)
-```
-
 ## Call Signature
 
 > **httpClientProofProvider**\<`K`\>(`options`): [`ProofProvider`](../../midnight-js/types/interfaces/ProofProvider.md)
 
-Creates a high-level [ProofProvider](../../midnight-js/types/interfaces/ProofProvider.md) that implements transaction-level proving
-using the low-level circuit-by-circuit [ProvingProvider](https://github.com/midnightntwrk/midnight-ledger) as its foundation.
+Creates a [ProofProvider](../../midnight-js/types/interfaces/ProofProvider.md) that proves a whole transaction circuit by circuit through the
+proof server's `/check` and `/prove` endpoints (`/prove-tx` is not used).
 
-This adapter bridges the gap between:
-- High-level ProofProvider interface (works with complete transactions)
-- Low-level ProvingProvider interface (works with individual circuits)
+It serves both ledger eras (`supportedEras` is `['v8', 'v9']`): a handle comes back proven in
+its own era. Its own refusals carry a midnight-js `code`; a failure inside proof generation is
+raised by the ledger runtime and carries none. Only `proveTx` is covered: a hand-wired v8 flow
+also needs wallet and midnight providers that serve v8 (see `packages/types/docs/provider-era-declarations.md`).
 
 ### Type Parameters
 
@@ -109,21 +36,15 @@ Connection and proving configuration — see HttpClientProofProviderOptions
 
 [`ProofProvider`](../../midnight-js/types/interfaces/ProofProvider.md)
 
-A ProofProvider instance that uses ProvingProvider internally
+A ProofProvider backed by [httpClientProvingProvider](httpClientProvingProvider.md)
 
-### Remarks
+### Throws
 
-**Architecture:**
-```
-ProofProvider (Transaction-level)
-    ↓ (adapter)
-ProvingProvider (Circuit-level)
-    ↓ (HTTP client)
-Proof Server (/check, /prove endpoints)
-```
+TypeError If `url` is not a valid URL; raised here, at construction.
 
-**Note:** The /prove-tx endpoint is NOT used. All proving is done through
-individual circuit operations using /check and /prove endpoints.
+### Throws
+
+InvalidProtocolSchemeError If `url` is not http or https; raised here, at construction.
 
 ## Call Signature
 
@@ -165,3 +86,15 @@ A ProofProvider instance that uses ProvingProvider internally
 
 Use the HttpClientProofProviderOptions object form:
 `httpClientProofProvider({ url, zkConfigProvider })`.
+
+### Throws
+
+ConfigurationError If `zkConfigProvider` is missing.
+
+### Throws
+
+TypeError If `url` is not a valid URL.
+
+### Throws
+
+InvalidProtocolSchemeError If `url` is not http or https.

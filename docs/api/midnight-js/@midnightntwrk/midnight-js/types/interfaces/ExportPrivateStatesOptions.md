@@ -24,6 +24,6 @@ Set to a lower value to limit memory usage.
 
 > `readonly` `optional` **password?**: `string`
 
-Password used to encrypt the export.
-Must be at least 16 characters.
+Password used to encrypt the export. It must pass the implementation's password policy
+(in the level provider, `validatePassword`: at least 16 characters, among other rules).
 If not provided, uses the storage password.

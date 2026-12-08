@@ -18,8 +18,6 @@ nothing was named: the integer maps to no era, so there is no era to report.
 A record whose era resolved but whose bytes then would not decode is neither
 of these: it leaves as the `DeserializationError` the runtime produced.
 
-Exists so that both era-resolution failures reach a consumer through
-`IndexerError`.
 The underlying `UnknownProtocolVersionError` from
 `@midnightntwrk/midnight-js-protocol` is preserved on `cause`.
 
