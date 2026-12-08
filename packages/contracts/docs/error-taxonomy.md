@@ -80,7 +80,8 @@ the record:
   or the replacement may still land.
 - `Ledger8NotStoredError` (`LEDGER8_NOT_STORED`, ENVIRONMENT), `operation`
   `'deploy'` or `'replace-authority'`, and `stage` `'signing-key'` or
-  `'private-state'`.
+  `'private-state'`. For a deploy, both carry the constructor's private state on
+  `privateState`.
 - `Ledger9UnconfirmedError` (`LEDGER9_UNCONFIRMED`, UNCERTAIN) and
   `Ledger9NotStoredError` (`LEDGER9_NOT_STORED`, ENVIRONMENT): the ledger 9
   counterparts of the two above, with the same `operation` and `stage`. A ledger 9

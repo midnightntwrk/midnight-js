@@ -1370,6 +1370,13 @@ export class Ledger8SigningKeyError extends MidnightJsError {
 /** The ledger 8 operation a submitted transaction belongs to. */
 export type Ledger8KeyedOperation = 'deploy' | 'replace-authority';
 
+const hideRecoveryData = (target: object, signingKey: SigningKey, privateState: unknown): void => {
+  hideMember(target, 'signingKey', signingKey);
+  if (privateState !== undefined) {
+    hideMember(target, 'privateState', privateState);
+  }
+};
+
 const LEDGER8_UNCONFIRMED_MESSAGES: Readonly<
   Record<Ledger8KeyedOperation, (contractAddress: string, cause: unknown) => string>
 > = Object.freeze({
@@ -1410,8 +1417,8 @@ const LEDGER8_UNCONFIRMED_MESSAGES: Readonly<
  * Branch on `cause` for the underlying failure. It is wrapped rather than replaced, so a
  * `cause instanceof EraInvariantViolationError`, its method and its registered code stay reachable.
  *
- * {@link Ledger8UnconfirmedError.signingKey} is NAMED but never rendered into the message, and is
- * not enumerable.
+ * {@link Ledger8UnconfirmedError.signingKey} and, for a deploy with a private state,
+ * {@link Ledger8UnconfirmedError.privateState} are never rendered into the message and are not enumerable.
  *
  * @see {@link ErrorTaxonomy} for why one class covers the whole window.
  */
@@ -1420,6 +1427,7 @@ export class Ledger8UnconfirmedError extends MidnightJsError {
   readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER8_UNCONFIRMED];
 
   declare readonly signingKey: SigningKey;
+  declare readonly privateState?: unknown;
 
   /**
    * @param operation Which submitted operation could not be confirmed.
@@ -1428,16 +1436,18 @@ export class Ledger8UnconfirmedError extends MidnightJsError {
    * @param signingKey The key that deployment's maintenance authority was built from, or the key the
    * replacement would install. Sampled when the caller named none, and then this is its only copy.
    * @param cause Why the operation could not be confirmed.
+   * @param privateState The constructor's private state, for a deploy that has one.
    */
   constructor(
     readonly operation: Ledger8KeyedOperation,
     readonly contractAddress: string,
     signingKey: SigningKey,
-    cause: unknown
+    cause: unknown,
+    privateState?: unknown
   ) {
     super(LEDGER8_UNCONFIRMED_MESSAGES[operation](contractAddress, cause), { cause });
     this.name = 'Ledger8UnconfirmedError';
-    hideMember(this, 'signingKey', signingKey);
+    hideRecoveryData(this, signingKey, privateState);
   }
 }
 
@@ -1456,7 +1466,7 @@ const LEDGER8_NOT_STORED_MESSAGES: Readonly<
         'no verifier key can ever be inserted, removed or replaced there. Keep it, fix what the store ' +
         "refused - see this error's cause - and write it back with " +
         '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
-      : 'The INITIAL PRIVATE STATE could not be stored. The signing key was written first and is held ' +
+      : "The INITIAL PRIVATE STATE could not be stored; it is on this error's 'privateState'. The signing key was written first and is held " +
         "by the provider, and is on this error's 'signingKey' as well. Reconcile the local state " +
         "against the chain before calling this contract - see this error's cause for what the store " +
         'refused.') +
@@ -1483,8 +1493,8 @@ const LEDGER8_NOT_STORED_MESSAGES: Readonly<
  * refused the new key (`stage` is `'signing-key'`). The key held before no longer authorizes anything
  * on the contract, so this is the only copy of the one that does.
  *
- * {@link Ledger8NotStoredError.signingKey} is NAMED but never rendered into the message, and is
- * not enumerable.
+ * {@link Ledger8NotStoredError.signingKey} and, for a deploy with a private state,
+ * {@link Ledger8NotStoredError.privateState} are never rendered into the message and are not enumerable.
  *
  * @see {@link ErrorTaxonomy} for the after-submission region this closes and why the key rides along
  * even where only one write can strand it.
@@ -1493,6 +1503,7 @@ export class Ledger8NotStoredError extends MidnightJsError {
   readonly code = CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED;
   readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED];
   declare readonly signingKey: SigningKey;
+  declare readonly privateState?: unknown;
 
   /**
    * @param operation Which confirmed operation the store refused to record.
@@ -1504,13 +1515,15 @@ export class Ledger8NotStoredError extends MidnightJsError {
    * of the key; `'private-state'` means the key was already stored and the local state is what is
    * missing.
    * @param cause What the private-state provider rejected with.
+   * @param privateState The constructor's private state, for a deploy that has one.
    */
   constructor(
     operation: 'deploy',
     contractAddress: string,
     signingKey: SigningKey,
     stage: Ledger8NotStoredStage,
-    cause: unknown
+    cause: unknown,
+    privateState?: unknown
   );
   constructor(
     operation: 'replace-authority',
@@ -1524,20 +1537,14 @@ export class Ledger8NotStoredError extends MidnightJsError {
     readonly contractAddress: string,
     signingKey: SigningKey,
     readonly stage: Ledger8NotStoredStage,
-    cause: unknown
+    cause: unknown,
+    privateState?: unknown
   ) {
     super(LEDGER8_NOT_STORED_MESSAGES[operation](contractAddress, stage), { cause });
     this.name = 'Ledger8NotStoredError';
-    hideMember(this, 'signingKey', signingKey);
+    hideRecoveryData(this, signingKey, privateState);
   }
 }
-
-const hideRecoveryData = (target: object, signingKey: SigningKey, privateState: unknown): void => {
-  hideMember(target, 'signingKey', signingKey);
-  if (privateState !== undefined) {
-    hideMember(target, 'privateState', privateState);
-  }
-};
 
 const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authority', (contractAddress: string) => string>> =
   Object.freeze({
