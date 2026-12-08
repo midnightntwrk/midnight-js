@@ -30,7 +30,7 @@ import { type Ledger9ContractProviders } from './contract-providers';
 import { EraInvariantViolationError,EraMismatchError, type EraMismatchReason, type SubmittedTransaction } from './errors';
 import { readHeadEra, requireLedger9Record, requireTaggedRecord } from './internal/era';
 import { diagnosedSubmit } from './internal/stale-head';
-import { proveBalanceSubmit } from './internal/submit-payload';
+import { proveBalanceSubmit, type SubmitRunner } from './internal/submit-payload';
 
 /**
  * Configuration for {@link submitTx}.
@@ -76,7 +76,8 @@ export interface Ledger9PayloadSubmitOptions<PCK extends AnyProvableCircuitId> {
  */
 export const submitLedger9PayloadAsync = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK>,
-  options: Ledger9PayloadSubmitOptions<PCK>
+  options: Ledger9PayloadSubmitOptions<PCK>,
+  submit?: SubmitRunner
 ): Promise<string> => {
   const unprovenTx = LedgerTransaction.require(options.unprovenTx, 'Unproven', 'submitTx');
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 9 path refuses every other era
@@ -87,7 +88,7 @@ export const submitLedger9PayloadAsync = async <C extends Contract.Any, PCK exte
   // refused before a proof is paid for, not at `balanceTx`.
   assertProvidersSupportEra('v9', providers);
   assertValidMidnightConfig(providers.config);
-  return proveBalanceSubmit(providers, unprovenTx, options.circuitId);
+  return proveBalanceSubmit(providers, unprovenTx, options.circuitId, submit);
 };
 
 /** @internal Waits for the v9 record of a transaction {@link submitLedger9PayloadAsync} submitted. */

@@ -93,7 +93,7 @@ describe('submit-deploy-tx', () => {
         expect(createLedger9UnprovenDeployTx).toHaveBeenCalledWith(mockProviders, options);
         expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, {
           unprovenTx: mockUnprovenDeployTxData.private.unprovenTx
-        });
+        }, expect.any(Function));
         expect(mockProviders.privateStateProvider.setSigningKey).toHaveBeenCalledWith(
           mockUnprovenDeployTxData.public.contractAddress,
           mockUnprovenDeployTxData.private.signingKey
@@ -343,13 +343,15 @@ describe('submit-deploy-tx', () => {
       };
 
       it('hands back the key and private state when the node rejects the submission', async () => {
-        const cause = new ProviderFailedError('submitTx', undefined, new Error('connection reset'));
-        vi.mocked(submitLedger9PayloadAsync).mockRejectedValue(cause);
+        vi.mocked(submitLedger9PayloadAsync).mockImplementation((_providers, _options, submit = (call) => call()) =>
+          submit(() => Promise.reject(new Error('connection reset')))
+        );
 
         const failure = await submitDeployTx(mockProviders, optionsWithState()).catch((error: unknown) => error);
 
         expect(failure).toBeInstanceOf(Ledger9UnconfirmedError);
-        expect(failure).toMatchObject({ operation: 'deploy', cause, code: CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED });
+        expect(failure).toMatchObject({ operation: 'deploy', code: CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED });
+        expect((failure as Ledger9UnconfirmedError).cause).toBeInstanceOf(ProviderFailedError);
         expect((failure as Ledger9UnconfirmedError).signingKey).toBe(mockSigningKey);
         expect((failure as Ledger9UnconfirmedError).privateState).toBe(privateState);
         expectNothingStored();
@@ -436,7 +438,7 @@ describe('submit-deploy-tx', () => {
 
         expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, {
           unprovenTx: mockUnprovenTx
-        });
+        }, expect.any(Function));
         expect(result).toEqual({
           era: CURRENT_LEDGER_ERA,
           private: mockUnprovenDeployTxData.private,

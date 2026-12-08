@@ -86,8 +86,8 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  *         A rejection of the network version read propagates unchanged.
  * @throws {TxFailedError} When the chain records the deployment with a non-success status. It
  *         carries the record, the contract address and the signing key; nothing is stored.
- * @throws {Ledger9UnconfirmedError} When the deployment was submitted but could not be confirmed (the node
- *         rejected it, or the record could not be read). It carries the signing key and the constructor's
+ * @throws {Ledger9UnconfirmedError} When the deployment was submitted but could not be confirmed (the
+ *         `submitTx` call failed, or the record could not be read). It carries the signing key and the constructor's
  *         private state; nothing is stored.
  * @throws {Ledger9NotStoredError} When the deployment was confirmed but the store refused a write. The
  *         signing key is written first; the error carries it and the private state.

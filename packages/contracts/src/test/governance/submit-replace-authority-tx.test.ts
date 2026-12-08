@@ -131,7 +131,7 @@ describe('submitReplaceAuthorityTx', () => {
         mockCoinPublicKey,
         mockProviders.config
       );
-      expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, { unprovenTx: await mockUnprovenTx });
+      expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, { unprovenTx: await mockUnprovenTx }, expect.any(Function));
       expect(mockProviders.privateStateProvider.setSigningKey).toHaveBeenCalledWith(mockContractAddress, mockNewAuthority);
       expect(result).toEqual({ era: 'v9', public: mockFinalizedTxData });
     });

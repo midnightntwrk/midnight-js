@@ -1465,7 +1465,8 @@ const LEDGER8_NOT_STORED_MESSAGES: Readonly<
         'exists. The contract is on chain under a maintenance authority built from it, and without it ' +
         'no verifier key can ever be inserted, removed or replaced there. Keep it, fix what the store ' +
         "refused - see this error's cause - and write it back with " +
-        '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
+        '`privateStateProvider.setSigningKey(address, error.signingKey)`. The initial private state, if ' +
+        "the deploy has one, was not stored either; it is on this error's 'privateState'."
       : "The INITIAL PRIVATE STATE could not be stored; it is on this error's 'privateState'. The signing key was written first and is held " +
         "by the provider, and is on this error's 'signingKey' as well. Reconcile the local state " +
         "against the chain before calling this contract - see this error's cause for what the store " +
@@ -1551,21 +1552,23 @@ const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authorit
     deploy: (contractAddress) =>
       `The ledger 9 deployment of the contract at '${contractAddress}' was submitted, but whether it landed ` +
       "could not be confirmed - see this error's cause. Nothing was stored. Keep this error's 'signingKey' " +
-      "and 'privateState': they may be the only copies. Look up the contract at this address before deploying " +
-      'again; a second deploy lands at a different address. If it exists, store them with ' +
-      '`privateStateProvider.setSigningKey(address, error.signingKey)` and `forContract(address).set(id, error.privateState)`.',
+      "and, if the deploy has one, 'privateState': they may be the only copies. Look up the contract at this " +
+      'address before deploying again; a second deploy lands at a different address. If it exists, store the ' +
+      'key with `privateStateProvider.setSigningKey(address, error.signingKey)` and, under the ' +
+      '`privateStateId` you deployed with, the state with `forContract(address).set(id, error.privateState)`.',
     'replace-authority': (contractAddress) =>
       `The maintenance authority replacement for the ledger 9 contract at '${contractAddress}' was submitted, ` +
       "but whether it landed could not be confirmed - see this error's cause. The new key was NOT stored. Keep " +
       "this error's 'signingKey': if the replacement landed, it is the only key that authorizes the contract. " +
-      'Try a maintenance update with the stored key; if the chain refuses it, store this one with ' +
+      "Read the contract's maintenance authority from its on-chain state " +
+      '(`publicDataProvider.queryContractState(address)`); only if it holds this key, store it with ' +
       '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
   });
 
 /**
  * An error indicating that a ledger 9 deploy or maintenance authority replacement was submitted, but
- * whether it landed could not be confirmed: the node rejected the submission, the wait for the record
- * failed, or the record came from another era. Nothing was stored. The failure is on `cause`.
+ * whether it landed could not be confirmed: the `submitTx` call failed (the node may still have the
+ * transaction), the wait for the record failed, or the record came from another era. Nothing was stored. The failure is on `cause`.
  *
  * {@link Ledger9UnconfirmedError.signingKey} and, for a deploy with a private state,
  * {@link Ledger9UnconfirmedError.privateState} are never rendered into the message and are not enumerable.
@@ -1606,9 +1609,11 @@ const LEDGER9_NOT_STORED_MESSAGES: Readonly<
     (stage === 'signing-key'
       ? "The SIGNING KEY was not stored, so this error's 'signingKey' is the only copy. Fix what the store " +
         "refused - see this error's cause - and write it back with " +
-        '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
+        '`privateStateProvider.setSigningKey(address, error.signingKey)`. The initial private state, if the ' +
+        "deploy has one, was not stored either; it is on this error's 'privateState'."
       : "The signing key was stored, the INITIAL PRIVATE STATE was not; it is on this error's 'privateState'. " +
-        'Store it before calling this contract.') +
+        'Store it with `privateStateProvider.forContract(address).set(id, error.privateState)` before calling ' +
+        'this contract.') +
     ' Do NOT deploy again: this contract exists, and a second deploy lands at a different address.',
   'replace-authority': (contractAddress) =>
     `The maintenance authority of the ledger 9 contract at '${contractAddress}' was REPLACED on chain, but the ` +
