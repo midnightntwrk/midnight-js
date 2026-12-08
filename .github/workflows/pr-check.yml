@@ -64,3 +64,16 @@ jobs:
             }
 
             console.log('PR body validation passed');
+
+  check-comment-blocks:
+    name: Check Comment Blocks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      # Same check as .husky/pre-push, for pushes made with --no-verify.
+      - name: Fail on a new comment block over the limit
+        run: node scripts/check-comment-blocks.mjs "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}

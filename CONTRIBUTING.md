@@ -36,6 +36,7 @@ Ensure the title is a clear summary of the requirement and provides enough conte
 * **Coding Standards:** Code must adhere to the coding style guides defined in our documentation
 * **Testing:** New functionality must include corresponding unit tests and integration tests.
 * **Documentation:** Code changes should be accompanied by proposed relevant documentation updates.
+* **Design Decisions:** Design decisions go to an ADR in `docs/adr/` or a page in `docs/`, not into code comments. Code links to them. See [Comments and design documents](./AGENTS.md#comments-and-design-documents).
 * **License:** All contributions must be compatible with the project's license. Where possible all files should have this license header:
 
 ```
