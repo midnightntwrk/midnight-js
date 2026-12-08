@@ -33,6 +33,10 @@ So what has to cross the era boundary is the OPERATION REGISTRY, not the state.
 That is the whole of what this function carries, and reading it as a state
 conversion is the misunderstanding worth guarding against.
 
+Before the fork the chain's own bytes are already in the composer's era, so the
+keep-state pipeline passes them through untouched. A constructor-built state
+would not do there: it declares its entry points with blank verifier keys.
+
 ## Why this is faithful, not a substitution
 
 Nothing is minted here. Every verifier key written out is one the chain already

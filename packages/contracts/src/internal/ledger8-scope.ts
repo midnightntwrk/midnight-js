@@ -160,7 +160,7 @@ export class Ledger8TransactionContextImpl implements Transaction.AnyLedger8Tran
     });
     const record = await this.providers.publicDataProvider.watchForTxData(txId);
     assertLedger8RecordEra(record, head, circuitIds, 'watchForTxData');
-    assertLedger8TxSucceeded(record, circuitIds, identity.contractAddress);
+    assertLedger8TxSucceeded(record, circuitIds, identity.contractAddress, last.callTxData.private.nextPrivateState);
     const write = last.privateStateWrite;
     if (write !== undefined) {
       await write.provider.forContract(write.contractAddress).set(write.privateStateId, last.callTxData.private.nextPrivateState);

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -24,7 +24,7 @@ never compiled for) the deployed contract.
 
 ##### keyLocation
 
-[`ContractKeyLocation`](https://github.com/midnightntwrk/midnight-sdk)
+[`ContractKeyLocation`](https://github.com/midnightntwrk/compact-js)
 
 The location that could not be resolved.
 
@@ -68,7 +68,7 @@ Errors raised by individual sources while probing their verifier key
 
 ### keyLocation
 
-> `readonly` **keyLocation**: [`ContractKeyLocation`](https://github.com/midnightntwrk/midnight-sdk)
+> `readonly` **keyLocation**: [`ContractKeyLocation`](https://github.com/midnightntwrk/compact-js)
 
 The location that could not be resolved.
 

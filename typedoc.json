@@ -22,15 +22,21 @@
       "*": "https://github.com/midnightntwrk/midnight-ledger"
     },
     "@midnightntwrk/compact-js": {
-      "*": "https://github.com/midnightntwrk/midnight-sdk"
+      "*": "https://github.com/midnightntwrk/compact-js"
     },
     "@midnight-ntwrk/compact-runtime": {
       "*": "https://github.com/LFDT-Minokawa/compact"
     },
-    "@midnight-ntwrk/platform-js": {
-      "*": "https://github.com/midnightntwrk/midnight-sdk"
+    "@midnightntwrk/platform-js": {
+      "*": "https://github.com/midnightntwrk/platform-js"
     },
     "@midnightntwrk/onchain-runtime-v4": {
+      "*": "https://github.com/midnightntwrk/midnight-ledger"
+    },
+    "@midnight-ntwrk/onchain-runtime-v3": {
+      "*": "https://github.com/midnightntwrk/midnight-ledger"
+    },
+    "@midnightntwrk/ledger-v8": {
       "*": "https://github.com/midnightntwrk/midnight-ledger"
     },
     "@apollo/client": {

@@ -32,6 +32,11 @@ protocol-version integers: two readings one node minor release apart
 (2_000_000 and 2_001_000) are different integers and the same ledger era, and an
 integer comparison would report that ordinary node upgrade as a fork.
 
+Only a `submitTx` rejection is diagnosed. A `proveTx` or `balanceTx` rejection is
+reported as what it is: proving and balancing touch no chain state, so they cannot
+tell a fork crossing from anything else, and asking the network about their
+rejections would be a round trip that could not change the answer.
+
 ### The re-read really is a second reading of the network
 
 `queryLatestProtocolVersion` takes no argument and offers no freshness flag,
@@ -41,10 +46,11 @@ bound old and there is nothing for a caller to opt out of. That is why the
 module simply asks again — see ADR 0007 and the method's own documentation in
 `packages/types/src/public-data-provider.ts`.
 
-`latestNetworkLedgerVersion` is what the module calls: one round trip, the same
-`'construct'` era mapping, and only the era back. The raw head integer is
-deliberately not carried past the read, because the verdict is an era
-comparison and nothing downstream of it compares integers.
+`readHeadEra` is what the module calls, not `latestNetworkLedgerVersion`: the
+same one round trip and the same `'construct'` era mapping, but it also yields the
+raw head integer. The verdict is still an era comparison, never an integer one,
+but the integer is what an operator acting on the verdict needs, so the
+`'post-rejection-re-read'` breadcrumb reports it (see [Breadcrumbs](./breadcrumbs.md)).
 
 ## The four outcomes
 
@@ -80,7 +86,11 @@ the way IN, before anything is submitted, and a caller narrowing on that refusal
 has to keep seeing it.
 
 `ProviderFailedError` is the one exception: it IS the sanitized external
-rejection, so it is the input this diagnosis is written for.
+rejection, so it is the input this diagnosis is written for. It is matched
+POSITIVELY, on that one code, never as "anything that is not one of ours". The
+negative match would fail open: an uncoded rejection would be diagnosed, and in a
+fork window, the only time the head moves, it would come back as a confident fork
+claim about a failure that never reached the network.
 
 ### The module does not sanitize
 
@@ -207,7 +217,7 @@ had been batched with the rest. The reverse — a ledger 9 contract called with 
 ledger 8 scope — is refused with reason `'ledger9-artifact-on-ledger8-network'`,
 because that contract cannot run before the fork at all.
 
-The outcomes are kept apart on purpose:
+For a ledger 8 call, the outcomes are kept apart on purpose:
 
 - **No third argument** is the normal case.
 - **A ledger 8 scope** is joined.
@@ -222,3 +232,9 @@ The outcomes are kept apart on purpose:
   midnight-js error is: a caller recognises it with `hasErrorCode` or
   `errorCategory`, and `USAGE` says it is a mistake to fix rather than a state to
   handle. See [ADR 0017](../../../docs/adr/0017-error-codes-are-the-contract.md).
+
+The ledger 9 side has the mirror case. Its third argument is declared as options
+on the public entry point, but a JavaScript caller may still pass a scope context
+there, as the entry point accepted before these era rules. Read as an options bag,
+it would start a fresh scope and submit on its own the transaction the caller
+believed was nested. So that argument is discriminated, not assumed to be options.

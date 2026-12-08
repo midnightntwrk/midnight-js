@@ -166,7 +166,7 @@ const protocolImportPatterns = [
       'Import from @midnightntwrk/midnight-js-protocol/v9/onchain-runtime instead. Only packages/protocol/src/ may import from onchain-runtime directly.'
   },
   {
-    group: ['@midnight-ntwrk/platform-js', '@midnight-ntwrk/platform-js/*'],
+    group: ['@midnight-ntwrk/platform-js', '@midnight-ntwrk/platform-js/*', '@midnightntwrk/platform-js', '@midnightntwrk/platform-js/*'],
     message:
       'Import from @midnightntwrk/midnight-js-protocol/platform-js instead. Only packages/protocol/src/ may import from platform-js directly.'
   },

@@ -22,6 +22,8 @@ import {
   type ContractState as LedgerContractState,
   type EncPublicKey,
   Intent,
+  type LedgerParameters,
+  LedgerState,
   QueryContext as LedgerQueryContext,
   Transaction,
   type Transcript,
@@ -29,6 +31,7 @@ import {
   type UnprovenTransaction,
   UnshieldedOffer,
   type UtxoOutput,
+  WellFormedStrictness,
   type ZswapChainState
 } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractExecutable } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
@@ -52,7 +55,7 @@ import {
 } from '@midnightntwrk/midnight-js-utils';
 import { Option } from 'effect';
 
-import { BlankVerifierKeySlotError, ZswapOutputResolutionError } from '../../errors';
+import { BlankVerifierKeySlotError, TxNotWellFormedError, ZswapOutputResolutionError } from '../../errors';
 import { type EncryptionPublicKeyResolver, zswapCallsToSegmentedOffer, zswapStateToOffer } from './zswap-utils';
 
 const PKG = '@midnightntwrk/midnight-js-contracts';
@@ -111,16 +114,8 @@ export const extractUserAddressedOutputs = (
   return outputs;
 };
 
-/**
- * Offers and transcripts come from the same execution but different code, so they can disagree — and
- * must not. For each contract-addressed coin, the number of times the offers carry it has to equal
- * the number of times that contract's transcripts claim to receive it. Claims sum across
- * transcripts, so a coin two calls both claim counts twice against an offer that carries it once.
- *
- * The chain enforces the same equality but reports only an error code, after proving, naming neither
- * side (`midnight-ledger/ledger/src/verify.rs:1499-1560`). Both sides are in hand here, so compare
- * them first and say what differs.
- */
+// Offer count must equal claim count per contract-addressed coin. The chain checks it only after
+// proving, naming neither side (verify.rs:1499-1560), so it is checked here first (see CrossContractOffers).
 const assertReceivesMatchClaims = (
   calls: readonly ContractExecutable.ContractExecutable.ContractCall[],
   segmentedOffers: { guaranteed: UnprovenOffer | undefined; fallible: UnprovenOffer | undefined }
@@ -172,25 +167,8 @@ const assertReceivesMatchClaims = (
   );
 };
 
-/**
- * Assembles an unproven call transaction from the proof data of every contract call made while
- * executing a circuit.
- *
- * @param calls Proof data for each contract call, in execution-trace order: cross-contract callees
- * first, the root call last. For a circuit with no cross-contract calls this is a single entry.
- * @param contractStateFor Resolves the on-chain contract state for a given address — the root
- * contract's input state, and each cross-contract callee's resolved state.
- * @param chainStateFor Resolves the Zswap chain state for a given address — the root contract's
- * from the input state, and each cross-contract callee's from the state the provider resolved
- * during execution. Only consulted for a call that spends a coin already settled on chain.
- * @param encryptionPublicKey Resolver for output encryption keys.
- * @param config The network the transaction is built for and how long it stays valid.
- *
- * @remarks Precondition: every operation resolved via `contractStateFor` for an invoked circuit must
- * carry its deployed verifier key — the call's key location embeds the key's hash so provers resolve
- * artifacts by content. Contract states read from chain (or produced by a real deploy) satisfy this;
- * a bare `ContractOperation` with no verifier key does not, and is rejected with a clear error.
- */
+// One unproven call transaction from every call in the tree (see CrossContractOffers). Precondition:
+// each invoked operation carries its deployed verifier key, whose hash the key location embeds.
 export const createUnprovenLedgerCallTx = (
   calls: readonly ContractExecutable.ContractExecutable.ContractCall[],
   contractStateFor: (address: ContractExecutable.ContractExecutable.ContractCall['contractAddress']) => ContractState | undefined,
@@ -206,13 +184,8 @@ export const createUnprovenLedgerCallTx = (
   const rootCall = calls[calls.length - 1];
   assertDefined(rootCall, 'Expected at least one contract call');
 
-  // One ContractCallPrototype per call. Each call's operation comes from that contract's state
-  // (the root from the input state, callees from the resolved callee states). Sub-calls reuse the
-  // communication commitment randomness the runtime bound them to their caller with; the root,
-  // being no one's callee, samples fresh randomness. Each call's key location is the canonical
-  // contract-qualified form — circuit names alone are ambiguous across contracts — embedding the
-  // hash of the deployed verifier key so provers resolve artifacts by content (see
-  // `ZKConfigRegistry`).
+  // Sub-calls reuse the commitment randomness binding them to their caller; the root samples fresh.
+  // Key locations are contract-qualified (see CrossContractOffers "Building each call").
   let intent = Intent.new(ttl);
   for (const call of calls) {
     const callContractState = contractStateFor(call.contractAddress);
@@ -249,11 +222,7 @@ export const createUnprovenLedgerCallTx = (
     );
   }
 
-  // A user-addressed unshielded output can be produced by any call in the tree, not just the root,
-  // and every call's transcript is attached to the intent above. The transaction has a single
-  // guaranteed and a single fallible unshielded offer, so each must aggregate the user-addressed
-  // outputs across all calls, per segment. Assembling them from the root call alone would drop a
-  // callee's payout and leave the transaction unbalanced (rejected on submission).
+  // Aggregated across EVERY call, per segment: the root alone would drop a callee's payout.
   const guaranteedOutputs = calls.flatMap((call) => extractUserAddressedOutputs(call.public.partitionedTranscript[0]));
   if (guaranteedOutputs.length > 0) {
     intent.guaranteedUnshieldedOffer = UnshieldedOffer.new([], guaranteedOutputs, []);
@@ -264,11 +233,7 @@ export const createUnprovenLedgerCallTx = (
     intent.fallibleUnshieldedOffer = UnshieldedOffer.new([], fallibleOutputs, []);
   }
 
-  // Shielded coins, like the user-addressed unshielded outputs above, can be produced by any call
-  // in the tree. A callee that is sent a coin *must* claim the receive in the same transaction or
-  // the ledger rejects the whole thing, so its coins have to reach the offers — and each
-  // contract-owned input has to be bound to the contract that spent it, since a contract-owned
-  // nullifier hashes that contract's address.
+  // Shielded coins also come from every call, each input bound to its spender (see CrossContractOffers).
   const segmentedOffers = zswapCallsToSegmentedOffer(
     calls.map((call) => ({
       contractAddress: call.contractAddress,
@@ -287,4 +252,28 @@ export const createUnprovenLedgerCallTx = (
     segmentedOffers.fallible,
     intent
   );
+};
+
+export const assertCallTxWellFormed = (
+  tx: UnprovenTransaction,
+  networkId: string,
+  ledgerParameters: LedgerParameters
+): void => {
+  // Not yet proven, signed or balanced, so the ledger checks the rest: structure, claims, call order.
+  const strictness = new WellFormedStrictness();
+  strictness.enforceBalancing = false;
+  strictness.verifyNativeProofs = false;
+  strictness.verifyContractProofs = false;
+  strictness.verifySignatures = false;
+  strictness.enforceLimits = false;
+  const referenceState = LedgerState.blank(networkId);
+  referenceState.parameters = ledgerParameters;
+  try {
+    tx.wellFormed(referenceState, strictness, new Date());
+  } catch (error: unknown) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new TxNotWellFormedError(`The ledger refuses this call's transaction, so it is not proven: ${reason}`, {
+      cause: error
+    });
+  }
 };

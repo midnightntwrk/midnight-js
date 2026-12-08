@@ -86,6 +86,7 @@ import {
   EraInvariantViolationError,
   EraMismatchError,
   ForkCrossedDuringOperationError,
+  IncompleteCallTxPrivateStateConfig,
   IncompleteDeployContractPrivateStateConfig,
   IncompleteFindContractPrivateStateConfig,
   Ledger8AmbiguousEntryPointError,
@@ -1964,6 +1965,57 @@ describe('the ledger 8 native pipeline through the unchanged entry points', () =
     expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
+  type Ledger8CallEntryPoint = (
+    providers: Ledger8Providers,
+    options: Ledger8CallTxOptions<CoinReceiver016Contract, typeof CIRCUIT_ID>
+  ) => Promise<unknown>;
+  it.each<[string, Ledger8CallEntryPoint]>([
+    ['submitCallTx', (providers, options) => submitCallTx(providers, options)],
+    ['submitCallTxAsync', (providers, options) => submitCallTxAsync(providers, options)],
+    ['createUnprovenCallTx', (providers, options) => createUnprovenCallTx(providers, options)],
+    ['createLedger8UnprovenCallTx', (providers, options) => createLedger8UnprovenCallTx(providers, options)]
+  ])('%s refuses a privateStateId written as undefined, as the ledger 9 call does', async (_, entryPoint) => {
+    // Arrange
+    const providers = preForkProviders(v6Envelope);
+
+    // Act
+    const calling = entryPoint(providers, { ...callOptions(), privateStateId: undefined });
+
+    // Assert
+    await expect(calling).rejects.toMatchObject({
+      name: 'InvalidArgumentError',
+      code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+      message: expect.stringContaining("'privateStateId' was given as undefined")
+    });
+    expect(contractStatesOf(providers.privateStateProvider).get).not.toHaveBeenCalled();
+    expect(providers.proofProvider.proveTx).not.toHaveBeenCalled();
+    expect(providers.midnightProvider.submitTx).not.toHaveBeenCalled();
+  });
+
+  it('refuses a privateStateId written as undefined without a private state provider as an incomplete configuration', async () => {
+    // Arrange
+    const { privateStateProvider: _, ...withoutPrivateStates } = preForkProviders(v6Envelope);
+
+    // Act
+    // @ts-expect-error a JavaScript caller can pass a provider set without a private-state provider
+    const calling = submitCallTx(withoutPrivateStates, { ...callOptions(), privateStateId: undefined });
+
+    // Assert
+    await expect(calling).rejects.toBeInstanceOf(IncompleteCallTxPrivateStateConfig);
+  });
+
+  it('runs a call with neither a privateStateId nor a private state provider', async () => {
+    // Arrange
+    const { privateStateProvider: _, ...withoutPrivateStates } = preForkProviders(v6Envelope);
+
+    // Act
+    // @ts-expect-error a JavaScript caller can pass a provider set without a private-state provider
+    const finalized = await submitCallTx(withoutPrivateStates, callOptions());
+
+    // Assert
+    expect(finalized.circuitId).toBe(CIRCUIT_ID);
+  });
+
   /**
    * WHICH KEY each shielded output is encrypted to, asserted through the entry
    * point rather than against a resolver in isolation.
@@ -2306,6 +2358,7 @@ describe('the ledger 8 native pipeline through the unchanged entry points', () =
       expect((caught as Error).message).toContain('guaranteed');
       expect((caught as Error).message).not.toMatch(/state advanced/);
       expect((caught as Error).message).toMatch(/before repeating/i);
+      expect((caught as TxFailedError).privateState).toEqual({});
       expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
     });
   });
@@ -3424,7 +3477,7 @@ describe('deploying a ledger 8 contract through deployContract', () => {
     expect(providers.zkConfigProvider.getVerifierKeys).not.toHaveBeenCalled();
   });
 
-  it('carries the signing key on a FailFallible deployment and says the contract was not deployed', async () => {
+  it('carries the signing key on a FailFallible deployment and says it may have landed', async () => {
     const providers = deployProviders();
     providers.publicDataProvider.watchForDeployTxData = vi.fn().mockResolvedValue(ledger8EraRecord(FailFallible));
 
@@ -3437,7 +3490,27 @@ describe('deploying a ledger 8 contract through deployContract', () => {
 
     expect(caught).toBeInstanceOf(TxFailedError);
     expect((caught as TxFailedError).signingKey).toEqual(SAMPLED_KEY);
-    expect((caught as TxFailedError).message).toContain('the contract was not deployed');
+    expect((caught as TxFailedError).message).toContain('may have landed');
+  });
+
+  it('carries the constructor private state on a FailFallible deployment, and stores none', async () => {
+    const providers = deployProviders();
+    providers.publicDataProvider.watchForDeployTxData = vi.fn().mockResolvedValue(ledger8EraRecord(FailFallible));
+
+    let caught: unknown;
+    try {
+      await deployContract(providers, {
+        compiledContract: contract,
+        privateStateId: 'ledger8-private-state',
+        initialPrivateState: {}
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(TxFailedError);
+    expect((caught as TxFailedError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
   it('carries the signing key when the record cannot be attributed to the head it composed on', async () => {

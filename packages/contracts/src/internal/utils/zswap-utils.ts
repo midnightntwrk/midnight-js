@@ -163,24 +163,13 @@ export const createZswapOutput = (
 
 export const zswapStateToNewCoins = (receiverCoinPublicKey: CoinPublicKey, zswapState: ZswapLocalState): ShieldedCoinInfo[] =>
   zswapState.outputs
-    // `is_left` FIRST: `Recipient` is a tagged union written as a flat struct,
-    // and the runtime's `decodeRecipient` populates `left` and `right` on every
-    // output whatever the tag says. Matching on `left` alone therefore reads a
-    // slot that is meaningless on a contract-owned output, and reports a coin
-    // the caller cannot spend. The same order the two other readers of this
-    // structure use -- `createZswapOutput` and `zswapStateToSegmentedOffer`.
+    // `is_left` FIRST: `decodeRecipient` fills both `left` and `right` whatever the tag says, so `left`
+    // alone misreads a contract-owned output. Same order as `createZswapOutput`.
     .filter((output) => output.recipient.is_left && output.recipient.left === receiverCoinPublicKey)
     .map(({ coinInfo }) => coinInfo);
 
-/**
- * The coins a transaction creates for one wallet, taken from every call in the tree rather than the
- * root alone — any callee can address a coin to the invoking wallet, and since the offers are
- * assembled from every call, such a coin really is created.
- *
- * De-duplicated by coin contents: a contract's Zswap local state is a per-contract accumulator, so
- * a contract called twice reports the same output twice. The recipient is fixed across the whole
- * result, so contents are identity here.
- */
+// From every call, not the root alone. De-duplicated by contents: a contract called twice reports
+// the same output twice, and the recipient is fixed here.
 export const zswapCallsToNewCoins = (
   receiverCoinPublicKey: CoinPublicKey,
   zswapStates: readonly ZswapLocalState[]
@@ -223,39 +212,19 @@ export const encryptionPublicKeyResolverForZswapState = (
 export const GUARANTEED_SEGMENT_NUMBER = 0;
 export const FALLIBLE_SEGMENT_NUMBER = 1;
 
-/**
- * Seconds of past Merkle-tree roots to retain when rehashing a `ZswapChainState`
- * via `postBlockUpdate`. ledger-v9 made this argument required (it was implicit
- * in ledger-v8). It governs retention of historical roots only — not the current
- * root used here for nullifier derivation — and is independent of the
- * transaction TTL (`MidnightConfig.ttlSeconds`).
- */
+// Seconds of past roots `postBlockUpdate` retains. Historical roots only, not the current root used
+// here, and unrelated to the transaction TTL.
 export const ZSWAP_MERKLE_ROOT_RETENTION_SECONDS = 3600n;
 
-/**
- * One bucketed offer item, carrying the token type and value the offer's delta is derived from.
- * Held alongside the item because the bucket is keyed by commitment or nullifier rather than by
- * serialized coin info, so the key can no longer be decoded back into `{type, value}`.
- */
+// Type and value travel with the item: a commitment or nullifier key cannot be decoded back.
 type BucketEntry<U> = {
   readonly unproven: U;
   readonly type: string;
   readonly value: bigint;
 };
 
-/**
- * Items destined for one segment's offer.
- *
- * Outputs and transients are keyed by coin commitment, inputs by nullifier. Both keys already
- * incorporate the owner — a commitment is `H(coin ‖ recipient)` and a nullifier `H(coin ‖ sender)`
- * — which is what makes a single shared set of buckets correct across the whole call tree:
- *
- *  - The same coin sent by one contract and received by another appears in *both* contracts' local
- *    states, and must reach the ledger as exactly one output (a duplicate commitment is rejected
- *    as "faerie gold"). Keying by commitment collapses the pair automatically.
- *  - Two contracts holding coins with identical `{nonce, type, value}` stay distinct, because
- *    their commitments differ by recipient. Keying by serialized coin info would have merged them.
- */
+// Keyed by commitment (outputs, transients) and nullifier (inputs), which include the owner, so one
+// set of buckets is correct across the call tree (see CrossContractOffers "One set of buckets").
 type SegmentBucket = {
   outputs: Map<string, BucketEntry<UnprovenOutput>>;
   inputs: Map<string, BucketEntry<UnprovenInput>>;
@@ -275,17 +244,14 @@ const segmentForMatch = (
   partitionedTranscripts: readonly PartitionedTranscript[],
   errorContext: string
 ): 0 | 1 => {
-  // Every transcript the owning contract produced, not just the calling one: its Zswap local state
-  // is a single accumulator, so a second call into it reports coins the first call moved, and only
-  // the first call's transcript claims them. Guaranteed keeps precedence, as for one transcript.
+  // Every transcript of the owner: a coin carried into a later call was claimed in an earlier one.
   if (partitionedTranscripts.some(([guaranteed]) => guaranteed !== undefined && matches(guaranteed))) {
     return GUARANTEED_SEGMENT_NUMBER;
   }
   if (partitionedTranscripts.some(([, fallible]) => fallible !== undefined && matches(fallible))) {
     return FALLIBLE_SEGMENT_NUMBER;
   }
-  // Both halves provided but neither matches: surface loudly. Silent fall-through
-  // to segment 0 would re-introduce the exact failure mode this helper exists to fix.
+  // Both halves given and neither matches: throw, never fall through to segment 0.
   if (partitionedTranscripts.some(([guaranteed, fallible]) => guaranteed !== undefined && fallible !== undefined)) {
     throw new InvariantViolationError(
       `${errorContext} not present in either segment of the partitioned transcript. ` +
@@ -345,44 +311,21 @@ const bucketToOffer = (bucket: SegmentBucket): UnprovenOffer | undefined =>
     entriesToOffer(bucket.transients, ZswapOffer.fromTransient)
   );
 
-/**
- * The shielded-coin activity of a single contract call, as one contribution to the transaction's
- * offers.
- */
 export type ZswapCallContribution = {
-  /**
-   * The contract that executed this call. It owns every entry in `zswapLocalState.inputs` — a
-   * contract-owned nullifier is `H(coin ‖ sender)`, so attributing an input to the wrong contract
-   * produces a nullifier the ledger will not match against the transcript's claim.
-   */
+  // Owns every input: a contract-owned nullifier is `H(coin ‖ sender)`.
   readonly contractAddress: ContractAddress | undefined;
-  /**
-   * This contract's shielded coins as of this call's return. One accumulator per contract, not per
-   * call: a contract called twice reports the first call's coins again in the second's state.
-   */
+  // One accumulator per contract, not per call.
   readonly zswapLocalState: ZswapLocalState;
-  /**
-   * This contract's Zswap chain state. Only required if the call spends a coin that is already
-   * settled on chain; a call that merely creates coins, or that spends one created in this same
-   * transaction (which becomes a transient), needs none.
-   */
+  // Needed only to spend a coin already settled on chain.
   readonly zswapChainState: ZswapChainState | undefined;
-  /**
-   * This call's own transcript halves. An item is routed by looking it up across every transcript
-   * the owning contract produced — a callee's commitments and nullifiers are absent from the
-   * root's transcript, and a coin carried into a later call was claimed in an earlier one's.
-   */
+  // Routing looks across every transcript the owner produced, not only this one.
   readonly partitionedTranscript: PartitionedTranscript;
 };
 
 type ShieldedOutput = ZswapLocalState['outputs'][number];
 type ShieldedInput = ZswapLocalState['inputs'][number];
 
-/**
- * An output with its identity resolved. The commitment is what bucketing, de-duplication and
- * transient pairing all key on, and deriving it differs by recipient, so it is derived once here
- * rather than inside the routing loop.
- */
+// The commitment is derived once here; bucketing, de-duplication and pairing all key on it.
 type ResolvedOutput = {
   readonly commitment: CoinCommitment;
   readonly coinInfo: ShieldedCoinInfo;
@@ -398,9 +341,8 @@ const resolveOutput = (output: ShieldedOutput, resolver: EncryptionPublicKeyReso
       build: (segment) => createZswapOutput(output, resolver, segment)
     };
   }
-  // No public commitment helper for contract-owned outputs; probe with segment 0. The commitment is
-  // segment-independent (pinned by invariant tests), so the probe is reused as the final output when
-  // routing settles on guaranteed.
+  // No public commitment helper for contract-owned outputs: probe with segment 0 (the commitment is
+  // segment-independent, pinned by invariant tests) and reuse the probe for guaranteed.
   const address = output.recipient.right;
   const probe = ZswapOutput.newContractOwned(output.coinInfo, GUARANTEED_SEGMENT_NUMBER, address);
   return {
@@ -411,21 +353,12 @@ const resolveOutput = (output: ShieldedOutput, resolver: EncryptionPublicKeyReso
   };
 };
 
-/**
- * Who owns the coins in one activity. A call knows its contract, and a contract-owned coin's
- * commitment and nullifier both bind that address. The single-state entry points know only that a
- * coin moved, so an input there can be paired to an output by coin info and nothing else.
- */
+// A call knows its contract; the single-state entry points do not, and pair by coin info only.
 type ShieldedOwner =
   | { readonly kind: 'contract'; readonly address: ContractAddress; readonly chainState: ZswapChainState | undefined }
   | { readonly kind: 'unattributed' };
 
-/**
- * One owner's shielded activity across the whole call tree — the unit routing works in, as against
- * the per-call unit it arrives in. A contract's Zswap local state is a single accumulator, so N
- * calls into it report the same coins N times; folding those together first is what leaves every
- * collision below meaning what it says, two *different* owners meeting on one coin.
- */
+// One owner's activity across the tree: routing works per owner (see CrossContractOffers "Folding per owner first").
 type OwnerActivity = {
   readonly owner: ShieldedOwner;
   readonly outputs: readonly ResolvedOutput[];
@@ -436,15 +369,7 @@ type OwnerActivity = {
 /** Identity of an input: the coin, plus where it sits in the tree. */
 const inputKey = ({ mt_index, ...coinInfo }: ShieldedInput): string => `${serializeCoinInfo(coinInfo)}|${mt_index}`;
 
-/**
- * Folds per-call contributions into one activity per owner.
- *
- * Coins are unioned by identity rather than taken from the last snapshot. The snapshots are views of
- * one growing accumulator, so their union *is* that accumulator — and unlike keeping the last, it
- * does not depend on where in the trace each call happened to land. Transcripts are kept in full: an
- * item is routed against every transcript its owner produced, because a coin carried into a later
- * call was claimed in an earlier one's.
- */
+// Union by identity, never the last snapshot; transcripts kept in full (see CrossContractOffers).
 const groupByOwner = (
   contributions: readonly ZswapCallContribution[],
   resolver: EncryptionPublicKeyResolver
@@ -472,8 +397,7 @@ const groupByOwner = (
       };
       drafts.set(key, draft);
     } else if (draft.owner.kind === 'contract' && draft.owner.chainState === undefined) {
-      // Chain state is only needed to spend a settled coin, so the call that reports the spend is
-      // not necessarily the one that carried it.
+      // The call that reports a settled spend need not be the one that carried the chain state.
       draft.owner = { ...draft.owner, chainState: zswapChainState };
     }
     draft.transcripts.push(partitionedTranscript);
@@ -491,11 +415,7 @@ const groupByOwner = (
   }));
 };
 
-/**
- * The output an unattributed input was paired with, found by coin contents alone. Only the
- * single-state entry points reach this: a call knows its contract, and a contract-owned commitment
- * binds that address, so the coin identifies its output exactly.
- */
+// Unattributed inputs only (single-state entry points): paired by coin contents alone.
 const soleCommitmentFor = (
   coinInfo: ShieldedCoinInfo,
   commitmentsByCoinInfo: ReadonlyMap<string, readonly CoinCommitment[]>
@@ -511,22 +431,8 @@ const soleCommitmentFor = (
   return candidates[0];
 };
 
-/**
- * Builds the transaction's segmented {@link UnprovenOffer}s from the shielded activity of *every*
- * contract call, not just the root.
- *
- * A shielded coin addressed to a contract is only credited if that contract claims the receive in
- * the same transaction, which for a cross-contract callee means running `receiveShielded` during
- * the call. Its coins therefore have to reach the offers, and each contract-owned input has to be
- * bound to the contract that actually spent it.
- *
- * Routing still matches the ledger's reference implementation
- * (`midnight-ledger/ledger/src/construct.rs`), applied per call:
- * - Outputs: commitment ∈ that call's `claimedShieldedReceives ∪ claimedShieldedSpends`.
- * - Inputs: nullifier ∈ that call's `claimedNullifiers`.
- * - Transients: an input pairs with an output for the same coin *and the same owner*, found
- *   anywhere in the call tree — the coin a callee re-spends was typically created by its caller.
- */
+// Offers from EVERY call, routed per call as midnight-ledger `construct.rs` does (see
+// CrossContractOffers "Shielded offers").
 export const zswapCallsToSegmentedOffer = (
   contributions: readonly ZswapCallContribution[],
   encryptionPublicKeyOrResolver: EncPublicKey | EncryptionPublicKeyResolver
@@ -546,18 +452,14 @@ export const zswapCallsToSegmentedOffer = (
   // Read only by the unattributed branch of pass 2, which has no address to derive a commitment from.
   const commitmentsByCoinInfo = new Map<string, CoinCommitment[]>();
 
-  // Pass 1 — every output. Keyed by commitment, so one coin sent by a contract and received by
-  // another collapses to a single offer output; a duplicate commitment is rejected on chain as
-  // "faerie gold".
+  // Pass 1: every output, keyed by commitment, so a send/receive pair is one output (a duplicate
+  // commitment is rejected as "faerie gold").
   for (const { outputs, transcripts } of activities) {
     for (const { commitment, coinInfo, build } of outputs) {
       const segment = segmentForCommitment(commitment, transcripts);
       const already = segmentOfOutput.get(commitment);
       if (already !== undefined) {
-        // Two owners on one coin — the send/receive pair. Sequencing forbids a call in the
-        // guaranteed section from containing a fallible one, so both sides must agree; if they do
-        // not, the local states and the transcripts disagree and silently picking one would produce
-        // an offer the ledger rejects.
+        // A send/receive pair must agree on the segment; picking one would build a rejected offer.
         if (already !== segment) {
           throw new ZswapOutputResolutionError(
             `Shielded commitment ${commitment} is claimed in segment ${already} by one call and ` +
@@ -579,21 +481,16 @@ export const zswapCallsToSegmentedOffer = (
     }
   }
 
-  // Pass 2 — inputs, once every output is known, so a coin created and spent in the same
-  // transaction can be recognised and folded into a transient.
+  // Pass 2: inputs, once every output is known, so a transient is recognised.
   for (const { owner, inputs, transcripts } of activities) {
-    // Rehashing walks the whole tree, and every input of one owner proves against the same root, so
-    // it is done once per owner and only if a settled coin actually asks for it.
+    // Rehash once per owner, and only when a settled coin needs it.
     let rehashedChainState: ZswapChainState | undefined;
 
     for (const qualifiedCoinInfo of inputs) {
       const { mt_index: _mtIndex, ...coinInfo } = qualifiedCoinInfo;
 
-      // A contract's own coin: commitment and nullifier both bind this contract's address, so the
-      // pairing below cannot cross owners by accident. An unattributed state has no address to bind
-      // — and an input that pairs into a transient never needs one, since the ledger takes the
-      // output object rather than rebuilding a commitment — so fall back to the coin itself there,
-      // and refuse to guess when it names more than one output.
+      // Attributed: pair by commitment, which binds the owner. Unattributed: pair by coin, and refuse
+      // to guess when it names more than one output.
       const ownCommitment =
         owner.kind === 'contract'
           ? ZswapOutput.newContractOwned(coinInfo, GUARANTEED_SEGMENT_NUMBER, owner.address).commitment
@@ -605,13 +502,8 @@ export const zswapCallsToSegmentedOffer = (
         // output: an absence is a real invariant violation, not a repeat.
         const candidate = buckets[transientSegment].outputs.get(ownCommitment);
         assertDefined(candidate, `bucketed output for transient commitment ${ownCommitment}`);
-        // The input half is proved against a tree holding exactly one leaf — this coin's own
-        // output, at index 0 (`zswap/src/construct.rs:394-397` -> `:197`, where the leaf asserted
-        // is the coin's own commitment). `mt_index` as reported is a position among the
-        // transaction's commitments, which is what the settled path proves against and the wrong
-        // coordinate here: a coin pairing into a transient always sits at 0 of that tree. Passing
-        // the reported index through claims membership where the leaf is not, which the sparse
-        // tree will build a path for and the proof will not satisfy.
+        // A transient's input is proved at index 0 of a one-leaf tree (`zswap/src/construct.rs:394-397`
+        // -> `:197`), never at the reported `mt_index` (see CrossContractOffers).
         buckets[transientSegment].transients.set(ownCommitment, {
           unproven: ZswapTransient.newFromContractOwnedOutput(
             { ...qualifiedCoinInfo, mt_index: 0n },
@@ -625,9 +517,7 @@ export const zswapCallsToSegmentedOffer = (
         continue;
       }
 
-      // Settled coin: it has to be proved against the commitment tree, which needs both the
-      // contract that owns it (the nullifier binds the spender) and that contract's own view of
-      // the tree — the root's view has every other contract's leaves collapsed out of it.
+      // Settled coin: proved against the owner's own view of the commitment tree.
       if (owner.kind !== 'contract') {
         throw new ZswapOutputResolutionError(
           `A call that spends a settled shielded coin must name the contract that spent it, since ` +
@@ -669,21 +559,8 @@ export const zswapCallsToSegmentedOffer = (
   };
 };
 
-/**
- * Builds segment-aware {@link UnprovenOffer}s from a {@link ZswapLocalState}.
- *
- * Routing matches the ledger's reference implementation
- * (`midnight-ledger/ledger/src/construct.rs`):
- * - Outputs: commitment ∈ `claimedShieldedReceives ∪ claimedShieldedSpends`.
- * - Inputs: nullifier ∈ `claimedNullifiers`.
- * - Transients: input and matching output must agree on segment; cross-segment
- *   pairing is rejected as a local-state / transcript inconsistency.
- *
- * When both transcript halves are provided and an item matches neither, this
- * function throws. When the transcript (or a half) is `undefined`, unmatched
- * items fall back to the guaranteed segment for backwards compatibility —
- * see {@link zswapStateToOffer}.
- */
+// One local state, routed as midnight-ledger `construct.rs` does. Throws when both transcript halves
+// are given and an item matches neither (see CrossContractOffers "When there is no transcript").
 export const zswapStateToSegmentedOffer = (
   zswapLocalState: ZswapLocalState,
   encryptionPublicKeyOrResolver: EncPublicKey | EncryptionPublicKeyResolver,
@@ -702,13 +579,7 @@ export const zswapStateToSegmentedOffer = (
     encryptionPublicKeyOrResolver
   );
 
-/**
- * Builds a single guaranteed-segment {@link UnprovenOffer} from a
- * {@link ZswapLocalState} for callers with no partitioned transcript (deploy
- * path and pre-segmentation tests). Thin wrapper over
- * {@link zswapStateToSegmentedOffer}; contract-call paths must pass a
- * transcript to the segmented function directly.
- */
+// Guaranteed-only offer for callers with no transcript (deploy). Contract calls must pass one.
 export const zswapStateToOffer = (
   zswapLocalState: ZswapLocalState,
   encryptionPublicKeyOrResolver: EncPublicKey | EncryptionPublicKeyResolver,

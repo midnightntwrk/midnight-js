@@ -65,30 +65,10 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
 ): Promise<Ledger9FinalizedDeployTxData<C>>;
 
 /**
- * Creates and submits a deploy transaction for the given contract.
- *
- * ## Transaction Execution Phases
- *
- * Midnight transactions execute in two phases:
- * 1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
- * 2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
- *
- * ## Failure Behavior
- *
- * **Guaranteed Phase Failure:**
- * - Transaction is rejected and not included in the blockchain
- * - `TxFailedError` is thrown with transaction data
- * - Private state (if `privateStateId` provided) is NOT stored
- * - Contract signing key is NOT stored in private state provider
- * - Contract is NOT deployed
- *
- * **Fallible Phase Failure:**
- * - Transaction is recorded on-chain with non-`SucceedEntirely` status
- * - `TxFailedError` is thrown with transaction data
- * - Private state (if `privateStateId` provided) is NOT stored
- * - Contract signing key is NOT stored in private state provider
- * - Transaction appears in blockchain history as partial success
- * - Contract is NOT deployed: deployment runs in the fallible phase
+ * Creates and submits a deploy transaction for the given contract. On any status but
+ * `SucceedEntirely` nothing is stored, the constructor's private state is on the error as
+ * `privateState`, and the contract was not deployed, unless the message says it may have landed;
+ * see `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the deploy lifecycle.
  * @param options Configuration.
@@ -104,8 +84,8 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  *         before anything is proven.
  * @throws {UnknownProtocolVersionError} When the network version cannot be placed on the era timeline.
  *         A rejection of the network version read propagates unchanged.
- * @throws {TxFailedError} When transaction fails in either guaranteed or fallible phase.
- *         The error contains the finalized transaction data for debugging.
+ * @throws {TxFailedError} When the chain records the deployment with a non-success status. It
+ *         carries the record, the contract address and the signing key; nothing is stored.
  * @throws {IncompleteDeployContractPrivateStateConfig} When `privateStateId` is present without
  *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
  *         Raised before anything is built or submitted.
@@ -113,10 +93,7 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  *         is built or submitted, and ahead of the pairing refusal.
  *
  * @remarks
- * The returned {@link Ledger9FinalizedDeployTxData} is privacy-sensitive and carries
- * the unproven transaction, signing key, and initial private state. See that
- * type for handling guidance before logging, serializing, or transmitting the
- * result.
+ * The returned {@link Ledger9FinalizedDeployTxData} is privacy-sensitive; see that type.
  */
 export async function submitLedger9DeployTx<C extends Contract.Any>(
   providers: SubmitDeployTxProviders<C>,
@@ -134,7 +111,8 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
       contractAddress: unprovenDeployTxData.public.contractAddress,
-      signingKey: unprovenDeployTxData.private.signingKey
+      signingKey: unprovenDeployTxData.private.signingKey,
+      privateState: unprovenDeployTxData.private.initialPrivateState
     });
   }
   if ('privateStateId' in options) {
@@ -226,8 +204,8 @@ export async function submitDeployTx<C extends Contract.Any>(
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
- *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
- *         ZK config provider propagates unchanged.
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+ *         of the ZK config provider propagates unchanged.
  * @throws EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledger 9 contract
  *         deployed before the fork, before anything is proven.
  */
