@@ -14,23 +14,17 @@ Configuration properties for the LevelDB based private state provider.
 
 > `readonly` **accountId**: `string`
 
-Account identifier used to scope storage. This ensures data isolation
-between different accounts/wallets using the same database.
+Account identifier that scopes storage, so accounts sharing one database stay apart.
 
-For a new store, use the wallet's coin public key, `walletProvider.getCoinPublicKey()`,
-as it is. For an existing store, keep the value it was created with: another value
-opens another, empty store, and the private states and signing keys stored under the
-old value are no longer read.
-
-The accountId is hashed (SHA-256, first 32 chars) before being used
-in storage paths.
+For a new store, use the wallet's coin public key, `walletProvider.getCoinPublicKey()`, as it
+is. For an existing store, keep the value it was created with: another value opens another,
+empty store, and the private states and signing keys stored under the old value are no longer
+read. The value is hashed before it is used in storage paths.
 
 #### Example
 
 ```typescript
-{
-  accountId: walletProvider.getCoinPublicKey()
-}
+{ accountId: walletProvider.getCoinPublicKey() }
 ```
 
 ***
@@ -67,41 +61,28 @@ The name of the object store containing private states.
 
 > `readonly` **privateStoragePasswordProvider**: [`PrivateStoragePasswordProvider`](../type-aliases/PrivateStoragePasswordProvider.md)
 
-Provider function that returns the password used for encrypting private state.
+Returns the password used to encrypt private state.
 
-The password must satisfy the strength policy enforced by `validatePassword`
-from `@midnightntwrk/midnight-js-utils`:
-- minimum 16 characters
-- at least 3 of: uppercase, lowercase, digits, special characters
-- no more than 3 consecutive identical characters
-- no sequential patterns of length 4+ (e.g. `1234`, `abcd`)
+The password must pass `validatePassword` from `@midnightntwrk/midnight-js-utils`: at least
+16 characters, at least 3 of uppercase, lowercase, digits and special characters, no more than
+3 identical characters in a row, and no sequence of 4 or more (`1234`, `abcd`). Custom export
+and import passwords follow the same policy. A violation is `PasswordValidationError` on
+storage, `PrivateStateExportError` / `SigningKeyExportError` (with `cause`) on export, and
+`ImportPasswordValidationError` (with `passwordError`) on import.
 
-The same policy is applied to custom passwords passed to
-[ContractPrivateStates.exportPrivateStates](../../midnight-js/types/interfaces/ContractPrivateStates.md#exportprivatestates) / `exportSigningKeys` and
-their `importPrivateStates` / `importSigningKeys` counterparts. Violations
-surface as `PasswordValidationError` on storage paths, wrapped as
-`PrivateStateExportError` / `SigningKeyExportError` (with `cause`) on
-export paths, and as `ImportPasswordValidationError` (with
-`passwordError`) on import paths.
+SECURITY: use a strong, secret password, never public key material or another non-secret value.
 
-SECURITY: Use a strong, secret password. Never use public key material
-or other non-secret values as the password source.
-
-Private state is stored with `superjson`. Plain objects, arrays, `string`,
-`number`, `boolean`, `null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`,
-`RegExp`, `URL`, `Map`, `Set`, `Buffer` and the nine built-in typed arrays are
-read back unchanged, and shared references and cycles are preserved. Anything
-else — including `Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, and any
-subclass of the types above — is refused by
-[ContractPrivateStates.set](../../midnight-js/types/interfaces/ContractPrivateStates.md#set) with a `PrivateStateSerializationError`,
+Private state is stored with `superjson`. Plain objects, arrays, `string`, `number`, `boolean`,
+`null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`, `RegExp`, `URL`, `Map`, `Set`,
+`Buffer` and the nine built-in typed arrays read back unchanged, with shared references and
+cycles kept. Anything else (`Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, any subclass of
+the above) is refused by [ContractPrivateStates.set](../../midnight-js/types/interfaces/ContractPrivateStates.md#set) with `PrivateStateSerializationError`,
 because storage would drop it, empty it or read it back as a different value.
 
 #### Example
 
 ```typescript
-{
-  privateStoragePasswordProvider: async () => await getSecretPassword()
-}
+{ privateStoragePasswordProvider: async () => await getSecretPassword() }
 ```
 
 ***

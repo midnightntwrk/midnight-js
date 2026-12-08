@@ -14,10 +14,9 @@ The configuration for the proof request to the proof provider.
 
 > `readonly` `optional` **timeout?**: `number`
 
-The timeout for the request, in milliseconds. This is a per-request timeout for the underlying
-proof server call, not a hard wall-clock ceiling for the whole `proveTx` call — the proof
-provider's internal retry/backoff means a `proveTx` call may take longer than this value when
-retries occur. See https://github.com/midnightntwrk/midnight-js/issues/974.
+The timeout, in milliseconds, for each proof-server request (`/check` or `/prove`) a
+`proveTx` call makes, retries included. It is not a ceiling for the whole `proveTx`.
+It overrides the provider's construction-time timeout.
 
 Honoured by `httpClientProofProvider`. Providers that cannot apply it reject `proveTx` with
 `InvalidArgumentError` instead of ignoring it: [createLedger9ProofProvider](../functions/createLedger9ProofProvider.md),

@@ -7,3 +7,5 @@
 # Variable: DEFAULT\_TIMEOUT
 
 > `const` **DEFAULT\_TIMEOUT**: `300000` = `300000`
+
+Default timeout in milliseconds for one proof-server request, retries included.

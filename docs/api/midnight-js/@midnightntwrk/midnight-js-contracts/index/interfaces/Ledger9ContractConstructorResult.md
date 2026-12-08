@@ -20,11 +20,8 @@ The updated states resulting from executing a contract constructor.
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 ***
 

@@ -29,8 +29,8 @@ InvalidArgumentError for a ledger 8 contract given without `publicDataProvider`,
 
 EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
-        `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
-        ZK config provider propagates unchanged.
+        `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+        of the ZK config provider propagates unchanged.
 
 ## Call Signature
 

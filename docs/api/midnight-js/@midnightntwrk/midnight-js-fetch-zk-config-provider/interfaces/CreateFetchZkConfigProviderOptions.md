@@ -6,10 +6,8 @@
 
 # Interface: CreateFetchZkConfigProviderOptions
 
-Options for [fetchZkConfigProvider](../functions/fetchZkConfigProvider.md). Combines the remote `baseURL` with fetch and integrity options.
-
-Named with a `Create` prefix because [FetchZkConfigProviderOptions](../type-aliases/FetchZkConfigProviderOptions.md) — the class constructor's
-options — already exists; the prefix keeps both names unambiguous rather than being a style inconsistency.
+Options for [fetchZkConfigProvider](../functions/fetchZkConfigProvider.md): the remote `baseURL` plus the constructor's
+[FetchZkConfigProviderOptions](../type-aliases/FetchZkConfigProviderOptions.md).
 
 ## Extends
 

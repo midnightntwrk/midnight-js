@@ -166,7 +166,7 @@ leaves the process that produced it.
 
 #### See
 
-ADR-0010 for the decision to publish the handle AND the bytes.
+ADR 0010 for the decision to publish the handle AND the bytes.
 
 #### Inherited from
 

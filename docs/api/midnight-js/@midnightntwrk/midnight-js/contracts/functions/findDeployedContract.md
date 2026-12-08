@@ -13,20 +13,13 @@
 The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
 the raw contract instance rather than inside a `CompiledContract` container.
 
-Nothing is COMPOSED and nothing is submitted: no transaction leaves this call. It reads the
-network's ledger version, checks the fetched state's version tag against it, and byte-matches every local verifier
-key against the slot the chain holds — the checks that make a later call against this contract
-safe, done once here so a mis-dispatch is caught at attach time rather than at the first call.
+Nothing is composed or submitted. It reads the network's ledger version, checks the fetched
+state's version tag against it, and byte-matches every local verifier key against the slot the
+chain holds, so a mismatch is caught at attach time.
 
-It does write LOCALLY. Supplying `initialPrivateState` alongside `privateStateId` names the
-contract address on the private-state provider and stores that state under the id, so the calls
-made through `callTx` read it back. Supplying it with no id is a caller error —
-`IncompleteFindContractPrivateStateConfig` — because there is nowhere to put the state, and so
-is writing `privateStateId` with an undefined value. Naming an id the provider holds nothing
-under is refused too, rather than attaching against a state the contract never had.
-
-The deploy record is returned ERA-TAGGED rather than narrowed to the current era, so it needs
-narrowing on `era` before `tx` is touched.
+It writes locally: `initialPrivateState` with `privateStateId` is stored under that id; see
+[PrivateStatePairing](../../documents/PrivateStatePairing.md) for the refused combinations. The deploy record is returned
+era-tagged, so narrow it on `era` before reading `tx`.
 
 ### Type Parameters
 
@@ -53,10 +46,18 @@ narrowing on `era` before `tx` is touched.
 IncompleteFindContractPrivateStateConfig if an `initialPrivateState` is supplied with no
         `privateStateId` to store it under.
 
+### Throws
+
+InvalidArgumentError if `privateStateId` is present with an undefined value.
+
+### Throws
+
+PrivateStateNotFoundError if a `privateStateId` is given without `initialPrivateState`
+        and nothing is stored under it.
+
 ### See
 
-[OverloadTyping](../../documents/OverloadTyping.md) for how the two eras are discriminated, and why the record is
-era-tagged.
+[OverloadTyping](../../documents/OverloadTyping.md)
 
 ## Call Signature
 
