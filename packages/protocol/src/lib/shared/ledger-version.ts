@@ -30,6 +30,15 @@ export const LEDGER_ERAS = Object.freeze(['v8', 'v9'] as const);
 export type LedgerEra = (typeof LEDGER_ERAS)[number];
 
 /**
+ * Whether `left` is a strictly newer ledger era than `right`.
+ *
+ * Read off the position in {@link LEDGER_ERAS}, which is declared oldest-first, so an era appended
+ * there needs no change here.
+ */
+export const isNewerEra = (left: LedgerEra, right: LedgerEra): boolean =>
+  LEDGER_ERAS.indexOf(left) > LEDGER_ERAS.indexOf(right);
+
+/**
  * The era this build links eagerly: `'v9'` today; it moves at the next hard
  * fork. Use it instead of restating "which era is now" as a literal.
  *

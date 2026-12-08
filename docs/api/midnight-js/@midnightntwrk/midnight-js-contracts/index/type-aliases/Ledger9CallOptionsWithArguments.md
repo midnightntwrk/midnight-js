@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Type Alias: Ledger9CallOptionsWithArguments\<C, PCK\>
 
-> **Ledger9CallOptionsWithArguments**\<`C`, `PCK`\> = [`Contract.CircuitParameters`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `PCK`\> *extends* \[\] ? [`Ledger9CallOptionsBase`](../interfaces/Ledger9CallOptionsBase.md)\<`C`, `PCK`\> : [`Ledger9CallOptionsBase`](../interfaces/Ledger9CallOptionsBase.md)\<`C`, `PCK`\> & `object`
+> **Ledger9CallOptionsWithArguments**\<`C`, `PCK`\> = [`Contract.CircuitParameters`](https://github.com/midnightntwrk/compact-js)\<`C`, `PCK`\> *extends* \[\] ? [`Ledger9CallOptionsBase`](../interfaces/Ledger9CallOptionsBase.md)\<`C`, `PCK`\> : [`Ledger9CallOptionsBase`](../interfaces/Ledger9CallOptionsBase.md)\<`C`, `PCK`\> & `object`
 
 Conditional type that optionally adds the inferred circuit argument types to
 the options for a circuit call.
@@ -15,8 +15,8 @@ the options for a circuit call.
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ### PCK
 
-`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>

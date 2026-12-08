@@ -191,9 +191,7 @@ export const createApolloClient = (validated: ValidatedConfig): ApolloHandle => 
       pong: (received) => {
         if (received) clearPongDeadline();
       },
-      // The pong reaches us behind every queued frame's inflate and deserialization,
-      // so under a backlog it can miss its deadline on a socket that is plainly alive.
-      // Any message at all is the proof of life the deadline is really asking for.
+      // Any message proves life: under a backlog the pong arrives late (see SubscriptionShapes).
       message: () => clearPongDeadline()
     }
   });

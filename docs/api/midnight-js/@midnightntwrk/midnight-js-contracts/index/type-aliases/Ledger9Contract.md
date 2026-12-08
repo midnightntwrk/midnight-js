@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,6 +6,6 @@
 
 # Type Alias: Ledger9Contract
 
-> **Ledger9Contract** = [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+> **Ledger9Contract** = [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 A contract compiled with the ledger 9 Compact toolchain.

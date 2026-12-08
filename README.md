@@ -274,6 +274,8 @@ yarn lint:fix
 - **[DEVELOPMENT.md](./DEVELOPMENT.md)** - Detailed guide for working on packages, debugging, and Turborepo commands
 - **[TROUBLESHOOTING.md](./TROUBLESHOOTING.md)** - Common issues and solutions
 - **[Vite + WASM Resolution](./docs/guides/vite-wasm-resolution.md)** — Fixing duplicate WASM copies in Vite monorepo setups
+- **[Submitting Transactions and Handling Failure](./docs/guides/submitting-transactions-and-handling-failure.md)** — Transaction phases, what is stored on each status, blocking vs non-blocking submission
+- **[Handling Privacy-Sensitive Results](./docs/guides/privacy-sensitive-results.md)** — Which result members are private and what is safe to log
 
 ## Contributing
 
@@ -411,6 +413,15 @@ If CI is unavailable, `scripts/release.sh` performs the same preparation locally
 Prerequisites for the local path: on `main` with a clean working tree, all previous release
 PRs merged, and GPG signing configured. After pushing, open a PR to `main`; merging it
 publishes the release.
+
+#### Retry a stable publish
+
+To finish a release after its automatic publish fails, open **Actions → CI → Run workflow**,
+select `main`, and enable **Publish the current main version**. The dispatch runs all release tests, then uses their results to publish under the
+`npm-publish-stable` environment. Already-published package versions are skipped, and an
+existing GitHub Release receives the new evidence.
+
+Leave the option disabled to run CI without publishing.
 
 #### What happens on merge to `main`
 

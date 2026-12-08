@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -31,7 +31,7 @@ with its own initial cost model, which this cannot override.
 
 ### v8
 
-> `readonly` **v8**: `ProvingProvider` \| `undefined`
+> `readonly` **v8**: [`ProvingProvider`](https://github.com/midnightntwrk/midnight-ledger) \| `undefined`
 
 ***
 

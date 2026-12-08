@@ -250,7 +250,8 @@ Anything outside those ranges throws rather than guessing. Node 0.x is deliberat
 
 ```typescript
 import {
-  LEDGER_ERAS,          // readonly ['v8', 'v9']
+  LEDGER_ERAS,          // readonly ['v8', 'v9'], oldest first
+  isNewerEra,           // (left: LedgerEra, right: LedgerEra) => boolean   (left is strictly newer)
   protocolVersionToLedger,  // (protocolVersion: number, path?: 'read' | 'construct') => 'v8' | 'v9'   (path defaults to 'construct')
   versionOfRecord,          // (record: { protocolVersion: number }) => 'v8' | 'v9'
   latestNetworkLedgerVersion        // (source: { queryLatestProtocolVersion(): Promise<number> }) => Promise<'v8' | 'v9'>

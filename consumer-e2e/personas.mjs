@@ -379,8 +379,7 @@ export const personaManifest = (name, persona, manifest, packageManager, tarball
     type: 'module',
     ...(packageManager === undefined ? {} : { packageManager }),
     dependencies,
-    // Both spellings, so the same generated manifest serves either linker.
-    pnpm: { overrides },
+    // Yarn reads these here; the pnpm linker copies them into `pnpm-workspace.yaml`.
     resolutions: overrides
   };
 };

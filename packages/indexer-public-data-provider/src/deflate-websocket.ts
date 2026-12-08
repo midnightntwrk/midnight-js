@@ -21,26 +21,13 @@ import { inflate } from './inflate';
 
 export const DEFLATE_PROTOCOL = 'graphql-transport-ws+deflate';
 
-/**
- * Close code used when a frame cannot be decoded. `graphql-ws` classifies it as
- * retryable, so the client reconnects and the indexer replays the lost block.
- * Deliberately not 4499, which `graphql-ws` already uses for its own terminate.
- */
+/** Retryable close code for an undecodable frame; not 4499, which `graphql-ws` uses (see SubscriptionShapes). */
 export const DEFLATE_DECODE_FAILURE_CLOSE_CODE = 4490;
 
-/**
- * Close code used once decoding keeps failing. It is `graphql-ws`'s `BadResponse`,
- * which the library treats as fatal — that is what turns an unrecoverable stream
- * into an error the consumer sees rather than another reconnect.
- */
+/** Fatal close code (`graphql-ws` `BadResponse`) once decoding keeps failing. */
 export const DEFLATE_DECODE_GIVE_UP_CLOSE_CODE = 4004;
 
-/**
- * Reconnecting cannot clear a failure that depends on the frame's content -- an
- * oversized payload or invalid UTF-8 fails identically on every replay -- and
- * `graphql-ws` resets its own retry budget on each acknowledgement, so without
- * this bound such a frame would reconnect forever in silence.
- */
+/** Consecutive decode failures before giving up; without a bound a bad frame reconnects forever. */
 export const MAX_CONSECUTIVE_DECODE_FAILURES = 3;
 
 const warn = (logger: MidnightLogger | undefined, fields: object, message: string): void => {
@@ -85,9 +72,7 @@ export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
   Base: T,
   logger?: MidnightLogger
 ): T => {
-  // Shared across every socket this class creates, because each reconnect builds a
-  // new instance and a per-instance count could never notice a frame that fails
-  // every time.
+  // Shared across sockets: each reconnect builds a new one, so a per-socket count never reaches the limit.
   let consecutiveDecodeFailures = 0;
 
   // Capture the inherited onmessage accessor descriptor once at class-creation time.
@@ -138,10 +123,7 @@ export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
           try {
             text = await inflate(binary);
           } catch (err) {
-            // A frame that cannot be decoded is a hole in the stream, and the socket itself
-            // is fine, so nothing below would ever notice. Closing it is what makes
-            // graphql-ws reconnect and the indexer replay what was lost; once the failures
-            // repeat, the fatal code is what ends the stream rather than looping on it.
+            // A hole the healthy socket would never report: close it so the indexer replays.
             consecutiveDecodeFailures += 1;
             const givingUp = consecutiveDecodeFailures >= MAX_CONSECUTIVE_DECODE_FAILURES;
             warn(
@@ -157,8 +139,7 @@ export const wrapWithDeflate = <T extends typeof ws.WebSocket>(
                 ? 'deflate-websocket: inflate failed repeatedly, failing the subscription'
                 : 'deflate-websocket: inflate failed, closing the socket'
             );
-            // Muting first is deliberate: the frames queued behind the hole belong to a
-            // stream the consumer can no longer trust, and they are about to be replayed.
+            // Mute first: the frames queued behind the hole are untrusted and will be replayed.
             this.__closed = true;
             try {
               this.close(

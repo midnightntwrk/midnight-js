@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../README.md)
 
 ***
 
@@ -57,9 +57,9 @@ An era-named subpath always means the same ledger. At the next fork, a new
 | `./v9/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Effect-based Contract module for ledger 9 |
 | `./compact-js/v8/effect` | `@midnightntwrk/compact-js/v8/effect` | Effect-based Compact bindings for ledger 8 |
 | `./v9/onchain-runtime` | `@midnightntwrk/onchain-runtime-v4` | On-chain runtime (Impact VM) for ledger 9 |
-| `./platform-js` | `@midnight-ntwrk/platform-js` | Platform services |
-| `./platform-js/effect/Configuration` | `@midnight-ntwrk/platform-js/effect/Configuration` | Effect-based configuration |
-| `./platform-js/effect/ContractAddress` | `@midnight-ntwrk/platform-js/effect/ContractAddress` | Effect-based contract address resolution |
+| `./platform-js` | `@midnightntwrk/platform-js` | Platform services |
+| `./platform-js/effect/Configuration` | `@midnightntwrk/platform-js/effect/Configuration` | Effect-based configuration |
+| `./platform-js/effect/ContractAddress` | `@midnightntwrk/platform-js/effect/ContractAddress` | Effect-based contract address resolution |
 
 ## Source Layout
 
@@ -256,7 +256,8 @@ Anything outside those ranges throws rather than guessing. Node 0.x is deliberat
 
 ```typescript
 import {
-  LEDGER_ERAS,          // readonly ['v8', 'v9']
+  LEDGER_ERAS,          // readonly ['v8', 'v9'], oldest first
+  isNewerEra,           // (left: LedgerEra, right: LedgerEra) => boolean   (left is strictly newer)
   protocolVersionToLedger,  // (protocolVersion: number, path?: 'read' | 'construct') => 'v8' | 'v9'   (path defaults to 'construct')
   versionOfRecord,          // (record: { protocolVersion: number }) => 'v8' | 'v9'
   latestNetworkLedgerVersion        // (source: { queryLatestProtocolVersion(): Promise<number> }) => Promise<'v8' | 'v9'>

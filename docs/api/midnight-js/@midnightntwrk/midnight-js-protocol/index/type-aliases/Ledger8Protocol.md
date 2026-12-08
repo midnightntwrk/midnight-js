@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,4 +6,4 @@
 
 # Type Alias: Ledger8Protocol
 
-> **Ledger8Protocol** = *typeof* `V8`
+> **Ledger8Protocol** = *typeof* [`V8`](https://github.com/midnightntwrk/midnight-ledger)

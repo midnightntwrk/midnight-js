@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -23,7 +23,7 @@ second absence from joining it unnoticed.
 
 ### nextContractState
 
-> `readonly` **nextContractState**: `StateValue`
+> `readonly` **nextContractState**: [`StateValue`](https://github.com/midnightntwrk/midnight-ledger)
 
 The state the execution ENDED on, as a LIVE `onchain-runtime-v3` handle
 rather than as bytes.
