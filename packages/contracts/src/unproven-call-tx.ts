@@ -121,10 +121,8 @@ const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.Prova
   });
   const args = ('args' in options ? options.args : []);
 
-  // When cross-contract calls are enabled, callee states are resolved lazily, on demand, from the
-  // provider (and memoized for tx assembly), pinned — along with the circuit's `parentBlockHash` —
-  // to the block at which the initial states were read, so the whole call tree (root and callees)
-  // is read from one coherent chain snapshot.
+  // Callee states are resolved lazily, pinned to the block the initial states were read at (see
+  // CrossContractOffers "Reading the call tree from one block").
   const calleeResolver =
     crossContract === undefined
       ? undefined
@@ -138,9 +136,7 @@ const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.Prova
     // rather than only alongside the providers.
     parentBlockHash: crossContract?.blockHash
   };
-  // Both providers or neither: resolving a callee needs its state and the module implementing it,
-  // and an application that registered no modules cannot make the call at all. Leaving both out is
-  // what makes that failure name the missing provider rather than a callee that would not resolve.
+  // Both providers or neither, so a missing module provider is what the failure names.
   const moduleProvider = crossContract?.moduleProvider;
   const circuitContext =
     calleeResolver === undefined || moduleProvider === undefined
@@ -228,10 +224,8 @@ const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.Prova
     };
   } catch (error: unknown) {
     if (!isEffectContractError(error) || error._tag !== 'ContractRuntimeError') throw error;
-    // Lift the root Compact error's message to the top, so the thrown error reports the real reason
-    // (e.g. a re-entrancy or implementation-binding rejection) rather than the generic
-    // "Error executing circuit '<id>'". Tested via the inherited `isCompactError` brand so every
-    // CompactError subclass qualifies, not just the base class (whose `name` differs per subclass).
+    // Lift the root CompactError's message over the generic "Error executing circuit". Test the
+    // inherited `isCompactError` brand, not `instanceof` or `name`: every subclass must qualify.
     if (!error.cause.isCompactError) throw error;
     throw new ContractExecutionError(error.cause.message, { cause: error });
   }
@@ -255,9 +249,9 @@ export function createLedger9UnprovenCallTxFromInitialStates<C extends Contract.
  * Calls a circuit using the provided initial `states` and creates an unbalanced,
  * unproven, unsubmitted, call transaction.
  *
- * @param zkConfigProvider
+ * @param zkConfigProvider Serves the circuit's ZK artifacts.
  * @param options Configuration.
- * @param walletEncryptionPublicKey
+ * @param walletEncryptionPublicKey The calling wallet's encryption public key.
  * @param crossContract Enables cross-contract calls; required for circuits that make them.
  * @returns Data produced by the circuit call and an unproven transaction assembled from the call result.
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contract, and
@@ -271,17 +265,13 @@ export function createLedger9UnprovenCallTxFromInitialStates<C extends Contract.
  * @throws InvalidSerializedStateError If a state's bytes are not of its kind and era.
  * @throws SerializedStateDecodeFailedError, or the framework decoder's coded error, If the bytes after
  *         a tag do not decode.
- * @throws ConfigurationError If `options.config` is missing.
- * @throws InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
- *         whitespace.
- * @throws InvalidArgumentError If `options.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+ * @throws ConfigurationError If `options.config` is missing; InvalidArgumentError if its `networkId` is
+ *         not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+ *         whole number that fits a `Date` (see ADR 0016).
  * @throws TxNotWellFormedError If the ledger refuses the call's transaction; nothing is proven.
  *
  * @remarks
- * The returned {@link Ledger9UnsubmittedCallTxData} is privacy-sensitive and carries
- * the unproven transaction, ZK inputs/outputs, and next private state. See
- * that type for handling guidance before logging, serializing, or
- * transmitting the result.
+ * The returned {@link Ledger9UnsubmittedCallTxData} is privacy-sensitive; see that type.
  */
 export async function createLedger9UnprovenCallTxFromInitialStates<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
@@ -460,20 +450,15 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
  * @throws EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledger 8 scope.
  * @throws InvalidArgumentError If `transactionContext` was not made by `withContractScopedTransaction`.
  * @throws IncompleteCallTxPrivateStateConfig If a `privateStateId` was given but a `privateStateProvider`
- *                                           was not. We assume that when a user gives a `privateStateId`,
- *                                           they want to update the private state store.
+ *                                           was not.
  * @throws InvalidArgumentError If `privateStateId` is present but `undefined` or `null`.
- * @throws ConfigurationError If `providers.config` is missing.
- * @throws InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
- *         whitespace.
- * @throws InvalidArgumentError If `providers.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+ * @throws ConfigurationError If `providers.config` is missing; InvalidArgumentError if its `networkId` is
+ *         not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+ *         whole number that fits a `Date` (see ADR 0016).
  * @throws TxNotWellFormedError If the ledger refuses the call's transaction; nothing is proven.
  *
  * @remarks
- * The returned {@link Ledger9UnsubmittedCallTxData} is privacy-sensitive and carries
- * the unproven transaction, ZK inputs/outputs, and next private state. See
- * that type for handling guidance before logging, serializing, or
- * transmitting the result.
+ * The returned {@link Ledger9UnsubmittedCallTxData} is privacy-sensitive; see that type.
  */
 export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: UnprovenCallTxProviders<C>,
@@ -542,49 +527,35 @@ export async function createLedger8UnprovenCallTx<C extends Ledger8Contract, PCK
 ): Promise<Ledger8UnsubmittedCallTxData<C, PCK>>;
 
 /**
- * Calls a circuit of a ledger 8 contract against the state read from the network and the private
- * state read from the private state provider, then creates an unproven, unsubmitted call
- * transaction. Proves, submits and stores nothing.
+ * Calls a ledger 8 circuit against the network's contract state and the stored private state, and
+ * creates an unproven call transaction. Proves, submits and stores nothing.
  *
- * Given a ledger 8 scope, the call runs against the states the scope's last call ended on, and is
- * not added to the scope.
+ * Given a ledger 8 scope, it runs against the scope's last states and is not added to the scope
+ * (see ADR 0025). Before the fork the result is a ledger 8 transaction, after it a ledger 9 one
+ * that keeps the ledger 8 verifier keys: read `result.private.unprovenTx.era`, submit with `submitTx`
+ * or `submitTxAsync`, and store `result.private.nextPrivateState` yourself once it is final.
  *
- * The transaction is composed for the network's ledger: before the fork it is a ledger 8
- * transaction, after it a ledger 9 one that keeps the contract's ledger 8 verifier keys. Read which from
- * `result.private.unprovenTx.era`, and pass the transaction to `submitTx` or `submitTxAsync`.
- * Storing `result.private.nextPrivateState` is the caller's job, once the transaction is final.
- *
- * @param providers The providers to use to create the call transaction. `privateStateProvider`, when
- *        given, is pointed at `options.contractAddress`; its state is read only when
- *        `options.privateStateId` is given.
+ * @param providers The providers to use. `privateStateProvider`, when given, is pointed at
+ *        `options.contractAddress`; its state is read only with `options.privateStateId`.
  * @param options Configuration.
  * @param transactionContext Optional ledger 8 scope to build the call in.
- *
  * @returns All data produced by the circuit call and the unproven transaction.
  *
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a contract whose artifacts
  *         do not declare ledger 8, before anything else.
  * @throws EraMismatchError with reason `'ledger8-call-in-scope'` for a ledger 9 scope.
- * @throws InvalidArgumentError For a `transactionContext` that is not a ledger 8 scope of this copy
- *         of the package.
+ * @throws InvalidArgumentError For a `transactionContext` that is not this package's ledger 8 scope.
  * @throws ScopedTransactionIdentityMismatchError If the scope holds a call of another contract or
  *         private state.
  * @throws InvalidArgumentError If the contract address is malformed, the artifact declares no such
- *         circuit, or `providers.config` is invalid.
- * @throws InvalidArgumentError If `privateStateId` is present but `undefined` or `null`.
- * @throws ConfigurationError If `providers.config` is missing.
+ *         circuit, or `providers.config` is invalid, or `privateStateId` is present but `undefined` or
+ *         `null`; ConfigurationError if `providers.config` is missing.
  * @throws ProviderEraUnsupportedError If a transaction provider does not serve the network's ledger era.
- * @throws IncompleteCallTxPrivateStateConfig If a `privateStateId` was given but a
- *         `privateStateProvider` was not.
- * @throws PrivateStateNotFoundError If the private state provider holds nothing under the given
- *         `privateStateId`.
+ * @throws IncompleteCallTxPrivateStateConfig If a `privateStateId` is given without a `privateStateProvider`.
+ * @throws PrivateStateNotFoundError If nothing is stored under `privateStateId`.
  * @throws Ledger8CallUnsupportedError If the circuit spends a coin the contract already holds, or pays
  *         a recipient whose encryption key is unknown.
- *
- * @remarks
- * The returned {@link Ledger8UnsubmittedCallTxData} is privacy-sensitive and carries the unproven
- * transaction, ZK inputs/outputs, and next private state. See that type for handling guidance
- * before logging, serializing, or transmitting the result.
+ * @remarks The returned {@link Ledger8UnsubmittedCallTxData} is privacy-sensitive; see that type.
  */
 export async function createLedger8UnprovenCallTx(
   providers: Ledger8ContractProviders<Ledger8Contract, Ledger8CircuitId<Ledger8Contract>>,
@@ -608,9 +579,9 @@ export function createLedger8UnprovenCallTxFromInitialStates<C extends Ledger8Co
  * unproven, unsubmitted call transaction. Reads neither the network head nor the contract state, and
  * stores nothing; the ZK config provider is still read for the contract's artifacts.
  *
- * `options.head` decides the transaction's ledger: `'v8'` builds a ledger 8 transaction, `'v9'` a
- * ledger 9 one that keeps the contract's ledger 8 verifier keys. The fork translates the contract's
- * state, so after it the state is a ledger 9 one; pass the states as a read returns them.
+ * `options.head` decides the ledger: `'v8'` builds a ledger 8 transaction, `'v9'` a ledger 9 one
+ * that keeps the ledger 8 verifier keys. After the fork the state is a ledger 9 one; pass the states
+ * as a read returns them.
  *
  * @param zkConfigProvider The source of the circuit's verifier key and of the artifact era.
  * @param options Configuration, including the states to run against.
@@ -621,20 +592,16 @@ export function createLedger8UnprovenCallTxFromInitialStates<C extends Ledger8Co
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a contract whose artifacts
  *         do not declare ledger 8, before anything else.
  * @throws InvalidArgumentError If the contract address is malformed, the artifact declares no such
- *         circuit, `options.config` is invalid, or the contract state was written by a later ledger
- *         than `options.head`.
- * @throws ConfigurationError If `options.config` is missing.
+ *         circuit, `options.config` is invalid, a state is not a serialized state, or the contract
+ *         state was written by a later ledger than `options.head`; ConfigurationError if
+ *         `options.config` is missing.
  * @throws UnknownLedgerEraError If `options.head`, or the era a state names, is not a ledger era.
- * @throws InvalidArgumentError If a state is not a serialized state.
  * @throws InvalidSerializedStateError If a state's bytes do not carry the kind and era it names.
  * @throws PublicStatesEraMismatchError If the ledger parameters were written by another ledger than
  *         `options.head`.
  * @throws Ledger8CallUnsupportedError If the circuit spends a coin the contract already holds, or pays
  *         a recipient whose encryption key is unknown.
- *
- * @remarks
- * The returned {@link Ledger8UnsubmittedCallTxData} is privacy-sensitive. See that type for
- * handling guidance before logging, serializing, or transmitting the result.
+ * @remarks The returned {@link Ledger8UnsubmittedCallTxData} is privacy-sensitive; see that type.
  */
 export async function createLedger8UnprovenCallTxFromInitialStates(
   zkConfigProvider: ZKConfigProvider<string>,
@@ -673,8 +640,8 @@ export function createUnprovenCallTxFromInitialStates<C extends Contract.Any, PC
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
- *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
- *         ZK config provider propagates unchanged.
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+ *         of the ZK config provider propagates unchanged.
  * @throws InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
  */
 export async function createUnprovenCallTxFromInitialStates<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
@@ -735,8 +702,8 @@ export async function createUnprovenCallTx<C extends Contract.Any, PCK extends C
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
- *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
- *         ZK config provider propagates unchanged.
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+ *         of the ZK config provider propagates unchanged.
  */
 export async function createUnprovenCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: UnprovenCallTxProviders<C>,
