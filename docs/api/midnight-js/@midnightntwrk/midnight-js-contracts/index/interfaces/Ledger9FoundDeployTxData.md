@@ -10,9 +10,9 @@ Data for a deployment found on chain by `findDeployedContract`.
 
 ## Remarks
 
-**Privacy-sensitive type.** The `private` field carries the signing key and
-the initial private state. When logging, serializing, or transmitting, read
-only the `public` field or destructure specific non-sensitive fields.
+**Privacy-sensitive type.** The `private` field carries the signing key and the initial private
+state. Read only `public` when logging or sending it; see
+`docs/guides/privacy-sensitive-results.md`.
 
 ## Type Parameters
 

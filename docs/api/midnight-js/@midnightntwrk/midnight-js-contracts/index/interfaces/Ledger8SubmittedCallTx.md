@@ -56,10 +56,8 @@ The execution data of the call that was submitted.
 
 > `readonly` **era**: `"v8"`
 
-The pipeline that produced this result: always ledger 8 here, even
-when the transaction that recorded it is a keep-state transaction tagged
-`'v9'`. Those are different facts, and only this one says which module
-produced the objects below.
+The pipeline that produced this result: always ledger 8 here, even when a keep-state
+transaction tagged `'v9'` recorded it (see ADR 0011).
 
 ***
 

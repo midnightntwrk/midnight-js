@@ -11,9 +11,7 @@
 [deployContract](../functions/deployContract.md) options with information needed to store private states;
 only used if the contract being deployed has a private state.
 
-Both members together or neither: a state with no id has nowhere to go, and
-an id with no state stores `undefined` under a name a later call will read
-back.
+Both members together or neither; see [PrivateStatePairing](../../documents/PrivateStatePairing.md).
 
 ## Type Parameters
 

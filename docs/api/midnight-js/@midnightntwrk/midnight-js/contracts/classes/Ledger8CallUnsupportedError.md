@@ -17,9 +17,8 @@ previously held coins are.
 whose encryption public key it cannot resolve: not the calling wallet, not the burn address, and
 not a key in the caller's `additionalCoinEncPublicKeyMappings`. Raised by a ledger 8 deploy
 too, whose options carry no mappings, with `circuitId` set to `'initialState'`; the message then
-names the constructor and gives the deploy-specific advice. Refusal rather than a best effort is the
-only answer that cannot lose a coin: encrypting the output to the caller's own key would compose,
-prove, balance and submit, and leave the recipient owning a coin it could never discover.
+names the constructor and gives the deploy-specific advice. On a call, add the recipient to
+`additionalCoinEncPublicKeyMappings`.
 
 ## See
 

@@ -61,33 +61,11 @@ id it named; `undefined` when it named none.
 The key this framework holds for the contract's maintenance authority, or
 `undefined` when it holds none it can use.
 
-ALWAYS PRESENT and possibly `undefined`, rather than optional. REQUIRED on
-[Ledger8FinalizedDeployTxData](Ledger8FinalizedDeployTxData.md): a deploy always has a key, because it built
-the authority; an attach has one only if a deploy on this machine stored
-it, or the caller supplied one through
-[Ledger8FindDeployedContractOptions.signingKey](Ledger8FindDeployedContractOptions.md#signingkey).
-
-`undefined` COLLAPSES THREE CASES, and a caller that needs to tell them
-apart has to look at the logger rather than at this field:
-
-1. nothing is stored for this address;
-2. something is stored that this framework did not write -- an entry naming
-   the other signature kind, which the CURRENT era legitimately stores
-   under the same address in the same provider, or one whose value is not
-   the shape a ledger 8 key has;
-3. the entry could not be READ at all, because `getSigningKey` rejected: a
-   wrong store password, a rotation-lock timeout, store I/O, or an entry the
-   provider refuses as not a signing key.
-
-Neither 2 nor 3 fails the attach. Both are reported to the logger provider
-as a DEBUG-level dispatch breadcrumb, which is the only place the three
-cases are distinguishable.
-
-The remedy for case 2, and for a refused entry in case 3, is the caller's
-either way: pass the ledger 8 key on
-[Ledger8FindDeployedContractOptions.signingKey](Ledger8FindDeployedContractOptions.md#signingkey), which replaces the
-entry, or remove the entry with
-`privateStateProvider.removeSigningKey(address)` first.
+`undefined` covers three cases: nothing is stored for this address; an entry this framework
+did not write (the other signature kind, or not a ledger 8 key's shape); or an entry that could
+not be read. The attach does not fail; only the DEBUG dispatch breadcrumb tells the cases apart.
+Remedy: pass the ledger 8 key on [Ledger8FindDeployedContractOptions.signingKey](Ledger8FindDeployedContractOptions.md#signingkey) (it
+replaces the entry), or first remove the entry with `privateStateProvider.removeSigningKey(address)`.
 
 ##### Remarks
 
@@ -95,8 +73,7 @@ entry, or remove the entry with
 
 ##### See
 
-[KeepStatePipeline](../../documents/KeepStatePipeline.md) for why the member is not optional, and why
-an unreadable entry does not fail the attach.
+[KeepStatePipeline](../../documents/KeepStatePipeline.md)
 
 #### Remarks
 

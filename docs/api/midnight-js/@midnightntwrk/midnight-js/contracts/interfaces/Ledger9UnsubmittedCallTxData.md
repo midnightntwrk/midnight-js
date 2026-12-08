@@ -6,15 +6,15 @@
 
 # Interface: Ledger9UnsubmittedCallTxData\<C, PCK\>
 
-Contains all information resulting from circuit execution.
+Data for an unsubmitted call transaction.
 
 ## Remarks
 
-**Privacy-sensitive type.** The `private` field is a
-[Ledger9CallResultPrivate](../type-aliases/Ledger9CallResultPrivate.md) carrying ZK-confidential data. Treat the whole
-object as confidential when logging, serializing, or transmitting — read
-only the `public` field or destructure specific non-sensitive fields rather
-than spreading or stringifying the whole object.
+**Privacy-sensitive type.** Intersects [Ledger9CallResult](Ledger9CallResult.md) (whose `private` field exposes
+ZK inputs/outputs, the private transcript outputs, and the next private state) with an
+additional [Ledger9UnsubmittedTxData](Ledger9UnsubmittedTxData.md) under `private` (carrying the unproven transaction
+and new shielded coins). Read only `public` when logging or sending it; see
+`docs/guides/privacy-sensitive-results.md`.
 
 ## Extends
 
@@ -60,11 +60,8 @@ for a call in the tree. Treat as confidential alongside [private](Ledger9CallRes
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 #### Inherited from
 

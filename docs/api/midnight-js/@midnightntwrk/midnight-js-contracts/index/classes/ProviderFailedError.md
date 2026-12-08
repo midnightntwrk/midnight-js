@@ -10,23 +10,15 @@ An error indicating that a provider rejected a transaction at one of the
 three transaction methods, with the provider's own failure SANITIZED onto
 `cause`. Raised on every submit path, whatever era the transaction belongs to.
 
-## Why the external failure does not travel as-is
-
-A proof-server HTTP failure and a node submit rejection both routinely carry
-payload material: a response body echoing the request, a message quoting the
-serialized transaction, or vendor-specific own properties holding either.
-Propagating such an error unchanged puts that material into whatever the
-caller logs it with. So the cause is rebuilt here as a plain Error
-carrying the original's CLASS NAME and a redacted message, and nothing else:
-no own properties, and no further `cause` chain.
-
-This package's own coded errors are NOT wrapped: they carry no external
-payload, and a caller narrowing on `ProviderEraUnsupportedError`,
-`InvalidTransactionHandleError` or [EraInvariantViolationError](EraInvariantViolationError.md) must keep seeing them.
+`cause` is a plain Error with the original's class name and a redacted message, and
+nothing else: no own properties (an `AggregateError` keeps a sanitized `errors` list), no further
+`cause` chain. An error with a registered code and no `cause` (e.g. `ProviderEraUnsupportedError`,
+`InvalidTransactionHandleError`, `EraInvariantViolationError`) passes through unwrapped, so a
+caller can still narrow on it.
 
 ## See
 
-[KeepStatePipeline](../../documents/KeepStatePipeline.md) for what redaction removes and what is dropped.
+[KeepStatePipeline](../../documents/KeepStatePipeline.md) for why, and what redaction removes.
 
 ## Extends
 

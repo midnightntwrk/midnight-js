@@ -10,10 +10,7 @@
 
 Base configuration for a ledger 8 call transaction.
 
-`args` is CONDITIONAL, mirroring the current era's `Ledger9CallOptionsWithArguments`: a circuit that
-takes no arguments of its own has no `args` member at all, rather than one the caller has to
-satisfy with an empty array, so the two eras do not disagree about the same zero-argument
-circuit.
+A circuit with no arguments has no `args` member, as in the current era.
 
 ## Type Parameters
 

@@ -8,13 +8,9 @@
 
 > **hasForeignErrorCode**\<`C`\>(`e`, `code`): `e is Error & { code: C }`
 
-Type guard for "this error carries exactly `code`", where `code` belongs to
-someone else — Node's `ECONNREFUSED`, a driver's own vocabulary, anything
-outside [MidnightJsErrorCode](../type-aliases/MidnightJsErrorCode.md).
-
-Separate from [hasErrorCode](hasErrorCode.md) so that reaching outside this framework's
-codes is deliberate and visible at the call site. Foreignness is enforced
-twice: by the compiler via ForeignErrorCode, and at run time by prefix.
+Type guard for "this error carries exactly `code`", where `code` belongs to someone else, such
+as Node's `ECONNREFUSED`. A framework code is refused at compile time and, by its `MIDNIGHT_JS_`
+prefix, at run time.
 
 ## Type Parameters
 

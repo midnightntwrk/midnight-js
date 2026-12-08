@@ -29,23 +29,13 @@ EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contrac
 
 ## Throws
 
-ConfigurationError If `providers.config` is missing.
-
-## Throws
-
-InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
-        whitespace.
-
-## Throws
-
-InvalidArgumentError If `providers.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+ConfigurationError If `providers.config` is missing; InvalidArgumentError if its `networkId` is
+        not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+        whole number that fits a `Date` (see ADR 0016).
 
 ## Remarks
 
-The returned [Ledger9UnsubmittedDeployTxData](../interfaces/Ledger9UnsubmittedDeployTxData.md) is privacy-sensitive and
-carries the unproven transaction, signing key, initial private state, and
-initial Zswap state. See that type for handling guidance before logging,
-serializing, or transmitting the result.
+The returned [Ledger9UnsubmittedDeployTxData](../interfaces/Ledger9UnsubmittedDeployTxData.md) is privacy-sensitive; see that type.
 
 ## Call Signature
 

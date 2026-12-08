@@ -15,10 +15,8 @@ an era the wallet balances and `undefined` for one it does not.
 A handler receives the handle of its own era. It passes `tx.serialize()` to a
 wallet, or decodes the handle with its own ledger copy. It answers with a
 transaction object of any ledger copy, or with its bytes. The answer is
-decoded once, so a corrupt body is refused at `balanceTx`.
-
-The two key readers sit beside the handlers rather than inside one: they are
-properties of the wallet, not of the era a transaction belongs to.
+decoded once, so a corrupt body is refused at `balanceTx`. The two key readers belong to the
+wallet, not to an era.
 
 ## Type Declaration
 

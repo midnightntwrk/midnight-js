@@ -132,11 +132,12 @@ read is a network round trip and the engine load instantiates WASM, and neither
 needs the other's answer.
 
 `resolveOperationEra` makes the single head read, and the era it resolves is used
-for every era-dependent decision afterwards. The only second head read in the
-whole flow is the one `assertHeadStateEraAgreement` makes when the fetched
-state's envelope disagrees with that reading — a re-read that exists precisely to
-tell a stale reading from an inconsistent one, and which does not happen at all
-when the two agree.
+for every era-dependent decision afterwards. Two later reads exist, each for one
+case only, and neither happens on the ordinary path. `resolveContractStateEra`
+re-reads the head when the fetched state's envelope is NEWER than that reading,
+to tell a stale reading from an inconsistent one. `handleSubmitRejection`
+re-reads it after a submission is rejected, to tell whether the fork crossed
+under the operation (see [ForkCrossedRemediation](../../midnight-js/documents/ForkCrossedRemediation.md)).
 
 ### Reading the snapshot
 
@@ -153,10 +154,13 @@ execution input depend on the key-set read having succeeded.
 The verifier-key check is not part of the snapshot read. It is a per-entry-point
 check and the read path checks several against one snapshot, so it is
 `assertSnapshotVerifierKey`'s job, run against the snapshot the read returns.
-`entryPoints` is an ARRAY and two byte entry points can decode to the same name,
-so that check takes the first match by name; a slot that does not hold this
-artifact's key is then refused by the byte comparison rather than accepted
-because the name lined up.
+`entryPoints` is an ARRAY and two byte entry points can decode to the same name.
+That ambiguity is refused as `Ledger8AmbiguousEntryPointError` rather than resolved
+by taking the first match: the chain dispatches on the raw bytes, not on the
+decoded name, so checking one slot's key would not establish that the proof is
+verified against that same slot. A proof verified against another slot is paid for
+and then rejected at submission, which is the late failure this check exists to
+prevent.
 
 ### Shielded coins the contract already held
 
@@ -165,7 +169,10 @@ with an output of the same call is a transient, and the offer builder assembles
 it from the pair alone; an input with no such pairing has to be located in the
 chain's Merkle tree of commitments, which needs the contract's Zswap CHAIN state
 — and the ledger 8 pipeline reads none. Such a call is refused with
-`Ledger8CallUnsupportedError` with reason `'shielded-spend'`.
+`Ledger8CallUnsupportedError` with reason `'shielded-spend'`, before anything is
+composed, so the refusal names the era and the circuit instead of surfacing as a
+bare assertion inside the offer builder. Giving the ledger 8 path a chain state
+is the real fix and is tracked separately.
 
 The check shares the offer builder's own SERIALIZERS, so the two agree on coin
 identity. The PAIRING itself is not shared: the builder consumes a matched
@@ -345,6 +352,12 @@ contract's deployment record belongs to whichever era was current when it was
 deployed, and refusing the pre-fork variant here would refuse every contract this
 pipeline exists to keep callable.
 
+Every cheap refusal happens BEFORE the deploy record is watched for, because
+`watchForDeployTxData` is an UNBOUNDED watch: a mis-dispatch checked after it would
+not be reported until the record arrived, which for a wrong address may be never.
+An empty circuit list is refused first of the cheap refusals; otherwise the key-check loop would
+be a no-op and attach to any state without checking a single key.
+
 ### Every circuit is checked, and that has a cost
 
 The entry points checked are EVERY circuit the artifact declares, not just one
@@ -407,10 +420,15 @@ One store holds both eras' keys, and its key type is the current era's
 `{ tag, value }` where ledger 8's is a bare hex string. They are the same
 thing: both runtimes sample a 32-byte Schnorr key written as 64 hex characters,
 and `{ tag: 'schnorr', value: <ledger 8 key> }` satisfies `isValidSigningKey`.
-(The ledger 8 runtime's `signatureVerifyingKey` also accepts a current-era key's
-`value` verbatim. That was measured by hand once, is asserted nowhere, and
-nothing in this pipeline depends on it -- the ledger 8 path only ever hands the
-ledger 8 runtime a key ledger 8 produced.) So
+The ledger 8 runtime's `signatureVerifyingKey` also accepts a current-era key's
+`value` verbatim, and the ledger 8 path DEPENDS on it: a caller's
+`{ tag: 'schnorr', value }` key on a deploy or an authority replacement is handed
+to the ledger 8 runtime whichever runtime sampled it. That is asserted end to end:
+`governance.v8era.it.test.ts` in testkit-js-e2e and the Hard fork lane sign on the
+ledger 8 path with a key the current runtime sampled. The ledger 8 runtime's own
+typings describe a `SigningKey` as hex "with a 3-byte version prefix"; the
+sampled key carries no such prefix, so the measurement, not that sentence, is
+what the wrapper is built on. So
 `internal/ledger8-signing-key.ts` adds the wrapper on the way in and strips it on
 the way out, and nothing in `packages/types`, in the provider interface, or in
 the export/import format changes. That last agreement is the one a future change
@@ -422,12 +440,17 @@ tightened would fail there rather than losing keys on a restore.
 The wrapper cannot say WHICH era wrote an entry. Both eras sample `schnorr`, and
 both paths write one address-keyed slot, so a current-era attach that sampled a
 fresh key into an empty slot would leave the ledger 8 path reporting that key as
-the chain's authority. What prevents it today is ordering rather than a guard:
-`findDeployedContract` runs `verifyContractState` before it reaches the
-signing-key rule, so a current-era artifact pointed at a ledger 8 contract's
-address fails verification first. Changing the stored record's shape to separate
-the eras would change what `exportSigningKeys`/`importSigningKeys` round-trip,
-so it is recorded here rather than done alongside the persistence change.
+the chain's authority. This is REACHABLE: recompiled current-era artifacts pass
+`verifyContractState` against a contract deployed before the fork (#1416), so a
+current-era find on a store that holds no key for that address samples one and
+stores it. The ledger 8 path then reports that key as `signingKey`, and it is not
+the contract's authority. A maintenance update through the ledger 8 handle signs
+nothing with it: the engine finds the key outside the committee and refuses with
+`MaintenanceAuthorityMismatchError` before anything is signed or proven. A key the
+pre-fork deploy stored is never replaced, because the current era samples only
+into an empty slot. Changing the stored record's shape to separate the eras would
+change what `exportSigningKeys`/`importSigningKeys` round-trip, so it is recorded
+here rather than fixed alongside the persistence change.
 
 On the way OUT, an entry is used only if it is one this framework could have
 written: `'schnorr'`, and a value `isValidSigningKey` admits. A current-era
@@ -469,6 +492,14 @@ unstored.
 The private state is written through `privateStateProvider.forContract(contractAddress)`,
 so it lands under the deployed contract whatever other flows run at the same time.
 
+The SIGNING KEY is written FIRST, before the private state. It is the only backing
+of a one-key authority at threshold 1, so a sampled key that reached only the
+returned handle would leave an address nobody can maintain; going second opens a
+window in which the private-state write rejects and the only copy of the key dies
+with the call. Both writes are wrapped (`Ledger8NotStoredError`), so past the
+confirmation every refusal carries the key: a raw store rejection reads as "the
+deploy failed, retry", and a retry mints a second contract at a new address.
+
 The constructor's own Zswap local state travels with the deploy. The retired
 `executeConstructor` read two of the three members the artifact returns and
 dropped `currentZswapLocalState`, so a constructor that minted a coin composed a
@@ -500,7 +531,10 @@ An ATTACH seeds through `Ledger8FindDeployedContractOptions.initialPrivateState`
 by the CURRENT era's own rule rather than a second copy of it: both eras reach
 `setOrGetInitialPrivateState` in `find-deployed-contract.ts`, because
 client-side storage is era-independent and there is nothing about ledger 8
-for the rule to differ on. It runs AFTER the attach has checked every
+for the rule to differ on. The seeding is deliberately kept out of
+`findLedger8Contract`: that function takes a three-member `Pick` of the providers
+and is a pure read path, and widening it to write would hide the one storage
+decision behind the era-specific chain reads. It runs AFTER the attach has checked every
 declared circuit's key, so a state seeded for a contract whose keys turn out not
 to match does not outlive the find that failed.
 
@@ -529,8 +563,18 @@ record that can maintain nothing and report it as though it could.
 
 **2. An unusable or unreadable entry reads as absent**, and the attach still
 succeeds — where the current era reports whatever the store answered, unchecked.
-The blast-radius argument for the content half is at
-`fromStoredLedger8SigningKey`; the read half is the catch around the lookup.
+An entry is unusable when it names the other signature kind (the current era may
+legitimately store `ecdsa` at the same address) or when its value fails the
+import rule or ledger 8's own length rule. ABSENT rather than a throw is a choice
+about blast radius: this read sits on `findDeployedContract`, whose result is used
+to call circuits, and a circuit call never reads the key, so a throw would fail
+every attach to the address over a value none of them reads. The maintenance
+interfaces on the same handle DO read it, and there the same entry is refused
+(`Ledger8SigningKeyError` with reason `'unavailable'`). The remedy is unchanged:
+supply the ledger 8 key on the attach options, or remove the entry with
+`privateStateProvider.removeSigningKey(address)`. Absent is never silent: each case
+emits a breadcrumb that names the address and never the stored value. The read half
+is the catch around the lookup.
 
 **3. A supplied key is REFUSED rather than reported back.** A supplied key is
 validated through the read's own rule before it is stored, where the current era
@@ -563,6 +607,14 @@ inside: `requireLedger8SigningKey` unwraps a supplied key at the entry, and
 refuses one that is not `schnorr` or not 64 hex characters, before anything is
 composed or stored.
 
+The 64-character rule is ledger 8's own (`LEDGER8_SIGNING_KEY_HEX_LENGTH`), kept
+apart from `isValidSigningKey`, which is the import-format rule shared with the
+current era. Both answer 64 today, but a change to the shared rule must not widen
+what the ledger 8 read admits: a truncated 62-character entry would make
+`signatureVerifyingKey()` answer an authority nobody holds, with nothing erroring.
+The number is measured, not declared: `src/test/ledger8-signing-key.test.ts`
+samples a key from a ledger 8 runtime and asserts its length.
+
 ### Why the reported key is always present and possibly `undefined`
 
 `deployTxData.private.signingKey` on `Ledger8FoundContract` is declared as
@@ -587,6 +639,15 @@ The maintenance interfaces on the same handle do consume the key, and for them
 the same three cases are a refusal, `Ledger8SigningKeyError` with reason `'unavailable'`, raised
 before anything is composed: a maintenance update cannot proceed without the key.
 An unreadable store is carried on that error's `cause`.
+
+## The asynchronous call stores nothing
+
+`submitLedger8CallTxAsync` returns right after submission and stores no private
+state. Without finalization there is no evidence the chain accepted the call, and
+writing the next private state on the strength of a submission alone leaves the
+local state ahead of the chain. The next private state is handed back so the
+caller can store it once it has watched the transaction, as the current era's
+asynchronous submit does.
 
 ## Contract maintenance on ledger 8
 

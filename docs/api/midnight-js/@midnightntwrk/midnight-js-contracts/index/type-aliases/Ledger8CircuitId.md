@@ -10,10 +10,8 @@
 
 The name of a callable circuit on a ledger 8 contract.
 
-Keyed off `provableCircuits`, NOT `impureCircuits`: `provableCircuits` is the
-map compact-js indexes to run a circuit, and the one the deploy pre-check
-demands a verifier key for. Naming the other map lets an artifact whose two
-maps differ ask for a key the caller cannot name, which is unsatisfiable.
+Keyed off `provableCircuits`, the map compact-js runs and the deploy pre-check demands a
+verifier key for; `impureCircuits` could ask for a key the caller cannot name.
 
 ## Type Parameters
 
