@@ -1532,6 +1532,136 @@ export class Ledger8NotStoredError extends MidnightJsError {
   }
 }
 
+const hideRecoveryData = (target: object, signingKey: SigningKey, privateState: unknown): void => {
+  hideMember(target, 'signingKey', signingKey);
+  if (privateState !== undefined) {
+    hideMember(target, 'privateState', privateState);
+  }
+};
+
+const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authority', (contractAddress: string) => string>> =
+  Object.freeze({
+    deploy: (contractAddress) =>
+      `The ledger 9 deployment of the contract at '${contractAddress}' was submitted, but whether it landed ` +
+      "could not be confirmed - see this error's cause. Nothing was stored. Keep this error's 'signingKey' " +
+      "and 'privateState': they may be the only copies. Look up the contract at this address before deploying " +
+      'again; a second deploy lands at a different address. If it exists, store them with ' +
+      '`privateStateProvider.setSigningKey(address, error.signingKey)` and `forContract(address).set(id, error.privateState)`.',
+    'replace-authority': (contractAddress) =>
+      `The maintenance authority replacement for the ledger 9 contract at '${contractAddress}' was submitted, ` +
+      "but whether it landed could not be confirmed - see this error's cause. The new key was NOT stored. Keep " +
+      "this error's 'signingKey': if the replacement landed, it is the only key that authorizes the contract. " +
+      'Try a maintenance update with the stored key; if the chain refuses it, store this one with ' +
+      '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
+  });
+
+/**
+ * An error indicating that a ledger 9 deploy or maintenance authority replacement was submitted, but
+ * whether it landed could not be confirmed: the node rejected the submission, the wait for the record
+ * failed, or the record came from another era. Nothing was stored. The failure is on `cause`.
+ *
+ * {@link Ledger9UnconfirmedError.signingKey} and, for a deploy with a private state,
+ * {@link Ledger9UnconfirmedError.privateState} are never rendered into the message and are not enumerable.
+ */
+export class Ledger9UnconfirmedError extends MidnightJsError {
+  readonly code = CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED];
+
+  declare readonly signingKey: SigningKey;
+  declare readonly privateState?: unknown;
+
+  /**
+   * @param operation Which submitted operation could not be confirmed.
+   * @param contractAddress The deployed contract's address, or the contract whose authority is replaced.
+   * @param signingKey The deployed contract's maintenance key, or the new authority's key.
+   * @param cause Why the operation could not be confirmed.
+   * @param privateState The constructor's private state, for a deploy that has one.
+   */
+  constructor(
+    readonly operation: 'deploy' | 'replace-authority',
+    readonly contractAddress: string,
+    signingKey: SigningKey,
+    cause: unknown,
+    privateState?: unknown
+  ) {
+    super(LEDGER9_UNCONFIRMED_MESSAGES[operation](contractAddress), { cause });
+    this.name = 'Ledger9UnconfirmedError';
+    hideRecoveryData(this, signingKey, privateState);
+  }
+}
+
+const LEDGER9_NOT_STORED_MESSAGES: Readonly<
+  Record<'deploy' | 'replace-authority', (contractAddress: string, stage: 'signing-key' | 'private-state') => string>
+> = Object.freeze({
+  deploy: (contractAddress, stage) =>
+    `The ledger 9 deployment of the contract at '${contractAddress}' was CONFIRMED on chain, but the ` +
+    'private-state provider refused to record it locally. ' +
+    (stage === 'signing-key'
+      ? "The SIGNING KEY was not stored, so this error's 'signingKey' is the only copy. Fix what the store " +
+        "refused - see this error's cause - and write it back with " +
+        '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
+      : "The signing key was stored, the INITIAL PRIVATE STATE was not; it is on this error's 'privateState'. " +
+        'Store it before calling this contract.') +
+    ' Do NOT deploy again: this contract exists, and a second deploy lands at a different address.',
+  'replace-authority': (contractAddress) =>
+    `The maintenance authority of the ledger 9 contract at '${contractAddress}' was REPLACED on chain, but the ` +
+    "private-state provider refused to store the new key, so this error's 'signingKey' is the only copy. The " +
+    "key held before no longer authorizes anything on that contract. Fix what the store refused - see this error's " +
+    'cause - and write it back with `privateStateProvider.setSigningKey(address, error.signingKey)`.'
+});
+
+/**
+ * An error indicating that a ledger 9 deploy or maintenance authority replacement was CONFIRMED on
+ * chain, but the private-state provider refused to record it. `stage` says which write was refused;
+ * the signing key is always written first. The store's failure is on `cause`.
+ *
+ * {@link Ledger9NotStoredError.signingKey} and, for a deploy with a private state,
+ * {@link Ledger9NotStoredError.privateState} are never rendered into the message and are not enumerable.
+ */
+export class Ledger9NotStoredError extends MidnightJsError {
+  readonly code = CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED];
+
+  declare readonly signingKey: SigningKey;
+  declare readonly privateState?: unknown;
+
+  /**
+   * @param operation Which confirmed operation the store refused to record.
+   * @param contractAddress The deployed contract's address, or the contract whose authority was replaced.
+   * @param signingKey The deployed contract's maintenance key, or the new authority's key.
+   * @param stage Which write the store refused.
+   * @param cause What the private-state provider rejected with.
+   * @param privateState The constructor's private state, for a deploy that has one.
+   */
+  constructor(
+    operation: 'deploy',
+    contractAddress: string,
+    signingKey: SigningKey,
+    stage: 'signing-key' | 'private-state',
+    cause: unknown,
+    privateState?: unknown
+  );
+  constructor(
+    operation: 'replace-authority',
+    contractAddress: string,
+    signingKey: SigningKey,
+    stage: 'signing-key',
+    cause: unknown
+  );
+  constructor(
+    readonly operation: 'deploy' | 'replace-authority',
+    readonly contractAddress: string,
+    signingKey: SigningKey,
+    readonly stage: 'signing-key' | 'private-state',
+    cause: unknown,
+    privateState?: unknown
+  ) {
+    super(LEDGER9_NOT_STORED_MESSAGES[operation](contractAddress, stage), { cause });
+    this.name = 'Ledger9NotStoredError';
+    hideRecoveryData(this, signingKey, privateState);
+  }
+}
+
 /** Why a ledger 8 call cannot be composed. */
 export type Ledger8CallUnsupportedReason =
   /** The call would spend a shielded coin the contract already holds on chain. */

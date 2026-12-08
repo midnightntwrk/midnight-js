@@ -90,18 +90,20 @@ export const submitLedger9PayloadAsync = async <C extends Contract.Any, PCK exte
   return proveBalanceSubmit(providers, unprovenTx, options.circuitId);
 };
 
-/** @internal {@link submitLedger9PayloadAsync}, then waits for the v9 record. */
+/** @internal Waits for the v9 record of a transaction {@link submitLedger9PayloadAsync} submitted. */
+export const watchLedger9Payload = async <PCK extends AnyProvableCircuitId>(
+  providers: Pick<MidnightProviders, 'publicDataProvider'>,
+  txId: string,
+  circuitId?: PCK | PCK[]
+): Promise<Ledger9FinalizedTxData> =>
+  requireLedger9Record(await providers.publicDataProvider.watchForTxData(txId), 'watchForTxData', circuitId);
+
+/** @internal {@link submitLedger9PayloadAsync}, then {@link watchLedger9Payload}. */
 export const submitLedger9Payload = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK>,
   options: Ledger9PayloadSubmitOptions<PCK>
-): Promise<Ledger9FinalizedTxData> => {
-  const txId = await submitLedger9PayloadAsync(providers, options);
-  return requireLedger9Record(
-    await providers.publicDataProvider.watchForTxData(txId),
-    'watchForTxData',
-    options.circuitId
-  );
-};
+): Promise<Ledger9FinalizedTxData> =>
+  watchLedger9Payload(providers, await submitLedger9PayloadAsync(providers, options), options.circuitId);
 
 const transactionEra = (unprovenTx: UnprovenTx): LedgerEra =>
   LedgerTransaction.require(unprovenTx, 'Unproven', 'submitTx').era;

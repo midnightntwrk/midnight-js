@@ -20,9 +20,10 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9ContractProviders } from '../contract-providers';
-import { TxFailedError } from '../errors';
+import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from '../errors';
 import { resolveContractEraRequest } from '../internal/era';
 import { submitLedger8MaintenanceTx } from '../internal/ledger8-entry';
+import { submitLedger9KeyedPayload } from '../internal/ledger9-keyed-submit';
 import { getExistingSigningKey, queryExistingContractState } from '../internal/required-reads';
 import type {
   Ledger8CircuitId,
@@ -30,7 +31,6 @@ import type {
   Ledger8ContractProviders,
   Ledger8FinalizedMaintenanceTxData
 } from '../ledger8-contract';
-import { submitLedger9Payload } from '../submit-tx';
 import type { Ledger9FinalizedMaintenanceTxData } from '../tx-model';
 import { createUnprovenReplaceAuthorityTx } from './unproven-tx';
 
@@ -67,12 +67,20 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
     providers.walletProvider.getCoinPublicKey(),
     providers.config
   );
-  const submitTxResult = await submitLedger9Payload(providers, { unprovenTx });
+  const submitTxResult = await submitLedger9KeyedPayload(
+    providers,
+    { unprovenTx },
+    (cause) => new Ledger9UnconfirmedError('replace-authority', contractAddress, newAuthority, cause)
+  );
   if (submitTxResult.status !== SucceedEntirely) {
     throw new TxFailedError('replace-authority', submitTxResult, { contractAddress, signingKey: newAuthority });
   }
   // TODO: a crash before this write loses the new key; recovery needs a history of pending transactions.
-  await providers.privateStateProvider.setSigningKey(contractAddress, newAuthority);
+  try {
+    await providers.privateStateProvider.setSigningKey(contractAddress, newAuthority);
+  } catch (error) {
+    throw new Ledger9NotStoredError('replace-authority', contractAddress, newAuthority, 'signing-key', error);
+  }
   return { era: 'v9', public: submitTxResult };
 };
 
@@ -103,6 +111,10 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
  *         store then refused the new key. It carries the key.
  * @throws {Ledger8UnconfirmedError} with operation `'replace-authority'` When a ledger 8 replacement was submitted but
  *         whether it landed could not be confirmed. It carries the new key, which was not stored.
+ * @throws {Ledger9UnconfirmedError} with operation `'replace-authority'` When a ledger 9 replacement was submitted
+ *         but whether it landed could not be confirmed. It carries the new key, which was not stored.
+ * @throws {Ledger9NotStoredError} with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
+ *         the store then refused the new key. It carries the key.
  *
  * TODO: support replacing the authority without keeping the key, and adding authorities.
  */

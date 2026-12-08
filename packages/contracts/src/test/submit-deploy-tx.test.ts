@@ -22,11 +22,19 @@ import { type CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/co
 import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { CURRENT_LEDGER_ERA } from '@midnightntwrk/midnight-js-protocol/version';
 import { FailEntirely, FailFallible, type PrivateStateId } from '@midnightntwrk/midnight-js-types';
+import { CONTRACTS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EraMismatchError, IncompleteDeployContractPrivateStateConfig, TxFailedError } from '../errors';
+import {
+  EraMismatchError,
+  IncompleteDeployContractPrivateStateConfig,
+  Ledger9NotStoredError,
+  Ledger9UnconfirmedError,
+  ProviderFailedError,
+  TxFailedError
+} from '../errors';
 import { submitDeployTx } from '../submit-deploy-tx';
-import { submitLedger9Payload } from '../submit-tx';
+import { submitLedger9PayloadAsync, watchLedger9Payload } from '../submit-tx';
 import { createLedger9UnprovenDeployTx } from '../unproven-deploy-tx';
 import {
   contractStatesOf,
@@ -61,6 +69,8 @@ describe('submit-deploy-tx', () => {
     mockPrivateStateId = createMockPrivateStateId();
     mockProviders = createMockProviders();
     mockUnprovenTx = createMockUnprovenTx();
+    vi.mocked(submitLedger9PayloadAsync).mockResolvedValue('tx-id');
+    vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
   });
 
   describe('submitDeployTx', () => {
@@ -76,12 +86,12 @@ describe('submit-deploy-tx', () => {
         const mockFinalizedTxData = createMockFinalizedTxData();
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFinalizedTxData);
 
         const result = await submitDeployTx(mockProviders, options);
 
         expect(createLedger9UnprovenDeployTx).toHaveBeenCalledWith(mockProviders, options);
-        expect(submitLedger9Payload).toHaveBeenCalledWith(mockProviders, {
+        expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, {
           unprovenTx: mockUnprovenDeployTxData.private.unprovenTx
         });
         expect(mockProviders.privateStateProvider.setSigningKey).toHaveBeenCalledWith(
@@ -123,7 +133,7 @@ describe('submit-deploy-tx', () => {
         const mockFinalizedTxData = createMockFinalizedTxData();
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFinalizedTxData);
 
         const result = await submitDeployTx(mockProviders, options);
 
@@ -156,7 +166,7 @@ describe('submit-deploy-tx', () => {
           }
         });
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockImplementation(async () => {
+        vi.mocked(watchLedger9Payload).mockImplementation(async () => {
           await mockProviders.privateStateProvider.forContract(otherContract).set(mockPrivateStateId, 'other-state');
           return createMockFinalizedTxData();
         });
@@ -191,7 +201,7 @@ describe('submit-deploy-tx', () => {
         const mockFailedTxData = createMockFinalizedTxData(FailFallible);
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFailedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFailedTxData);
 
         await expect(submitDeployTx(mockProviders, options)).rejects.toThrow(TxFailedError);
 
@@ -210,7 +220,7 @@ describe('submit-deploy-tx', () => {
         const mockFailedTxData = createMockFinalizedTxData(FailEntirely);
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFailedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFailedTxData);
 
         await expect(submitDeployTx(mockProviders, options)).rejects.toThrow(TxFailedError);
 
@@ -229,7 +239,7 @@ describe('submit-deploy-tx', () => {
         const mockFailedTxData = createMockFinalizedTxData(FailEntirely);
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFailedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFailedTxData);
 
         try {
           await submitDeployTx(mockProviders, options);
@@ -256,7 +266,7 @@ describe('submit-deploy-tx', () => {
           private: { ...base.private, signingKey: deployedKey, initialPrivateState: constructorState }
         };
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(createMockFinalizedTxData(FailFallible));
+        vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData(FailFallible));
 
         const caught = await submitDeployTx(mockProviders, options).catch((error: unknown) => error);
 
@@ -281,7 +291,7 @@ describe('submit-deploy-tx', () => {
         vi.mocked(createLedger9UnprovenDeployTx).mockRejectedValue(createError);
 
         await expect(submitDeployTx(mockProviders, options)).rejects.toThrow('Failed to create unproven deploy tx');
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
       });
 
       it('should propagate errors from submitTx', async () => {
@@ -295,56 +305,108 @@ describe('submit-deploy-tx', () => {
 
         const submitError = new Error('Network error during submission');
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockRejectedValue(submitError);
+        vi.mocked(submitLedger9PayloadAsync).mockRejectedValue(submitError);
 
         await expect(submitDeployTx(mockProviders, options)).rejects.toThrow('Network error during submission');
       });
 
-      it('should propagate a rejected private state write', async () => {
-        const options = {
-          compiledContract: mockCompiledContract,
-          args: [],
-          signingKey: mockSigningKey,
-          privateStateId: mockPrivateStateId,
-          initialPrivateState: { someState: 'test' }
-        };
+    });
 
-        const mockUnprovenDeployTxData = createMockUnprovenDeployTxData({
-          private: {
-            initialPrivateState: { someState: 'test' },
-            signingKey: mockSigningKey,
-            unprovenTx: mockUnprovenTx,
-            newCoins: [],
-            initialZswapState: createMockZswapLocalState()
-          }
-        });
-
-        const mockFinalizedTxData = createMockFinalizedTxData();
-
-        const stateError = new Error('Failed to set private state');
-        vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
-        contractStatesOf(mockProviders.privateStateProvider).set = vi.fn().mockRejectedValue(stateError);
-
-        await expect(submitDeployTx(mockProviders, options)).rejects.toThrow('Failed to set private state');
+    describe('after submission', () => {
+      const privateState = { someState: 'test' };
+      const optionsWithState = () => ({
+        compiledContract: mockCompiledContract,
+        args: [],
+        signingKey: mockSigningKey,
+        privateStateId: mockPrivateStateId,
+        initialPrivateState: privateState
       });
 
-      it('should propagate errors from privateStateProvider.setSigningKey', async () => {
-        const options = {
-          compiledContract: mockCompiledContract,
-          args: [],
-          signingKey: mockSigningKey
-        };
+      beforeEach(() => {
+        mockSigningKey = { tag: 'schnorr', value: 'a1'.repeat(32) };
+        vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(
+          createMockUnprovenDeployTxData({
+            private: {
+              initialPrivateState: privateState,
+              signingKey: mockSigningKey,
+              unprovenTx: mockUnprovenTx,
+              newCoins: [],
+              initialZswapState: createMockZswapLocalState()
+            }
+          })
+        );
+      });
 
-        const mockUnprovenDeployTxData = createMockUnprovenDeployTxData();
-        const mockFinalizedTxData = createMockFinalizedTxData();
+      const expectNothingStored = () => {
+        expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+        expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+      };
 
-        const signingKeyError = new Error('Failed to set signing key');
-        vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
-        mockProviders.privateStateProvider.setSigningKey = vi.fn().mockRejectedValue(signingKeyError);
+      it('hands back the key and private state when the node rejects the submission', async () => {
+        const cause = new ProviderFailedError('submitTx', undefined, new Error('connection reset'));
+        vi.mocked(submitLedger9PayloadAsync).mockRejectedValue(cause);
 
-        await expect(submitDeployTx(mockProviders, options)).rejects.toThrow('Failed to set signing key');
+        const failure = await submitDeployTx(mockProviders, optionsWithState()).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(Ledger9UnconfirmedError);
+        expect(failure).toMatchObject({ operation: 'deploy', cause, code: CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED });
+        expect((failure as Ledger9UnconfirmedError).signingKey).toBe(mockSigningKey);
+        expect((failure as Ledger9UnconfirmedError).privateState).toBe(privateState);
+        expectNothingStored();
+      });
+
+      it('hands back the key and private state when the wait for the record fails', async () => {
+        const cause = new Error('indexer timeout');
+        vi.mocked(watchLedger9Payload).mockRejectedValue(cause);
+
+        const failure = await submitDeployTx(mockProviders, optionsWithState()).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(Ledger9UnconfirmedError);
+        expect(failure).toMatchObject({ operation: 'deploy', cause });
+        expect((failure as Ledger9UnconfirmedError).signingKey).toBe(mockSigningKey);
+        expect((failure as Ledger9UnconfirmedError).privateState).toBe(privateState);
+        expectNothingStored();
+      });
+
+      it('stores nothing else and hands back both when the signing key write is refused', async () => {
+        const cause = new Error('Failed to set signing key');
+        vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+        mockProviders.privateStateProvider.setSigningKey = vi.fn().mockRejectedValue(cause);
+
+        const failure = await submitDeployTx(mockProviders, optionsWithState()).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(Ledger9NotStoredError);
+        expect(failure).toMatchObject({ operation: 'deploy', stage: 'signing-key', cause, code: CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED });
+        expect((failure as Ledger9NotStoredError).signingKey).toBe(mockSigningKey);
+        expect((failure as Ledger9NotStoredError).privateState).toBe(privateState);
+        expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+      });
+
+      it('stores the signing key first and hands back both when the private state write is refused', async () => {
+        const cause = new Error('Failed to set private state');
+        vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+        contractStatesOf(mockProviders.privateStateProvider).set = vi.fn().mockRejectedValue(cause);
+
+        const failure = await submitDeployTx(mockProviders, optionsWithState()).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(Ledger9NotStoredError);
+        expect(failure).toMatchObject({ operation: 'deploy', stage: 'private-state', cause });
+        expect((failure as Ledger9NotStoredError).signingKey).toBe(mockSigningKey);
+        expect((failure as Ledger9NotStoredError).privateState).toBe(privateState);
+        expect(mockProviders.privateStateProvider.setSigningKey).toHaveBeenCalledWith(
+          expect.any(String),
+          mockSigningKey
+        );
+      });
+
+      it('keeps the key and private state out of the message and JSON', async () => {
+        vi.mocked(watchLedger9Payload).mockRejectedValue(new Error('indexer timeout'));
+
+        const failure = await submitDeployTx(mockProviders, optionsWithState()).catch((error: unknown) => error);
+
+        const rendered = `${(failure as Error).message} ${JSON.stringify(failure)}`;
+        expect(rendered).not.toContain(mockSigningKey.value);
+        expect(rendered).not.toContain('someState');
       });
     });
 
@@ -368,11 +430,11 @@ describe('submit-deploy-tx', () => {
         const mockFinalizedTxData = createMockFinalizedTxData();
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFinalizedTxData);
 
         const result = await submitDeployTx(mockProviders, options);
 
-        expect(submitLedger9Payload).toHaveBeenCalledWith(mockProviders, {
+        expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, {
           unprovenTx: mockUnprovenTx
         });
         expect(result).toEqual({
@@ -398,7 +460,7 @@ describe('submit-deploy-tx', () => {
         const mockFinalizedTxData = createMockFinalizedTxData();
 
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(mockUnprovenDeployTxData);
-        vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
+        vi.mocked(watchLedger9Payload).mockResolvedValue(mockFinalizedTxData);
 
         await submitDeployTx(mockProviders, options);
 
@@ -415,11 +477,11 @@ describe('submit-deploy-tx', () => {
           initialPrivateState: undefined
         };
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(createMockUnprovenDeployTxData());
-        vi.mocked(submitLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+        vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
 
         await submitDeployTx(mockProviders, options);
 
-        expect(submitLedger9Payload).toHaveBeenCalledTimes(1);
+        expect(submitLedger9PayloadAsync).toHaveBeenCalledTimes(1);
         expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
       });
 
@@ -438,7 +500,7 @@ describe('submit-deploy-tx', () => {
           "'initialPrivateState' was defined for contract deploy while 'privateStateId' was undefined"
         );
         expect(createLedger9UnprovenDeployTx).not.toHaveBeenCalled();
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
       });
 
       it('refuses a private state id with no initial private state, before anything is built', async () => {
@@ -456,7 +518,7 @@ describe('submit-deploy-tx', () => {
           "'privateStateId' was defined for contract deploy while 'initialPrivateState' was omitted"
         );
         expect(createLedger9UnprovenDeployTx).not.toHaveBeenCalled();
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
       });
 
       it('refuses a private state id given as undefined, before anything is built', async () => {
@@ -476,7 +538,7 @@ describe('submit-deploy-tx', () => {
           message: expect.stringContaining("'privateStateId' was given as undefined")
         });
         expect(createLedger9UnprovenDeployTx).not.toHaveBeenCalled();
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
       });
     });
 
@@ -496,18 +558,18 @@ describe('submit-deploy-tx', () => {
         await expect(deploying).rejects.toBeInstanceOf(EraMismatchError);
         await expect(deploying).rejects.toMatchObject({ reason: 'ledger9-artifact-on-ledger8-network' });
         expect(createLedger9UnprovenDeployTx).not.toHaveBeenCalled();
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
         expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
       });
 
       it('reads the network ledger version exactly once for a ledger 9 deploy on a ledger 9 network', async () => {
         vi.mocked(createLedger9UnprovenDeployTx).mockResolvedValue(createMockUnprovenDeployTxData());
-        vi.mocked(submitLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+        vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
 
         await submitDeployTx(mockProviders, deployOptions());
 
         expect(mockProviders.publicDataProvider.queryLatestProtocolVersion).toHaveBeenCalledTimes(1);
-        expect(submitLedger9Payload).toHaveBeenCalledTimes(1);
+        expect(submitLedger9PayloadAsync).toHaveBeenCalledTimes(1);
       });
 
       it('propagates a failed network version read before anything is built', async () => {
@@ -518,7 +580,7 @@ describe('submit-deploy-tx', () => {
 
         await expect(deploying).rejects.toBe(readFailure);
         expect(createLedger9UnprovenDeployTx).not.toHaveBeenCalled();
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
       });
 
       it('refuses a network version this build cannot place before anything is built', async () => {
@@ -528,7 +590,7 @@ describe('submit-deploy-tx', () => {
 
         await expect(deploying).rejects.toBeInstanceOf(UnknownProtocolVersionError);
         expect(createLedger9UnprovenDeployTx).not.toHaveBeenCalled();
-        expect(submitLedger9Payload).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
       });
 
       it('refuses an invalid config before the network version is read', async () => {

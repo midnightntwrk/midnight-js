@@ -81,6 +81,11 @@ the record:
 - `Ledger8NotStoredError` (`LEDGER8_NOT_STORED`, ENVIRONMENT), `operation`
   `'deploy'` or `'replace-authority'`, and `stage` `'signing-key'` or
   `'private-state'`.
+- `Ledger9UnconfirmedError` (`LEDGER9_UNCONFIRMED`, UNCERTAIN) and
+  `Ledger9NotStoredError` (`LEDGER9_NOT_STORED`, ENVIRONMENT): the ledger 9
+  counterparts of the two above, with the same `operation` and `stage`. A ledger 9
+  deploy also carries the constructor's private state as `privateState`, and a
+  node rejection at `submitTx` counts as unconfirmed.
 - `Ledger8CallUnsupportedError` (`LEDGER8_CALL_UNSUPPORTED`, USAGE), `reason`
   `'shielded-spend'` or `'unmappable-recipient'`.
 - `Ledger8AmbiguousEntryPointError` (`LEDGER8_AMBIGUOUS_ENTRY_POINT`,

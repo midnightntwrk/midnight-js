@@ -18,7 +18,7 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9ContractProviders } from './contract-providers';
-import { TxFailedError } from './errors';
+import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from './errors';
 import {
   assertEraCompatible,
   readHeadEra,
@@ -27,6 +27,7 @@ import {
   resolveEraRequest
 } from './internal/era';
 import { deployLedger8Contract, toLedger8DeployEntryOptions } from './internal/ledger8-entry';
+import { submitLedger9KeyedPayload } from './internal/ledger9-keyed-submit';
 import { assertDeployPrivateStatePairing } from './internal/private-state-pairing';
 import type {
   AnyLedger8DeployContractOptions,
@@ -37,7 +38,6 @@ import type {
   Ledger8DeployContractOptions,
   Ledger8FinalizedDeployTxData
 } from './ledger8-contract';
-import { submitLedger9Payload } from './submit-tx';
 import type { Ledger9FinalizedDeployTxData } from './tx-model';
 import type { Ledger9DeployTxOptionsBase, Ledger9DeployTxOptionsWithPrivateStateId } from './unproven-deploy-tx';
 import { createLedger9UnprovenDeployTx } from './unproven-deploy-tx';
@@ -86,6 +86,11 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  *         A rejection of the network version read propagates unchanged.
  * @throws {TxFailedError} When the chain records the deployment with a non-success status. It
  *         carries the record, the contract address and the signing key; nothing is stored.
+ * @throws {Ledger9UnconfirmedError} When the deployment was submitted but could not be confirmed (the node
+ *         rejected it, or the record could not be read). It carries the signing key and the constructor's
+ *         private state; nothing is stored.
+ * @throws {Ledger9NotStoredError} When the deployment was confirmed but the store refused a write. The
+ *         signing key is written first; the error carries it and the private state.
  * @throws {IncompleteDeployContractPrivateStateConfig} When `privateStateId` is present without
  *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
  *         Raised before anything is built or submitted.
@@ -105,25 +110,32 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
   const { head } = await readHeadEra(providers.publicDataProvider);
   assertEraCompatible('v9', head, 'deploy');
   const unprovenDeployTxData = await createLedger9UnprovenDeployTx(providers, options);
-  const finalizedTxData = await submitLedger9Payload(providers, {
-    unprovenTx: unprovenDeployTxData.private.unprovenTx
-  });
+  const { contractAddress } = unprovenDeployTxData.public;
+  const { signingKey, initialPrivateState } = unprovenDeployTxData.private;
+  const finalizedTxData = await submitLedger9KeyedPayload(
+    providers,
+    { unprovenTx: unprovenDeployTxData.private.unprovenTx },
+    (cause) => new Ledger9UnconfirmedError('deploy', contractAddress, signingKey, cause, initialPrivateState)
+  );
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
-      contractAddress: unprovenDeployTxData.public.contractAddress,
-      signingKey: unprovenDeployTxData.private.signingKey,
-      privateState: unprovenDeployTxData.private.initialPrivateState
+      contractAddress,
+      signingKey,
+      privateState: initialPrivateState
     });
   }
-  if ('privateStateId' in options) {
-    await providers.privateStateProvider
-      .forContract(unprovenDeployTxData.public.contractAddress)
-      .set(options.privateStateId, unprovenDeployTxData.private.initialPrivateState);
+  try {
+    await providers.privateStateProvider.setSigningKey(contractAddress, signingKey);
+  } catch (error) {
+    throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'signing-key', error, initialPrivateState);
   }
-  await providers.privateStateProvider.setSigningKey(
-    unprovenDeployTxData.public.contractAddress,
-    unprovenDeployTxData.private.signingKey
-  );
+  if ('privateStateId' in options) {
+    try {
+      await providers.privateStateProvider.forContract(contractAddress).set(options.privateStateId, initialPrivateState);
+    } catch (error) {
+      throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'private-state', error, initialPrivateState);
+    }
+  }
   return {
     era: 'v9',
     private: unprovenDeployTxData.private,
