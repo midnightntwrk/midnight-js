@@ -18,9 +18,10 @@ import type * as MidnightJsUtils from '@midnightntwrk/midnight-js-utils';
 import { CONTRACTS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Ledger9NotStoredError, Ledger9UnconfirmedError } from '../../errors';
 import { submitReplaceAuthorityTx } from '../../governance/submit-replace-authority-tx';
 import { createUnprovenReplaceAuthorityTx } from '../../governance/unproven-tx';
-import { submitLedger9Payload } from '../../submit-tx';
+import { submitLedger9PayloadAsync, watchLedger9Payload } from '../../submit-tx';
 import {
   contractStateReadStub,
   createMockCoinPublicKey,
@@ -73,6 +74,8 @@ describe('submitReplaceAuthorityTx', () => {
     mockCurrentAuthority = createMockSigningKey();
     mockNewAuthority = createMockSigningKey();
     mockUnprovenTx = Promise.resolve(createMockUnprovenTx());
+    vi.mocked(submitLedger9PayloadAsync).mockResolvedValue('tx-id');
+    vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
   });
 
   it('refuses an invalid config before reading the artifact era or chain state', async () => {
@@ -89,7 +92,7 @@ describe('submitReplaceAuthorityTx', () => {
     mockProviders.publicDataProvider.queryContractState = servingLedger9(mockContractState);
     mockProviders.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(mockCurrentAuthority);
     vi.mocked(createUnprovenReplaceAuthorityTx).mockReturnValue(mockUnprovenTx);
-    vi.mocked(submitLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+    vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
 
     const replaceAuthorityFn = submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress);
     const readsAfterBuild = vi.mocked(mockProviders.zkConfigProvider.getArtifactRuntimeVersion).mock.calls.length;
@@ -111,7 +114,7 @@ describe('submitReplaceAuthorityTx', () => {
       mockProviders.walletProvider.getCoinPublicKey = vi.fn().mockReturnValue(mockCoinPublicKey);
 
       vi.mocked(createUnprovenReplaceAuthorityTx).mockReturnValue(mockUnprovenTx);
-      vi.mocked(submitLedger9Payload).mockResolvedValue(mockFinalizedTxData);
+      vi.mocked(watchLedger9Payload).mockResolvedValue(mockFinalizedTxData);
 
       const replaceAuthorityFn = submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress);
       const result = await replaceAuthorityFn(mockNewAuthority);
@@ -128,7 +131,7 @@ describe('submitReplaceAuthorityTx', () => {
         mockCoinPublicKey,
         mockProviders.config
       );
-      expect(submitLedger9Payload).toHaveBeenCalledWith(mockProviders, { unprovenTx: await mockUnprovenTx });
+      expect(submitLedger9PayloadAsync).toHaveBeenCalledWith(mockProviders, { unprovenTx: await mockUnprovenTx }, expect.any(Function));
       expect(mockProviders.privateStateProvider.setSigningKey).toHaveBeenCalledWith(mockContractAddress, mockNewAuthority);
       expect(result).toEqual({ era: 'v9', public: mockFinalizedTxData });
     });
@@ -145,7 +148,7 @@ describe('submitReplaceAuthorityTx', () => {
         code: CONTRACTS_ERROR_CODES.CONTRACT_NOT_FOUND,
         message: `No contract state found on chain for contract address '${mockContractAddress}'`
       });
-      expect(submitLedger9Payload).not.toHaveBeenCalled();
+      expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
     });
 
     it('refuses a contract this caller holds no signing key for as InvalidArgumentError', async () => {
@@ -159,7 +162,21 @@ describe('submitReplaceAuthorityTx', () => {
         code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
         message: `Signing key for contract address '${mockContractAddress}' not found`
       });
-      expect(submitLedger9Payload).not.toHaveBeenCalled();
+      expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
+    });
+
+    it('submits and stores nothing when the transaction cannot be built for the new key', async () => {
+      const cause = new Error('unusable new authority');
+      mockProviders.publicDataProvider.queryContractState = servingLedger9(mockContractState);
+      mockProviders.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(mockCurrentAuthority);
+      mockProviders.privateStateProvider.setSigningKey = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(createUnprovenReplaceAuthorityTx).mockRejectedValue(cause);
+
+      await expect(
+        submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress)(mockNewAuthority)
+      ).rejects.toBe(cause);
+      expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
+      expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
     });
 
     it('should throw TxFailedError when transaction fails', async () => {
@@ -173,7 +190,7 @@ describe('submitReplaceAuthorityTx', () => {
       mockProviders.privateStateProvider.setSigningKey = vi.fn().mockResolvedValue(undefined);
 
       vi.mocked(createUnprovenReplaceAuthorityTx).mockReturnValue(mockUnprovenTx);
-      vi.mocked(submitLedger9Payload).mockResolvedValue(failedTxData);
+      vi.mocked(watchLedger9Payload).mockResolvedValue(failedTxData);
 
       const replaceAuthorityFn = submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress);
 
@@ -189,6 +206,42 @@ describe('submitReplaceAuthorityTx', () => {
       expect((failure as InstanceType<typeof TxFailedError>).signingKey).toBe(mockNewAuthority);
       expect((failure as Error).message).not.toContain(mockNewAuthority.value);
       expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('after submission', () => {
+    beforeEach(() => {
+      mockProviders.publicDataProvider.queryContractState = servingLedger9(mockContractState);
+      mockProviders.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(mockCurrentAuthority);
+      vi.mocked(createUnprovenReplaceAuthorityTx).mockReturnValue(mockUnprovenTx);
+    });
+
+    it('hands back the new key, unstored, when the wait for the record fails', async () => {
+      const cause = new Error('indexer timeout');
+      vi.mocked(watchLedger9Payload).mockRejectedValue(cause);
+
+      const failure = await submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress)(
+        mockNewAuthority
+      ).catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(Ledger9UnconfirmedError);
+      expect(failure).toMatchObject({ operation: 'replace-authority', contractAddress: mockContractAddress, cause });
+      expect((failure as Ledger9UnconfirmedError).signingKey).toBe(mockNewAuthority);
+      expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+
+    it('hands back the new key when the store refuses it after the replacement landed', async () => {
+      const cause = new Error('Failed to set signing key');
+      vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+      mockProviders.privateStateProvider.setSigningKey = vi.fn().mockRejectedValue(cause);
+
+      const failure = await submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress)(
+        mockNewAuthority
+      ).catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(Ledger9NotStoredError);
+      expect(failure).toMatchObject({ operation: 'replace-authority', stage: 'signing-key', cause });
+      expect((failure as Ledger9NotStoredError).signingKey).toBe(mockNewAuthority);
     });
   });
 });

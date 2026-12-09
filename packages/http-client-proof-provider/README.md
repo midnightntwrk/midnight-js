@@ -15,10 +15,10 @@ import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-
 import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
 import { Transaction } from '@midnightntwrk/ledger-v9';
 
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider
-);
+});
 
 // A transaction is passed to a provider as a handle that carries its era.
 // The proven handle comes back in the same era.
@@ -29,11 +29,17 @@ const ledgerProvenTx = provenTx.deserialize({ v9: Transaction });
 
 ## Configuration
 
-| Option             | Required | Default  | Description                                    |
-| ------------------ | -------- | -------- | ---------------------------------------------- |
-| `url`              | ✓        | -        | Proof server URL (http/https only)             |
-| `zkConfigProvider` | ✓        | -        | Provider for ZK configuration artifacts        |
-| `timeout`          |          | `300000` | Request timeout in milliseconds (5 minutes)    |
+`httpClientProofProvider` takes one `HttpClientProofProviderOptions` object:
+
+| Option             | Required | Default  | Description                                               |
+| ------------------ | -------- | -------- | --------------------------------------------------------- |
+| `url`              | ✓        | -        | Proof server URL (http/https only)                        |
+| `zkConfigProvider` | ✓        | -        | `ZKConfigProvider` or `ZKConfigRegistry` for ZK artifacts |
+| `timeout`          |          | `300000` | Request timeout in milliseconds (5 minutes)               |
+| `headers`          |          | `{}`     | Extra HTTP headers sent with every proof server request   |
+
+The positional form `httpClientProofProvider(url, zkConfigProvider, config?)` is
+deprecated. Use the object form above.
 
 ## Architecture
 
@@ -54,10 +60,10 @@ Use `httpClientProofProvider` for most use cases. It handles complete transactio
 ```typescript
 import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
 
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider
-);
+});
 
 const provenTx = await proofProvider.proveTx(unprovenTx);
 ```
@@ -102,16 +108,24 @@ you need both eras.
 ### ProvingProvider (Low-Level)
 
 ```typescript
-check(serializedPreimage: Uint8Array, keyLocation: string): Promise<(bigint | undefined)[]>
+check(serializedPreimage: Uint8Array, keyLocation: string, overrideTimeout?: number): Promise<(bigint | undefined)[]>
 ```
 
 Validates circuit inputs before proof generation.
 
 ```typescript
-prove(serializedPreimage: Uint8Array, keyLocation: string, overwriteBindingInput?: bigint): Promise<Uint8Array>
+prove(
+  serializedPreimage: Uint8Array,
+  keyLocation: string,
+  overwriteBindingInput?: bigint,
+  overrideTimeout?: number
+): Promise<Uint8Array>
 ```
 
 Generates a zero-knowledge proof for a circuit.
+
+`httpClientProvingProvider` returns a `TimeoutAwareProvingProvider`. The optional
+`overrideTimeout` replaces the configured timeout for that one request.
 
 ## URL Configuration
 
@@ -120,30 +134,30 @@ The provider supports complex URL configurations including path prefixes and que
 ### Path Prefix
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300/api/v1',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300/api/v1',
   zkConfigProvider
-);
+});
 // Endpoints: /api/v1/check, /api/v1/prove
 ```
 
 ### Query Parameters
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300?token=your-api-key',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300?token=your-api-key',
   zkConfigProvider
-);
+});
 // Endpoints: /check?token=your-api-key, /prove?token=your-api-key
 ```
 
 ### Combined Path and Query
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300/api/v1?token=your-api-key&env=production',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300/api/v1?token=your-api-key&env=production',
   zkConfigProvider
-);
+});
 // Endpoints: /api/v1/check?token=your-api-key&env=production
 ```
 
@@ -160,15 +174,22 @@ const proofProvider = httpClientProofProvider(
 ## Timeout Configuration
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider,
-  { timeout: 60000 } // 60 seconds
-);
+  timeout: 60000 // 60 seconds
+});
 ```
 
 The timeout applies to each HTTP request to the proof server (`/check` or `/prove`), and covers every retry
 and every wait between retries. When it runs out, the request stops at once and is not retried.
+
+To use another timeout for one `proveTx` call, pass it in `proveTxConfig`. It overrides the configured
+timeout for every request of that call:
+
+```typescript
+const provenTx = await proofProvider.proveTx(unprovenTx, { timeout: 120000 });
+```
 
 ## Retry Behavior
 
@@ -205,7 +226,7 @@ Only `http:` and `https:` protocols are supported.
 
 ```typescript
 // Throws InvalidProtocolSchemeError
-httpClientProofProvider('ws://localhost:6300', zkConfigProvider);
+httpClientProofProvider({ url: 'ws://localhost:6300', zkConfigProvider });
 ```
 
 ### Server Errors
@@ -216,6 +237,29 @@ HTTP errors throw with details about the failed request:
 Failed Proof Server response: url="http://localhost:6300/prove", code="500", status="Internal Server Error"
 ```
 
+When the server explains a rejection in the response body, the body is not part of that message: it is
+carried on the error's `cause` instead, so it passes through the contracts layer's redaction like any
+other provider cause (a "bad input" answer can echo parts of the proving request). The body is
+server-controlled text, so at most 1,000 characters of it are carried, with an ellipsis marking the cut.
+
+Because the error then has a `cause`, a contract call (`deployContract`, `callTx`, ...) reports it as
+`ProviderFailedError` (code `MIDNIGHT_JS_C_PROVIDER_FAILED`), with the redacted `ProofServerError` and its
+`MIDNIGHT_JS_PR_PROOF_SERVER_REFUSED` code on `cause`. A rejection with an empty body still arrives as
+`ProofServerError` itself, so check both:
+
+```typescript
+const refused = (e: unknown): boolean =>
+  hasErrorCode(e, PROVIDER_ERROR_CODES.PROOF_SERVER_REFUSED) ||
+  (e instanceof ProviderFailedError && hasErrorCode(e.cause, PROVIDER_ERROR_CODES.PROOF_SERVER_REFUSED));
+```
+
+A request that runs into the configured timeout — while waiting for the answer or while reading it —
+is reported as a timeout, with the original failure on `cause`:
+
+```
+Proof Server request timed out after 300000 ms: url="http://localhost:6300/prove"
+```
+
 ## Exports
 
 ```typescript
@@ -223,11 +267,13 @@ import {
   // High-level: Transaction proving
   httpClientProofProvider,
   DEFAULT_CONFIG,
+  type HttpClientProofProviderOptions,
 
   // Low-level: Circuit proving
   httpClientProvingProvider,
   DEFAULT_TIMEOUT,
-  type ProvingProviderConfig
+  type ProvingProviderConfig,
+  type TimeoutAwareProvingProvider
 } from '@midnightntwrk/midnight-js-http-client-proof-provider';
 ```
 
@@ -268,7 +314,7 @@ import {
 │  │                           │                  │        │        │
 │  │                           ▼                  ▼        │        │
 │  │                    ┌─────────────────────────────┐    │        │
-│  │                    │ Retry Logic (3 attempts)    │    │        │
+│  │                    │ Retry Logic (4 attempts)    │    │        │
 │  │                    │ Exponential backoff         │    │        │
 │  │                    └─────────────────────────────┘    │        │
 │  └──────────────────────────────────────────────────────┘        │

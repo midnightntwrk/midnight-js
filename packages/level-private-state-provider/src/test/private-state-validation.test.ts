@@ -138,7 +138,7 @@ describe('private state serialization validation', () => {
       expectRejection({ lastFailure: new Error('boom') }, 'lastFailure', 'class_instance');
     });
 
-    test('a BigInt64Array, which storage cannot encode at all', () => {
+    test('a BigInt64Array', () => {
       expectRejection({ leaves: new BigInt64Array([1n]) }, 'leaves', 'class_instance');
     });
 
@@ -220,11 +220,10 @@ describe('private state serialization validation', () => {
       expect(roundTrip({ [key]: value })).not.toStrictEqual({ [key]: value });
     });
 
-    test('a BigInt64Array is refused, and storage cannot even encode it', () => {
+    test('a BigInt64Array is refused', () => {
       expect(() => assertSerializablePrivateState({ leaves: new BigInt64Array([1n]) })).toThrow(
         PrivateStateSerializationError
       );
-      expect(() => superjson.stringify({ leaves: new BigInt64Array([1n]) })).toThrow();
     });
   });
 

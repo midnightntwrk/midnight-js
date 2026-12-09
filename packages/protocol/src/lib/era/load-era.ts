@@ -76,7 +76,8 @@ const createLedger8Era = async (): Promise<LedgerEraFacade> => {
 
 /**
  * Resolves one ledger era to a {@link LedgerEraFacade} bound to it. Pass the
- * era resolved from a record or the network head (`protocolVersionToLedger`).
+ * era resolved from a record (`versionOfRecord`) or the network head
+ * (`latestNetworkLedgerVersion`).
  * Memoised per era; a failed v8 acquisition is not memoised.
  *
  * @param version The era to resolve.

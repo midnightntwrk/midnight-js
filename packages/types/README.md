@@ -37,6 +37,7 @@ interface MidnightProviders<PCK, PSI, PS> {
   walletProvider: WalletProvider;                       // Transaction balancing
   midnightProvider: MidnightProvider;                   // Transaction submission
   config: MidnightConfig;                               // Network id and transaction TTL
+  contractModuleProvider?: ContractModuleProvider;      // Optional, resolves cross-contract callees
   loggerProvider?: LoggerProvider;                      // Optional logging, e.g. a pino instance
 }
 
@@ -110,7 +111,7 @@ Passing a handle at the wrong stage — an unproven handle to
 `MidnightProvider.submitTx`, for example — is a compile error.
 
 A handle holds the bytes of the transaction, never a ledger object. There are
-three ways in and out of a handle:
+two ways in (`fromBytes`, `seal`) and one way out (`deserialize`):
 
 - `LedgerTransaction.fromBytes(era, stage, bytes)` makes a handle. It checks
   that the bytes start with the header the ledger of `era` writes for a
@@ -214,7 +215,7 @@ interface ProofProvider {
 }
 ```
 
-The three `create*Provider` adapters above declare `['v9']` — each lifts a
+The two adapters above and `createLedger9ProofProvider` declare `['v9']` — each lifts a
 v9-only implementation, so that is the honest answer and it needs no change from
 you.
 
@@ -290,7 +291,7 @@ type SegmentStatus = typeof SegmentSuccess | typeof SegmentFail;
 ```typescript
 interface Ledger9FinalizedTxData {
   era: 'v9';
-  tx: FinalizedTx;      // a handle of the same era: tx.era === era
+  tx: LedgerTransaction<'Finalized', 'v9'>;  // a handle of the same era: tx.era === era
   status: TxStatus;
   txId: TransactionId;
   identifiers: readonly TransactionId[];
@@ -434,7 +435,7 @@ import {
   type PrivateStateId,
 
   // Logger types
-  LogLevel,
+  LogLevel,  // deprecated, the framework does not read log levels
 
   // Errors
   InvalidTransactionHandleError,
@@ -466,12 +467,11 @@ import {
   type MidnightProviderHandlers,
   createProofProviderFromHandlers,
   createWalletProviderFromHandlers,
-  createMidnightProviderFromHandlers,
-
-  // Re-exports
-  Transaction
+  createMidnightProviderFromHandlers
 } from '@midnightntwrk/midnight-js-types';
 ```
+
+The `@midnightntwrk/midnight-js-types/errors` subpath exports the provider error classes on their own.
 
 ## Architecture Documents
 

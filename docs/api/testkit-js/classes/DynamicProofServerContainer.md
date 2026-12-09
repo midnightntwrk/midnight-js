@@ -93,7 +93,8 @@ Optional unique identifier for the container
 
 `string`
 
-Optional network ID for the container
+Optional value passed to Docker Compose as `NETWORK_ID`
+  (default `'undeployed'`); the bundled `proof-server.yml` does not use it
 
 #### Returns
 

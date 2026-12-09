@@ -4,13 +4,15 @@ Providers that delegate to a DApp Connector wallet (for example Lace). Use this 
 
 - `dappConnectorProofProvider` builds the `ProofProvider`.
 - `dappConnectorWalletProviders` builds the `WalletProvider` and the `MidnightProvider`.
+- `dappConnectorNetwork` reads the network id and the indexer and node URLs the user picked in the wallet.
 
-All three serve ledger 8 and ledger 9 transactions.
+All three providers serve ledger 8 and ledger 9 transactions.
 
 ## Installation
 
 ```bash
-yarn add @midnightntwrk/midnight-js-dapp-connector-proof-provider
+yarn add @midnightntwrk/midnight-js-dapp-connector-proof-provider \
+  @midnightntwrk/midnight-js-protocol @midnightntwrk/midnight-js-types
 ```
 
 ## Quick Start
@@ -18,12 +20,12 @@ yarn add @midnightntwrk/midnight-js-dapp-connector-proof-provider
 ```typescript
 import { dappConnectorProofProvider } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
 import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
-import { Transaction } from '@midnightntwrk/ledger-v9';
+import { CostModel, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 
 const proofProvider = await dappConnectorProofProvider(
   walletConnectedAPI,
   zkConfigProvider,
-  costModel
+  CostModel.initialCostModel()
 );
 
 // A transaction is passed to a provider as a handle that carries its era.
@@ -55,13 +57,23 @@ These cases are refused:
 - the wallet answer is not a balanced transaction of the requested ledger: `PayloadNotATransactionError` (`MIDNIGHT_JS_P_PAYLOAD_NOT_A_TRANSACTION`);
 - `submitTx` gets a transaction without an identifier: `InvalidArgumentError`. This is checked before anything is submitted.
 
+### Network configuration
+
+```typescript
+import { dappConnectorNetwork } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
+
+const network = await dappConnectorNetwork(walletConnectedAPI);
+```
+
+`dappConnectorNetwork` calls `getConfiguration` and returns a `MidnightNetwork` with the wallet's `networkId`, indexer URLs and node URLs. It throws `InvalidArgumentError` when `networkId` is empty or has whitespace around it, or when a URI is not a URL of the expected scheme with a host.
+
 ## Configuration
 
-| Parameter          | Required | Description                                         |
-| ------------------ | -------- | --------------------------------------------------- |
-| `api`              | ✓        | DApp Connector wallet API with proving capabilities |
-| `zkConfigProvider` | ✓        | Provider for ZK configuration artifacts             |
-| `costModel`        | ✓        | Cost model for transaction proving                  |
+| Parameter          | Required | Description                                                         |
+| ------------------ | -------- | ------------------------------------------------------------------- |
+| `api`              | ✓        | DApp Connector wallet API with proving capabilities                 |
+| `zkConfigProvider` | ✓        | `ZKConfigProvider`, or `ZKConfigRegistry` for cross-contract calls  |
+| `costModel`        | ✓        | Cost model for proving ledger 9 transactions; ledger 8 uses its own |
 
 ## Architecture
 
@@ -81,11 +93,12 @@ Use `dappConnectorProofProvider` for most use cases. It wraps the wallet's provi
 
 ```typescript
 import { dappConnectorProofProvider } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
+import { CostModel } from '@midnightntwrk/midnight-js-protocol/v9';
 
 const proofProvider = await dappConnectorProofProvider(
   walletConnectedAPI,
   zkConfigProvider,
-  costModel
+  CostModel.initialCostModel()
 );
 
 const provenTx = await proofProvider.proveTx(unprovenTx);
@@ -111,19 +124,21 @@ const provingProvider = await dappConnectorProvingProvider(
 ```typescript
 dappConnectorProofProvider<K extends string>(
   api: DAppConnectorProvingAPI,
-  zkConfigProvider: ZKConfigProvider<K>,
+  zkConfigProvider: ZKConfigProvider<K> | ZKConfigRegistry,
   costModel: CostModel
 ): Promise<ProofProvider>
 ```
 
-Creates a `ProofProvider` that delegates proving to the wallet and applies the given cost model. The wallet's proving provider is obtained once during initialization and reused for all subsequent `proveTx` calls.
+Creates a `ProofProvider` that delegates proving to the wallet. The cost model applies to ledger 9 transactions only; ledger 8 transactions are proved with their own era's cost model. The wallet's proving provider is obtained once during initialization and reused for all subsequent `proveTx` calls.
+
+Pass a `ZKConfigRegistry` to prove transactions that make cross-contract calls. `proveTx` throws `InvalidArgumentError` when `proveTxConfig.timeout` is set (including `0`).
 
 ### ProvingProvider (Low-Level)
 
 ```typescript
 dappConnectorProvingProvider<K extends string>(
   api: DAppConnectorProvingAPI,
-  zkConfigProvider: ZKConfigProvider<K>
+  zkConfigProvider: ZKConfigProvider<K> | ZKConfigRegistry
 ): Promise<ProvingProvider>
 ```
 
@@ -139,11 +154,27 @@ dappConnectorWalletProviders(
 
 Creates a `WalletProvider` and a `MidnightProvider` that balance and submit through the wallet. Both have `supportedEras` `['v8', 'v9']`.
 
+### Network
+
+```typescript
+dappConnectorNetwork(api: DAppConnectorNetworkAPI): Promise<MidnightNetwork>
+```
+
+Reads the network id and endpoints from the wallet's `getConfiguration`.
+
+### DAppConnectorNetworkAPI
+
+```typescript
+type DAppConnectorNetworkAPI = Pick<WalletConnectedAPI, 'getConfiguration'>
+```
+
+The method `dappConnectorNetwork` needs.
+
 ### DAppConnectorWalletAPI
 
 ```typescript
 type DAppConnectorWalletAPI = Pick<
-  ConnectedAPI,
+  WalletConnectedAPI,
   'getShieldedAddresses' | 'balanceUnsealedTransaction' | 'submitTransaction'
 >
 ```
@@ -158,6 +189,8 @@ type DAppConnectorProvingAPI = Pick<WalletConnectedAPI, 'getProvingProvider'>
 
 Minimal interface required from the DApp Connector wallet. Only the `getProvingProvider` method is needed, allowing loose coupling to the full wallet API.
 
+`WalletConnectedAPI` comes from `@midnightntwrk/dapp-connector-api`. The `ConnectedAPI` that the wallet's `connect` returns is `WalletConnectedAPI & HintUsage`, so you can pass it to every function in this package.
+
 ## Exports
 
 ```typescript
@@ -171,7 +204,11 @@ import {
 
   // Transaction balancing and submission
   dappConnectorWalletProviders,
-  type DAppConnectorWalletAPI
+  type DAppConnectorWalletAPI,
+
+  // Network configuration from the wallet
+  dappConnectorNetwork,
+  type DAppConnectorNetworkAPI
 } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
 ```
 

@@ -535,8 +535,8 @@ export class ForkTestEnvironment extends TestEnvironment {
    * there is nothing here for a wallet-driven test to build on and refusing beats handing back a
    * provider that cannot see its own funds.
    *
-   * @returns {Promise<MidnightWalletProvider[]>} Never resolves.
-   * @throws {Error} Always.
+   * @returns {Promise<MidnightWalletProvider[]>} Never returns a value.
+   * @throws {Error} Always, synchronously: the call throws, it does not return a rejected promise.
    */
   startMidnightWalletProviders = (): Promise<MidnightWalletProvider[]> => {
     throw new Error(
@@ -544,11 +544,6 @@ export class ForkTestEnvironment extends TestEnvironment {
     );
   };
 
-  /**
-   * Tears the stack down, volumes included, and forgets the configuration it was reporting.
-   *
-   * @returns {Promise<void>} Resolves once the stack is down.
-   */
   /**
    * Writes each stack container's logs into `directory`, one file per service, and answers with the
    * paths written.
@@ -607,6 +602,11 @@ export class ForkTestEnvironment extends TestEnvironment {
     return written;
   };
 
+  /**
+   * Tears the stack down, volumes included, and forgets the configuration it was reporting.
+   *
+   * @returns {Promise<void>} Resolves once the stack is down.
+   */
   shutdown = async (): Promise<void> => {
     this.logger.info('Shutting down fork test environment...');
     // Cleared before the await so a failing `down()` cannot leave this instance reporting URLs for

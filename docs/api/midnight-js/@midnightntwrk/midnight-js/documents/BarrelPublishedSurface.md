@@ -12,11 +12,13 @@ follow from that and are recorded here rather than in the source, because both
 are arguments rather than instructions — which names qualify for the top level,
 and which protocol entry points the barrel is allowed to reach for.
 
-## The four namespaces, plus a named vocabulary
+## The namespaces, plus a named vocabulary
 
-The bulk of the surface is four namespaces — `contracts`, `networkId`, `types`,
-`utils` — each a whole package. Alongside them sits one group of *named*
-exports: the ledger era vocabulary.
+The bulk of the surface is three namespaces — `contracts`, `types`, `utils` —
+each a whole package, and `ledger9Protocol`, which holds the ledger 9
+`CompiledContract`, `ContractExecutable` and `Contract` (also published as the
+`/protocol/v9` subpath). Alongside them sits one group of *named* exports: the
+ledger era vocabulary.
 
 The reason it is named rather than namespaced is not import cost. Measured on
 the checkout that introduced it, the barrel took ~148.0 ms to import before the
@@ -33,9 +35,9 @@ So the shape was decided on two other grounds:
 - The cost equality is an accident of `contracts` reaching for the root.
   `export * as protocol` would convert that accident into a load-bearing
   constraint, blocking the very optimisation someone will eventually want.
-- A wholesale namespace would publish `loadLedger8Protocol`, `loadLedger8Engine`,
-  `ledger` and `onchainRuntime` from the barrel — the opposite of keeping the
-  ledger 8 runtime off the eager path.
+- A wholesale namespace would publish `loadLedger8Protocol` and
+  `loadLedger8Engine` from the barrel — the opposite of keeping the ledger 8
+  runtime off the eager path.
 
 ## Which names qualify
 
@@ -85,7 +87,7 @@ Two deliberate exclusions:
 
 `PROTOCOL_ERROR_CODES` is published whole. That adds no information a consumer
 did not already have — `utils.MIDNIGHT_JS_ERROR_CODES` already aggregates every
-protocol code, and `utils` is one of the four namespaces — but it gives named
+protocol code, and `utils` is one of the namespaces — but it gives named
 members to discriminate on instead of hand-written strings.
 
 Publishing codes alone was not enough. `contracts` calls into the ledger 8
@@ -115,11 +117,18 @@ pipeline: `deserializeTransactionAtStage` raises it when bytes are not a
 transaction of the requested era and stage. Its constructor is private and its
 public members are `code` and `category`, which `hasErrorCode` and
 `errorCategory` already read, so the class adds no field a consumer would
-otherwise miss. It is published so the barrel's class set matches its code set.
+otherwise miss. It is published with the other classes above.
 
-The remaining codes in the table differ. `STATE_CONVERSION_FAILED` has a live
-thrower — `decodeExecutableStateValue` in `lib/v8/executable.ts`, which refuses
-a state that does not decode or does not re-encode to its source.
+The barrel's class set does not match its code set. Three codes in
+`PROTOCOL_ERROR_CODES` have a class the barrel does not publish:
+`STATE_CONVERSION_FAILED` (`StateConversionFailedError`),
+`LEDGER8_RUNTIME_INVALID` (`Ledger8RuntimeInvalidError`) and
+`MAINTENANCE_AUTHORITY_MISMATCH` (`MaintenanceAuthorityMismatchError`). Each has
+a live thrower in protocol — `StateConversionFailedError` comes from
+`decodeExecutableStateValue` in `lib/v8/executable.ts`, which refuses a state
+that does not decode or does not re-encode to its source. Recognise them by code
+with `utils.hasErrorCode`, or import the class from
+`@midnightntwrk/midnight-js-protocol/errors`.
 `LEDGER8_INSTANCE_MISMATCH` and its class were removed: nothing raised them.
 A transaction handle holds bytes, not a ledger object, so it cannot carry an
 object of another WASM instance; `proveLedger8Transaction` refuses such an

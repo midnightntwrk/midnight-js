@@ -72,13 +72,6 @@ storage, `PrivateStateExportError` / `SigningKeyExportError` (with `cause`) on e
 
 SECURITY: use a strong, secret password, never public key material or another non-secret value.
 
-Private state is stored with `superjson`. Plain objects, arrays, `string`, `number`, `boolean`,
-`null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`, `RegExp`, `URL`, `Map`, `Set`,
-`Buffer` and the nine built-in typed arrays read back unchanged, with shared references and
-cycles kept. Anything else (`Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, any subclass of
-the above) is refused by [ContractPrivateStates.set](../../midnight-js/types/interfaces/ContractPrivateStates.md#set) with `PrivateStateSerializationError`,
-because storage would drop it, empty it or read it back as a different value.
-
 #### Example
 
 ```typescript

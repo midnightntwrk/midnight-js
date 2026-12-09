@@ -53,6 +53,14 @@ const importStatement = (moduleSpecifier: string): string => `import { foo } fro
 const typeImportStatement = (moduleSpecifier: string): string => `import type { Foo } from '${moduleSpecifier}';\n`;
 const dynamicImportStatement = (moduleSpecifier: string): string => `export const load = () => import('${moduleSpecifier}');\n`;
 
+const rulesFor = async (filePath: string): Promise<Linter.RulesRecord | undefined> => {
+  const config = await eslint.calculateConfigForFile(filePath);
+  if (config === undefined) {
+    throw new Error(`ESLint ignores ${filePath}, so no rule applies to it`);
+  }
+  return config.rules;
+};
+
 const lintMessagesFor = async (code: string, filePath: string, ruleId: string): Promise<Linter.LintMessage[]> => {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((m) => m.ruleId === ruleId);
@@ -142,7 +150,7 @@ describe('protocol/v8 gate canaries', () => {
   // without it. `@typescript-eslint/no-restricted-imports` is checked on the
   // same principle, though it currently carries only the v8 patterns.
   it.each([SYNTAX_RULE_ID, TS_RULE_ID])('never disables %s outright for protocol sources', async (ruleId) => {
-    const { rules } = await eslint.calculateConfigForFile(PROTOCOL_INTERNAL_PATH);
+    const rules = await rulesFor(PROTOCOL_INTERNAL_PATH);
     const entry = rules?.[ruleId];
 
     // Absent is correct (the v8 block simply does not apply here). Present
@@ -420,7 +428,7 @@ describe('plain-throw gate', () => {
   it.each(['packages/compact/src/some-cli.ts'])(
     'never disables %s outright in the exempt folders',
     async (filePath) => {
-      const { rules } = await eslint.calculateConfigForFile(filePath);
+      const rules = await rulesFor(filePath);
       const entry = rules?.[SYNTAX_RULE_ID];
 
       expect(Array.isArray(entry) ? entry[0] : entry).toBe(2);

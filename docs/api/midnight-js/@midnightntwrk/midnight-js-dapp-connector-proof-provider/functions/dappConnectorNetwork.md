@@ -30,7 +30,7 @@ other node URL is the same URI with the matching scheme.
 
 ## Throws
 
-InvalidArgumentError If the wallet's `networkId` is empty, or one of its URIs is not a URL of the
+InvalidArgumentError If the wallet's `networkId` is empty or has whitespace around it, or one of its URIs is not a URL of the
 expected scheme with a host. The message names the field, never its value, which can hold a token.
 
 ## Example

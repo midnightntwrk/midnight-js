@@ -6,7 +6,7 @@
 
 # Function: httpClientProvingProvider()
 
-> **httpClientProvingProvider**\<`K`\>(`url`, `zkConfigProvider`, `config?`): `TimeoutAwareProvingProvider`
+> **httpClientProvingProvider**\<`K`\>(`url`, `zkConfigProvider`, `config?`): [`TimeoutAwareProvingProvider`](../interfaces/TimeoutAwareProvingProvider.md)
 
 Creates the circuit-level proving provider: one `/check` and one `/prove` call per circuit,
 for callers that drive proving step by step.
@@ -33,7 +33,7 @@ for callers that drive proving step by step.
 
 ## Returns
 
-`TimeoutAwareProvingProvider`
+[`TimeoutAwareProvingProvider`](../interfaces/TimeoutAwareProvingProvider.md)
 
 ## Throws
 

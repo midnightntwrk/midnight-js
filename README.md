@@ -15,7 +15,7 @@ TypeScript application development framework for the Midnight blockchain. Simila
 yarn add @midnightntwrk/midnight-js
 ```
 
-The barrel package covers contracts, types, utilities and the protocol re-exports, through the subpaths `@midnightntwrk/midnight-js/contracts`, `/types`, `/utils` and `/protocol`. Providers are separate packages. Add the ones you use, for example those in the Quick Start below:
+The barrel package covers contracts, types, utilities and the protocol re-exports, through the subpaths `@midnightntwrk/midnight-js/contracts`, `/types`, `/utils` and `/protocol/v9`. Providers are separate packages. Add the ones you use, for example those in the Quick Start below:
 
 ```bash
 yarn add @midnightntwrk/midnight-js-level-private-state-provider \
@@ -33,14 +33,14 @@ import { createMidnightProviders } from '@midnightntwrk/midnight-js/utils';
 import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-private-state-provider';
 import { indexerPublicDataProvider } from '@midnightntwrk/midnight-js-indexer-public-data-provider';
 import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
-import { FetchZkConfigProvider } from '@midnightntwrk/midnight-js-fetch-zk-config-provider';
+import { fetchZkConfigProvider } from '@midnightntwrk/midnight-js-fetch-zk-config-provider';
 
 const password = process.env.PRIVATE_STATE_PASSWORD;
 if (!password) {
   throw new Error('Set PRIVATE_STATE_PASSWORD');
 }
 
-const zkConfigProvider = new FetchZkConfigProvider('https://artifacts.example.com');
+const zkConfigProvider = fetchZkConfigProvider({ baseURL: 'https://artifacts.example.com' });
 
 const providers = createMidnightProviders({
   privateStateProvider: levelPrivateStateProvider({
@@ -142,10 +142,11 @@ These repositories may track the latest stable release of Midnight.js rather tha
 | [@midnightntwrk/midnight-js-http-client-proof-provider](packages/http-client-proof-provider) | HTTP client for proof server |
 | [@midnightntwrk/midnight-js-fetch-zk-config-provider](packages/fetch-zk-config-provider) | Browser-based ZK artifact retrieval |
 | [@midnightntwrk/midnight-js-node-zk-config-provider](packages/node-zk-config-provider) | Node.js filesystem-based ZK artifact retrieval |
+| [@midnightntwrk/midnight-js-bundled-contract-module-provider](packages/bundled-contract-module-provider) | Resolves cross-contract callees to the contract modules bundled with the application |
 | [@midnightntwrk/midnight-js-logger-provider](packages/logger-provider) | Deprecated: pass a pino instance as `loggerProvider` instead |
 | [@midnightntwrk/midnight-js-compact](packages/compact) | Compact compiler manager |
 | [@midnightntwrk/midnight-js-protocol](packages/protocol) | Era-named re-exports of Midnight protocol packages (`/v8`, `/v9`, `/v9/*`) |
-| [@midnightntwrk/midnight-js-utils](packages/utils) | General utility functions |
+| [@midnightntwrk/midnight-js-utils](packages/utils) | Shared utilities (network endpoints, hex, bech32m, assertions, error codes) |
 
 ## Architecture
 
@@ -161,6 +162,7 @@ These repositories may track the latest stable release of Midnight.js rather tha
 | ProofProvider | @midnightntwrk/midnight-js-http-client-proof-provider or @midnightntwrk/midnight-js-dapp-connector-proof-provider |
 | WalletProvider, MidnightProvider | your wallet integration, or @midnightntwrk/midnight-js-dapp-connector-proof-provider |
 | ZKConfigProvider | @midnightntwrk/midnight-js-fetch-zk-config-provider |
+| ContractModuleProvider | @midnightntwrk/midnight-js-bundled-contract-module-provider |
 | DappConnector | @midnightntwrk/dapp-connector-api |
 | Wallet | @midnightntwrk/wallet-sdk |
 | Ledger | @midnightntwrk/ledger-v9 (ledger 9, current era), @midnightntwrk/ledger-v8 (ledger 8) |
@@ -250,7 +252,7 @@ yarn lint:fix
 | `yarn test:unit` | Run unit tests (excludes testkit) |
 | `yarn it` | Run integration tests |
 | `yarn e2e` | Run e2e tests |
-| `yarn e2e-single` | Run a single e2e test file |
+| `yarn e2e-single` | Run a single e2e test file. Set `MN_TEST_FILE` to its file name under `testkit-js/testkit-js-e2e/test/`, e.g. `MN_TEST_FILE=contracts.blocktime.it.test.ts yarn e2e-single` |
 
 #### Lint & Check
 

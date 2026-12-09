@@ -71,8 +71,8 @@ finer code.
 
 ## Which errors carry a registered code, and which do not
 
-Every class here carries a registered code (ADR 0017). The ledger 8 classes
-that remain carry one each, and they describe what the caller must do next, not
+Every class here carries a registered code (ADR 0017). The ledger 8 and
+ledger 9 classes below carry one each, and they describe what the caller must do next, not
 the record:
 
 - `Ledger8SigningKeyError` (`LEDGER8_SIGNING_KEY`, USAGE), `reason` `'unusable'`
@@ -82,7 +82,14 @@ the record:
   or the replacement may still land.
 - `Ledger8NotStoredError` (`LEDGER8_NOT_STORED`, ENVIRONMENT), `operation`
   `'deploy'` or `'replace-authority'`, and `stage` `'signing-key'` or
-  `'private-state'`.
+  `'private-state'`. For a deploy, `Ledger8UnconfirmedError` and
+  `Ledger8NotStoredError` carry the constructor's private state on `privateState`.
+- `Ledger9UnconfirmedError` (`LEDGER9_UNCONFIRMED`, UNCERTAIN) and
+  `Ledger9NotStoredError` (`LEDGER9_NOT_STORED`, ENVIRONMENT): the ledger 9
+  counterparts of the two above: both have `operation`, `Ledger9NotStoredError`
+  also has `stage`. A ledger 9 deploy carries the constructor's private state as
+  `privateState`, and any failure of the `submitTx` call itself counts as
+  unconfirmed, because the node may still have the transaction.
 - `Ledger8CallUnsupportedError` (`LEDGER8_CALL_UNSUPPORTED`, USAGE), `reason`
   `'shielded-spend'` or `'unmappable-recipient'`.
 - `Ledger8AmbiguousEntryPointError` (`LEDGER8_AMBIGUOUS_ENTRY_POINT`,
@@ -241,12 +248,16 @@ along.
 `Ledger8UnconfirmedError` is reachable only AFTER submission. Every refusal
 ahead of it is raised with no key having been sampled.
 
+The ledger 9 deploy and authority replacement follow the same rules with
+`Ledger9UnconfirmedError` and `Ledger9NotStoredError`: the key is written first,
+each write is wrapped, and a deploy's errors also carry its private state.
+
 ### The key is named, never rendered
 
-`TxFailedError.signingKey` (after a failed deploy or replacement),
-`Ledger8UnconfirmedError.signingKey` and `Ledger8NotStoredError.signingKey` are
+`TxFailedError.signingKey` (after a failed deploy or replacement) and the
+`signingKey` of the `Ledger8*` and `Ledger9*` unconfirmed and not-stored errors are
 referenced in their classes' documentation but never interpolated into a
-message. An error message reaches logs and issue trackers. The two `Ledger8*`
+message. An error message reaches logs and issue trackers. Those `Ledger8*` and `Ledger9*`
 keys may be the only copy of the authority over a deployment or a replacement
 that landed. The `TxFailedError` key authorizes nothing when the message says the
 deploy or replacement was not applied: do not store it. When the message says the
@@ -254,7 +265,8 @@ operation may have landed, read the chain first, and store the key only if it
 landed.
 
 `TxFailedError.privateState` follows the same rule: never in the message, not
-enumerable, and never stored. A call carries the next private state it computed, a
+enumerable, and never stored. So does the `privateState` a deploy's unconfirmed
+and not-stored errors carry. A call carries the next private state it computed, a
 deploy the private state its constructor produced. Neither can be derived again, so
 the error is the only copy. The caller reads the chain and decides whether to store
 it. A scope carries only the state after its last call.

@@ -6,10 +6,9 @@
 
 # Interface: Ledger9FindDeployedContractOptionsExistingPrivateState\<C\>
 
-[findDeployedContract](../functions/findDeployedContract.md) base configuration that includes an initial private
-state to store and the private state ID at which to store it. Only used if
-the intention is to overwrite the private state currently stored at the given
-private state ID.
+[findDeployedContract](../functions/findDeployedContract.md) configuration that names the private state ID of a
+private state that is already stored. The stored private state is reused, not
+overwritten.
 
 ## Extends
 

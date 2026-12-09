@@ -20,9 +20,8 @@ import pinoPretty from 'pino-pretty';
 
 import { getContainersConfiguration } from './configuration';
 
-const { level } = getContainersConfiguration().log;
-
 export function createLogger(fileName: string, dir: string = getContainersConfiguration().log.path) {
+  const { level } = getContainersConfiguration().log;
   let logPath = path.resolve(fileName);
   if (!fileName.includes('/')) {
     logPath = path.resolve(dir, fileName);

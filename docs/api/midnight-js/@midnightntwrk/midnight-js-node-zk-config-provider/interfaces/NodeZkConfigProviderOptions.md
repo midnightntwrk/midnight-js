@@ -41,7 +41,7 @@ artifacts it certifies.
 
 > `readonly` `optional` **onWarn?**: (`message`) => `void`
 
-Warning sink for `warn` mode. Default: `console.warn`.
+Warning sink for `warn` and `require-if-present` modes. Default: `console.warn`.
 
 #### Parameters
 
