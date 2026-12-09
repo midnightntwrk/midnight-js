@@ -83,6 +83,16 @@ with operation `'replace-authority'` When a ledger 8 replacement was confirmed a
 with operation `'replace-authority'` When a ledger 8 replacement was submitted but
         whether it landed could not be confirmed. It carries the new key, which was not stored.
 
+### Throws
+
+with operation `'replace-authority'` When a ledger 9 replacement was submitted
+        but whether it landed could not be confirmed. It carries the new key, which was not stored.
+
+### Throws
+
+with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
+        the store then refused the new key. It carries the key.
+
 TODO: support replacing the authority without keeping the key, and adding authorities.
 
 ## Call Signature
@@ -161,5 +171,15 @@ with operation `'replace-authority'` When a ledger 8 replacement was confirmed a
 
 with operation `'replace-authority'` When a ledger 8 replacement was submitted but
         whether it landed could not be confirmed. It carries the new key, which was not stored.
+
+### Throws
+
+with operation `'replace-authority'` When a ledger 9 replacement was submitted
+        but whether it landed could not be confirmed. It carries the new key, which was not stored.
+
+### Throws
+
+with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
+        the store then refused the new key. It carries the key.
 
 TODO: support replacing the authority without keeping the key, and adding authorities.
