@@ -2,7 +2,7 @@
   "name": "@midnightntwrk/midnight-js-level-private-state-provider",
   "version": "6.0.0",
   "type": "module",
-  "description": "Private state provider implementation that uses browser localStorage or Node.js file storage",
+  "description": "Private state provider implementation that uses encrypted LevelDB storage (IndexedDB in the browser)",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {

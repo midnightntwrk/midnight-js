@@ -150,8 +150,8 @@ const submitOnHead = async (
  * read once more (see {@link ForkCrossedRemediation}).
  *
  * It **waits indefinitely** for the record via `publicDataProvider.watchForTxData(txId)`. If the
- * caller abandons it, the transaction may still finalize and nothing local is updated; use
- * {@link submitTxAsync} for a timeout. See `docs/guides/submitting-transactions-and-handling-failure.md`.
+ * caller abandons it, the transaction may still finalize and nothing local is updated. To bound
+ * the wait, use {@link submitTxAsync} and then `publicDataProvider.watchForTxData(txId, { maxWaitMs })`. See `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the transaction lifecycle.
  * @param options Configuration.

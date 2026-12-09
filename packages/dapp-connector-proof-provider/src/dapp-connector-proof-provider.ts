@@ -77,6 +77,7 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  * @returns A {@link ProofProvider} whose `proveTx` method delegates to the wallet.
  * @throws InvalidArgumentError raised by `proveTx`, before any proving starts, if
  * `proveTxConfig.timeout` is set (including `0`): the wallet proving API takes no timeout.
+ * @throws Ledger8RuntimeMissingError raised by `proveTx` on a ledger 8 request if the v8 runtime cannot be loaded.
  */
 export const dappConnectorProofProvider = async <K extends string>(
   api: DAppConnectorProvingAPI,

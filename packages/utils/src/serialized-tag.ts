@@ -78,7 +78,7 @@ const malformedTagError = (detail: string): TagParseError =>
  * Parses the `namespace:version:` prefix off the front of a serialized
  * value's raw bytes.
  *
- * Only the first {@link MAX_TAG_PREFIX_BYTES} (64) bytes are ever scanned —
+ * Only the first 64 bytes are ever scanned —
  * this throws {@link TagParseError} without reading further into the buffer
  * if no well-formed prefix is found there, so an attacker cannot force a
  * full-buffer scan by omitting the tag. Both `namespace` and `version` must

@@ -348,10 +348,9 @@ export interface Ledger9FindDeployedContractOptionsBase<C extends Contract.Any> 
 }
 
 /**
- * {@link findDeployedContract} base configuration that includes an initial private
- * state to store and the private state ID at which to store it. Only used if
- * the intention is to overwrite the private state currently stored at the given
- * private state ID.
+ * {@link findDeployedContract} configuration that names the private state ID of a
+ * private state that is already stored. The stored private state is reused, not
+ * overwritten.
  */
 export interface Ledger9FindDeployedContractOptionsExistingPrivateState<C extends Contract.Any>
   extends Ledger9FindDeployedContractOptionsBase<C> {
@@ -651,8 +650,8 @@ export async function findDeployedContract<C extends Contract.Any>(
  * @throws UnknownLedgerEraError The deploy record carries no readable era tag, or its deploy state is
  *                              not a `SerializedContractState` (a pre-5.0.0 provider).
  * @throws InvalidArgumentError `contractAddress` is malformed, or `circuitIds` is empty or names a
- *                              circuit `contract` does not declare. Raised before any chain read.
- * @throws ContractTypeError One or more circuits defined on `contract` (only those named in
+ *                              circuit `compiledContract` does not declare. Raised before any chain read.
+ * @throws ContractTypeError One or more circuits defined on `compiledContract` (only those named in
  *                           `circuitIds`, when it is given) are undefined on the contract
  *                           state found at `contractAddress`, carry no deployed verifier key, or
  *                           have mis-matched verifier keys.

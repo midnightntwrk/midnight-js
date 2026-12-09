@@ -59,6 +59,7 @@ const HEX_STRING_REGEXP = /^(?<prefix>(0x)?)(?<byteChars>([0-9A-Fa-f]{2})*)(?<in
  * parseHex('Hello') =>
  *   {
  *     hasPrefix: false,
+ *     byteChars: '',
  *     incompleteChars: 'Hello'
  *   }
  *
@@ -66,7 +67,7 @@ const HEX_STRING_REGEXP = /^(?<prefix>(0x)?)(?<byteChars>([0-9A-Fa-f]{2})*)(?<in
  * parseHex('ab12e') =>
  *   {
  *     hasPrefix: false,
- *     byteChars: 'ab12'
+ *     byteChars: 'ab12',
  *     incompleteChars: 'e'
  *   }
  *
@@ -74,7 +75,7 @@ const HEX_STRING_REGEXP = /^(?<prefix>(0x)?)(?<byteChars>([0-9A-Fa-f]{2})*)(?<in
  * parseHex('0xab12') =>
  *   {
  *     hasPrefix: true,
- *     byteChars: 'ab12'
+ *     byteChars: 'ab12',
  *     incompleteChars: ''
  *   }
  */

@@ -58,7 +58,7 @@ export interface ZkConfigIntegrityOptions {
    * artifacts it certifies.
    */
   readonly expectedManifestHash?: string;
-  /** Warning sink for `warn` mode. Default: `console.warn`. */
+  /** Warning sink for `warn` and `require-if-present` modes. Default: `console.warn`. */
   readonly onWarn?: (message: string) => void;
 }
 

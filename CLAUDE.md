@@ -69,7 +69,8 @@ Rules that hold across the codebase (API details in [llms.txt](./llms.txt)):
   `assertNever(value, '<call site>')` from `utils`.
 - Providers serving more than one era are built from per-era handlers
   (`create*ProviderFromHandlers`); v9-only providers use
-  `createLedger9WalletProvider` / `createLedger9MidnightProvider`. Proof, wallet
+  `createLedger9ProofProvider` / `createLedger9WalletProvider` /
+  `createLedger9MidnightProvider`. Proof, wallet
   and midnight providers carry a required `supportedEras`, checked before an
   operation starts. See
   [ADR 0014](./docs/adr/0014-build-provider-seams-from-per-era-handlers.md).

@@ -44,7 +44,7 @@ const nodeURLs = (substrateNodeUri: string): Pick<MidnightNetwork, 'nodeURL' | '
  * other node URL is the same URI with the matching scheme.
  *
  * @param api - The DApp Connector's `ConnectedAPI`, or any object with the method in {@link DAppConnectorNetworkAPI}.
- * @throws InvalidArgumentError If the wallet's `networkId` is empty, or one of its URIs is not a URL of the
+ * @throws InvalidArgumentError If the wallet's `networkId` is empty or has whitespace around it, or one of its URIs is not a URL of the
  * expected scheme with a host. The message names the field, never its value, which can hold a token.
  *
  * @example
