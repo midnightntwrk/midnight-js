@@ -47,4 +47,5 @@ the requested ledger.
 
 ## Throws
 
-Ledger8RuntimeMissingError raised by `balanceTx` on a ledger 8 request if the v8 runtime cannot be loaded.
+Ledger8RuntimeMissingError raised by `balanceTx` and `submitTx` on a ledger 8 request if the v8 runtime
+cannot be loaded.

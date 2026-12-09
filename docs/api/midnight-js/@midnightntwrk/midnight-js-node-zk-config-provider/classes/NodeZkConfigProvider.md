@@ -105,8 +105,9 @@ Reports the `compact-runtime` this bundle was built against, preferring the sour
 application can anchor to a hash it controls.
 
 The INTEGRITY MANIFEST is consulted first; `compiler/contract-info.json` is the fallback, for
-bundles that carry no manifest at all. The fallback goes through the same integrity gate as
-every key and ZKIR, so under the default `require` an unvouched-for description is refused.
+bundles that carry no manifest or whose manifest has no `runtimeVersion`. The fallback goes
+through the same integrity gate as every key and ZKIR, so under the default `require` an
+unvouched-for description is refused.
 
 Cached per provider instance. A FAILED read is not cached.
 
@@ -126,7 +127,7 @@ ZkArtifactContractInfoError if the description is absent or declares no runtime 
 #### Throws
 
 ZkArtifactIntegrityError if the description is not covered by the manifest under a mode
-that requires it.
+that requires it, or if `expectedManifestHash` is set and the manifest is missing.
 
 #### Overrides
 

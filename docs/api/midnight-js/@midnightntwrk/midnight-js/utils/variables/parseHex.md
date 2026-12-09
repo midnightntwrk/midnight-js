@@ -30,6 +30,7 @@ A [ParsedHexString](../type-aliases/ParsedHexString.md) describing the parsed el
 parseHex('Hello') =>
   {
     hasPrefix: false,
+    byteChars: '',
     incompleteChars: 'Hello'
   }
 ```
@@ -38,7 +39,7 @@ parseHex('Hello') =>
 parseHex('ab12e') =>
   {
     hasPrefix: false,
-    byteChars: 'ab12'
+    byteChars: 'ab12',
     incompleteChars: 'e'
   }
 ```
@@ -47,7 +48,7 @@ parseHex('ab12e') =>
 parseHex('0xab12') =>
   {
     hasPrefix: true,
-    byteChars: 'ab12'
+    byteChars: 'ab12',
     incompleteChars: ''
   }
 ```

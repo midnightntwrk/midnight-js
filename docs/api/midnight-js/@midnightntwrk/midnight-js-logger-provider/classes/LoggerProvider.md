@@ -30,6 +30,8 @@ This package will be removed in the next major release.
 
 [`Logger`](#)
 
+The pino logger that receives every call.
+
 #### Returns
 
 `LoggerProvider`
@@ -102,9 +104,13 @@ This package will be removed in the next major release.
 
 [`LogLevel`](../../midnight-js/types/enumerations/LogLevel.md)
 
+The log level to check.
+
 #### Returns
 
 `boolean`
+
+Whether the pino logger has `level` enabled.
 
 #### Deprecated
 

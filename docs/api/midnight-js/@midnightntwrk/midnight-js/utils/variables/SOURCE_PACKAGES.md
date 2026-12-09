@@ -25,8 +25,8 @@ the underlying package is bumped.
 
 ### ledger
 
-> `readonly` **ledger**: `"@midnight-ntwrk/ledger"`
+> `readonly` **ledger**: `"@midnightntwrk/ledger"`
 
 ### onchainRuntime
 
-> `readonly` **onchainRuntime**: `"@midnight-ntwrk/onchain-runtime"`
+> `readonly` **onchainRuntime**: `"@midnightntwrk/onchain-runtime"`
