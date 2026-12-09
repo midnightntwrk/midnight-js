@@ -986,6 +986,12 @@ Re-exports [Ledger9FoundDeployTxData](../../../contracts/interfaces/Ledger9Found
 
 ***
 
+### Ledger9NotStoredError
+
+Re-exports [Ledger9NotStoredError](../../../contracts/classes/Ledger9NotStoredError.md)
+
+***
+
 ### Ledger9SubmitCallTxProviders
 
 Re-exports [Ledger9SubmitCallTxProviders](../../../contracts/type-aliases/Ledger9SubmitCallTxProviders.md)
@@ -1007,6 +1013,12 @@ Re-exports [Ledger9SubmitTxProviders](../../../contracts/type-aliases/Ledger9Sub
 ### Ledger9TransactionContext
 
 Re-exports [Ledger9TransactionContext](../../../contracts/interfaces/Ledger9TransactionContext.md)
+
+***
+
+### Ledger9UnconfirmedError
+
+Re-exports [Ledger9UnconfirmedError](../../../contracts/classes/Ledger9UnconfirmedError.md)
 
 ***
 
