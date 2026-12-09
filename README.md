@@ -252,7 +252,7 @@ yarn lint:fix
 | `yarn test:unit` | Run unit tests (excludes testkit) |
 | `yarn it` | Run integration tests |
 | `yarn e2e` | Run e2e tests |
-| `yarn e2e-single` | Run a single e2e test file |
+| `yarn e2e-single` | Run a single e2e test file. Set `MN_TEST_FILE` to its file name under `testkit-js/testkit-js-e2e/test/`, e.g. `MN_TEST_FILE=contracts.blocktime.it.test.ts yarn e2e-single` |
 
 #### Lint & Check
 

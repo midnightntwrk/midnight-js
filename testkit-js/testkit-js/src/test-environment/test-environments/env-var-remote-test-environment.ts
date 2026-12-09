@@ -41,12 +41,15 @@ export class EnvVarRemoteTestEnvironment extends RemoteTestEnvironment {
   /**
    * Returns the configuration for environment services based on environment variables.
    * Required environment variables:
-   * - MN_TEST_NETWORK_ID: Network identifier (e.g., 'testnet', 'devnet')
+   * - MN_TEST_NETWORK_ID: Network identifier used by the providers (e.g., 'undeployed', 'preview')
    * - MN_TEST_INDEXER: GraphQL API endpoint for the indexer
    * - MN_TEST_INDEXER_WS: WebSocket endpoint for the indexer
    * - MN_TEST_NODE: RPC endpoint for the blockchain node
+   * - MN_TEST_NODE_WS: WebSocket endpoint for the blockchain node
    * Optional environment variables:
    * - MN_TEST_FAUCET: API endpoint for requesting test tokens
+   * - MN_TEST_WALLET_NETWORK_ID: Network id the test wallets are built for (e.g., 'undeployed', 'preview');
+   *   not checked at startup, set it when the tests use wallets
    * @returns {EnvironmentConfiguration} Object containing service URLs from environment variables
    * @throws {MissingEnvironmentVariable} If any required environment variable is not set
    */
