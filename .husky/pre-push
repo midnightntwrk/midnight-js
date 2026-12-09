@@ -1,4 +1,5 @@
 git lfs pre-push "$@"
+node scripts/check-comment-blocks.mjs
 yarn lint
 yarn typecheck:tests
 yarn typecheck:consumer-e2e
