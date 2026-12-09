@@ -18,9 +18,11 @@ import { readFileSync } from 'node:fs';
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import {
   MaintenanceUpdate,
+  ReplaceAuthority,
   sampleCoinPublicKey,
   sampleContractAddress,
   sampleSigningKey,
+  signatureVerifyingKey,
   Transaction,
   type UnprovenTransaction
 } from '@midnightntwrk/midnight-js-protocol/v9';
@@ -44,6 +46,14 @@ const ttlOfTx = (handle: UnprovenTx): Date => {
   expect(others).toEqual([]);
   return intent.ttl;
 };
+
+const newCommitteeOf = (handle: UnprovenTx) =>
+  [...(ledgerTxOf(handle).intents?.values() ?? [])]
+    .flatMap((intent) => intent.actions)
+    .filter((action) => action instanceof MaintenanceUpdate)
+    .flatMap((update) => update.updates)
+    .filter((update) => update instanceof ReplaceAuthority)
+    .flatMap((update) => update.authority.committee);
 
 const toWholeSecond = (ms: number): number => Math.floor(ms / 1000) * 1000;
 
@@ -98,6 +108,41 @@ describe('governance/unproven-tx', () => {
     );
     expect(LedgerTransaction.isLedgerTransaction(tx)).toBe(true);
     expect({ era: tx.era, stage: tx.stage }).toEqual({ era: 'v9', stage: 'Unproven' });
+  });
+
+  it('createUnprovenReplaceAuthorityTx hands the contract to the supplied key and no other', async () => {
+    const tx = await createUnprovenReplaceAuthorityTx(
+      mockZKProvider,
+      mockCompiledContract,
+      dummyContractAddress,
+      dummySigningKey,
+      dummyContractState,
+      dummySigningKey2,
+      dummyCPK,
+      MOCK_CONFIG
+    );
+
+    expect(newCommitteeOf(tx)).toEqual([signatureVerifyingKey(dummySigningKey)]);
+  });
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['a key with no signature kind', { value: sampleSigningKey().value }]
+  ])('createUnprovenReplaceAuthorityTx refuses %s as the new authority', async (_, newAuthority) => {
+    await expect(
+      createUnprovenReplaceAuthorityTx(
+        mockZKProvider,
+        mockCompiledContract,
+        dummyContractAddress,
+        // @ts-expect-error a plain JavaScript caller can pass what the parameter type forbids
+        newAuthority,
+        dummyContractState,
+        dummySigningKey2,
+        dummyCPK,
+        MOCK_CONFIG
+      )
+    ).rejects.toThrow();
   });
 
   it('createUnprovenRemoveVerifierKeyTx returns an unproven v9 handle', async () => {

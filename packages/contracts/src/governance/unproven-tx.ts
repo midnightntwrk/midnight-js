@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+import { SigningKey as PlatformSigningKey } from '@midnightntwrk/midnight-js-protocol/platform-js';
 import { Intent, type MaintenanceUpdate, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type CompiledContract, ContractExecutable } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { type Contract, ProvableCircuitId, VerifierKey as ContractVerifierKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
@@ -24,7 +25,6 @@ import type {
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import {
   asContractAddress,
-  asEffectOption,
   LedgerTransaction,
   makeLedger9ContractExecutableRuntime,
   type MidnightConfig,
@@ -33,6 +33,7 @@ import {
   type ZKConfigProvider
 } from '@midnightntwrk/midnight-js-types';
 import { intentTtl } from '@midnightntwrk/midnight-js-utils';
+import { Option } from 'effect';
 
 
 export const unprovenTxFromContractUpdates = async (
@@ -66,7 +67,7 @@ export const createUnprovenReplaceAuthorityTx = <C extends Contract.Any>(
 
   return unprovenTxFromContractUpdates(async () => {
     return (await contractRuntime.runPromise(contractExec.replaceContractMaintenanceAuthority(
-      asEffectOption(newAuthority),
+      Option.some({ tag: newAuthority.tag, value: PlatformSigningKey.Value(newAuthority.value) }),
       {
         address: asContractAddress(contractAddress),
         contractState
