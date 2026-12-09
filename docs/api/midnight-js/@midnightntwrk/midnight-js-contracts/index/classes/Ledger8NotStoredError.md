@@ -18,8 +18,8 @@ which of the two writes the store refused.
 refused the new key (`stage` is `'signing-key'`). The key held before no longer authorizes anything
 on the contract, so this is the only copy of the one that does.
 
-[Ledger8NotStoredError.signingKey](#signingkey) is NAMED but never rendered into the message, and is
-not enumerable.
+[Ledger8NotStoredError.signingKey](#signingkey) and, for a deploy with a private state,
+[Ledger8NotStoredError.privateState](#privatestate) are never rendered into the message and are not enumerable.
 
 ## See
 
@@ -34,7 +34,7 @@ even where only one write can strand it.
 
 ### Constructor
 
-> **new Ledger8NotStoredError**(`operation`, `contractAddress`, `signingKey`, `stage`, `cause`): `Ledger8NotStoredError`
+> **new Ledger8NotStoredError**(`operation`, `contractAddress`, `signingKey`, `stage`, `cause`, `privateState?`): `Ledger8NotStoredError`
 
 #### Parameters
 
@@ -71,6 +71,12 @@ missing.
 `unknown`
 
 What the private-state provider rejected with.
+
+##### privateState?
+
+`unknown`
+
+The constructor's private state, for a deploy that has one.
 
 #### Returns
 
@@ -145,6 +151,12 @@ What the private-state provider rejected with.
 ### operation
 
 > `readonly` **operation**: [`Ledger8KeyedOperation`](../type-aliases/Ledger8KeyedOperation.md)
+
+***
+
+### privateState?
+
+> `readonly` `optional` **privateState?**: `unknown`
 
 ***
 

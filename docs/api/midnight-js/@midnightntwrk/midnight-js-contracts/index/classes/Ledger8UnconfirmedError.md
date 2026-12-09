@@ -24,8 +24,8 @@ it may have, so this error carries it.
 Branch on `cause` for the underlying failure. It is wrapped rather than replaced, so a
 `cause instanceof EraInvariantViolationError`, its method and its registered code stay reachable.
 
-[Ledger8UnconfirmedError.signingKey](#signingkey) is NAMED but never rendered into the message, and is
-not enumerable.
+[Ledger8UnconfirmedError.signingKey](#signingkey) and, for a deploy with a private state,
+[Ledger8UnconfirmedError.privateState](#privatestate) are never rendered into the message and are not enumerable.
 
 ## See
 
@@ -39,7 +39,7 @@ not enumerable.
 
 ### Constructor
 
-> **new Ledger8UnconfirmedError**(`operation`, `contractAddress`, `signingKey`, `cause`): `Ledger8UnconfirmedError`
+> **new Ledger8UnconfirmedError**(`operation`, `contractAddress`, `signingKey`, `cause`, `privateState?`): `Ledger8UnconfirmedError`
 
 #### Parameters
 
@@ -68,6 +68,12 @@ replacement would install. Sampled when the caller named none, and then this is 
 `unknown`
 
 Why the operation could not be confirmed.
+
+##### privateState?
+
+`unknown`
+
+The constructor's private state, for a deploy that has one.
 
 #### Returns
 
@@ -113,6 +119,12 @@ authority the replacement targets.
 > `readonly` **operation**: [`Ledger8KeyedOperation`](../type-aliases/Ledger8KeyedOperation.md)
 
 Which submitted operation could not be confirmed.
+
+***
+
+### privateState?
+
+> `readonly` `optional` **privateState?**: `unknown`
 
 ***
 

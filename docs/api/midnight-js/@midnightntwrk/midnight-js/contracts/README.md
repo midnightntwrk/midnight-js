@@ -23,6 +23,8 @@
 - [Ledger8NotStoredError](classes/Ledger8NotStoredError.md)
 - [Ledger8SigningKeyError](classes/Ledger8SigningKeyError.md)
 - [Ledger8UnconfirmedError](classes/Ledger8UnconfirmedError.md)
+- [Ledger9NotStoredError](classes/Ledger9NotStoredError.md)
+- [Ledger9UnconfirmedError](classes/Ledger9UnconfirmedError.md)
 - [LedgerParametersUnservedError](classes/LedgerParametersUnservedError.md)
 - [NetworkVersionReadFailedError](classes/NetworkVersionReadFailedError.md)
 - [NetworkVersionStateMismatchError](classes/NetworkVersionStateMismatchError.md)

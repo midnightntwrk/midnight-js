@@ -47,6 +47,17 @@ When the chain records the deployment with a non-success status. It
 
 ## Throws
 
+When the deployment was submitted but could not be confirmed (the
+        `submitTx` call failed, or the record could not be read). It carries the signing key and the constructor's
+        private state; nothing is stored.
+
+## Throws
+
+When the deployment was confirmed but the store refused a write. The
+        signing key is written first; the error carries it and the private state.
+
+## Throws
+
 When `privateStateId` is present without
         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
         Raised before anything is built or submitted.
