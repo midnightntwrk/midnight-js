@@ -29,7 +29,8 @@ from two places:
 | `level-private-state-provider` | `level` | `browser` field: IndexedDB in a browser, LevelDB on Node |
 
 A browser also has to provide WebAssembly, `DecompressionStream` (indexer
-subscriptions), Web Crypto and IndexedDB (private state).
+subscriptions) and IndexedDB (private state). Web Crypto is preferred for private
+state encryption, with a JavaScript fallback.
 
 ## Decision
 
@@ -37,7 +38,7 @@ We will state runtime support in three tiers, and a runtime's tier is decided by
 CI runs, never by intent.
 
 1. **Supported and tested.** CI runs the code on it whenever `packages/` or the harness changes.
-   - Node.js: the `.nvmrc` version (all tests) and the `engines.node` minimum (the
+   - Node.js: the `.nvmrc` version (unit and end-to-end tests) and the `engines.node` minimum (the
      unit tests of `packages/*`).
    - Browser engines: Chromium, Firefox and WebKit, at the builds the locked Playwright
      version ships, bundled by Vite with `vite-plugin-wasm`.

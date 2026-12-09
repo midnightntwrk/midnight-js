@@ -87,8 +87,8 @@ jobs:
     name: Build Midnight.js
     uses: ./.github/workflows/ci-midnight-js.yml
     with:
-      # `build_consumer_e2e` too, because this is the only leg that lints and
-      # `e2e-tests/consumer/` is in its lint paths. Without it a PR whose whole range
+      # `build_consumer_e2e` and `build_browser_e2e` too, because this is the only leg that lints and
+      # `e2e-tests/` is in its lint paths. Without it a PR whose whole range
       # stays inside that directory skips the lint it is the sole subject of,
       # while still spending 13 minutes per Hard fork shard discovering the same
       # defect at runtime.

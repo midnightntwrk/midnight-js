@@ -51,12 +51,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
 
-      # No turbo cache: its key has no Node version, so it would hand this job
-      # output built under the `.nvmrc` Node.
+      # Neither cache: the turbo key has no Node version and the node_modules key
+      # names the `.nvmrc` one, so this job would trade output with the other Node.
       - name: Setup build environment
         uses: ./.github/actions/setup-build-env
         with:
           turbo-cache: 'false'
+          node-modules-cache: 'false'
 
       # `yarn constraints` keeps `engines.node` of every package equal to the root one.
       - name: Read the minimum Node.js from engines

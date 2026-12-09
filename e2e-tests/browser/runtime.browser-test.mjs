@@ -51,7 +51,7 @@ describe('browser runtime', () => {
     expect(new Uint8Array(fromHex(hex))).toEqual(bytes);
   });
 
-  // @midnightntwrk/wallet-sdk-address-format 4.0.1 and its @subsquid dependencies read the
+  // @midnightntwrk/wallet-sdk-address-format and its @subsquid dependencies read the
   // Node `Buffer` global (midnightntwrk/midnight-wallet#1000). Once fixed this turns red; then assert:
   // expect(decode()).toBe('dca6896e7fe2f00a3d63be2168df8862cae24a770471e08c646d260db162675f');
   test('a Bech32m coin public key does not decode without a Buffer global', () => {

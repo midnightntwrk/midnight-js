@@ -15,6 +15,10 @@ inputs:
     description: "Set 'false' to neither restore nor save the turbo build cache: for jobs that build nothing, and for publish jobs, which build from source."
     required: false
     default: 'true'
+  node-modules-cache:
+    description: "Set 'false' to neither restore nor save node_modules: for a job that installs under a Node.js other than the .nvmrc one, which the cache key names."
+    required: false
+    default: 'true'
   testkit-docker-env:
     description: Value exported as TESTKIT_DOCKER_ENV before loading .envrc (empty falls back to the .envrc default).
     required: false
@@ -44,6 +48,7 @@ runs:
       uses: ./.github/actions/setup-npm
 
     - name: Cache node_modules
+      if: inputs.node-modules-cache == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6.1.0
       with:
         path: '**/node_modules'

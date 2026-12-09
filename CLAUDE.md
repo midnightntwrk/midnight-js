@@ -30,6 +30,7 @@ Directories:
 ```
 packages/           # Core framework packages
 testkit-js/         # Testing infrastructure
+e2e-tests/          # Harnesses outside the workspaces: consumer (install smoke, hard fork), browser
 build-tools/        # Build configuration
 ```
 
@@ -87,9 +88,10 @@ All CI checks block merge unless noted:
 | License Headers | Apache 2.0 header on `.ts`, `.js`, `.sh`, `Dockerfile*` |
 | Build + Lint + Unit Tests | Turbo build, ESLint, Vitest with coverage |
 | Integration Tests | Docker-based provider tests (skip: `[skip_it]` in commit message) |
+| Runtimes | Browser bundle and tests (Chromium, Firefox, WebKit); unit tests on the minimum Node.js from `engines` |
 | API Docs | TypeDoc generation (non-blocking) |
 
-CI uses path filtering: midnight-js jobs run only if `packages/**` changed; testkit jobs if `packages/**` or `testkit-js/**` changed. Changes to the shared root config listed under `shared` in `.github/workflows/ci.yml` (workflows, `yarn.lock`, root `package.json`, any `turbo.json`, `build-tools/`, ...) trigger everything.
+CI uses path filtering: midnight-js jobs run only if `packages/**` or `e2e-tests/**` changed; testkit jobs if `packages/**` or `testkit-js/**` changed. Changes to the shared root config listed under `shared` in `.github/workflows/ci.yml` (workflows, `yarn.lock`, root `package.json`, any `turbo.json`, `build-tools/`, ...) trigger everything.
 
 ## PR Conventions
 
