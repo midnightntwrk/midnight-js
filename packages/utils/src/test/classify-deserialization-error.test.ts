@@ -224,7 +224,7 @@ describe('classify — source dispatch (shared patterns)', () => {
   );
 });
 
-describe('classify — mitigation generation (D12: keyed on classification × source)', () => {
+describe('classify — mitigation generation (keyed on classification × source)', () => {
   it('version-mismatch mitigation references the structural tag and the underlying package families', () => {
     const err = new Error(
       "expected header tag 'midnight:contract-state[v6]:', got 'midnight:contract-state[v5]:'"
@@ -240,7 +240,7 @@ describe('classify — mitigation generation (D12: keyed on classification × so
     // The hint MUST NOT reference midnight-js-protocol — consumers may import the underlying libs directly.
     expect(joined).not.toContain('midnight-js-protocol');
     // The hint MUST NOT hardcode major-version suffixes (they go stale on bump).
-    expect(joined).not.toMatch(/ledger-v\d/);
+    expect(joined).not.toMatch(/(ledger|onchain-runtime)-v\d/);
   });
 
   it('format-mismatch mitigation focuses on byte corruption, not version', () => {

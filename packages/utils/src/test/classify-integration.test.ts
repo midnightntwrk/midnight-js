@@ -18,7 +18,7 @@
  *
  * Acts as a CANARY: if `@midnightntwrk/ledger-vN` or any underlying source
  * library changes error message strings (e.g. on a major bump), one or more
- * tests fail loudly and force a refresh of `patterns.ts` (spec §7.1).
+ * tests fail loudly and force a refresh of `patterns.ts`.
  *
  * Test strategy: craft bad inputs deterministically rather than via
  * serialize-then-mutate (which would require building real ledger objects).
@@ -107,7 +107,7 @@ describe('integration: ledger source — Pattern #1 (tag mismatch)', () => {
     // direction may or may not be inferable — accept either undefined or set
   });
 
-  it('extracted.dataType is populated from the WASM error prefix (D9 override)', () => {
+  it('extracted.dataType is populated from the WASM error prefix', () => {
     const oldTag = headerBytes('midnight:contract-state[v5]:');
 
     const err = catchDeserError(() => deserializeLedger9ContractState(oldTag, { caller }));
@@ -185,7 +185,7 @@ describe('integration: onchain-runtime source — StateValue', () => {
   });
 });
 
-describe('integration: mitigation hints rendered (D12 — keyed on classification × source)', () => {
+describe('integration: mitigation hints rendered (keyed on classification × source)', () => {
   it('version-mismatch error references the structural tag and underlying packages', () => {
     const err = catchDeserError(() =>
       deserializeLedger9ContractState(headerBytes('midnight:contract-state[v5]:'), { caller })

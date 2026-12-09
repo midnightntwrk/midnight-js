@@ -553,7 +553,7 @@ hierarchy, because neither is an indexer fault: `DeserializationError`
 (`midnight-js-protocol`), raised when the pre-fork runtime cannot be acquired
 for a v8-era record — an installation or bundling problem in your own
 dependency tree. `TagParseError` (no supported version tag),
-`InvalidArgumentError` (a bad `maxWaitMs`) and `WatchTimeoutError` (a watch
+`InvalidArgumentError` (a malformed contract address or a bad `maxWaitMs`) and `WatchTimeoutError` (a watch
 that passed its `maxWaitMs`) are not `IndexerError`s either.
 
 The v9 record includes:

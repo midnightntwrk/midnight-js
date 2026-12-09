@@ -8,7 +8,7 @@ title: ErrorBoundaries
 Like every midnight-js error it extends `MidnightJsError` and carries a registered
 `code` and `category` (ADR 0017).
 
-Two failure classes deliberately escape that check. Both report something that is
+Two failure classes are deliberately kept outside it. Both report something that is
 NOT an indexer fault, and wrapping them would hide what they are — sending a
 caller to investigate the indexer over a problem that is somewhere else entirely.
 
@@ -36,8 +36,9 @@ Three more errors a call can raise are not `IndexerError`s either:
 
 - `TagParseError` (`midnight-js-utils`): a state or payload carries no supported
   version tag.
-- `InvalidArgumentError` (`midnight-js-protocol`): a `watchFor*` call got a
-  `maxWaitMs` that is not a positive integer within the timer limit.
+- `InvalidArgumentError` (`midnight-js-protocol`): a malformed contract address,
+  or a `watchFor*` call got a `maxWaitMs` that is not a positive integer within
+  the timer limit.
 - `WatchTimeoutError` (`midnight-js-types`): a `watchFor*` call waited longer
   than its `maxWaitMs`.
 

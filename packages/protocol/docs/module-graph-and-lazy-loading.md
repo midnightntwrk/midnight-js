@@ -50,8 +50,8 @@ the re-export adds nothing to the eager graph; `dist-laziness.test.ts` holds it.
 deliberately not on the root barrel: the root links far more, and a consumer that
 needs one of them should not link the rest. `./prove` keeps the ledger 8 runtime
 behind the dynamic import in `loadLedger8Protocol`, so importing it does not load
-the v8 WASM. `dist-laziness.test.ts` checks that `./transaction` links no ledger
-statically; `./prove` has no such check.
+the v8 WASM. `dist-laziness.test.ts` checks that `./transaction` does not link the ledger 8
+runtime statically (it does link ledger 9); `./prove` has no such check.
 
 ## Where `LEDGER_ERAS` lives, and the cycle it avoids
 

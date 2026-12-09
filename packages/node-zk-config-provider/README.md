@@ -110,7 +110,8 @@ refused with `ZkArtifactIntegrityError`; reading `contract-info.json` alone need
 Every contract operation reads the declared `runtime-version`, for contracts of
 every era. When neither file declares it, this provider throws
 `ZkArtifactContractInfoError`; the `contracts` package turns that into
-`EraMismatchError` reason `'artifact-era-undeclared'`. A custom
+`EraMismatchError` reason `'artifact-era-undeclared'`. With `expectedManifestHash`
+set, a missing manifest throws `ZkArtifactIntegrityError` instead. A custom
 `ZKConfigProvider` must override `getArtifactRuntimeVersion()` for the same reason.
 
 ## Exports

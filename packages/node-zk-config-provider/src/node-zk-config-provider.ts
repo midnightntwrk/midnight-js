@@ -127,7 +127,7 @@ export class NodeZkConfigProvider<K extends string> extends ZKConfigProvider<K> 
    * @returns The declared runtime version, verbatim.
    * @throws ZkArtifactContractInfoError if the description is absent or declares no runtime version.
    * @throws ZkArtifactIntegrityError if the description is not covered by the manifest under a mode
-   * that requires it.
+   * that requires it, or if `expectedManifestHash` is set and the manifest is missing.
    */
   override async getArtifactRuntimeVersion(): Promise<string> {
     // Clears itself on failure, so a transient error is retried, not remembered (see ADR 0012).
