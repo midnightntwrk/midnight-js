@@ -17,7 +17,7 @@ import { PRIVATE_STATE_ROOT_PATH, PrivateStateSerializationError } from '@midnig
 import { Buffer } from 'buffer';
 
 // Matched by prototype identity: superjson restores a subclass as its base type, so a subclass is
-// refused. No BigInt64Array/BigUint64Array (superjson throws on them). Buffer needs the transformer
+// refused. No BigInt64Array/BigUint64Array (superjson before 2.2.7 throws on them). Buffer needs the transformer
 // registered in level-private-state-provider.ts. Array, Map, Set and objects are walked instead.
 const RESTORED_PROTOTYPES: ReadonlySet<unknown> = new Set<unknown>([
   Date.prototype,
