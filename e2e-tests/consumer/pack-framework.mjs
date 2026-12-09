@@ -14,7 +14,7 @@
 //
 // @ts-check
 //
-// Packs every publishable workspace into `consumer-e2e/.tarballs/` and writes a
+// Packs every publishable workspace into `e2e-tests/consumer/.tarballs/` and writes a
 // manifest of name -> tarball path.
 //
 // This is what makes the personas *consumers* rather than workspace members.
@@ -30,7 +30,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const CONSUMER_E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(CONSUMER_E2E_DIR, '..');
+const REPOSITORY_ROOT = path.resolve(CONSUMER_E2E_DIR, '..', '..');
 const TARBALL_DIR = path.join(CONSUMER_E2E_DIR, '.tarballs');
 const MANIFEST_PATH = path.join(TARBALL_DIR, 'manifest.json');
 

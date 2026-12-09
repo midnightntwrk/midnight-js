@@ -54,7 +54,7 @@ const LINKER = argv.find((argument) => !argument.startsWith('--')) ?? 'pnp';
  * it. A shard also builds only its OWN ledger 8 twin, so the largest prover
  * keys stop being everyone's bill.
  *
- *   node consumer-e2e/fork-matrix-smoke.mjs pnp --contracts=simple
+ *   node e2e-tests/consumer/fork-matrix-smoke.mjs pnp --contracts=simple
  */
 const CONTRACTS_FLAG = '--contracts=';
 const requestedContracts = argv
@@ -72,7 +72,7 @@ const WALLET_SEED = '00000000000000000000000000000000000000000000000000000000000
 // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
 const NODE_INTERNAL_WS_URL = 'ws://node:9944';
 
-const logger = createLogger(path.join(REPOSITORY_ROOT, 'consumer-e2e', 'fork-matrix.log'));
+const logger = createLogger(path.join(REPOSITORY_ROOT, 'e2e-tests', 'consumer', 'fork-matrix.log'));
 
 // The compose files live in `testkit-js/`, and the default configuration resolves
 // them against `process.cwd()` -- which for this script is the repository root.
@@ -320,7 +320,7 @@ const main = async () => {
     // node's log.
     if (outcome === undefined || outcome.code !== 0) {
       const captured = await environment
-        .captureContainerLogs(path.join(REPOSITORY_ROOT, 'consumer-e2e', 'stack-logs'))
+        .captureContainerLogs(path.join(REPOSITORY_ROOT, 'e2e-tests', 'consumer', 'stack-logs'))
         .catch((error) => {
           process.stdout.write(`Could not capture container logs: ${describeError(error)}\n`);
           return [];

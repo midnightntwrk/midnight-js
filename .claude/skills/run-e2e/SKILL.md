@@ -43,7 +43,7 @@ cd testkit-js/testkit-js-e2e && MN_TEST_FILE=<file name> MN_DEBUG=true yarn e2e-
 Runs the hard-fork lane locally instead of waiting for CI:
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) node consumer-e2e/fork-matrix-smoke.mjs pnp --contracts=<shard>
+GITHUB_TOKEN=$(gh auth token) node e2e-tests/consumer/fork-matrix-smoke.mjs pnp --contracts=<shard>
 ```
 
 - `GITHUB_TOKEN` must be a GitHub token. An npm token gives `401 Unauthorized` when the

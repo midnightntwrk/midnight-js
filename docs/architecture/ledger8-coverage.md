@@ -8,7 +8,7 @@ Covers `testkit-js/testkit-js-e2e/test/ledger8-call.v8era.it.test.ts`, the twin 
 ## Purpose
 
 Exercise the ledger 8 call pipeline against a live pre-fork chain from the default testkit
-suite, rather than only from the `Hard fork` lane in `consumer-e2e`.
+suite, rather than only from the `Hard fork` lane in `e2e-tests/consumer`.
 
 The fork lane is sharded, outside the default matrix and minutes per shard. That cost shapes what
 happens when it goes red: #1345 was a real defect in the ledger 8 pipeline, it did turn that lane
@@ -150,8 +150,8 @@ Caused by: expected instance of LedgerParameters
 This is not a fork defect and not specific to the pre-fork lane. It is reached by any ledger 8
 deploy or call made from inside the workspace, on either side of the boundary, and it had never been
 observed because nothing in the workspace had ever made one. The `Hard fork` lane is not a
-counter-example: `consumer-e2e` personas install outside the repository under an isolated linker,
-where the same alias *does* collapse the two names. `consumer-e2e/personas.mjs` documents the alias
+counter-example: `e2e-tests/consumer` personas install outside the repository under an isolated linker,
+where the same alias *does* collapse the two names. `e2e-tests/consumer/personas.mjs` documents the alias
 and why it is needed; the isolated linker is what the lane actually runs under.
 
 The rule the fix follows: **a transaction crosses into another ledger copy as bytes, and the receiver

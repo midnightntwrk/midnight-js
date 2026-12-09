@@ -19,7 +19,7 @@
 // Builds each dApp persona outside the workspace, installs it from the packed
 // framework tarballs with an isolated linker, and runs its entry. Usage:
 //
-//   node consumer-e2e/linker-smoke.mjs [pnpm|pnp] [ledger8|current] ...
+//   node e2e-tests/consumer/linker-smoke.mjs [pnpm|pnp] [ledger8|current] ...
 //
 // Defaults to every linker and every persona.
 

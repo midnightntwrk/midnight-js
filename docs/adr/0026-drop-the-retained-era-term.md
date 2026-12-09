@@ -36,7 +36,7 @@ We drop the term "retained era".
 - These keep the word:
   - ADR file names, because code and docs link to them.
   - Text that discusses the word itself, such as ADR 0018's context.
-  - The `consumer-e2e/.retained/` directory and comments in CI workflows. The hard fork workflow
+  - The `e2e-tests/consumer/.retained/` directory and comments in CI workflows. The hard fork workflow
     caches that path, so it changes in a CI change, not here.
   - Files pinned byte for byte by a test: the released v5.0.0 migration guide recipe and the
     `private-counter-twin` contract source.

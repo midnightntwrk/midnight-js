@@ -20,10 +20,10 @@ that runs correctly inside the monorepo belongs under `packages/` or
 
 ```bash
 yarn build
-node consumer-e2e/pack-framework.mjs
-node consumer-e2e/linker-smoke.mjs            # every persona x linker
-node consumer-e2e/linker-smoke.mjs pnp ledger8
-node consumer-e2e/fork-matrix-smoke.mjs pnp           # needs Docker
+node e2e-tests/consumer/pack-framework.mjs
+node e2e-tests/consumer/linker-smoke.mjs            # every persona x linker
+node e2e-tests/consumer/linker-smoke.mjs pnp ledger8
+node e2e-tests/consumer/fork-matrix-smoke.mjs pnp           # needs Docker
 ```
 
 ## These scripts are typechecked
@@ -224,7 +224,7 @@ does land, it observes the real race, and no injected version can.
 
 The undiagnosed refusals are the informative part. Each was a real refusal that
 `handleSubmitRejection`
-([`packages/contracts/src/internal/stale-head.ts`](../packages/contracts/src/internal/stale-head.ts))
+([`packages/contracts/src/internal/stale-head.ts`](../../packages/contracts/src/internal/stale-head.ts))
 re-threw unchanged, which places them BEFORE the indexer's head flipped: the
 re-read reported no movement, and saying nothing about a fork there is exactly
 right. The window in which a live call can observe `ForkCrossedDuringOperationError` is therefore
@@ -343,7 +343,7 @@ supported consumer linker — any PnP consumer of the wallet SDK hits these.
 > `736d45b4` (#1276). The keep-state call it reports as refused now succeeds, so
 > the fork crossing is 7/7 for the counter, and the matrix has since been widened to six more
 > contracts on both eras. The current picture is whatever
-> [`.github/workflows/ci-hardfork.yml`](../.github/workflows/ci-hardfork.yml)
+> [`.github/workflows/ci-hardfork.yml`](../../.github/workflows/ci-hardfork.yml)
 > reports on the head being read: it runs this scenario on every PR, one
 > contract per shard, and is a blocking gate. The runs that established the
 > widened matrix are recorded in #1296. The table and the diagnosis below are

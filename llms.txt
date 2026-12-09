@@ -8,7 +8,7 @@ Midnight.js provides comprehensive tools for deploying and interacting with smar
 
 - **License:** Apache 2.0
 - **Language:** TypeScript
-- **Runtime:** Node.js >=22, Browser
+- **Runtime:** Node.js >=22.12; browsers (Chromium, Firefox, WebKit) through a bundler with WebAssembly support
 - **Build System:** Turbo monorepo, Yarn workspaces
 - **Testing:** Vitest
 

@@ -34,7 +34,8 @@
     "@midnightntwrk/midnight-js-protocol": "workspace:*",
     "@midnightntwrk/midnight-js-types": "workspace:*",
     "@midnightntwrk/wallet-sdk-address-format": "4.0.1",
-    "@noble/hashes": "^2.4.0"
+    "@noble/hashes": "^2.4.0",
+    "buffer": "^6.0.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

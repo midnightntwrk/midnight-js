@@ -25,13 +25,13 @@ jobs:
     uses: ./.github/workflows/ci-base.yml
     with:
       yarn_filter: ./packages/*
-      # `.github/scripts` and `consumer-e2e` ride along here because this is the
+      # `.github/scripts` and `e2e-tests` ride along here because this is the
       # only leg that lints, and neither had a lint of its own: the
-      # workflow-permissions gate lives in the first, and the second is the code
+      # workflow-permissions gate lives in the first, and `e2e-tests/consumer` is the code
       # the Consumer E2E and Hard fork lanes EXECUTE. Until this list named it,
       # an undeclared binding shipped and cost a 13-minute shard to find (#1288,
       # fixed in `1d9d0ebc`).
-      yarn_lint_paths: ./packages .github/scripts ./consumer-e2e
+      yarn_lint_paths: ./packages .github/scripts ./e2e-tests
     secrets: inherit
 
   cd-prerelease:

@@ -571,7 +571,7 @@ const tenMinutesAgo = () => BigInt(Math.floor(Date.now() / 1000)) - 600n;
  * difference in the framework and not in the contract.
  *
  * `events` has no twin: `emit` is not a language-0.23 form. See
- * `consumer-e2e/build-ledger8-twins.mjs`.
+ * `e2e-tests/consumer/build-ledger8-twins.mjs`.
  *
  * The post-fork call varies its domain separator or nonce where the circuit
  * mints, so a keep-state call cannot pass by re-minting the identical coin the
@@ -1364,7 +1364,7 @@ const IN_FLIGHT_PROBE_TIMEOUT = IN_FLIGHT_DEADLINE + IN_FLIGHT_CALL_TIMEOUT + 60
  * `handleSubmitRejection` re-reads the head, sees the era move forward, and
  * raises `ForkCrossedDuringOperationError` with the two-step remediation rather than a decode
  * failure. Until now nothing observed that on a live chain -- it is covered by
- * unit tests against mocks, and `consumer-e2e/README.md` recorded the deploy
+ * unit tests against mocks, and `e2e-tests/consumer/README.md` recorded the deploy
  * branch as unreachable from any entry point at all.
  *
  * IT CANNOT BE ASSERTED, because hitting it is a race this harness does not
@@ -1549,7 +1549,7 @@ await leg('pre-fork ledger 8 call', async () => {
     // is the EMPTY tuple -- not absent, and not arguments the circuit does not
     // take. This call site once had the name wrong and the arguments wrong, and
     // neither was caught because nothing typechecked this file.
-    // `consumer-e2e/tsconfig.json` is what now does: either mistake fails the
+    // `e2e-tests/consumer/tsconfig.json` is what now does: either mistake fails the
     // `typecheck:consumer-e2e` lane in seconds instead of a Hard fork shard in
     // thirteen minutes.
     compiledContract: new Contract({}),
@@ -1815,7 +1815,7 @@ await probe('pre-fork deploy of a current-era contract', async () => {
 //
 // Why these legs HOLD a submission rather than race one, what each of the three
 // injects, and why the mechanism first proposed for them cannot work, are in
-// `consumer-e2e/README.md` under "The three legs that do not race". There rather
+// `e2e-tests/consumer/README.md` under "The three legs that do not race". There rather
 // than here, because two copies of a measured number drift the first time one of
 // them is re-measured.
 //
