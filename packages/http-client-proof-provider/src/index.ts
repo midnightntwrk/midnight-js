@@ -16,11 +16,14 @@
 // Transaction-level proving (ProofProvider).
 export {
   DEFAULT_CONFIG,
-  httpClientProofProvider} from './http-client-proof-provider';
+  httpClientProofProvider,
+  type HttpClientProofProviderOptions
+} from './http-client-proof-provider';
 
 // Circuit-level proving (ProvingProvider), through the proof server's /check and /prove.
 export {
   DEFAULT_TIMEOUT,
   httpClientProvingProvider,
-  type ProvingProviderConfig
+  type ProvingProviderConfig,
+  type TimeoutAwareProvingProvider
 } from './http-client-proving-provider';
