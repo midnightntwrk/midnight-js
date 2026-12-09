@@ -65,6 +65,9 @@ const failOnNodeBuiltins = () => ({
 export default defineConfig({
   root: here,
   plugins: [wasm(), browserEntriesModule(), failOnNodeBuiltins()],
+  // The dev server cannot see through the virtual entry list. Without the real files it finds
+  // dependencies mid-run, re-optimizes and reloads the page, which fails a test at random.
+  optimizeDeps: { entries: ['*.browser-test.mjs', '../../packages/*/dist/**/*.js'] },
   build: {
     write: false,
     target: 'esnext',
