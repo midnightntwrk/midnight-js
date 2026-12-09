@@ -159,7 +159,7 @@
 ## Variables
 
 - [asContractAddress](variables/asContractAddress.md)
-- [asEffectOption](variables/asEffectOption.md)
+- [~~asEffectOption~~](variables/asEffectOption.md)
 - [assertProvidersSupportEra](variables/assertProvidersSupportEra.md)
 - [createLedger9MidnightProvider](variables/createLedger9MidnightProvider.md)
 - [createLedger9ProofProvider](variables/createLedger9ProofProvider.md)
