@@ -6,6 +6,10 @@
 
 # Interface: ProvingProviderConfig
 
+## Extended by
+
+- [`HttpClientProofProviderOptions`](HttpClientProofProviderOptions.md)
+
 ## Properties
 
 ### headers?

@@ -4,7 +4,7 @@
 
 [Midnight.js API Reference](../../../packages.md) / [@midnightntwrk/midnight-js-types](../README.md) / ReadingTheNetworkLedgerVersion
 
-# Reading the network head's era
+# Reading the network's ledger version
 
 `PublicDataProvider.queryLatestProtocolVersion` answers one question: which
 ledger era will a transaction being built NOW land in. This document records the

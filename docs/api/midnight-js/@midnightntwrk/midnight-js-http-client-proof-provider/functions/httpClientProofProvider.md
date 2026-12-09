@@ -28,9 +28,9 @@ also needs wallet and midnight providers that serve v8 (see `packages/types/docs
 
 #### options
 
-`HttpClientProofProviderOptions`\<`K`\>
+[`HttpClientProofProviderOptions`](../interfaces/HttpClientProofProviderOptions.md)\<`K`\>
 
-Connection and proving configuration — see HttpClientProofProviderOptions
+Connection and proving configuration — see [HttpClientProofProviderOptions](../interfaces/HttpClientProofProviderOptions.md)
 
 ### Returns
 
@@ -84,7 +84,7 @@ A ProofProvider instance that uses ProvingProvider internally
 
 ### Deprecated
 
-Use the HttpClientProofProviderOptions object form:
+Use the [HttpClientProofProviderOptions](../interfaces/HttpClientProofProviderOptions.md) object form:
 `httpClientProofProvider({ url, zkConfigProvider })`.
 
 ### Throws

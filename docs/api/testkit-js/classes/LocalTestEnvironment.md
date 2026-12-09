@@ -57,13 +57,13 @@ Logger instance for recording operations
 
 > **getEnvironmentConfiguration**(): [`EnvironmentConfiguration`](../interfaces/EnvironmentConfiguration.md)
 
-Returns the configuration for the testnet environment services.
+Returns the configuration for the local environment services.
 
 #### Returns
 
 [`EnvironmentConfiguration`](../interfaces/EnvironmentConfiguration.md)
 
-Object containing URLs for testnet services:
+Object containing URLs for local services:
 - indexer: GraphQL API endpoint for the indexer
 - indexerWS: WebSocket endpoint for the indexer
 - node: RPC endpoint for the blockchain node

@@ -21,6 +21,9 @@ binds deployed contracts to bundles by verifier key at resolution time.
 `node_modules` and hidden directories are not descended into, and discovery stops at a bundle
 (bundles do not nest).
 
+Every bundle is read with the default integrity options (`verify: 'require'`), so a bundle
+without a manifest is refused when its artifacts are read.
+
 ## Parameters
 
 ### artifactRoot
