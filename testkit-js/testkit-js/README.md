@@ -77,7 +77,7 @@ Set of functions that simplify testing of DApps in Midnight
    - env-var-remote
 
 If **MN_TEST_ENVIRONMENT** is not set, the default value will be `undeployed`.
-Any other value not listed above also selects `undeployed`, without a warning.
+Matching ignores case. Any other value not listed above also selects `undeployed`, without a warning.
 If **MN_TEST_ENVIRONMENT** is set to `undeployed`, the testing environment will be deployed locally using Docker.
 If **MN_TEST_ENVIRONMENT** is set to `qanet`, `preview`, `preprod`, or `env-var-remote` the testing environment will be the corresponding live network. The proof server still runs locally in Docker, unless you pass your own proof server container to `start()`.
 If **MN_TEST_ENVIRONMENT** is set to `env-var-remote`, below environment variables must be set:

@@ -136,7 +136,7 @@ NODE_OPTIONS=--max-old-space-size=8192 yarn build
 
 **Symptom:** Integration tests fail with connection errors.
 
-**Cause:** Integration tests need a running Docker daemon. `yarn it` (only `testkit-js/testkit-js` has this script) pulls the images and starts its own containers with testcontainers, so you do not need to run `docker compose up` first.
+**Cause:** Integration tests need a running Docker daemon. `yarn it` (only `testkit-js/testkit-js` has this script) pulls the images and starts its own containers with testcontainers, so you do not need to run `docker compose up` first. It reads `compose.yml` and `proof-server.yml` from `testkit-js/testkit-js`, but the files are in `testkit-js/`; a missing file fails with `no such file or directory`. One case also connects to the live `qanet` network.
 
 **Solution:**
 ```bash
@@ -145,6 +145,7 @@ docker info
 
 # Run the integration tests
 cd testkit-js/testkit-js
+cp ../compose.yml ../proof-server.yml .
 yarn it
 ```
 

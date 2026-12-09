@@ -74,7 +74,7 @@ Infrastructure Components
 ## Environment Configuration
 
 > **Two independent axes.** Don't conflate them:
-> - `MN_TEST_ENVIRONMENT` — **where** tests run (`undeployed` local stack, or a live network: `qanet` / `preview` / `preprod` / `env-var-remote`). Any other value silently selects the local stack.
+> - `MN_TEST_ENVIRONMENT` — **where** tests run (`undeployed` local stack, or a live network: `qanet` / `preview` / `preprod` / `env-var-remote`). Matching ignores case; any other value silently selects the local stack.
 > - `TESTKIT_DOCKER_ENV` — **which docker image versions** the local stack uses (`qanet` / `preview` / `preprod` / `mainnet` / `devnet` / `v8era`). The image-version sets `mainnet`, `devnet` and `v8era` exist only as version bundles; the test framework does not run against live mainnet or devnet.
 
 ### Environment Types
@@ -119,7 +119,7 @@ INDEXER_VERSION        # indexer-standalone image tag
 MIDNIGHT_NODE_VERSION  # midnight-node image tag
 ```
 
-With direnv these are exported automatically. To switch envs: `TESTKIT_DOCKER_ENV=qanet direnv reload`. See [DEVELOPMENT.md](../../DEVELOPMENT.md#testkit-environment-selection) for details.
+With direnv these are exported automatically. To switch envs: `export TESTKIT_DOCKER_ENV=qanet && direnv reload`. See [DEVELOPMENT.md](../../DEVELOPMENT.md#testkit-environment-selection) for details.
 
 ### Usage Examples
 
@@ -153,7 +153,7 @@ Only CI excludes these files. `yarn e2e` runs every file, so on the default
 the `v8era` image set and run the file on its own:
 
 ```bash
-TESTKIT_DOCKER_ENV=v8era direnv reload   # or: set -a; . ../env/v8era.env; set +a
+export TESTKIT_DOCKER_ENV=v8era && direnv reload   # or: set -a; . ../env/v8era.env; set +a
 MN_TEST_FILE=deploy.v8era.it.test.ts yarn e2e-single
 ```
 
@@ -274,7 +274,8 @@ yarn e2e-single       # Run single test file (requires MN_TEST_FILE environment 
 
 #### Timeouts
 `vitest.config.ts` sets `testTimeout` and `hookTimeout` to 5 minutes. `vite.setup.mjs`
-then sets `testTimeout` to 3 minutes on the local stack, or 10 minutes on a live network.
+then sets `testTimeout` to 3 minutes when `MN_TEST_ENVIRONMENT` is unset, empty or exactly `undeployed`,
+and to 10 minutes for any other value.
 `hookTimeout` stays at 5 minutes.
 
 ```typescript

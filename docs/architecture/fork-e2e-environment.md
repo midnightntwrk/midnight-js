@@ -100,5 +100,6 @@ identical to a successful override.
 
 Every image comes from Docker Hub. None of this stack's images are in the shared image cache that
 the other e2e jobs restore, so the CI lane pulls them all. It logs in to Docker Hub only for
-`fork.*` test files and only when `DOCKERHUB_USERNAME` is set. No Docker Hub credentials are
-configured for this repository today, so the login is skipped and the pulls are anonymous.
+`fork.*` test files and only when `DOCKERHUB_USERNAME` is set. No `DOCKERHUB_USERNAME` secret is
+set today (the organization provides `DOCKERHUB_USER` instead), so the login is skipped and the pulls
+are anonymous.

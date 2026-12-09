@@ -666,7 +666,7 @@ await testEnv.shutdown();
 
 | Variable | Values |
 |----------|--------|
-| `MN_TEST_ENVIRONMENT` | `undeployed`, `qanet`, `preview`, `preprod`, `env-var-remote`; any other value selects the local stack |
+| `MN_TEST_ENVIRONMENT` | `undeployed`, `qanet`, `preview`, `preprod`, `env-var-remote` (case-insensitive); any other value selects the local stack |
 | `MN_TEST_WALLET_SEED` | Comma-separated list of hex master seeds (optional; remote environments only, the local stack uses its genesis seeds) |
 | `MN_TEST_NETWORK_ID` | Network identifier (required for `env-var-remote`) |
 | `MN_TEST_INDEXER` | Custom indexer URL (required for `env-var-remote`) |

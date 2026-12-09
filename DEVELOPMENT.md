@@ -41,11 +41,13 @@ yarn test
 
 ## Integration Tests with Docker
 
-Integration tests need a running Docker daemon and the image-version variables
-(`PROOF_SERVER_VERSION`, `INDEXER_VERSION`, `MIDNIGHT_NODE_VERSION`; direnv sets them).
-You do not start any services yourself: `yarn it` pulls the images and starts its own
-containers through testcontainers, then stops them when the tests end. Only `testkit-js`
-has an `it` script.
+The integration tests (`testkit-js/testkit-js/test/*.it.test.ts`) are not run in CI. They need a running
+Docker daemon and the image-version variables (`PROOF_SERVER_VERSION`, `INDEXER_VERSION`,
+`MIDNIGHT_NODE_VERSION`; direnv sets them). `yarn it` (only `testkit-js` has this script) pulls the
+images and starts its own containers through testcontainers, but it reads `compose.yml` and
+`proof-server.yml` from its working directory, `testkit-js/testkit-js`, while the files are in
+`testkit-js/`. Copy them there before running it. One case also connects to the live `qanet`
+network.
 
 ```bash
 # Run integration tests (from root)
@@ -235,8 +237,8 @@ Both happen to use overlapping names (`qanet`/`preview`/`preprod`) because the e
 `testkit-js/compose.yml` and `testkit-js/proof-server.yml` resolve their image tags from `PROOF_SERVER_VERSION`, `INDEXER_VERSION`, and `MIDNIGHT_NODE_VERSION`. The active env file is picked by `TESTKIT_DOCKER_ENV`:
 
 ```bash
-TESTKIT_DOCKER_ENV=qanet direnv reload     # use qanet image versions
-TESTKIT_DOCKER_ENV=mainnet direnv reload   # use mainnet image versions
+export TESTKIT_DOCKER_ENV=qanet && direnv reload     # use qanet image versions
+export TESTKIT_DOCKER_ENV=mainnet && direnv reload   # use mainnet image versions
 ```
 
 To override versions without changing the env, source the file manually before running docker compose:
