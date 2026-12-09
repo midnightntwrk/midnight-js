@@ -183,14 +183,14 @@ Follow the checklists in [`docs/architecture/era-lifecycle.md`](./docs/architect
 - ✅ Use existing utility functions from `utils/`
 - ✅ Follow existing patterns in the codebase
 - ✅ Keep functions small and focused
-- ✅ Document public APIs with JSDoc
+- ✅ Give public exports a short JSDoc (see [Comments and design documents](#comments-and-design-documents))
 - ✅ Handle edge cases explicitly
 
 ### Don't
 
 - ❌ Use `any` type
 - ❌ Cast to `unknown` to bypass type checking
-- ❌ Add comments where code is self-explanatory
+- ❌ Put design decisions in comments (see [Comments and design documents](#comments-and-design-documents))
 - ❌ Create abstractions for single-use cases
 - ❌ Add dependencies without justification
 - ❌ Ignore linting errors
@@ -265,6 +265,41 @@ Before implementing, clarify:
 - [RxJS Guide](https://rxjs.dev/guide/overview)
 - [Vitest Documentation](https://vitest.dev/)
 - [Conventional Commits](https://www.conventionalcommits.org/)
+
+## Comments and design documents
+
+Design decisions live in design documents, not in code comments. A comment
+cannot be found or reviewed as a decision, and it goes stale next to the code.
+
+- A change that makes a design decision (a chosen approach, a rejected
+  alternative, a trade-off, a changed behavior) adds or updates an ADR in
+  `docs/adr/` or a page in `docs/` or `packages/*/docs/`.
+- Code links to the decision and does not restate it: `// see ADR 0025`, or
+  `@see {@link EraDispatch}` in JSDoc. Do not copy ADR text into comments.
+- Public exports: JSDoc with a one-sentence summary plus `@param` / `@returns` /
+  `@throws`. Say what a caller needs: what is thrown and when, units,
+  preconditions. Not why the API has this shape.
+- Internal code: no JSDoc. A comment only for a local *why* the code cannot show
+  (a ledger quirk, an upstream bug, a "do not simplify" guard), one or two lines.
+
+Where a decision goes. Each document has one job and links to the others instead
+of repeating them:
+
+| Where | What goes there | Test |
+|---|---|---|
+| `docs/adr/` | One decision that spans packages or the public API, or is costly to reverse, with the alternatives it rejected. | Would reversing it need a new ADR? |
+| `packages/*/docs/` | How one package's mechanism works and its local constraints (refusal order, pipeline steps, error taxonomy). Published by TypeDoc. Links to the ADR, does not restate it. | Does it explain how this package does it? |
+| `docs/guides/` | How a dApp developer uses it (flows, failure handling, examples). | Is the reader a dApp developer? |
+| `docs/architecture/` | Cross-package overviews that describe, not decide. | — |
+
+A long `@example` or a usage walkthrough in JSDoc moves to a guide, and the JSDoc
+links to it.
+
+`.husky/pre-push` runs `scripts/check-comment-blocks.mjs`. It fails when a NEW
+comment block in non-test `packages/*/src/**/*.ts` is longer than 15 lines under
+`src/internal/` or `src/lib/`, or 30 lines elsewhere. It compares against
+`origin/main` (override with `COMMENT_CHECK_BASE`). It counts only added lines,
+so a short comment can still hold a decision: reviewers check that too.
 
 ## Architecture Decision Records (ADRs)
 
