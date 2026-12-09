@@ -226,7 +226,8 @@ In a browser:
 - The browser must provide WebAssembly, `DecompressionStream`, Web Crypto and IndexedDB.
 - Known gap: a Bech32m coin or encryption public key fails to decode unless the dApp
   defines `globalThis.Buffer` (from the `buffer` package). The cause is in
-  `@midnightntwrk/wallet-sdk-address-format` and its dependencies.
+  `@midnightntwrk/wallet-sdk-address-format` and its dependencies
+  ([midnight-wallet#1000](https://github.com/midnightntwrk/midnight-wallet/issues/1000)).
 
 `@midnightntwrk/midnight-js-compact`, `@midnightntwrk/midnight-js-node-zk-config-provider`
 and `@midnightntwrk/testkit-js` are for Node.js only.

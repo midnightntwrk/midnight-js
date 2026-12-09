@@ -78,7 +78,7 @@ jobs:
               - 'packages/**'
               - 'testkit-js/**'
             consumer-e2e:
-              - 'consumer-e2e/**'
+              - 'e2e-tests/consumer/**'
             browser-e2e:
               - 'e2e-tests/browser/**'
 
@@ -88,7 +88,7 @@ jobs:
     uses: ./.github/workflows/ci-midnight-js.yml
     with:
       # `build_consumer_e2e` too, because this is the only leg that lints and
-      # `consumer-e2e/` is in its lint paths. Without it a PR whose whole range
+      # `e2e-tests/consumer/` is in its lint paths. Without it a PR whose whole range
       # stays inside that directory skips the lint it is the sole subject of,
       # while still spending 13 minutes per Hard fork shard discovering the same
       # defect at runtime.
@@ -118,7 +118,7 @@ jobs:
   # The fork-crossing gate: blocking, and expected green -- a red shard is a
   # regression to investigate, never a known state to wave through. The path
   # filter below also means the lane is SKIPPED, not passing, on a range that
-  # touches none of `packages/**`, `consumer-e2e/**` or the `shared` paths.
+  # touches none of `packages/**`, `e2e-tests/consumer/**` or the `shared` paths.
   hardfork:
     needs: ci
     name: Hard fork

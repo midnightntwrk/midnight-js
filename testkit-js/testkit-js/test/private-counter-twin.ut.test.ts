@@ -23,7 +23,7 @@ const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // `cross-window.ut.test.ts` against a frozen LevelDB store.
 const UNIT_SOURCE = resolve(PACKAGE_ROOT, 'src/fixtures/hf/private-counter-twin/private-counter.compact');
 // The e2e tier's copy, compiled by this repo's current `compactc` and driven
-// across a real fork by `consumer-e2e/fork-matrix-entry.mjs`.
+// across a real fork by `e2e-tests/consumer/fork-matrix-entry.mjs`.
 const E2E_SOURCE = resolve(PACKAGE_ROOT, '../testkit-js-e2e/src/contract/private-counter.compact');
 
 /**

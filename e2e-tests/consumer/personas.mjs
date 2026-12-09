@@ -30,7 +30,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CONSUMER_E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
-export const REPOSITORY_ROOT = path.resolve(CONSUMER_E2E_DIR, '..');
+export const REPOSITORY_ROOT = path.resolve(CONSUMER_E2E_DIR, '..', '..');
 export const TARBALL_DIR = path.join(CONSUMER_E2E_DIR, '.tarballs');
 
 /** Where each persona's contract module comes from, relative to the repository root. */
@@ -326,7 +326,7 @@ export const readManifest = () => {
   try {
     return JSON.parse(readFileSync(manifestPath, 'utf8'));
   } catch (error) {
-    throw new Error(`No tarball manifest at ${manifestPath}; run \`node consumer-e2e/pack-framework.mjs\` first`, {
+    throw new Error(`No tarball manifest at ${manifestPath}; run \`node e2e-tests/consumer/pack-framework.mjs\` first`, {
       cause: error
     });
   }

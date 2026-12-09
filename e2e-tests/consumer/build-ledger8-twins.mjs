@@ -26,9 +26,9 @@
 // in, which is why `counter-016`, at 27 KB, could be a checked-in fixture and
 // these cannot be.
 //
-//   node consumer-e2e/build-ledger8-twins.mjs            # build what is missing
-//   node consumer-e2e/build-ledger8-twins.mjs --force    # rebuild everything
-//   node consumer-e2e/build-ledger8-twins.mjs unshielded # one contract
+//   node e2e-tests/consumer/build-ledger8-twins.mjs            # build what is missing
+//   node e2e-tests/consumer/build-ledger8-twins.mjs --force    # rebuild everything
+//   node e2e-tests/consumer/build-ledger8-twins.mjs unshielded # one contract
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';

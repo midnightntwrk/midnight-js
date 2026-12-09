@@ -67,9 +67,9 @@ at the same time whether the oldest era stays.
 | 21 | ESLint import gates: the previous era's subpath gets the same gate `./v8` has today; the "Import from …/v9" messages name the new era | `eslint.config.mjs` | manual |
 | 22 | Barrel subpath of the current era (`./protocol/v9` today) | `packages/midnight-js/src/protocol/`, `packages/midnight-js/package.json` `exports` | manual |
 | 23 | Compact toolchain of the new era | `.envrc` `COMPACTC_VERSION`, then `yarn turbo compact` | manual |
-| 24 | Fixtures and twins compiled with the previous era's toolchain (today `counter-016`, `coin-receiver-016`, `private-counter-016`) | `testkit-js/testkit-js/src/fixtures/hf/`, `consumer-e2e/build-ledger8-twins.mjs`, `consumer-e2e/personas.mjs` | manual |
+| 24 | Fixtures and twins compiled with the previous era's toolchain (today `counter-016`, `coin-receiver-016`, `private-counter-016`) | `testkit-js/testkit-js/src/fixtures/hf/`, `e2e-tests/consumer/build-ledger8-twins.mjs`, `e2e-tests/consumer/personas.mjs` | manual |
 | 25 | Test environment of the previous era: images, compose wiring, CI lane and the `.v8era.` test files it selects by name | `testkit-js/env/v8era.env`, `testkit-js/compose.yml`, `.github/workflows/ci-testkit-js.yml`, `.github/workflows/ci-testkit-js-build.yml` | manual |
-| 26 | Fork-crossing stack and lane | `testkit-js/compose-fork.yml`, `.github/workflows/ci-hardfork.yml`, `consumer-e2e/fork-matrix-smoke.mjs`, `consumer-e2e/fork-crossing-entry.mjs`, [fork-e2e-environment.md](./fork-e2e-environment.md) | manual |
+| 26 | Fork-crossing stack and lane | `testkit-js/compose-fork.yml`, `.github/workflows/ci-hardfork.yml`, `e2e-tests/consumer/fork-matrix-smoke.mjs`, `e2e-tests/consumer/fork-crossing-entry.mjs`, [fork-e2e-environment.md](./fork-e2e-environment.md) | manual |
 | 27 | Docs that name the current era: README (glossary, providers, dependency table), ADRs, package docs, release notes, `breaking-changes.md`, migration guide, `llms.txt` "Ledger Eras and the Fork Window" | `README.md`, `docs/adr/`, `docs/architecture/`, `packages/*/docs/`, `docs/releases/`, `llms.txt` | manual |
 
 ## Remove an era

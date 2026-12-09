@@ -52,7 +52,7 @@ describe('browser runtime', () => {
   });
 
   // @midnightntwrk/wallet-sdk-address-format 4.0.1 and its @subsquid dependencies read the
-  // Node `Buffer` global. Once fixed upstream this turns red; then assert the decoded value:
+  // Node `Buffer` global (midnightntwrk/midnight-wallet#1000). Once fixed this turns red; then assert:
   // expect(decode()).toBe('dca6896e7fe2f00a3d63be2168df8862cae24a770471e08c646d260db162675f');
   test('a Bech32m coin public key does not decode without a Buffer global', () => {
     const bech32 = 'mn_shield-cpk_undeployed1mjngjmnlutcq50trhcsk3hugvt9wyjnhq3c7prryd5nqmvtzva0sn7kq7h';

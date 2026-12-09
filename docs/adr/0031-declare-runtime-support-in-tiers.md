@@ -72,7 +72,8 @@ required web APIs are the statement.
 - **Follow-ups:**
   - `@midnightntwrk/wallet-sdk-address-format` and its `@subsquid/*` dependencies read
     the `Buffer` global, which a browser does not have. Decoding a Bech32m key in a
-    browser fails unless the dApp defines `globalThis.Buffer`. A test pins this failure.
+    browser fails unless the dApp defines `globalThis.Buffer`. A test pins this failure. Tracked in
+    [midnight-wallet#1000](https://github.com/midnightntwrk/midnight-wallet/issues/1000).
   - Its `@subsquid/*` dependencies import Node's `assert`. The bundle check allows this
     one import by name.
   - A test on real mobile browsers, to move them out of "unverified".

@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-// `consumer-e2e` is not a workspace, so `turbo run test` never reaches it and
+// `e2e-tests/consumer` is not a workspace, so `turbo run test` never reaches it and
 // `yarn typecheck:consumer-e2e` was the only thing that read these files. This
 // config gives its PURE modules a suite, run by `yarn test:consumer-e2e` --
 // following `.github/scripts/vitest.config.mjs`, which exists for the same

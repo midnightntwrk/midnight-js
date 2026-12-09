@@ -64,7 +64,7 @@ jobs:
         run: yarn typecheck:consumer-e2e
 
       - name: Pack the framework
-        run: node consumer-e2e/pack-framework.mjs
+        run: node e2e-tests/consumer/pack-framework.mjs
 
       - name: Run the linker smoke
-        run: node consumer-e2e/linker-smoke.mjs
+        run: node e2e-tests/consumer/linker-smoke.mjs

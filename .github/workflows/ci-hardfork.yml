@@ -103,7 +103,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Pack the framework
-        run: node consumer-e2e/pack-framework.mjs
+        run: node e2e-tests/consumer/pack-framework.mjs
 
       # `compactc` 0.31.1 is fetched at run time and is the same download for every
       # shard, so it is cached on the version alone.
@@ -123,7 +123,7 @@ jobs:
         if: matrix.contract != 'events'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6.1.0
         with:
-          path: consumer-e2e/.retained/${{ matrix.contract }}
+          path: e2e-tests/consumer/.retained/${{ matrix.contract }}
           key: >-
             fork-twin-${{ matrix.contract }}-0.31.1-${{
               hashFiles(format('testkit-js/testkit-js-e2e/src/contract/{0}.compact', matrix.contract))
@@ -148,7 +148,7 @@ jobs:
       # while the scenario it guards cannot run is worse than no gate -- this
       # test was kept out of CI once already for exactly that reason.
       - name: Run the fork-crossing scenario
-        run: node consumer-e2e/fork-matrix-smoke.mjs pnp --contracts=${{ matrix.contract }}
+        run: node e2e-tests/consumer/fork-matrix-smoke.mjs pnp --contracts=${{ matrix.contract }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -167,12 +167,12 @@ jobs:
       # and `upload-artifact` skips hidden files unless told otherwise -- so the
       # dotted name uploaded nothing while the driver reported the files written,
       # which reads as a working capture and is not one. Measured: "No files were
-      # found with the provided path: consumer-e2e/.logs/".
+      # found with the provided path: e2e-tests/consumer/.logs/".
       - name: Upload the stack's container logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
         with:
           name: fork-stack-logs-${{ matrix.contract }}
-          path: consumer-e2e/stack-logs/
+          path: e2e-tests/consumer/stack-logs/
           if-no-files-found: warn
           retention-days: 7

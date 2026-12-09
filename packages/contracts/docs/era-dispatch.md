@@ -294,7 +294,7 @@ counter. The Hard fork lane asserts it on the `simple` shard. It replaces the
 authority before the fork with the ledger 8 artifact, checks that the ledger 8
 artifact is refused after it with nothing proven or submitted, and replaces the
 authority again with the recompiled artifact and the key the first replacement
-stored. See `consumer-e2e/README.md`.
+stored. See `e2e-tests/consumer/README.md`.
 
 The two ledger 8 rows and the current-era DEPLOY cell are enforced in
 production. A current-era deploy (`deployContract`, `submitDeployTx`) reads the

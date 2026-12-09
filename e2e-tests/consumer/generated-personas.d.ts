@@ -47,7 +47,7 @@
  * rejecting unknown members -- the very defect class this typecheck was built
  * for. After editing a type reference below, run
  *
- *   tsc -p consumer-e2e/tsconfig.json --skipLibCheck false | grep generated-personas
+ *   tsc -p e2e-tests/consumer/tsconfig.json --skipLibCheck false | grep generated-personas
  *
  * which is the only thing that reads them. Expect no output.
  */
