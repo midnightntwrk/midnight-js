@@ -94,8 +94,8 @@ export class LocalTestEnvironment extends TestEnvironment {
   }
 
   /**
-   * Returns the configuration for the testnet environment services.
-   * @returns {EnvironmentConfiguration} Object containing URLs for testnet services:
+   * Returns the configuration for the local environment services.
+   * @returns {EnvironmentConfiguration} Object containing URLs for local services:
    * - indexer: GraphQL API endpoint for the indexer
    * - indexerWS: WebSocket endpoint for the indexer
    * - node: RPC endpoint for the blockchain node

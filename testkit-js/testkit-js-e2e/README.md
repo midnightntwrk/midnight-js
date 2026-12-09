@@ -74,8 +74,8 @@ Infrastructure Components
 ## Environment Configuration
 
 > **Two independent axes.** Don't conflate them:
-> - `MN_TEST_ENVIRONMENT` — **where** tests run (`undeployed` local stack, or a live network: `qanet` / `preview` / `preprod` / `env-var-remote`).
-> - `TESTKIT_DOCKER_ENV` — **which docker image versions** the local stack uses (`qanet` / `preview` / `preprod` / `mainnet` / `devnet`). The image-version sets `mainnet` and `devnet` exist only as version bundles; the test framework does not run against live mainnet or devnet.
+> - `MN_TEST_ENVIRONMENT` — **where** tests run (`undeployed` local stack, or a live network: `qanet` / `preview` / `preprod` / `env-var-remote`). Any other value silently selects the local stack.
+> - `TESTKIT_DOCKER_ENV` — **which docker image versions** the local stack uses (`qanet` / `preview` / `preprod` / `mainnet` / `devnet` / `v8era`). The image-version sets `mainnet`, `devnet` and `v8era` exist only as version bundles; the test framework does not run against live mainnet or devnet.
 
 ### Environment Types
 
@@ -85,29 +85,35 @@ Infrastructure Components
 | `qanet` | Integration | Live QA network | Network dependent |
 | `preview` | Integration | Live preview network | Network dependent |
 | `preprod` | Integration | Live preprod network | Network dependent |
-| `env-var-remote` | Custom | User-defined endpoints | Requires `MN_TEST_INDEXER` / `MN_TEST_NODE` / `MN_TEST_FAUCET` |
+| `env-var-remote` | Custom | User-defined endpoints | Requires `MN_TEST_INDEXER` / `MN_TEST_INDEXER_WS` / `MN_TEST_NODE` / `MN_TEST_NODE_WS` / `MN_TEST_NETWORK_ID` |
 
 ### Environment Variables
 
 ```bash
 # Primary Configuration
 MN_TEST_ENVIRONMENT=undeployed|qanet|preview|preprod|env-var-remote
-MN_TEST_WALLET_SEED="optional-seed-phrase"
+MN_TEST_WALLET_SEED="<hex-seed>[,<hex-seed>...]"   # optional; remote environments only, the local stack uses its genesis seeds
 
 # Custom Environment (when env-var-remote)
+# Required
 MN_TEST_NETWORK_ID="custom-network-id"
 MN_TEST_INDEXER="https://custom-indexer:3085/api/"
 MN_TEST_INDEXER_WS="wss://custom-indexer:3085/ws/"
 MN_TEST_NODE="https://custom-node:3086"
+MN_TEST_NODE_WS="wss://custom-node:3086"
+# Optional
 MN_TEST_FAUCET="https://custom-faucet:3087"
+MN_TEST_WALLET_NETWORK_ID="preview"   # network id given to the wallet (undeployed, preview, preprod, qanet, ...); not checked at startup
 ```
+
+`MN_TEST_WALLET_SEED` is a comma-separated list of hex master seeds, not a seed phrase.
 
 ### Docker image versions
 
 `compose.yml` and `proof-server.yml` resolve their image tags from env vars sourced from `testkit-js/env/<TESTKIT_DOCKER_ENV>.env`:
 
 ```bash
-TESTKIT_DOCKER_ENV     # qanet|preview|preprod|mainnet|devnet (default: devnet)
+TESTKIT_DOCKER_ENV     # qanet|preview|preprod|mainnet|devnet|v8era (default: devnet)
 PROOF_SERVER_VERSION   # proof-server image tag
 INDEXER_VERSION        # indexer-standalone image tag
 MIDNIGHT_NODE_VERSION  # midnight-node image tag
@@ -126,7 +132,12 @@ MN_TEST_ENVIRONMENT=preview yarn e2e
 
 # Custom environment
 MN_TEST_ENVIRONMENT=env-var-remote \
-MN_TEST_INDEXER="http://localhost:3085/api/" \
+MN_TEST_NETWORK_ID="custom-network-id" \
+MN_TEST_WALLET_NETWORK_ID="custom-network-id" \
+MN_TEST_INDEXER="https://custom-indexer/api/v4/graphql" \
+MN_TEST_INDEXER_WS="wss://custom-indexer/api/v4/graphql/ws" \
+MN_TEST_NODE="https://custom-node" \
+MN_TEST_NODE_WS="wss://custom-node" \
 yarn e2e
 ```
 
@@ -136,6 +147,15 @@ A file named `*.v8era.it.test.ts` is excluded from the default matrix and run by
 its own CI lane against `testkit-js/env/v8era.env` — node 2.1.101 on a genesis
 written by node 1.0.1, indexer 4.4.101, proof server 8.1.3, which is a real
 ledger-v8 network.
+
+Only CI excludes these files. `yarn e2e` runs every file, so on the default
+`devnet` images the `*.v8era.*` files fail by design. To run one locally, load
+the `v8era` image set and run the file on its own:
+
+```bash
+TESTKIT_DOCKER_ENV=v8era direnv reload   # or: set -a; . ../env/v8era.env; set +a
+MN_TEST_FILE=deploy.v8era.it.test.ts yarn e2e-single
+```
 
 Contracts for those tests are **ledger 8 twins**: the same `.compact` sources,
 compiled with `compactc` 0.31.1 so the framework routes them to the ledger 8
@@ -191,7 +211,7 @@ describe('Feature Name', () => {
    * @when Action or operation being tested
    * @then Expected outcome and validation criteria
    */
-  it('should perform expected behavior [@slow]', async () => {
+  it('should perform expected behavior', async () => {
     // Arrange
     const initialState = await getInitialState();
     
@@ -214,7 +234,7 @@ describe('Feature Name', () => {
  * @when Executing increment circuit
  * @then Should update both ledger and private state
  */
-it('should execute increment circuit [@slow]', async () => {
+it('should execute increment circuit', async () => {
   // Implementation
 });
 ```
@@ -233,7 +253,6 @@ expect(stateAfter.value).toEqual(stateBefore.value + 1);
 ```
 
 #### Annotations
-- `[@slow]` - Tests > 30 seconds, uses extended timeout
 - Gherkin comments - Clear test intent documentation
 
 ---
@@ -245,21 +264,23 @@ expect(stateAfter.value).toEqual(stateBefore.value + 1);
 ```bash
 yarn e2e              # Run all E2E tests locally
 yarn e2e-debug        # Run with debug output  
-yarn e2e-testnet      # Run against testnet
 yarn e2e-single       # Run single test file (requires MN_TEST_FILE environment variable)
 ```
+
+`MN_TEST_FILE` is a file name relative to `test/`, for example
+`MN_TEST_FILE=contracts.blocktime.it.test.ts yarn e2e-single`.
 
 ### Configuration
 
 #### Timeouts
-```typescript
-// config/vitest.e2e.config.ts
-testTimeout: 60_000     // 1 minute default
-hookTimeout: 2 * 60_000  // 2 minutes for setup/teardown
+`vitest.config.ts` sets `testTimeout` and `hookTimeout` to 5 minutes. `vite.setup.mjs`
+then sets `testTimeout` to 3 minutes on the local stack, or 10 minutes on a live network.
+`hookTimeout` stays at 5 minutes.
 
-// For slow tests
-const SLOW_TEST_TIMEOUT = 5 * 60_000; // 5 minutes
-it('long operation [@slow]', async () => {}, SLOW_TEST_TIMEOUT);
+```typescript
+// A longer timeout for one test
+const SLOW_TEST_TIMEOUT = 15 * 60_000;
+it('long operation', async () => {}, SLOW_TEST_TIMEOUT);
 ```
 
 #### Parallel Execution
@@ -270,11 +291,17 @@ Tests run safely in parallel with:
 
 ### Reports
 
-Generated reports:
+Generated reports (`yarn e2e`):
 - **JUnit XML**: `./reports/test-report.xml` (CI/CD integration)
 - **HTML**: `./reports/html/index.html` (interactive results)
 - **CTRF JSON**: `./reports/ctrf-report.json` (programmatic analysis)
 - **Allure**: `./reports/allure-results/` (rich reporting with history)
+
+`yarn e2e-single` names each report after the test file (`<name>` is the file name without
+`.test.ts`) and writes no HTML report:
+- `./reports/test-report-<name>.xml`
+- `./reports/ctrf-report-<name>.json`
+- `./reports/allure-results-<name>/`
 
 ---
 
@@ -301,12 +328,12 @@ DEBUG='testcontainers:compose' yarn e2e
 DEBUG='testcontainers:containers' yarn e2e-debug
 
 # View logs
-tail -f packages/testing/logs/tests/latest.log
+tail -f logs/tests/<log-file>.log   # written under testkit-js/testkit-js-e2e
 
 # Check container status (requires PROOF_SERVER_VERSION / INDEXER_VERSION / MIDNIGHT_NODE_VERSION
 # to be exported — direnv handles this; otherwise source the relevant env file first)
-docker compose -f compose.yml ps
-docker compose -f compose.yml logs proof-server
+docker compose -f ../compose.yml ps
+docker compose -f ../compose.yml logs proof-server
 ```
 
 ### Common Issues
@@ -314,7 +341,7 @@ docker compose -f compose.yml logs proof-server
 #### Test Timeouts
 ```typescript
 // Use appropriate timeouts for slow operations
-it('should complete operation [@slow]', async () => {
+it('should complete operation', async () => {
   // Implementation
 }, SLOW_TEST_TIMEOUT);
 ```
@@ -323,7 +350,7 @@ it('should complete operation [@slow]', async () => {
 ```bash
 # Ensure Docker is running and image-version env vars are set
 # (direnv exports them from testkit-js/env/<TESTKIT_DOCKER_ENV>.env; otherwise source manually)
-docker compose -f compose.yml pull
+docker compose -f ../compose.yml pull
 yarn e2e
 ```
 
@@ -342,16 +369,14 @@ expect(state).toBeDefined();
 ### Essential Commands
 ```bash
 yarn e2e                    # Local E2E tests
-yarn e2e-testnet           # Testnet integration
 yarn e2e-debug             # Debug output
 ```
 
 ### Key Environment Variables  
 ```bash
 MN_TEST_ENVIRONMENT        # Optional network id: undeployed|qanet|preview|preprod|env-var-remote
-MN_TEST_WALLET_SEED        # Optional wallet seed
+MN_TEST_WALLET_SEED        # Optional comma-separated hex master seeds (remote environments only)
 ```
 
 ### Test Annotations
-- `[@slow]` - Extended timeout for long operations
 - `@given/@when/@then` - Gherkin-style documentation

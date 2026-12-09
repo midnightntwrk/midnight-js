@@ -43,7 +43,7 @@ resolve to this stack.
 
 The shipped story is **one** fork-prepared, dual-capable proof-server endpoint spanning the whole
 migration window. No published image serves both eras yet, so the harness runs
-`proof-server:8.1.0` and `proof-server:9.0.0` side by side, and
+`proof-server:8.1.3` and `proof-server:9.0.2` side by side, and
 `getEnvironmentConfiguration().proofServer` follows the chain across the boundary.
 
 **This split is a property of the harness, not the topology the product assumes.** Do not read the
@@ -98,7 +98,7 @@ identical to a successful override.
 
 ## Registries
 
-Every image comes from ghcr except the toolkit, which as of 2026-09 was published only on Docker
-Hub at the pinned tag. The CI lane therefore authenticates to **both** registries, and — unlike the
-other e2e jobs — does so unconditionally, because none of this stack's images are in the shared
-image cache that the other jobs restore.
+Every image comes from Docker Hub. None of this stack's images are in the shared image cache that
+the other e2e jobs restore, so the CI lane pulls them all. It logs in to Docker Hub only for
+`fork.*` test files and only when `DOCKERHUB_USERNAME` is set. No Docker Hub credentials are
+configured for this repository today, so the login is skipped and the pulls are anonymous.

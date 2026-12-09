@@ -6,10 +6,10 @@ This package was created for the [Midnight network](https://midnight.network).
 Please visit the [Midnight Developer Hub](https://midnight.network/developer-hub) to learn more.
 
 # Use only in Midnight test environments
-Image exclusively for Midnight test environments use.  
+This package is for use in Midnight test environments only.
 
 # Agree to Terms
-By downloading and using this image, you agree to [Midnight’s Terms and Conditions](https://midnight.network/static/terms.pdf), which includes the [Privacy Policy](https://midnight.network/static/privacy-policy.pdf).
+By downloading and using this package, you agree to [Midnight’s Terms and Conditions](https://midnight.network/static/terms.pdf), which includes the [Privacy Policy](https://midnight.network/static/privacy-policy.pdf).
 
 # License
 The software provided herein is licensed under the [Apache License V2.0](http://www.apache.org/licenses/LICENSE-2.0).
@@ -27,7 +27,7 @@ The software provided herein is licensed under the [Apache License V2.0](http://
 ## Installation
 Before using the testing library, ensure you have the following prerequisites:
 1. Node.js and yarn installed
-2. Docker Desktop (optional for local dockerized tests)
+2. Docker Desktop. The local environment runs fully in Docker. Remote environments also start a local proof server container, unless you pass your own proof server container to `start()`
 3. Midnight.JS project set up
 
 Install the testing library by running the following command in your terminal:
@@ -77,17 +77,23 @@ Set of functions that simplify testing of DApps in Midnight
    - env-var-remote
 
 If **MN_TEST_ENVIRONMENT** is not set, the default value will be `undeployed`.
+Any other value not listed above also selects `undeployed`, without a warning.
 If **MN_TEST_ENVIRONMENT** is set to `undeployed`, the testing environment will be deployed locally using Docker.
-If **MN_TEST_ENVIRONMENT** is set to `qanet`, `preview`, `preprod`, or `env-var-remote` the testing environment will be the corresponding live network, with proof server setup using predefined NETWORK_ID.
+If **MN_TEST_ENVIRONMENT** is set to `qanet`, `preview`, `preprod`, or `env-var-remote` the testing environment will be the corresponding live network. The proof server still runs locally in Docker, unless you pass your own proof server container to `start()`.
 If **MN_TEST_ENVIRONMENT** is set to `env-var-remote`, below environment variables must be set:
-  - *MN_TEST_NETWORK_ID* - Proof server NETWORK_ID
+  - *MN_TEST_NETWORK_ID* - Network id used by the providers (for example `undeployed` or `preview`)
   - *MN_TEST_INDEXER* - Indexer URL
   - *MN_TEST_INDEXER_WS* - Indexer WebSocket URL
   - *MN_TEST_NODE* - Node URL
+  - *MN_TEST_NODE_WS* - Node WebSocket URL
+
+  These are optional:
   - *MN_TEST_FAUCET* - Faucet URL
+  - *MN_TEST_WALLET_NETWORK_ID* - Network id the test wallets are built for (for example `undeployed` or `preview`). It is not checked at startup; set it when your tests use wallets.
 
 ### Wallet setup:
-- MN_TEST_WALLET_SEED can be used to set a specific seed phrase for the wallet. If not set, a random seed phrase will be used.
+- MN_TEST_WALLET_SEED sets the wallet seeds for the remote environments. It is a comma-separated list of hex master seeds (not a seed phrase), one per wallet. If not set, each wallet gets a random seed.
+- The local (`undeployed`) environment ignores MN_TEST_WALLET_SEED and always uses its genesis wallet seeds.
 
 ---
 
@@ -110,7 +116,7 @@ environmentConfiguration = await testEnvironment.start();
 
 ```shell
 # Example: Set the environment variable before initializing the test environment
-MN_TEST_ENVIRONMENT='preview'; yarn test
+MN_TEST_ENVIRONMENT=preview yarn test
 ```
 
 This allows you to easily switch between predefined environments like `qanet`, `preview`, `preprod`, and others.
@@ -133,32 +139,36 @@ const wallets = await testEnvironment.startMidnightWalletProviders(2);
 // Verify wallet properties
 expect(wallets).toHaveLength(2);
 wallets.forEach(async (wallet) => {
-  expect(wallet.coinPublicKey).not.toBeUndefined();
+  expect(wallet.getCoinPublicKey()).not.toBeUndefined();
 });
 
 // Shutdown the environment after testing
 await testEnvironment.shutdown();
 ```
 
-This demonstrates how to create wallets and verify their properties, such as the `coinPublicKey`.
+This demonstrates how to create wallets and verify their properties, such as the coin public key (`getCoinPublicKey()`).
 
 ---
 
 ### 3. Setting Wallet Seeds
 
-If you need to use specific wallet seeds for testing, you can do the following:
+If you need to use specific wallet seeds for testing on a remote environment, you can do the following:
 
 ```typescript
-// Example: Create a wallet with a predefined seed phrase
+// Example: Create a wallet from the seed in MN_TEST_WALLET_SEED
 const wallet = await testEnvironment.getMidnightWalletProvider();
 
-expect(wallet.coinPublicKey).not.toBeUndefined();
+expect(wallet.getCoinPublicKey()).not.toBeUndefined();
 ```
 
 ```shell
-# Example: Set the environment variable before initializing the test environment
-MN_TEST_WALLET_SEED='00000000000000000000000000000042'; yarn test
+# Example: Set the environment variables before initializing the test environment
+MN_TEST_ENVIRONMENT=preview \
+MN_TEST_WALLET_SEED='0000000000000000000000000000000000000000000000000000000000000042' \
+yarn test
 ```
+
+The local (`undeployed`) environment ignores `MN_TEST_WALLET_SEED`.
 
 This allows you to test specific scenarios using known wallet seeds.
 
@@ -170,10 +180,10 @@ You can also customize the test environment configuration by modifying the `defa
 
 ```typescript
 import {
+  type ContainersConfiguration,
   defaultContainersConfiguration,
-  getContainersConfiguration,
   setContainersConfiguration
-} from '../configuration';
+} from '@midnightntwrk/testkit-js';
 
 // Example: Modify default environment configuration before starting
 const config: ContainersConfiguration = {
@@ -218,14 +228,16 @@ This demonstrates how to handle cases where the wallet limit is exceeded.
 Here's an example of integrating with the proof server:
 
 ```typescript
-// Example: Start a proof server with network ID = preview and ID = 123
-const proofServer = await DynamicProofServerContainer.start(logger, '123', 'preview');
+// Example: Start a proof server with ID = 123
+const proofServer = await DynamicProofServerContainer.start(logger, '123');
 
 //stop the proof server
 await proofServer.stop();
 ```
 
 This shows how to integrate with and customize the proof server for testing.
+
+`start()` also takes an optional third argument, a network id. It is passed to Docker Compose as `NETWORK_ID`, but the bundled `proof-server.yml` does not use it. The network id the providers use comes from `MN_TEST_NETWORK_ID` (or from the predefined environment).
 
 ---
 
@@ -234,17 +246,19 @@ This shows how to integrate with and customize the proof server for testing.
 Library is provided with set of predefined environment configurations i.e.:
 
 - LocalTestEnvironment
+- QanetTestEnvironment
 - PreviewTestEnvironment
 - PreprodTestEnvironment
+- EnvVarRemoteTestEnvironment
 
 By using `getTestEnvironment(logger);` based on environment variable MN_TEST_ENVIRONMENT test environment configuration is provided.
 
-`ForkTestEnvironment` is a fourth environment, and deliberately not one of the above: it stands up a
+`ForkTestEnvironment` is another environment, and deliberately not one of the above: it stands up a
 chain that crosses the ledger-8 to ledger-9 boundary and `getTestEnvironment` never returns it. A
 test that wants it constructs it directly (`new ForkTestEnvironment(logger)`), then calls
 `enactFork()` to move the chain across. It does not support wallets. See
 `docs/architecture/fork-e2e-environment.md`.
-However, you can either create your own class defining the environment endpoints or use below enviroment variables.
+However, you can either create your own class defining the environment endpoints or use below environment variables.
 
 Here's an example of fully customized endpoints of the test environment, that you can provide using environment variables:
 
@@ -254,6 +268,8 @@ MN_TEST_NETWORK_ID="undeployed" \
 MN_TEST_INDEXER="http://localhost:3085/api/" \
 MN_TEST_INDEXER_WS="ws://localhost:3085/ws/" \
 MN_TEST_NODE="http://localhost:3086" \
+MN_TEST_NODE_WS="ws://localhost:3086" \
+MN_TEST_WALLET_NETWORK_ID="undeployed" \
 yarn test
 
 ```
@@ -266,6 +282,8 @@ The testkit uses a centralized `ContainersConfiguration` object that controls pr
 
 - `defaultContainersConfiguration` — uses `proof-server.yml` and `compose.yml`
 - `latestContainersConfiguration` — uses `proof-server-latest.yml` and `compose-latest.yml`
+
+Both read their compose files from the current working directory (`process.cwd()` when the package is loaded). The package does not ship these compose files: you must provide them in that directory (for `latestContainersConfiguration`: `compose-latest.yml` and `proof-server-latest.yml`).
 
 You can read and modify the active configuration at any time using `getContainersConfiguration()` and `setContainersConfiguration()`.
 
@@ -378,6 +396,8 @@ setContainersConfiguration({
 });
 ```
 
+The new `level` applies only to loggers created after this call, for example with `createLogger()` or `createDefaultTestLogger()`. The exported `logger` is created when the package is loaded and keeps the level it had then.
+
 **Creating custom loggers:**
 
 ```typescript
@@ -395,7 +415,7 @@ const absoluteLogger = createLogger('/tmp/my-test.log');
 
 #### Using the latest configuration
 
-To use the latest container images instead of the default pinned versions:
+To use the latest container images instead of the default pinned versions (you must provide `compose-latest.yml` and `proof-server-latest.yml` in the current working directory):
 
 ```typescript
 import { latestContainersConfiguration, setContainersConfiguration } from '@midnightntwrk/testkit-js';

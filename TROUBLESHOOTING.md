@@ -136,16 +136,16 @@ NODE_OPTIONS=--max-old-space-size=8192 yarn build
 
 **Symptom:** Integration tests fail with connection errors.
 
-**Cause:** Integration tests require Docker services running.
+**Cause:** Integration tests need a running Docker daemon. `yarn it` (only `testkit-js/testkit-js` has this script) pulls the images and starts its own containers with testcontainers, so you do not need to run `docker compose up` first.
 
 **Solution:**
 ```bash
-# Start Docker and required services
-cd testkit-js
-docker compose up -d
+# Make sure Docker is running
+docker info
 
-# Verify services are healthy
-docker compose ps
+# Run the integration tests
+cd testkit-js/testkit-js
+yarn it
 ```
 
 ### Vitest Timeout Errors
