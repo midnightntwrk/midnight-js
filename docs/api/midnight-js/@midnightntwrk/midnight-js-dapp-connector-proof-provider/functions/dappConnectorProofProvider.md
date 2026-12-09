@@ -58,3 +58,7 @@ once during initialization and reused for all subsequent `proveTx` calls.
 
 InvalidArgumentError raised by `proveTx`, before any proving starts, if
 `proveTxConfig.timeout` is set (including `0`): the wallet proving API takes no timeout.
+
+## Throws
+
+Ledger8RuntimeMissingError raised by `proveTx` on a ledger 8 request if the v8 runtime cannot be loaded.

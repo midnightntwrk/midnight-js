@@ -47,7 +47,9 @@ An era-named subpath always means the same ledger. At the next fork, a new
 | Sub-path | Re-exports | Description |
 | -------- | ---------- | ----------- |
 | `./errors` | (own) | `PROTOCOL_ERROR_CODES` and every error class and error type this package raises — without pulling in the root barrel. `protocol-acl.test.ts` pins the exact list |
-| `./version` | (own) | `LEDGER_ERAS`, `protocolVersionToLedger`, `versionOfRecord`, `latestNetworkLedgerVersion` and the types `LedgerEra`, `ProtocolVersionSource`, `VersionedRecord` — same lightweight guarantee as `./errors` |
+| `./version` | (own) | `LEDGER_ERAS`, `CURRENT_LEDGER_ERA`, `RETAINED_LEDGER_ERAS`, `isNewerEra`, `protocolVersionToLedger`, `versionOfRecord`, `latestNetworkLedgerVersion`, the tag tables `LEDGER_STATE_KINDS`, `LEDGER_STATE_TAGS`, `LEDGER_TRANSACTION_TAGS`, `TRANSACTION_STAGES`, and the types `LedgerEra`, `CurrentLedgerEra`, `RetainedLedgerEra`, `StateKind`, `TransactionStage`, `ProtocolVersionSource`, `VersionedRecord` — same lightweight guarantee as `./errors` |
+| `./prove` | (own) | `proveLedger8Transaction`, the ledger 8 half of proving. Importing it does not load the v8 WASM |
+| `./transaction` | (own) | `deserializeTransactionAtStage`, `isFrameworkLedgerTransaction`, `transactionStageOf` and the types `LedgerTransactionTypes`, `FrameworkInstanceCheck`, `TransactionStage`. Importing it does not load the v8 WASM |
 | `./v9` | `@midnightntwrk/ledger-v9` | Ledger 9 types and transaction primitives |
 | `./v8` | `@midnightntwrk/ledger-v8` | Ledger 8 — do not import at runtime; use `loadLedger8Protocol()` |
 | `./v8/engine` | (own) | Ledger 8 execution engine — do not import at runtime; use `loadLedger8Engine()` |
@@ -67,9 +69,9 @@ Nothing under `src/lib/` is a build entry, so this layout is internal and no con
 
 | Directory | Holds | Ledger reference |
 |---|---|---|
-| `lib/v8/` | ledger 8: `load.ts`, `engine.ts`, `load-engine.ts`, `executable.ts`, `compose.ts`, `deploy.ts`, `prove.ts`, `adapt.ts` | acquires `ledger-v8`, `onchain-runtime-v3` and the 0.16 glue, always through a dynamic import |
-| `lib/v9/` | the current era's composition code: `compose.ts`, `wrap.ts` | links `ledger-v9` statically |
-| `lib/shared/` | what both eras run: `ledger-version.ts`, `verifier-keys.ts`, `compose-options.ts`, `assemble-call.ts`, `compose-types.ts`, `unshielded.ts`, `contract-state.ts` | era passed in as a `LedgerEra` parameter, never chosen here |
+| `lib/v8/` | ledger 8: `load.ts`, `engine.ts`, `load-engine.ts`, `executable.ts`, `compose.ts`, `deploy.ts`, `prove.ts`, `adapt.ts`, `maintenance.ts` | acquires `ledger-v8`, `onchain-runtime-v3` and the 0.16 glue, always through a dynamic import |
+| `lib/v9/` | the current era's composition code: `compose.ts`, `wrap.ts`, `operations.ts` | links `ledger-v9` statically |
+| `lib/shared/` | what both eras run: `ledger-version.ts`, `verifier-keys.ts`, `compose-options.ts`, `assemble-call.ts`, `compose-types.ts`, `unshielded.ts`, `contract-state.ts`, `cause-chain.ts`, `ledger-transaction.ts`, `state-tags.ts`, `transaction-tags.ts` | era passed in as a `LedgerEra` parameter, never chosen here |
 | `lib/era/` | the facade and the dispatch: `load-era.ts`, `era.ts`, `envelope.ts` | reaches both, which is the point of the layer |
 
 The directory names say what a module is **about**, not what it links. Three consequences a reader should not have to derive:
@@ -89,7 +91,7 @@ docstring resolves to it.
 
 | Document | What it explains |
 |---|---|
-| [Era boundary](documents/EraBoundary.md) | Why only bytes and plain objects cross between the eras, how the eight operations are split between `LedgerEraFacade` and `Ledger8Engine`, and the memoisation rules |
+| [Era boundary](documents/EraBoundary.md) | Why only bytes and plain objects cross between the eras, how the nine operations are split between `LedgerEraFacade` and `Ledger8Engine`, and the memoisation rules |
 | [Ledger 8 execution](documents/Ledger8Execution.md) | The state a circuit runs against, why the Merkle walk was removed, the era pin, and what a `TranscriptPojo` carries |
 | [Dual-instantiation guard](documents/DualInstantiationGuard.md) | What a duplicate WASM install does in the argument position versus the receiver position, and why the guard is a correctness requirement rather than a diagnostic |
 | [Fail-closed decoding](documents/FailClosedDecoding.md) | Why the version tag is the only authority over the bytes, and the division of labour between the three decode failures |
@@ -147,7 +149,14 @@ const transcript = await engine.executeCircuit({
   coinPk: coinPublicKey,
   privateState
 });
-const prototype = engine.wrapKeepStateCall({ transcript, contractAddress, contractState: migratedLedger9ContractState });
+const prototype = engine.wrapKeepStateCall({
+  transcript,
+  contractAddress,
+  contractState: migratedLedger9ContractState,
+  // The serialized ledger parameters of the block this call is built against,
+  // or INITIAL_LEDGER_PARAMETERS (exported from the package root).
+  ledgerParametersBytes
+});
 ```
 
 `executeCircuit` and `executeConstructor` are **asynchronous** — `await` them. There is no separate state conversion step: pass the decoded contract state straight in, and the engine builds the state the ledger 8 runtime executes against.
@@ -156,7 +165,7 @@ Read it with the era the state's own version tag names, not with a fixed one. A 
 
 `contractState` must carry a usable `balance`. It is required rather than defaulted, because an empty balance is a legitimate value — a contract holding nothing has one — and defaulting would make "holds nothing" indistinguishable from "the caller forgot", which is a circuit reading zero where the chain says otherwise. `decodeContractState` produces both halves for you; assembling the value by hand is what the refusal is there for.
 
-The engine exposes `executeCircuit`, `executeConstructor` and `wrapKeepStateCall`, and they form a pipeline, each result being the next call's input. Reading a contract state and composing a call or a deploy are **not** here: both eras do those, so they live on the [ledger-era facade](#ledger-era-facade) instead.
+The engine exposes five methods. `executeCircuit`, `executeConstructor` and `wrapKeepStateCall` form a pipeline, each result being the next call's input. `composeMaintenanceTx` composes an unproven v8 maintenance transaction (insert a verifier key, remove one, or replace the authority). `reexpressOperationsForLedger9` re-expresses a ledger 8 contract's entry points as a ledger 9 contract state, so a keep-state call has operations the ledger 9 composer can read. Reading a contract state and composing a call or a deploy are **not** here: both eras do those, so they live on the [ledger-era facade](#ledger-era-facade) instead.
 
 `migratedLedger9ContractState` passed to `wrapKeepStateCall` must be the migrated v9 state **as read from chain**, which is not `rawContractState` above: it is where the deployed operation and its verifier key come from, and the key location the prototype carries is derived from that key. A blank or constructor-built state throws `ComposeFailedError` (code `MIDNIGHT_JS_P_COMPOSE_FAILED`) with `stage` naming which lookup failed and `version` naming the ledger era it was composing for.
 
@@ -228,7 +237,7 @@ What is *not* asymmetric: a call's user-addressed unshielded payouts are aggrega
 | ----- | ---- | ----------- |
 | `StateDecodeFailedError` | `MIDNIGHT_JS_P_STATE_DECODE_FAILED` | Contract-state bytes could not be read by the era it was requested for — most often a state written by the other era |
 | `StateInconsistentError` | `MIDNIGHT_JS_P_STATE_INCONSISTENT` | Contract-state bytes were read, but the state is internally inconsistent: an entry point it cannot resolve, a verifier key that will not hash, or no usable balance. Retrying with the other era will not fix it |
-| `ComposeFailedError` | `MIDNIGHT_JS_P_COMPOSE_FAILED` | Something about a CALL or a DEPLOY could not be composed: an operation that is missing, unkeyed, or names a circuit the contract does not declare; an empty call list; a pre-call state or a recorded query context the era cannot bridge; a supplied transcript with neither half; a public transcript or a set of call inputs the ledger itself rejected; or a claimed payout the transaction cannot settle (dust, or a shielded token type). `stage` is a closed union naming which of those it was — see its own docs for the full list; `version` names the era |
+| `ComposeFailedError` | `MIDNIGHT_JS_P_COMPOSE_FAILED` | Something about a CALL, a DEPLOY or a ledger 8 MAINTENANCE update could not be composed: an operation that is missing, unkeyed, or names a circuit the contract does not declare; an empty call list; a pre-call state or a recorded query context the era cannot bridge; a supplied transcript with neither half; a public transcript or a set of call inputs the ledger itself rejected; or a claimed payout the transaction cannot settle (dust, or a shielded token type). `stage` is a closed union naming which of those it was — see its own docs for the full list; `version` names the era |
 | `ComposeOptionError` | `MIDNIGHT_JS_P_COMPOSE_OPTION_INVALID` | A transaction-wide OPTION cannot be used at all — an empty network id, an invalid ttl, a contract state whose version tag the era rejected, an offer the era's decoder rejected, a missing verifier-key map, or a call list longer than the era can compose. `option` names the field, `version` names the era |
 | `UnknownLedgerEraError` | `MIDNIGHT_JS_P_UNKNOWN_LEDGER_ERA` | The requested era is not `'v8'` or `'v9'`, or the value carries no era (`requestedVersion` is `undefined`: a pre-5.0.0 provider) |
 
@@ -269,7 +278,7 @@ Prefer `versionOfRecord` for a `protocolVersion` already read off an indexer/nod
 
 ## ESLint Enforcement
 
-Three rules in the repo's `eslint.config.mjs` govern how other packages reach protocol internals.
+Five rules in the repo's `eslint.config.mjs` govern how other packages reach protocol internals.
 
 **1. The protocol ACL** — a `no-restricted-imports` rule prevents direct imports of the underlying protocol packages outside of this package. If you see an error like:
 
@@ -281,11 +290,19 @@ Replace the direct protocol import with the corresponding subpath from this pack
 
 means: replace the direct `./v8` runtime import with `loadLedger8Protocol()` (type-only imports stay as they are).
 
+The same rule also blocks `compact-runtime-ledger8`, the ledger 8 `compact-runtime@0.16` glue. It is an implementation detail of `packages/protocol/src/`; use `loadLedger8Engine()` instead.
+
 **2. The v8 static-import gate** — `@typescript-eslint/no-restricted-imports` blocks runtime imports of `@midnightntwrk/midnight-js-protocol/v8` outside `packages/protocol/src/`. Type-only imports (`import type`) are allowed.
 
 **3. The v8 dynamic-import gate** — `no-restricted-syntax` selectors block `import('@midnightntwrk/midnight-js-protocol/v8')` in the same scopes. An interpolated template literal cannot be matched statically and is not covered.
 
 Both v8 gates point at `loadLedger8Protocol()`, the accessor on the root barrel — the only sanctioned runtime path to the v8 era.
+
+**4. The engine static-import gate** — the same `@typescript-eslint/no-restricted-imports` rule blocks runtime imports of `@midnightntwrk/midnight-js-protocol/v8/engine` in the same scopes. Type-only imports are allowed.
+
+**5. The engine dynamic-import gate** — `no-restricted-syntax` selectors block `import('@midnightntwrk/midnight-js-protocol/v8/engine')` in the same scopes.
+
+Both engine gates point at `loadLedger8Engine()`, the only sanctioned runtime path to the ledger 8 engine.
 
 ## Resources
 
