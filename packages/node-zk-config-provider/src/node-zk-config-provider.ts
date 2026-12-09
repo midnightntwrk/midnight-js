@@ -115,8 +115,9 @@ export class NodeZkConfigProvider<K extends string> extends ZKConfigProvider<K> 
    * application can anchor to a hash it controls.
    *
    * The INTEGRITY MANIFEST is consulted first; `compiler/contract-info.json` is the fallback, for
-   * bundles that carry no manifest at all. The fallback goes through the same integrity gate as
-   * every key and ZKIR, so under the default `require` an unvouched-for description is refused.
+   * bundles that carry no manifest or whose manifest has no `runtimeVersion`. The fallback goes
+   * through the same integrity gate as every key and ZKIR, so under the default `require` an
+   * unvouched-for description is refused.
    *
    * Cached per provider instance. A FAILED read is not cached.
    *
@@ -234,6 +235,9 @@ const isArtifactBundle = async (directory: string): Promise<boolean> => {
  *
  * `node_modules` and hidden directories are not descended into, and discovery stops at a bundle
  * (bundles do not nest).
+ *
+ * Every bundle is read with the default integrity options (`verify: 'require'`), so a bundle
+ * without a manifest is refused when its artifacts are read.
  *
  * @param artifactRoot The directory to search for artifact bundles.
  * @throws ConfigurationError If no artifact bundle exists under `artifactRoot`.

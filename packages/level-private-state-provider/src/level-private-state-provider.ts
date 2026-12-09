@@ -108,13 +108,6 @@ export interface LevelPrivateStateProviderConfig {
    *
    * SECURITY: use a strong, secret password, never public key material or another non-secret value.
    *
-   * Private state is stored with `superjson`. Plain objects, arrays, `string`, `number`, `boolean`,
-   * `null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`, `RegExp`, `URL`, `Map`, `Set`,
-   * `Buffer` and the nine built-in typed arrays read back unchanged, with shared references and
-   * cycles kept. Anything else (`Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, any subclass of
-   * the above) is refused by {@link ContractPrivateStates.set} with `PrivateStateSerializationError`,
-   * because storage would drop it, empty it or read it back as a different value.
-   *
    * @example
    * ```typescript
    * { privateStoragePasswordProvider: async () => await getSecretPassword() }
@@ -303,6 +296,10 @@ export interface PasswordRotationResult {
 }
 
 export interface PasswordRotationOptions {
+  /**
+   * The most entries a rotation re-encrypts. Defaults to 10000. A store with more entries fails
+   * with `PrivateStateLimitExceededError`, and nothing is changed.
+   */
   readonly maxEntries?: number;
 }
 
@@ -805,11 +802,35 @@ const showBrowserWarning = (): void => {
  * For assets with real-world value, this may result in irreversible financial loss.
  * DO NOT use for production applications requiring data persistence.
  *
+ * Private state is stored with `superjson`. Plain objects, arrays, `string`, `number`, `boolean`,
+ * `null`, `undefined`, `bigint`, `NaN`, `Infinity`, `Date`, `RegExp`, `URL`, `Map`, `Set`,
+ * `Buffer` and the nine built-in typed arrays read back unchanged, with shared references and
+ * cycles kept. Anything else (`Error`, `ArrayBuffer`, `DataView`, `BigInt64Array`, any subclass of
+ * the above) is refused by {@link ContractPrivateStates.set} with `PrivateStateSerializationError`,
+ * because storage would drop it, empty it or read it back as a different value.
+ *
  * @param config Database configuration options.
  */
 export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
   config: Partial<LevelPrivateStateProviderConfig> & Pick<LevelPrivateStateProviderConfig, 'privateStoragePasswordProvider' | 'accountId'>
 ): PrivateStateProvider<PSI, PS> & {
+  /**
+   * Clears the cached encryption key from process memory; the next operation re-derives the key.
+   *
+   * @remarks
+   * Only on the value {@link levelPrivateStateProvider} returns, not on the
+   * {@link PrivateStateProvider} interface. The key is cached after the first read or write
+   * (see the package README, "Cache Management"). Call this at a security boundary: logout, session timeout, app or screen lock,
+   * or before a heap or core dump.
+   *
+   * It does not protect on-disk backups: the store is encrypted already and the cached key is not
+   * part of a copy. For a portable, separately-passworded backup, use
+   * {@link ContractPrivateStates.exportPrivateStates} (one contract per export).
+   *
+   * JavaScript cannot guarantee that memory is erased: residual copies of key material may stay in
+   * the runtime until garbage collection. For threat models that need OS-level memory hygiene, use a
+   * hardware-backed key store outside the JavaScript runtime.
+   */
   invalidateEncryptionCache(): Promise<void>;
   /** Re-encrypts the private states of every contract of this account with a new password. */
   changePassword(
@@ -817,6 +838,7 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
     newPasswordProvider: PrivateStoragePasswordProvider,
     options?: PasswordRotationOptions
   ): Promise<PasswordRotationResult>;
+  /** Re-encrypts the signing keys of every contract of this account with a new password. */
   changeSigningKeysPassword(
     oldPasswordProvider: PrivateStoragePasswordProvider,
     newPasswordProvider: PrivateStoragePasswordProvider,
@@ -1308,23 +1330,6 @@ export const levelPrivateStateProvider = <PSI extends PrivateStateId, PS = any>(
       return result;
     },
 
-    /**
-     * Clears the cached encryption key from process memory; the next operation re-derives the key.
-     *
-     * @remarks
-     * Only on the value {@link levelPrivateStateProvider} returns, not on the
-     * {@link PrivateStateProvider} interface. The key is cached after the first read or write
-     * (see the package README, "Cache Management"). Call this at a security boundary: logout, session timeout, app or screen lock,
-     * or before a heap or core dump.
-     *
-     * It does not protect on-disk backups: the store is encrypted already and the cached key is not
-     * part of a copy. For a portable, separately-passworded backup, use
-     * {@link ContractPrivateStates.exportPrivateStates} (one contract per export).
-     *
-     * JavaScript cannot guarantee that memory is erased: residual copies of key material may stay in
-     * the runtime until garbage collection. For threat models that need OS-level memory hygiene, use a
-     * hardware-backed key store outside the JavaScript runtime.
-     */
     async invalidateEncryptionCache(): Promise<void> {
       const { privateState, signingKey } = scopedNames;
       invalidateEncryptionCacheForDb(ctx.dbName, privateState, signingKey);

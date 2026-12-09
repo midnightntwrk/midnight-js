@@ -2,7 +2,7 @@
 title: ErrorBoundaries
 ---
 
-# What `IndexerError` covers, and the two failures that escape it
+# What `IndexerError` covers, and the failures that escape it
 
 `IndexerError` is the base class for the errors this provider raises itself.
 Like every midnight-js error it extends `MidnightJsError` and carries a registered
@@ -30,10 +30,21 @@ That is an installation or bundling failure in the CONSUMER'S OWN dependency
 tree, not a bad record and not a bad response. A caller who saw it as an
 `IndexerError` would go looking at the indexer, which is working correctly.
 
+## Other errors outside `IndexerError`
+
+Three more errors a call can raise are not `IndexerError`s either:
+
+- `TagParseError` (`midnight-js-utils`): a state or payload carries no supported
+  version tag.
+- `InvalidArgumentError` (`midnight-js-protocol`): a `watchFor*` call got a
+  `maxWaitMs` that is not a positive integer within the timer limit.
+- `WatchTimeoutError` (`midnight-js-types`): a `watchFor*` call waited longer
+  than its `maxWaitMs`.
+
 ## Catching everything a read can raise
 
 Branch on `errorCategory(e)` first, then on `code` via `hasErrorCode`, both from
-`@midnightntwrk/midnight-js-utils`. Both escaping errors above are midnight-js
+`@midnightntwrk/midnight-js-utils`. All the escaping errors above are midnight-js
 errors too, so `isMidnightJsError` recognises them. Do not treat
 `instanceof IndexerError` as exhaustive over a read — it is exhaustive over this
 provider's own faults, which is a narrower thing — and do not rely on `instanceof`

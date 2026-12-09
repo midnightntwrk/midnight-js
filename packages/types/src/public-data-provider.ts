@@ -421,8 +421,8 @@ export interface PublicDataProvider {
 
   /**
    * Retrieves the contract state in the deploy's record for the contract at the given contract address,
-   * or in the latest update's record when the contract has been updated, as bytes with the era
-   * of the ledger that wrote them.
+   * or in the update's record when the contract's latest action is an update, as bytes with the era
+   * of the ledger that wrote them. When a call follows the update, the deploy's record is read.
    * Immediately returns null if no matching data is found.
    * @throws When the block that dates the state reports a `protocolVersion` this build cannot place
    * on the era timeline. See {@link PublicDataProvider}.

@@ -4,8 +4,9 @@ Public data provider implementation based on the Midnight Pub-sub Indexer. Provi
 
 ## Requirements
 
-Indexer `4.4.0-rc.6` or later. This provider selects `stateAt` on every
-contract-state read, and older indexers do not serve that field. The framework's
+Indexer `4.4.0-rc.6` or later. This provider selects `stateAt` on the deploy-state
+read and on the contract-state and unshielded-balance streams, and older indexers
+do not serve that field. The framework's
 devnet and v8era test environments pin `4.4.101`.
 
 ## Installation
@@ -19,10 +20,10 @@ yarn add @midnightntwrk/midnight-js-indexer-public-data-provider
 ```typescript
 import { indexerPublicDataProvider } from '@midnightntwrk/midnight-js-indexer-public-data-provider';
 
-const provider = indexerPublicDataProvider(
-  'https://indexer.example.com/graphql',     // Query URL (HTTP/HTTPS)
-  'wss://indexer.example.com/graphql'        // Subscription URL (WS/WSS)
-);
+const provider = indexerPublicDataProvider({
+  queryURL: 'https://indexer.example.com/graphql',      // HTTP/HTTPS
+  subscriptionURL: 'wss://indexer.example.com/graphql'  // WS/WSS
+});
 
 // Query contract state as bytes; decode it with your own runtime
 const read = await provider.queryContractState(contractAddress);
@@ -40,6 +41,9 @@ provider.contractStateObservable(contractAddress).subscribe(({ value, blockHeigh
 
 ## Configuration
 
+Pass one object with these fields. The positional form
+`indexerPublicDataProvider(queryURL, subscriptionURL, webSocket?)` is deprecated.
+
 | Parameter          | Required | Description                           |
 | ------------------ | -------- | ------------------------------------- |
 | `queryURL`         | ✓        | GraphQL query endpoint (http/https)   |
@@ -53,13 +57,19 @@ provider.contractStateObservable(contractAddress).subscribe(({ value, blockHeigh
 ### Query Methods
 
 ```typescript
+// Query a block by height or hash; the latest block if no config is given
+queryBlock(
+  config?: BlockHeightConfig | BlockHashConfig
+): Promise<BlockInfo | null>
+
 // Query current contract state as bytes, with the block's ledger parameters
 queryContractState(
   contractAddress: ContractAddress,
   config?: BlockHeightConfig | BlockHashConfig
 ): Promise<ContractStateAndParametersRead | null>
 
-// Query contract state at deployment, as bytes
+// Query contract state at deployment, as bytes. If the contract's latest action
+// is an update, reads that update's state; after a later call, reads the deploy's
 queryDeployContractState(
   contractAddress: ContractAddress
 ): Promise<ContractStateRead | null>
@@ -78,6 +88,9 @@ queryUnshieldedBalances(
 
 // Query the protocol version of the network's latest block
 queryLatestProtocolVersion(): Promise<number>
+
+// Close the WebSocket connection and release the client when you are done
+dispose(): Promise<void>
 ```
 
 ### Reading State Across the Ledger Fork
@@ -114,8 +127,9 @@ record read under a post-fork block has era `'v8'`. A state whose version
 tag is newer than a pinned dating block is refused as an `IndexerDataError` of
 kind `era-disagreement`.
 
-`queryDeployContractState`, `watchForContractState` and
-`contractStateObservable` return a `ContractStateRead`. `queryContractState`
+`queryDeployContractState` and `watchForContractState` return a
+`ContractStateRead`; `contractStateObservable` emits a
+`PositionedRecord<ContractStateRead>`. `queryContractState`
 returns a `ContractStateAndParametersRead`, which also carries the ledger
 parameters of the block that dates the read (`read.ledgerParameters`). A block
 without parameters, or parameters of another era than their block, is refused
@@ -304,7 +318,8 @@ contractStateObservable(
   config?: ContractStateObservableConfig
 ): Observable<PositionedRecord<ContractStateRead>>
 
-// Subscribe to unshielded balance changes
+// Subscribe to unshielded balance changes.
+// Throws IndexerProviderConfigError for a { type: 'txId' } config.
 unshieldedBalancesObservable(
   contractAddress: ContractAddress,
   config?: ContractStateObservableConfig
@@ -537,7 +552,9 @@ hierarchy, because neither is an indexer fault: `DeserializationError`
 (`midnight-js-utils`), which already was, and `Ledger8RuntimeMissingError`
 (`midnight-js-protocol`), raised when the pre-fork runtime cannot be acquired
 for a v8-era record — an installation or bundling problem in your own
-dependency tree.
+dependency tree. `TagParseError` (no supported version tag),
+`InvalidArgumentError` (a bad `maxWaitMs`) and `WatchTimeoutError` (a watch
+that passed its `maxWaitMs`) are not `IndexerError`s either.
 
 The v9 record includes:
 
@@ -545,7 +562,7 @@ The v9 record includes:
 type Ledger9FinalizedTxData = {
   era: 'v9';                          // Ledger-era discriminant, derived
                                       // from protocolVersion
-  tx: FinalizedTx;                    // Transaction handle of the same era
+  tx: LedgerTransaction<'Finalized', 'v9'>;  // Transaction handle of the same era
   txId: TransactionId;                // Transaction identifier
   txHash: string;                     // Transaction hash
   status: TxStatus;                   // SucceedEntirely | FailFallible | FailEntirely
@@ -554,7 +571,7 @@ type Ledger9FinalizedTxData = {
   blockHash: string;                  // Block hash
   blockTimestamp: number;             // Block timestamp (Unix)
   blockAuthor: string | null;         // Block author
-  segmentStatusMap?: Map<number, SegmentStatus>;  // Per-segment status for partial success
+  segmentStatusMap: Map<number, SegmentStatus> | undefined;  // Per-segment status for partial success
   unshielded: UnshieldedUtxos;        // Created and spent UTXOs
   indexerId: number;                  // Indexer internal ID
   protocolVersion: number;            // Protocol version
@@ -586,7 +603,8 @@ docstring resolves to it.
 | Document | What it explains |
 |---|---|
 | [Subscription shapes](./docs/subscription-shapes.md) | How every contract-state and balance branch starts on the one per-contract subscription, and how a reconnect is kept from repeating values |
-| [Error boundaries](./docs/error-boundaries.md) | Why `IndexerError` is not exhaustive over a read, and what the two escaping failure classes actually report |
+| [Contract-state reads](./docs/contract-state-reads.md) | Which block dates a contract-state read, and when its version may bound the state's era |
+| [Error boundaries](./docs/error-boundaries.md) | Why `IndexerError` is not exhaustive over a read, and what the failure classes that escape it report |
 
 Docstrings in `src/` carry the API contract: what a symbol does, its
 parameters, what it returns and what it throws. Anything that answers "why is

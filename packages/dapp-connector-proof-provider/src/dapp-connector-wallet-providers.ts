@@ -90,7 +90,8 @@ const firstIdentifier = (identifiers: string[]): string => {
  * prefix, and by `submitTx`, before anything is submitted, if the transaction has no identifier.
  * @throws PayloadNotATransactionError raised by `balanceTx` if the wallet answer is not a balanced transaction of
  * the requested ledger.
- * @throws Ledger8RuntimeMissingError raised by `balanceTx` on a ledger 8 request if the v8 runtime cannot be loaded.
+ * @throws Ledger8RuntimeMissingError raised by `balanceTx` and `submitTx` on a ledger 8 request if the v8 runtime
+ * cannot be loaded.
  */
 export const dappConnectorWalletProviders = async (
   api: DAppConnectorWalletAPI
