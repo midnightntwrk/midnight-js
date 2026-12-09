@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { SigningKey as PlatformSigningKey } from '@midnightntwrk/midnight-js-protocol/platform-js';
 import { Intent, type MaintenanceUpdate, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type CompiledContract, ContractExecutable } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
@@ -67,7 +68,13 @@ export const createUnprovenReplaceAuthorityTx = <C extends Contract.Any>(
 
   return unprovenTxFromContractUpdates(async () => {
     return (await contractRuntime.runPromise(contractExec.replaceContractMaintenanceAuthority(
-      Option.some({ tag: newAuthority.tag, value: PlatformSigningKey.Value(newAuthority.value) }),
+      Option.some({
+        tag: newAuthority.tag,
+        value: Option.getOrThrowWith(
+          PlatformSigningKey.Value.option(newAuthority.value),
+          () => new InvalidArgumentError('The new authority signing key value must be plain hex without a 0x prefix, 32 to 35 bytes long')
+        )
+      }),
       {
         address: asContractAddress(contractAddress),
         contractState

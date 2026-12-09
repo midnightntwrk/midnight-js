@@ -126,10 +126,32 @@ describe('governance/unproven-tx', () => {
   });
 
   it.each([
-    ['null', null],
-    ['undefined', undefined],
-    ['a key with no signature kind', { value: sampleSigningKey().value }]
-  ])('createUnprovenReplaceAuthorityTx refuses %s as the new authority', async (_, newAuthority) => {
+    ['a 0x prefix', (value: string) => `0x${value}`],
+    ['a missing byte', (value: string) => value.slice(2)],
+    ['a character that is not hex', (value: string) => `zz${value.slice(2)}`]
+  ])('createUnprovenReplaceAuthorityTx refuses a new key value with %s without repeating it', async (_, malform) => {
+    const secret = sampleSigningKey().value;
+
+    const rejection = await createUnprovenReplaceAuthorityTx(
+      mockZKProvider,
+      mockCompiledContract,
+      dummyContractAddress,
+      { tag: 'schnorr', value: malform(secret) },
+      dummyContractState,
+      dummySigningKey2,
+      dummyCPK,
+      MOCK_CONFIG
+    ).catch((error: unknown) => error);
+
+    expect(rejection).toBeInstanceOf(InvalidArgumentError);
+    expect(JSON.stringify([String(rejection), rejection])).not.toContain(secret.slice(2, 34));
+  });
+
+  it.each([
+    ['null', null, /reading 'tag'/],
+    ['undefined', undefined, /reading 'tag'/],
+    ['a key with no signature kind', { value: sampleSigningKey().value }, /Unsupported signature scheme 'undefined'/]
+  ])('createUnprovenReplaceAuthorityTx refuses %s as the new authority', async (_, newAuthority, message) => {
     await expect(
       createUnprovenReplaceAuthorityTx(
         mockZKProvider,
@@ -142,7 +164,7 @@ describe('governance/unproven-tx', () => {
         dummyCPK,
         MOCK_CONFIG
       )
-    ).rejects.toThrow();
+    ).rejects.toThrow(message);
   });
 
   it('createUnprovenRemoveVerifierKeyTx returns an unproven v9 handle', async () => {
