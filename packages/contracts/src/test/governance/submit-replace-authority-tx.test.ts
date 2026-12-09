@@ -165,6 +165,20 @@ describe('submitReplaceAuthorityTx', () => {
       expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
     });
 
+    it('submits and stores nothing when the transaction cannot be built for the new key', async () => {
+      const cause = new Error('unusable new authority');
+      mockProviders.publicDataProvider.queryContractState = servingLedger9(mockContractState);
+      mockProviders.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(mockCurrentAuthority);
+      mockProviders.privateStateProvider.setSigningKey = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(createUnprovenReplaceAuthorityTx).mockRejectedValue(cause);
+
+      await expect(
+        submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress)(mockNewAuthority)
+      ).rejects.toBe(cause);
+      expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
+      expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+
     it('should throw TxFailedError when transaction fails', async () => {
       const { TxFailedError } = await import('../../errors');
       const { FailEntirely } = await import('@midnightntwrk/midnight-js-types');
