@@ -13,7 +13,7 @@ Decode an onchain-runtime [LedgerStateValue](https://github.com/midnightntwrk/mi
 buffer — `StateValue.decode` operates on the structured encoding produced
 by `StateValue.encode()`).
 
-Source attribution is `onchain-runtime` (per D8) even though the type
+Source attribution is `onchain-runtime` even though the type
 is re-exported through the `ledger` sub-path — mitigation hints point
 to the underlying runtime package.
 

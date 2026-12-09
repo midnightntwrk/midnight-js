@@ -12,10 +12,10 @@ Classify a deserialization error against the shared pattern table.
 Returns a fully-populated `DeserializationContext` ready to attach to a
 `DeserializationError`.
 
-Rules (spec §7.1):
+Rules:
  - First matching pattern wins.
  - `extracted.dataType` (when populated by a pattern) overrides `callSite.dataType`.
- - Mitigation is dispatched on `(classification, source)` (D12).
+ - Mitigation is dispatched on `(classification, source)`.
  - `extracted` is `undefined` (not `{}`) when no pattern populated it.
 
 ## Parameters

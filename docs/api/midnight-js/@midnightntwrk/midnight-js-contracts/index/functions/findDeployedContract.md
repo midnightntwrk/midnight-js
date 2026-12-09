@@ -52,11 +52,11 @@ UnknownLedgerEraError The deploy record carries no readable era tag, or its depl
 ## Throws
 
 InvalidArgumentError `contractAddress` is malformed, or `circuitIds` is empty or names a
-                             circuit `contract` does not declare. Raised before any chain read.
+                             circuit `compiledContract` does not declare. Raised before any chain read.
 
 ## Throws
 
-ContractTypeError One or more circuits defined on `contract` (only those named in
+ContractTypeError One or more circuits defined on `compiledContract` (only those named in
                           `circuitIds`, when it is given) are undefined on the contract
                           state found at `contractAddress`, carry no deployed verifier key, or
                           have mis-matched verifier keys.

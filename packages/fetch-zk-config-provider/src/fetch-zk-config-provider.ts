@@ -68,6 +68,7 @@ export class FetchZkConfigProvider<K extends string> extends ZKConfigProvider<K>
   /**
    * @param baseURL The endpoint to query for ZK artifacts.
    * @param options Custom fetch and integrity-verification options.
+   * @throws InvalidProtocolSchemeError if `baseURL` does not use `http:` or `https:`.
    */
   constructor(
     public readonly baseURL: string,
@@ -191,8 +192,9 @@ export class FetchZkConfigProvider<K extends string> extends ZKConfigProvider<K>
    * application can anchor to a hash it controls.
    *
    * The INTEGRITY MANIFEST is consulted first; `compiler/contract-info.json` is the fallback, for
-   * bundles that carry no manifest at all. The fallback goes through the same integrity gate as
-   * every key and ZKIR, so under the default `require` an unvouched-for description is refused.
+   * bundles that carry no manifest or whose manifest has no `runtimeVersion`. The fallback goes
+   * through the same integrity gate as every key and ZKIR, so under the default `require` an
+   * unvouched-for description is refused.
    *
    * Cached per provider instance. A FAILED fetch is not cached.
    *
@@ -205,7 +207,8 @@ export class FetchZkConfigProvider<K extends string> extends ZKConfigProvider<K>
    * @throws ZkArtifactFetchError if the manifest or the description is answered with any other
    * non-OK status; a refused manifest stops the read before the description is requested.
    * @throws ZkArtifactIntegrityError if the description is not covered by the manifest under a mode
-   * that requires it.
+   * that requires it, or if `expectedManifestHash` is set and the manifest is not available or does
+   * not match it.
    */
   override async getArtifactRuntimeVersion(): Promise<string> {
     // Clears itself on failure, so a transient error is retried, not remembered (see ADR 0012).

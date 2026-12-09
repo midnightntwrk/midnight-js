@@ -16,8 +16,8 @@ refuses with `EraMismatchError` before proving. If the node rejects the submissi
 read once more (see [ForkCrossedRemediation](../../documents/ForkCrossedRemediation.md)).
 
 It **waits indefinitely** for the record via `publicDataProvider.watchForTxData(txId)`. If the
-caller abandons it, the transaction may still finalize and nothing local is updated; use
-[submitTxAsync](submitTxAsync.md) for a timeout. See `docs/guides/submitting-transactions-and-handling-failure.md`.
+caller abandons it, the transaction may still finalize and nothing local is updated. To bound
+the wait, use [submitTxAsync](submitTxAsync.md) and then `publicDataProvider.watchForTxData(txId, { maxWaitMs })`. See `docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ## Type Parameters
 

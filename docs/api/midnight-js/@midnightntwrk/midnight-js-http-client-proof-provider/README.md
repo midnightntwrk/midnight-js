@@ -8,7 +8,9 @@
 
 ## Interfaces
 
+- [HttpClientProofProviderOptions](interfaces/HttpClientProofProviderOptions.md)
 - [ProvingProviderConfig](interfaces/ProvingProviderConfig.md)
+- [TimeoutAwareProvingProvider](interfaces/TimeoutAwareProvingProvider.md)
 
 ## Variables
 

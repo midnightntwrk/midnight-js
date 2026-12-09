@@ -30,7 +30,6 @@
     "build-dev": "turbo build && yarn build",
     "e2e": "docker compose -f ../compose.yml pull --policy missing && DEBUG='testcontainers:compose' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.config.ts run",
     "e2e-debug": "docker compose -f ../compose.yml pull --policy missing && DEBUG='testcontainers:containers' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.config.ts run",
-    "e2e-testnet": "MN_TEST_ENVIRONMENT=testnet-02 DEBUG='testcontainers:compose' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.config.ts run",
     "e2e-single": "docker compose -f ../compose.yml pull --policy missing && DEBUG='testcontainers:*' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.single.config.ts run",
     "compact-copy": "mkdir -p ./dist/contract/ && cp -Rf ./src/contract/compiled ./dist/contract",
     "compact": "rimraf ./src/contract/compiled && yarn fetch-compactc && yarn compact-counter && yarn compact-simple && yarn compact-counter-clone && yarn compact-block-time && yarn compact-unshielded && yarn compact-shielded && yarn compact-shielded-fallible && yarn compact-fee-mint && yarn compact-double-counter && yarn compact-events && yarn compact-private-counter && yarn compact-vault && yarn compact-vault-caller",
@@ -69,22 +68,22 @@
     "cross-fetch": "^4.1.0",
     "rimraf": "^6.1.4",
     "rxjs": "^7.8.2",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "@vitest/runner": "^4.1.11",
-    "allure-commandline": "^2.46.1",
+    "allure-commandline": "^2.46.2",
     "allure-js-commons": "^3.15.0",
     "allure-vitest": "^3.15.0",
     "axios": "^1.21.1",
     "compact-runtime-ledger8": "npm:@midnight-ntwrk/compact-runtime@0.16.0",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
-    "rollup": "^4.68.2",
+    "rollup": "^4.69.3",
     "rxjs": "^7.8.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "files": [
     "dist/"

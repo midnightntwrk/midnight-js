@@ -26,6 +26,9 @@ import type { LogFn, Logger } from 'pino';
 export class LoggerProvider implements LoggerProviderContract {
   private instance: Logger;
 
+  /**
+   * @param logger - The pino logger that receives every call.
+   */
   constructor(logger: Logger) {
     this.instance = logger;
   }
@@ -49,6 +52,11 @@ export class LoggerProvider implements LoggerProviderContract {
   public fatal: LogFn = (...args: unknown[]): void => {
     Reflect.apply(this.instance.fatal, this.instance, args);
   };
+  /**
+   * @param level - The log level to check.
+   * @returns Whether the pino logger has `level` enabled.
+   * @deprecated The framework never calls it. It will be removed in the next major release.
+   */
   public isLevelEnabled = (level: LogLevel): boolean => {
     return this.instance.isLevelEnabled(level);
   };

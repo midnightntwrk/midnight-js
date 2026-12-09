@@ -260,13 +260,13 @@ Error, with the toolkit's stderr on `cause`, if the command fails.
 
 > **shutdown**(): `Promise`\<`void`\>
 
-Shuts down the test environment and cleans up resources.
+Tears the stack down, volumes included, and forgets the configuration it was reporting.
 
 #### Returns
 
 `Promise`\<`void`\>
 
-A promise that resolves when shutdown is complete
+Resolves once the stack is down.
 
 #### Overrides
 
@@ -335,11 +335,11 @@ provider that cannot see its own funds.
 
 `Promise`\<[`MidnightWalletProvider`](MidnightWalletProvider.md)[]\>
 
-Never resolves.
+Never returns a value.
 
 #### Throws
 
-Always.
+Always, synchronously: the call throws, it does not return a rejected promise.
 
 #### Overrides
 

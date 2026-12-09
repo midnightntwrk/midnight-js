@@ -30,7 +30,7 @@ MidnightProviders
 | `@midnightntwrk/midnight-js-types` | Shared types, interfaces, and provider contracts |
 | `@midnightntwrk/midnight-js-contracts` | Contract deployment, circuit calls, and transaction submission |
 | `@midnightntwrk/midnight-js-protocol` | Era-named re-exports of Midnight protocol packages (`/v8`, `/v9`, `/v9/*`) |
-| `@midnightntwrk/midnight-js-utils` | Shared utilities (hex encoding, bech32m, assertions) |
+| `@midnightntwrk/midnight-js-utils` | Shared utilities (network endpoints, hex, bech32m, assertions, error codes) |
 
 ### Providers
 
@@ -39,10 +39,10 @@ MidnightProviders
 | `@midnightntwrk/midnight-js-indexer-public-data-provider` | GraphQL-based blockchain data provider (queries and subscriptions) |
 | `@midnightntwrk/midnight-js-level-private-state-provider` | AES-256-GCM encrypted persistent state storage via [LevelDB](https://github.com/Level/level) |
 | `@midnightntwrk/midnight-js-http-client-proof-provider` | HTTP client for the Midnight proof server |
-| `@midnightntwrk/midnight-js-dapp-connector-proof-provider` | Proof provider delegating proof generation to the DApp Connector wallet |
+| `@midnightntwrk/midnight-js-dapp-connector-proof-provider` | Proof, wallet and midnight providers delegating to a DApp Connector wallet, and the network endpoints the wallet uses |
 | `@midnightntwrk/midnight-js-fetch-zk-config-provider` | Browser-compatible ZK artifact provider using the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) |
 | `@midnightntwrk/midnight-js-node-zk-config-provider` | Node.js filesystem-based ZK artifact provider |
-| `@midnightntwrk/midnight-js-logger-provider` | Application-specific [Pino](https://github.com/pinojs/pino) logger configuration |
+| `@midnightntwrk/midnight-js-logger-provider` | Deprecated: pass a [pino](https://github.com/pinojs/pino) instance as `loggerProvider` instead |
 
 ### Tooling
 
@@ -58,18 +58,18 @@ MidnightProviders
 import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-private-state-provider';
 import { indexerPublicDataProvider } from '@midnightntwrk/midnight-js-indexer-public-data-provider';
 import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
-import { FetchZkConfigProvider } from '@midnightntwrk/midnight-js-fetch-zk-config-provider';
+import { fetchZkConfigProvider } from '@midnightntwrk/midnight-js-fetch-zk-config-provider';
 
-const zkConfigProvider = new FetchZkConfigProvider(zkArtifactsUrl);
+const zkConfigProvider = fetchZkConfigProvider({ baseURL: zkArtifactsUrl });
 
 const providers: MidnightProviders = {
   privateStateProvider: levelPrivateStateProvider({
     privateStoragePasswordProvider: () => password,
     accountId: walletProvider.getCoinPublicKey(),
   }),
-  publicDataProvider: indexerPublicDataProvider(queryUrl, subscriptionUrl),
+  publicDataProvider: indexerPublicDataProvider({ queryURL: queryUrl, subscriptionURL: subscriptionUrl }),
   zkConfigProvider,
-  proofProvider: httpClientProofProvider(proofServerUrl, zkConfigProvider),
+  proofProvider: httpClientProofProvider({ url: proofServerUrl, zkConfigProvider }),
   walletProvider,    // from @midnight-ntwrk/wallet-sdk
   midnightProvider,  // from @midnight-ntwrk/wallet-sdk
   config: { networkId: 'preview', ttlSeconds: 3600 }, // network and transaction TTL
@@ -95,8 +95,13 @@ const result = await deployed.callTx.increment();
 ```typescript
 import { getStates, getPublicStates } from '@midnightntwrk/midnight-js-contracts';
 
-const states = await getStates(providers, contractAddress, privateStateId);
-const publicStates = await getPublicStates(providers, contractAddress);
+const states = await getStates(
+  providers.publicDataProvider,
+  providers.privateStateProvider,
+  contractAddress,
+  privateStateId
+);
+const publicStates = await getPublicStates(providers.publicDataProvider, contractAddress);
 ```
 
 ## Key Concepts

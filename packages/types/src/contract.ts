@@ -137,6 +137,7 @@ export const exitResultOrError: <A, E>(exit: Exit.Exit<A, E>) => A =
  *
  * @param obj The value that should be wrapped into an `Option`.
  * @returns An `Option.some` for `obj`.
+ * @deprecated Use `Option.some` from `effect`. This helper casts any value to `T` unchecked.
  */
 export const asEffectOption = <T>(obj: unknown): Option.Option<T> => {
   return Option.some(obj) as Option.Option<T>;

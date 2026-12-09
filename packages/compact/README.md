@@ -34,7 +34,7 @@ Downloads and manages Compact compiler versions.
 
 ```bash
 # Download specific version
-yarn fetch-compactc --version=1.0.0
+yarn fetch-compactc --version=0.37.0
 
 # List installed versions
 yarn fetch-compactc --list-versions
@@ -55,13 +55,15 @@ yarn run-compactc <input-file> <output-dir> [options]
 
 ### Environment Variables
 
-| Variable              | Description                                                      | Default                          |
-| --------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| `COMPACTC_VERSION`    | Version to fetch/run (required if `--version` not provided)      | -                                |
-| `COMPACT_HOME`        | Custom Compact installation path (skips managed versions)        | -                                |
-| `COMPACT_REPO`        | GitHub repository for downloading the compiler                   | `LFDT-Minokawa/compact`         |
-| `COMPACT_TAG_PREFIX`  | Release tag prefix prepended to the version                      | `v`                              |
-| `COMPACT_DOCKER_IMAGE`| Docker image for unsupported platforms                           | `ghcr.io/midnight-ntwrk/compactc`|
+| Variable               | Description                                                                                                                                 | Default                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `COMPACTC_VERSION`     | Version to fetch (when `--version` is not given) and to run. When unset, `run-compactc` uses the latest installed version; Docker needs it. | -                                 |
+| `COMPACT_HOME`         | Custom Compact installation path (skips managed versions)                                                                                   | -                                 |
+| `COMPACT_REPO`         | GitHub repository for downloading the compiler                                                                                              | `midnightntwrk/compact`           |
+| `COMPACT_TAG_PREFIX`   | Release tag prefix prepended to the version                                                                                                 | `compactc-v`                      |
+| `COMPACT_ASSET_PREFIX` | Release asset name prefix prepended to the version                                                                                          | `compactc_v`                      |
+| `GITHUB_TOKEN`         | Optional token sent with GitHub API and download requests                                                                                   | -                                 |
+| `COMPACT_DOCKER_IMAGE` | Docker image that `fetch-compactc` pulls on unsupported platforms. `run-compactc` always runs `ghcr.io/midnight-ntwrk/compactc`.            | `ghcr.io/midnight-ntwrk/compactc` |
 
 ### Platform Support
 
@@ -71,47 +73,21 @@ yarn run-compactc <input-file> <output-dir> [options]
 | Linux           | arm64, x64      | Binary   |
 | Other           | -               | Docker   |
 
+On Linux with any other architecture, `fetch-compactc` fails. It does not fall back to Docker.
+
 ## Version Management
 
 The package manages multiple compiler versions in `managed/` directory:
 
 ```
 managed/
-├── 1.0.0/
+├── 0.36.0/
 │   └── compactc
-├── 1.1.0/
-│   └── compactc
-└── 1.2.0/
+└── 0.37.0/
     └── compactc
 ```
 
 When `COMPACT_HOME` is not set and no specific version is requested, the latest installed version is used.
-
-## API
-
-### VersionManager
-
-```typescript
-import { VersionManager } from '@midnightntwrk/midnight-js-compact';
-
-const manager = new VersionManager(packageDir);
-
-manager.listVersions();                  // Get all installed versions
-manager.versionExists('1.0.0');          // Check if version exists
-manager.getVersionDir('1.0.0');          // Get version directory path
-manager.getCompactcPath('1.0.0');        // Get compactc binary path
-manager.removeVersion('1.0.0');          // Remove specific version
-manager.cleanupOldVersions(3);           // Keep only latest 3 versions
-```
-
-### Utility Functions
-
-```typescript
-import { resolveCompactPath } from '@midnightntwrk/midnight-js-compact';
-
-// Resolves path to compactc (respects COMPACT_HOME, falls back to managed versions)
-const compactPath = resolveCompactPath(packageDir, optionalVersion);
-```
 
 ## Resources
 

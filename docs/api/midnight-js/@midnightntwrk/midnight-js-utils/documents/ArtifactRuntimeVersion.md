@@ -50,11 +50,14 @@ served from the same place as the artifacts it describes. Since this value
 selects which ledger pipeline executes the call, whoever serves the artifacts
 must not be the one who decides it.
 
-`compiler/contract-info.json` is the fallback, for bundles that carry no manifest
-at all: `compactc` only began emitting one in 0.33, which is exactly the
-ledger 8 case. It goes through the same integrity gate as every verifier key
-and ZKIR, so under the default `require` mode an unvouched-for description is
-refused rather than trusted.
+`compiler/contract-info.json` is the fallback. It is read when a bundle carries
+no manifest at all (`compactc` only began emitting one in 0.33, which is exactly
+the ledger 8 case), and also when the manifest declares no runtime version. It
+goes through the same integrity gate as every verifier key and ZKIR, so under the
+default `require` mode an unvouched-for description is refused rather than
+trusted: a bundle with no manifest is refused, and a manifest must cover the
+description. A bundle without a manifest needs a weaker mode, such as
+`require-if-present`.
 
 ## The answer is cached, the failure is not
 

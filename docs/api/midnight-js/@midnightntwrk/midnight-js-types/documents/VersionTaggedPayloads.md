@@ -32,8 +32,9 @@ All three name the era of the ledger that wrote them `era`.
 Two families of names, and the word that tells them apart. A `*Tx` name with no
 `Data` is a transaction handle (`UnprovenTx`, `UnboundTx`, `FinalizedTx`). A
 `*TxData` name is data about a transaction, kept from 4.x: the record a read
-method returns (`Ledger9FinalizedTxData`, `Ledger8FinalizedTxData`,
-`FinalizedTxRead`). Its `tx` field is a `FinalizedTx`.
+method returns (`Ledger9FinalizedTxData`, `Ledger8FinalizedTxData`). A read
+method returns their union, `FinalizedTxRead`. The record's `tx` field is a
+`FinalizedTx`.
 
 What each provider declares about the eras it serves is covered in
 [ProviderEraDeclarations](ProviderEraDeclarations.md). The
@@ -48,7 +49,7 @@ decisions this implements are
 `LedgerTransaction<S, E>` holds the bytes of one ledger transaction, its era
 `E` (`'v8'` or `'v9'`) and its stage `S` (`'Unproven'`, `'Unbound'` or
 `'Finalized'`). The bytes sit in a private field; no handle holds a ledger
-object. There is one way in and one way out:
+object. There are two ways in and one way out:
 
 - `LedgerTransaction.fromBytes(era, stage, bytes)` makes a handle. It checks
   that the bytes start with the full header the ledger of `era` writes for
@@ -94,9 +95,9 @@ bytes the ledger wrote and an `era` (`'v8'` or `'v9'`), like `LedgerTransaction`
 There is no public `kind`: the class is the kind, so the three classes are not
 assignable to each other, and a `<'v9'>` value is not assignable to `<'v8'>`. The
 reads return them inside a record: `ContractStateAndParametersRead` from `queryContractState`,
-`ContractStateRead` from `watchForContractState`, `queryDeployContractState`
-and `contractStateObservable`, and `PublicStatesRead` from
-`queryZSwapAndContractState`.
+`ContractStateRead` from `watchForContractState` and `queryDeployContractState`,
+`PositionedRecord<ContractStateRead>` from `contractStateObservable`, and
+`PublicStatesRead` from `queryZSwapAndContractState`.
 
 - The class's own `fromBytes(era, bytes)` makes one, for example
   `SerializedContractState.fromBytes(era, bytes)`, and nothing else can. It
@@ -127,8 +128,10 @@ and `contractStateObservable`, and `PublicStatesRead` from
 
 The shape is the same in every era, so the next fork changes no read type. The
 `contracts` package uses the same classes for every full ledger state on its API
-too, except `Ledger9ContractConstructorResult.nextContractState`: the states a caller passes to build a call, `initialContractState` on the
-deploy and found handles, `verifyContractState` and `ContractTypeError`.
+too: the states a caller passes to build a call, `initialContractState` on the
+deploy and found handles, `verifyContractState` and `ContractTypeError`. The one
+exception is `Ledger9ContractConstructorResult.nextContractState`, a decoded
+`ContractState`.
 
 A finalized-transaction record names its era `era` too, and its `tx` is a
 `FinalizedTx` of that same era: `record.tx.era === record.era`. Narrow on

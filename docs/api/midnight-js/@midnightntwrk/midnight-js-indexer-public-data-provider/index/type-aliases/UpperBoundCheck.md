@@ -11,7 +11,7 @@
 Whether the `protocolVersion` handed to toContractStateRead may be
 trusted as an upper bound on the ledger version in the state's version tag.
 
-`'check'` (the default): the version describes the same block as the bytes, as on a pinned read,
+`'check'`: the version describes the same block as the bytes, as on a pinned read,
 so a newer state is an indexer fault. `'skip'`: an unpinned read whose block and state can
 straddle a fork; only the comparison is dropped, and a `protocolVersion` this build cannot place
 is still refused. See [ContractStateReads](../../documents/ContractStateReads.md).
