@@ -6,11 +6,8 @@
 
 # Interface: CallResultPublicBase
 
-The public, non-sensitive half of a circuit execution that every era carries.
-
-Both members are plain data: an operation sequence and a pair of transcript
-halves. Era-specific post-state — a live runtime handle in either era — is
-NOT here, because no such handle may cross an era boundary.
+The public, non-sensitive half of a circuit execution that every era carries: plain data only,
+with no era-specific runtime handle (see ADR 0009).
 
 ## Properties
 

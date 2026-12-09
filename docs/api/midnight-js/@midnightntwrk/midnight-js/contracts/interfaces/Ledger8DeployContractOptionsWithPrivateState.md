@@ -9,12 +9,7 @@
 Deploy configuration for a ledger 8 contract that carries private state,
 naming where the state the constructor produces is stored.
 
-Both members together or neither: a state with no id has nowhere to go, and
-an id with no state stores `undefined` under a name a later call will read
-back. The type refuses either half alone, and
-`IncompleteDeployContractPrivateStateConfig` refuses it at run time for a
-caller that reached it through an untyped route. The current era's
-`Ledger9DeployContractOptionsWithPrivateState` is the same shape for the same reason.
+Both members together or neither; see [PrivateStatePairing](../../documents/PrivateStatePairing.md).
 
 ## Extends
 

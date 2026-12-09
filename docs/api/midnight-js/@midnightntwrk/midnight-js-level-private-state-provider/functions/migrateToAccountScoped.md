@@ -8,14 +8,11 @@
 
 > **migrateToAccountScoped**(`config`): `Promise`\<[`MigrationResult`](../interfaces/MigrationResult.md)\>
 
-Migrates existing unscoped private state and signing key data to account-scoped sublevels.
+Copies unscoped private state and signing key data into the account-scoped sublevels.
 
-This function copies data from the legacy unscoped locations to the new account-scoped
-locations. The original data is preserved (not deleted) to allow for safe rollback if needed.
-To remove old data after successful migration, manually clear the unscoped sublevels.
-
-Note: Running this function multiple times is safe but will re-copy all data, overwriting
-any changes made in the scoped location since the last migration.
+The originals are kept, so a rollback is possible; clear the unscoped sublevels yourself once the
+migration is confirmed. Running it again re-copies everything and overwrites changes made in the
+scoped location since the last run.
 
 ## Parameters
 

@@ -973,7 +973,7 @@ export const deployLedger8Contract = async (
       contractAddress: deploy.contractAddress
     });
   } catch (error) {
-    throw mayHaveLanded(error) ? new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error) : error;
+    throw mayHaveLanded(error) ? new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error, deploy.nextPrivateState) : error;
   }
 
   // Past this point every refusal carries the signing key (see ErrorTaxonomy "After submission").
@@ -988,7 +988,7 @@ export const deployLedger8Contract = async (
     );
   } catch (error) {
     // One class carries the key over every failure here; the failure itself rides on `cause`.
-    throw new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error);
+    throw new Ledger8UnconfirmedError('deploy', deploy.contractAddress, signingKey, error, deploy.nextPrivateState);
   }
   assertLedger8DeploySucceeded(deployTxData, deploy.contractAddress, signingKey, deploy.nextPrivateState);
 
@@ -997,13 +997,13 @@ export const deployLedger8Contract = async (
   try {
     await providers.privateStateProvider.setSigningKey(deploy.contractAddress, signingKey);
   } catch (error) {
-    throw new Ledger8NotStoredError('deploy', deploy.contractAddress, signingKey, 'signing-key', error);
+    throw new Ledger8NotStoredError('deploy', deploy.contractAddress, signingKey, 'signing-key', error, deploy.nextPrivateState);
   }
   if (privateStateId !== undefined) {
     try {
       await providers.privateStateProvider.forContract(deploy.contractAddress).set(privateStateId, deploy.nextPrivateState);
     } catch (error) {
-      throw new Ledger8NotStoredError('deploy', deploy.contractAddress, signingKey, 'private-state', error);
+      throw new Ledger8NotStoredError('deploy', deploy.contractAddress, signingKey, 'private-state', error, deploy.nextPrivateState);
     }
   }
 

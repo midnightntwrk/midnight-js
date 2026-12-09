@@ -10,10 +10,7 @@ An error indicating that a signing key is not usable by ledger 8.
 
 `reason` is `'unusable'` when a key the caller supplied in this call - on a ledger 8 deploy, an
 attach, or an authority replacement - is not one ledger 8 can sign with. It is refused
-BEFORE anything is composed or stored. Stored unchecked, a key the read rejects is reported on the
-attach that supplied it and read as ABSENT on every later one, and the bad entry has by then
-already replaced whatever was held there. The caller can correct it, because the value came from
-the caller, in this call.
+BEFORE anything is composed or stored (see [KeepStatePipeline](../../documents/KeepStatePipeline.md) for why).
 
 `reason` is `'unavailable'` when a ledger 8 maintenance update found no signing key it can
 sign with for the contract it targets: nothing is stored for the address, the stored entry is not

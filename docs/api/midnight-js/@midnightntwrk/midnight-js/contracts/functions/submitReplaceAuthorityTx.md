@@ -10,31 +10,11 @@
 
 > **submitReplaceAuthorityTx**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): (`newAuthority`) => `Promise`\<[`Ledger8FinalizedMaintenanceTxData`](../interfaces/Ledger8FinalizedMaintenanceTxData.md)\>
 
-Constructs and submits a transaction that replaces the maintenance
-authority stored on the blockchain for this contract. After the transaction is
-finalized, the current signing key stored in the given private state provider
-is overwritten with the given new authority key.
-
-## Transaction Execution Phases
-
-Midnight transactions execute in two phases:
-1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
-2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
-
-## Failure Behavior
-
-**Guaranteed Phase Failure:**
-- Transaction is rejected and not included in the blockchain
-- `TxFailedError` is thrown with transaction data
-- Signing key in private state provider is NOT updated (remains as current authority)
-- Contract authority on-chain remains unchanged
-
-**Fallible Phase Failure:**
-- Transaction is recorded on-chain with non-`SucceedEntirely` status
-- `TxFailedError` is thrown with transaction data
-- Signing key in private state provider is NOT updated (remains as current authority)
-- Contract authority on-chain remains unchanged: maintenance runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
-- Transaction appears in blockchain history as partial success
+Constructs and submits a transaction that replaces the contract's maintenance authority, then
+overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
+stored key is unchanged and the update was not applied, unless the record holds another fallible
+segment (the message then says it may have landed); see
+`docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ### Type Parameters
 
@@ -60,8 +40,7 @@ The contract whose maintenance authority should be replaced.
 
 `string`
 
-The address of the contract for which the maintenance
-                       authority should be updated.
+The address of the contract whose authority should be replaced.
 
 ### Returns
 
@@ -73,9 +52,8 @@ A function that takes the signing key of the new contract maintenance authority 
 
 ### Throws
 
-When transaction fails in either guaranteed or fallible phase.
-        The error contains the finalized transaction data for debugging. Raised by both eras;
-        `record.era` tells which. The error carries the new key as `signingKey`.
+When the chain records the update with a non-success status; the update
+        was not applied. Raised by both eras; `record.era` tells which. The error carries the new key as `signingKey`.
 
 ### Throws
 
@@ -105,40 +83,17 @@ with operation `'replace-authority'` When a ledger 8 replacement was confirmed a
 with operation `'replace-authority'` When a ledger 8 replacement was submitted but
         whether it landed could not be confirmed. It carries the new key, which was not stored.
 
-TODO: There are at least three options we should support in the future:
-      1. Replace authority and maintain key (current).
-      2. Replace authority and do not maintain key.
-      3. Add additional authorities and maintain original key.
+TODO: support replacing the authority without keeping the key, and adding authorities.
 
 ## Call Signature
 
 > **submitReplaceAuthorityTx**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): (`newAuthority`) => `Promise`\<[`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md)\>
 
-Constructs and submits a transaction that replaces the maintenance
-authority stored on the blockchain for this contract. After the transaction is
-finalized, the current signing key stored in the given private state provider
-is overwritten with the given new authority key.
-
-## Transaction Execution Phases
-
-Midnight transactions execute in two phases:
-1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
-2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
-
-## Failure Behavior
-
-**Guaranteed Phase Failure:**
-- Transaction is rejected and not included in the blockchain
-- `TxFailedError` is thrown with transaction data
-- Signing key in private state provider is NOT updated (remains as current authority)
-- Contract authority on-chain remains unchanged
-
-**Fallible Phase Failure:**
-- Transaction is recorded on-chain with non-`SucceedEntirely` status
-- `TxFailedError` is thrown with transaction data
-- Signing key in private state provider is NOT updated (remains as current authority)
-- Contract authority on-chain remains unchanged: maintenance runs in the fallible phase, unless the record holds another fallible segment; then the message says it may have landed
-- Transaction appears in blockchain history as partial success
+Constructs and submits a transaction that replaces the contract's maintenance authority, then
+overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
+stored key is unchanged and the update was not applied, unless the record holds another fallible
+segment (the message then says it may have landed); see
+`docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ### Type Parameters
 
@@ -164,8 +119,7 @@ The contract whose maintenance authority should be replaced.
 
 `string`
 
-The address of the contract for which the maintenance
-                       authority should be updated.
+The address of the contract whose authority should be replaced.
 
 ### Returns
 
@@ -177,9 +131,8 @@ A function that takes the signing key of the new contract maintenance authority 
 
 ### Throws
 
-When transaction fails in either guaranteed or fallible phase.
-        The error contains the finalized transaction data for debugging. Raised by both eras;
-        `record.era` tells which. The error carries the new key as `signingKey`.
+When the chain records the update with a non-success status; the update
+        was not applied. Raised by both eras; `record.era` tells which. The error carries the new key as `signingKey`.
 
 ### Throws
 
@@ -209,7 +162,4 @@ with operation `'replace-authority'` When a ledger 8 replacement was confirmed a
 with operation `'replace-authority'` When a ledger 8 replacement was submitted but
         whether it landed could not be confirmed. It carries the new key, which was not stored.
 
-TODO: There are at least three options we should support in the future:
-      1. Replace authority and maintain key (current).
-      2. Replace authority and do not maintain key.
-      3. Add additional authorities and maintain original key.
+TODO: support replacing the authority without keeping the key, and adding authorities.
