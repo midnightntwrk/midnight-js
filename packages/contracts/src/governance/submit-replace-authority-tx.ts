@@ -20,9 +20,10 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9ContractProviders } from '../contract-providers';
-import { TxFailedError } from '../errors';
+import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from '../errors';
 import { resolveContractEraRequest } from '../internal/era';
 import { submitLedger8MaintenanceTx } from '../internal/ledger8-entry';
+import { submitLedger9KeyedPayload } from '../internal/ledger9-keyed-submit';
 import { getExistingSigningKey, queryExistingContractState } from '../internal/required-reads';
 import type {
   Ledger8CircuitId,
@@ -30,7 +31,6 @@ import type {
   Ledger8ContractProviders,
   Ledger8FinalizedMaintenanceTxData
 } from '../ledger8-contract';
-import { submitLedger9Payload } from '../submit-tx';
 import type { Ledger9FinalizedMaintenanceTxData } from '../tx-model';
 import { createUnprovenReplaceAuthorityTx } from './unproven-tx';
 
@@ -67,55 +67,40 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
     providers.walletProvider.getCoinPublicKey(),
     providers.config
   );
-  const submitTxResult = await submitLedger9Payload(providers, { unprovenTx });
+  const submitTxResult = await submitLedger9KeyedPayload(
+    providers,
+    { unprovenTx },
+    (cause) => new Ledger9UnconfirmedError('replace-authority', contractAddress, newAuthority, cause)
+  );
   if (submitTxResult.status !== SucceedEntirely) {
     throw new TxFailedError('replace-authority', submitTxResult, { contractAddress, signingKey: newAuthority });
   }
-  // TODO: What if machine crashes right before the following set executes? How to recover?
-  //       Likely will need a history of pending transactions.
-  await providers.privateStateProvider.setSigningKey(contractAddress, newAuthority);
+  // TODO: a crash before this write loses the new key; recovery needs a history of pending transactions.
+  try {
+    await providers.privateStateProvider.setSigningKey(contractAddress, newAuthority);
+  } catch (error) {
+    throw new Ledger9NotStoredError('replace-authority', contractAddress, newAuthority, 'signing-key', error);
+  }
   return { era: 'v9', public: submitTxResult };
 };
 
 /**
- * Constructs and submits a transaction that replaces the maintenance
- * authority stored on the blockchain for this contract. After the transaction is
- * finalized, the current signing key stored in the given private state provider
- * is overwritten with the given new authority key.
- *
- * ## Transaction Execution Phases
- *
- * Midnight transactions execute in two phases:
- * 1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
- * 2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
- *
- * ## Failure Behavior
- *
- * **Guaranteed Phase Failure:**
- * - Transaction is rejected and not included in the blockchain
- * - `TxFailedError` is thrown with transaction data
- * - Signing key in private state provider is NOT updated (remains as current authority)
- * - Contract authority on-chain remains unchanged
- *
- * **Fallible Phase Failure:**
- * - Transaction is recorded on-chain with non-`SucceedEntirely` status
- * - `TxFailedError` is thrown with transaction data
- * - Signing key in private state provider is NOT updated (remains as current authority)
- * - Contract authority on-chain remains unchanged: maintenance runs in the fallible phase
- * - Transaction appears in blockchain history as partial success
+ * Constructs and submits a transaction that replaces the contract's maintenance authority, then
+ * overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
+ * stored key is unchanged and the update was not applied, unless the record holds another fallible
+ * segment (the message then says it may have landed); see
+ * `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers to use to manage the transaction lifecycle.
  * @param compiledContract The contract whose maintenance authority should be replaced.
- * @param contractAddress The address of the contract for which the maintenance
- *                        authority should be updated.
+ * @param contractAddress The address of the contract whose authority should be replaced.
  *
  * @returns A function that takes the signing key of the new contract maintenance authority and
  *          resolves with the finalized transaction data under `public`, tagged with the pipeline's
  *          `era`, or rejects if an error occurs along the way.
  *
- * @throws {TxFailedError} When transaction fails in either guaranteed or fallible phase.
- *         The error contains the finalized transaction data for debugging. Raised by both eras;
- *         `record.era` tells which. The error carries the new key as `signingKey`.
+ * @throws {TxFailedError} When the chain records the update with a non-success status; the update
+ *         was not applied. Raised by both eras; `record.era` tells which. The error carries the new key as `signingKey`.
  * @throws {EraMismatchError} with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
  * @throws {Ledger8SigningKeyError} with reason `'unusable'` When the ledger 8 overload is given a new key that era
  *         cannot sign with. Raised before anything is composed.
@@ -126,11 +111,12 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
  *         store then refused the new key. It carries the key.
  * @throws {Ledger8UnconfirmedError} with operation `'replace-authority'` When a ledger 8 replacement was submitted but
  *         whether it landed could not be confirmed. It carries the new key, which was not stored.
+ * @throws {Ledger9UnconfirmedError} with operation `'replace-authority'` When a ledger 9 replacement was submitted
+ *         but whether it landed could not be confirmed. It carries the new key, which was not stored.
+ * @throws {Ledger9NotStoredError} with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
+ *         the store then refused the new key. It carries the key.
  *
- * TODO: There are at least three options we should support in the future:
- *       1. Replace authority and maintain key (current).
- *       2. Replace authority and do not maintain key.
- *       3. Add additional authorities and maintain original key.
+ * TODO: support replacing the authority without keeping the key, and adding authorities.
  */
 export function submitReplaceAuthorityTx<C extends Ledger8Contract>(
   providers: Ledger8ContractProviders<C, Ledger8CircuitId<C>>,

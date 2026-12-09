@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -16,7 +16,7 @@ it is part of `Ledger9FoundDeployTxData`.
 
 ## See
 
-[ErrorTaxonomy](../../documents/ErrorTaxonomy.md) for how the `Ledger8` names are used.
+ADR 0018 for how the `Ledger8` names are used.
 
 ## Extends
 

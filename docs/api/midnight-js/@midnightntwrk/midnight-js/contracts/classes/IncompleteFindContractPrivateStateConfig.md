@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,9 +6,12 @@
 
 # Class: IncompleteFindContractPrivateStateConfig
 
-An error indicating that an initial private state was specified for a contract find while a
-private state ID was not. We can't store the initial private state if we don't have a private state ID,
-and we need to let the user know that.
+An error indicating that a contract find was given an initial private state with no private state
+ID to store it under.
+
+## See
+
+[PrivateStatePairing](../../documents/PrivateStatePairing.md)
 
 ## Extends
 

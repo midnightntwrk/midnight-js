@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Function: asContractAddress()
 
-> **asContractAddress**(`address`): [`ContractAddress`](https://github.com/midnightntwrk/midnight-sdk)
+> **asContractAddress**(`address`): [`ContractAddress`](https://github.com/midnightntwrk/platform-js)
 
 Constructs a branded contract address from a given string value.
 
@@ -20,6 +20,6 @@ A string value representing a contract address.
 
 ## Returns
 
-[`ContractAddress`](https://github.com/midnightntwrk/midnight-sdk)
+[`ContractAddress`](https://github.com/midnightntwrk/platform-js)
 
-A [ContractAddress](https://github.com/midnightntwrk/midnight-sdk) constructed from `address`.
+A [ContractAddress](https://github.com/midnightntwrk/platform-js) constructed from `address`.

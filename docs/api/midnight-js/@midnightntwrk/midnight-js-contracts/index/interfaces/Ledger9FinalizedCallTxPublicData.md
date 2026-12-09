@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -166,7 +166,7 @@ leaves the process that produced it.
 
 #### See
 
-ADR-0010 for the decision to publish the handle AND the bytes.
+ADR 0010 for the decision to publish the handle AND the bytes.
 
 #### Inherited from
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -35,6 +35,10 @@ So what has to cross the era boundary is the OPERATION REGISTRY, not the state.
 That is the whole of what this function carries, and reading it as a state
 conversion is the misunderstanding worth guarding against.
 
+Before the fork the chain's own bytes are already in the composer's era, so the
+keep-state pipeline passes them through untouched. A constructor-built state
+would not do there: it declares its entry points with blank verifier keys.
+
 ## Why this is faithful, not a substitution
 
 Nothing is minted here. Every verifier key written out is one the chain already
@@ -69,6 +73,10 @@ The refusal belongs here, not one layer down. Left to the composer, the failure
 would name a CIRCUIT — the first one looked up and not found — and send a caller
 to audit an entry point that is fine. Raised here it names the real condition:
 the state carried no keys at all.
+
+An entry point WITHOUT a key is skipped rather than refused one by one. A
+contract may declare an entry point this call never touches, and if the circuit
+being called is the one missing a key, the composer names it precisely.
 
 ## Related reading
 

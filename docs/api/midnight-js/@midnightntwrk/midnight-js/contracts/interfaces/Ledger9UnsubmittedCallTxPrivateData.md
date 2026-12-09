@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -19,11 +19,11 @@ transaction data ([Ledger9UnsubmittedTxData](Ledger9UnsubmittedTxData.md)).
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)
 
 ### PCK
 
-`PCK` *extends* [`Contract$1.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PCK` *extends* [`Contract$1.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 ## Properties
 
@@ -54,7 +54,7 @@ transaction. Empty when the call minted nothing to the caller's own key.
 
 ### nextPrivateState
 
-> `readonly` **nextPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/midnight-sdk)
+> `readonly` **nextPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/compact-js)
 
 The private state resulting from executing the circuit.
 
@@ -102,7 +102,7 @@ ZK representation of the circuit's witness call results.
 
 ### result
 
-> `readonly` **result**: [`CircuitReturnType`](https://github.com/midnightntwrk/midnight-sdk)
+> `readonly` **result**: [`CircuitReturnType`](https://github.com/midnightntwrk/compact-js)
 
 The JS representation of the value the circuit returned.
 

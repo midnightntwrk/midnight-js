@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -17,7 +17,7 @@ The other variant is [Ledger9DeployContractOptionsWithPrivateState](Ledger9Deplo
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Type Declaration
 
@@ -25,20 +25,10 @@ The other variant is [Ledger9DeployContractOptionsWithPrivateState](Ledger9Deplo
 
 > `readonly` `optional` **initialPrivateState?**: `never`
 
-DECLARED on this variant, and only ever `undefined` — see
-Ledger9DeployContractOptionsBase.privateStateId for why the member is
-present rather than absent.
+Always `undefined` on this variant (see [OverloadTyping](../../documents/OverloadTyping.md)).
 
 ### privateStateId?
 
 > `readonly` `optional` **privateStateId?**: `never`
 
-DECLARED on this variant, and only ever `undefined`.
-
-Left off the variant entirely, `{ compiledContract, privateStateId: 'x' }`
-compiled: union excess-property checking admits a member declared on the
-SIBLING variant as long as one variant is satisfied, and `compiledContract` alone
-satisfies this one. The constructor then ran against `undefined`,
-`undefined` was stored under the caller's id, and
-`deployTxData.private.initialPrivateState` was typed non-optional while
-actually undefined.
+Always `undefined` on this variant (see [OverloadTyping](../../documents/OverloadTyping.md)).

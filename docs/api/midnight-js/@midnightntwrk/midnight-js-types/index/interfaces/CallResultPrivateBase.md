@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,16 +6,10 @@
 
 # Interface: CallResultPrivateBase\<Result, PrivateState\>
 
-The private, ZK-confidential half of a circuit execution that every era
-carries.
-
-Generic over the two members whose types are genuinely era-specific: the
-circuit's own return value and the contract's private state. Everything else
-is one shared declaration, including `nextZswapLocalState` — the two
-runtimes' `ZswapLocalState` interfaces are mutually assignable, asserted in
-both directions by `packages/protocol/src/test/v8-executable.test.ts`, so one
-type serves both eras rather than a third type parameter that would only ever
-be filled with structurally equal arguments.
+The private, ZK-confidential half of a circuit execution that every era carries, generic over
+the circuit's return value and the private state. `nextZswapLocalState` is shared: the two
+runtimes' types are mutually assignable, asserted by
+`packages/protocol/src/test/v8-executable.test.ts` (see ADR 0009).
 
 ## Remarks
 

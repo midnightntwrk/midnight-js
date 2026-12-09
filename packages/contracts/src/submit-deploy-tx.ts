@@ -18,7 +18,7 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9ContractProviders } from './contract-providers';
-import { TxFailedError } from './errors';
+import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from './errors';
 import {
   assertEraCompatible,
   readHeadEra,
@@ -27,6 +27,7 @@ import {
   resolveEraRequest
 } from './internal/era';
 import { deployLedger8Contract, toLedger8DeployEntryOptions } from './internal/ledger8-entry';
+import { submitLedger9KeyedPayload } from './internal/ledger9-keyed-submit';
 import { assertDeployPrivateStatePairing } from './internal/private-state-pairing';
 import type {
   AnyLedger8DeployContractOptions,
@@ -37,7 +38,6 @@ import type {
   Ledger8DeployContractOptions,
   Ledger8FinalizedDeployTxData
 } from './ledger8-contract';
-import { submitLedger9Payload } from './submit-tx';
 import type { Ledger9FinalizedDeployTxData } from './tx-model';
 import type { Ledger9DeployTxOptionsBase, Ledger9DeployTxOptionsWithPrivateStateId } from './unproven-deploy-tx';
 import { createLedger9UnprovenDeployTx } from './unproven-deploy-tx';
@@ -65,30 +65,10 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
 ): Promise<Ledger9FinalizedDeployTxData<C>>;
 
 /**
- * Creates and submits a deploy transaction for the given contract.
- *
- * ## Transaction Execution Phases
- *
- * Midnight transactions execute in two phases:
- * 1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
- * 2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
- *
- * ## Failure Behavior
- *
- * **Guaranteed Phase Failure:**
- * - Transaction is rejected and not included in the blockchain
- * - `TxFailedError` is thrown with transaction data
- * - Private state (if `privateStateId` provided) is NOT stored
- * - Contract signing key is NOT stored in private state provider
- * - Contract is NOT deployed
- *
- * **Fallible Phase Failure:**
- * - Transaction is recorded on-chain with non-`SucceedEntirely` status
- * - `TxFailedError` is thrown with transaction data
- * - Private state (if `privateStateId` provided) is NOT stored
- * - Contract signing key is NOT stored in private state provider
- * - Transaction appears in blockchain history as partial success
- * - Contract is NOT deployed: deployment runs in the fallible phase
+ * Creates and submits a deploy transaction for the given contract. On any status but
+ * `SucceedEntirely` nothing is stored, the constructor's private state is on the error as
+ * `privateState`, and the contract was not deployed, unless the message says it may have landed;
+ * see `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the deploy lifecycle.
  * @param options Configuration.
@@ -104,8 +84,13 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  *         before anything is proven.
  * @throws {UnknownProtocolVersionError} When the network version cannot be placed on the era timeline.
  *         A rejection of the network version read propagates unchanged.
- * @throws {TxFailedError} When transaction fails in either guaranteed or fallible phase.
- *         The error contains the finalized transaction data for debugging.
+ * @throws {TxFailedError} When the chain records the deployment with a non-success status. It
+ *         carries the record, the contract address and the signing key; nothing is stored.
+ * @throws {Ledger9UnconfirmedError} When the deployment was submitted but could not be confirmed (the
+ *         `submitTx` call failed, or the record could not be read). It carries the signing key and the constructor's
+ *         private state; nothing is stored.
+ * @throws {Ledger9NotStoredError} When the deployment was confirmed but the store refused a write. The
+ *         signing key is written first; the error carries it and the private state.
  * @throws {IncompleteDeployContractPrivateStateConfig} When `privateStateId` is present without
  *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
  *         Raised before anything is built or submitted.
@@ -113,10 +98,7 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  *         is built or submitted, and ahead of the pairing refusal.
  *
  * @remarks
- * The returned {@link Ledger9FinalizedDeployTxData} is privacy-sensitive and carries
- * the unproven transaction, signing key, and initial private state. See that
- * type for handling guidance before logging, serializing, or transmitting the
- * result.
+ * The returned {@link Ledger9FinalizedDeployTxData} is privacy-sensitive; see that type.
  */
 export async function submitLedger9DeployTx<C extends Contract.Any>(
   providers: SubmitDeployTxProviders<C>,
@@ -128,24 +110,32 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
   const { head } = await readHeadEra(providers.publicDataProvider);
   assertEraCompatible('v9', head, 'deploy');
   const unprovenDeployTxData = await createLedger9UnprovenDeployTx(providers, options);
-  const finalizedTxData = await submitLedger9Payload(providers, {
-    unprovenTx: unprovenDeployTxData.private.unprovenTx
-  });
+  const { contractAddress } = unprovenDeployTxData.public;
+  const { signingKey, initialPrivateState } = unprovenDeployTxData.private;
+  const finalizedTxData = await submitLedger9KeyedPayload(
+    providers,
+    { unprovenTx: unprovenDeployTxData.private.unprovenTx },
+    (cause) => new Ledger9UnconfirmedError('deploy', contractAddress, signingKey, cause, initialPrivateState)
+  );
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
-      contractAddress: unprovenDeployTxData.public.contractAddress,
-      signingKey: unprovenDeployTxData.private.signingKey
+      contractAddress,
+      signingKey,
+      privateState: initialPrivateState
     });
   }
-  if ('privateStateId' in options) {
-    await providers.privateStateProvider
-      .forContract(unprovenDeployTxData.public.contractAddress)
-      .set(options.privateStateId, unprovenDeployTxData.private.initialPrivateState);
+  try {
+    await providers.privateStateProvider.setSigningKey(contractAddress, signingKey);
+  } catch (error) {
+    throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'signing-key', error, initialPrivateState);
   }
-  await providers.privateStateProvider.setSigningKey(
-    unprovenDeployTxData.public.contractAddress,
-    unprovenDeployTxData.private.signingKey
-  );
+  if ('privateStateId' in options) {
+    try {
+      await providers.privateStateProvider.forContract(contractAddress).set(options.privateStateId, initialPrivateState);
+    } catch (error) {
+      throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'private-state', error, initialPrivateState);
+    }
+  }
   return {
     era: 'v9',
     private: unprovenDeployTxData.private,
@@ -226,8 +216,8 @@ export async function submitDeployTx<C extends Contract.Any>(
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
- *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
- *         ZK config provider propagates unchanged.
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+ *         of the ZK config provider propagates unchanged.
  * @throws EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledger 9 contract
  *         deployed before the fork, before anything is proven.
  */

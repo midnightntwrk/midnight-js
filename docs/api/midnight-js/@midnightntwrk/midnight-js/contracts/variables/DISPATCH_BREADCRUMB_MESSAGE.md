@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,8 +8,5 @@
 
 > `const` **DISPATCH\_BREADCRUMB\_MESSAGE**: `"contract era dispatch decision"` = `"contract era dispatch decision"`
 
-The fixed message every breadcrumb is written under.
-
-Nothing is interpolated into it, so the fields stay the only thing an
-operator has to read and an aggregator can group the three decisions without
-parsing prose.
+The fixed message every era-dispatch breadcrumb is logged under at DEBUG. Nothing is interpolated,
+so a log aggregator can group the breadcrumbs by their fields.

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -41,7 +41,7 @@ remediation-carrying error, which is a stronger signal than a debug line:
 - the ledger 8 deploy path refuses a POST-FORK head;
 - a scope function bound to one era refuses a head of the other;
 - a provider answering with the other era's payload variant refuses;
-- a fetched state whose envelope disagrees with the head refuses.
+- a fetched state whose envelope is newer than the head refuses.
 
 The head reading each of those refusals rests on IS breadcrumbed, because that
 reading is what an operator has to see to know whether the refusal was correct.
@@ -63,7 +63,7 @@ There are FOUR, and `HeadReadingProvenance` names which is which:
 | --- | --- |
 | the one an operation takes at its start | `'operation-start'` |
 | the one a scope takes at its start | `'operation-start'` |
-| the re-read that adjudicates a head/state era disagreement | `'disagreement-re-read'` |
+| the re-read taken when the state's envelope is newer than the head | `'disagreement-re-read'` |
 | the re-read taken after a submitted transaction was rejected | `'post-rejection-re-read'` |
 
 A head read that reported nothing would be the one an operator could not
@@ -123,7 +123,7 @@ record whose contract state is not a `SerializedContractState` is refused before
 breadcrumb, as `UnknownLedgerEraError`.
 
 It carries no head integer and no reading provenance, because dating an envelope
-is not a head reading. When the era it reports disagrees with the head, the
+is not a head reading. When the era it reports is newer than the head, the
 re-read that follows is reported as its own network-version-read breadcrumb.
 
 ## Privacy
@@ -137,6 +137,12 @@ emitters take the individual facts rather than an options bag they could pass
 through wholesale. `packages/contracts/src/test/breadcrumbs.test.ts` asserts it
 over the serialized breadcrumb.
 
+The same rule keeps a failure's `cause` off a breadcrumb. When the signing-key
+read fails on the attach path, the `'unreadable-entry'` breadcrumb names the
+address only: a store I/O message can name paths and OS-level metadata that must
+be redacted before it reaches a user-facing surface, and a log line is read by
+more people than a return value is.
+
 ## The sink, and the one thing that is swallowed
 
 `BreadcrumbSink` is declared as its own narrow shape rather than as
@@ -147,7 +153,7 @@ satisfies it, so nothing at a call site changes.
 
 Every breadcrumb is written under one fixed message with nothing interpolated
 into it, so the fields stay the only thing an operator has to read and a log
-aggregator can group the three decisions without parsing prose.
+aggregator can group the four decisions without parsing prose.
 
 The emission calls `sink.debug.call(sink, ...)` rather than invoking it bare,
 because a `LoggerProvider` may be a pino instance, whose log functions read the

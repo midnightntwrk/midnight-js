@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,24 +6,12 @@
 
 # Interface: LedgerEraFacade
 
-The facade of one ledger era: an object bound to that one era, obtained
-from `loadLedgerEra`. It hides the era's ledger package (WASM,
-`ContractState`, `Transaction`, serialization) behind methods that take
-and return plain data only. There is one facade per era.
+The facade of one ledger era, obtained from `loadLedgerEra`. Both eras expose
+the same synchronous methods; [LedgerEraFacade.version](#version) says which era
+an object is bound to.
 
-Both eras expose the SAME methods with the same signatures. Which era an
-object is bound to is readable from [LedgerEraFacade.version](#version) and nowhere
-else — a caller that has resolved the era for a record (see
-`protocolVersionToLedger` in `../../version.ts`) hands that value to
-`loadLedgerEra` once and then writes era-agnostic code.
-
-Every value crossing this boundary is plain data: `Uint8Array`s and plain
-objects, never a live WASM handle, so a result outlives the module that
-produced it and survives a `structuredClone` or a worker boundary.
-
-The methods are synchronous. Asking for an era is the point at which its
-runtime is acquired, so by the time a caller holds one of these there is
-nothing left to await.
+Every value crossing it is plain data (`Uint8Array`s and plain objects), so a
+result survives `structuredClone` and a worker boundary.
 
 ## See
 
@@ -43,18 +31,9 @@ The era this object is bound to — the value that was passed to `loadLedgerEra`
 
 > **composeCallTx**(`options`): [`ComposeCallResultPojo`](ComposeCallResultPojo.md)
 
-Composes an UNPROVEN call transaction and serializes it.
-
-The returned bytes are what `Transaction.serialize()` produces before
-`.prove()` is ever called; proving needs a proving provider and a running
-proof server, neither of which this method has.
-
-Ledger 8 composes exactly ONE call and refuses a longer
-list. A Zswap offer is NOT refused on either era.
-
-A call's Zswap offer is supplied as a FACTORY rather than as ready-made
-bytes. It is handed the transcript split this method resolves, and the same
-split comes back on the result.
+Composes an UNPROVEN call transaction and serializes it. Ledger 8 composes
+exactly one call. A call's Zswap offer is a factory that receives the
+transcript split this method resolves; an offer is refused on neither era.
 
 #### Parameters
 
@@ -72,9 +51,9 @@ The serialized UNPROVEN transaction and each call's partition.
 
 #### Throws
 
-ComposeOptionError if an option is unusable on this era — an
-empty `networkId`, an invalid `ttl`, undecodable offer or state bytes, or
-a call tree with more than one entry on ledger 8.
+ComposeOptionError if an option is unusable on this era: an empty
+`networkId`, an invalid `ttl`, unreadable state or ledger-parameter bytes,
+or more than one call on ledger 8. `option` names it.
 
 #### Throws
 
@@ -83,8 +62,7 @@ which step refused it.
 
 #### See
 
- - [ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md)
- - [EraBoundary](../../documents/EraBoundary.md)
+[ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md)
 
 ***
 
@@ -92,13 +70,8 @@ which step refused it.
 
 > **composeDeployTx**(`options`): [`DeployResultPojo`](DeployResultPojo.md)
 
-Composes an UNPROVEN deploy transaction and returns it together with the
-address the deployment will have and the initial state that address was
-derived from.
-
-The address cannot be recomputed from the state a caller passed in — a
-deploy mints a fresh nonce — which is why it is returned rather than left
-to the caller to derive.
+Composes an UNPROVEN deploy transaction. Returns the address because a
+deploy mints a fresh nonce, so the caller cannot recompute it.
 
 #### Parameters
 
@@ -106,8 +79,7 @@ to the caller to derive.
 
 [`ComposeDeployOptions`](ComposeDeployOptions.md)
 
-The initial state, its verifier keys, and the
-transaction-wide envelope.
+The initial state, its verifier keys, and the envelope.
 
 #### Returns
 
@@ -118,15 +90,14 @@ will have, and the initial state that address was derived from.
 
 #### Throws
 
-ComposeOptionError if an option is unusable on this era — an
-empty `networkId`, an invalid `ttl`, undecodable state bytes, or an
-omitted `verifierKeys` for a state that still declares a blank key.
+ComposeOptionError if an option is unusable on this era: an empty
+`networkId`, an invalid `ttl`, unreadable state bytes, or `verifierKeys`
+omitted for a state that still declares a blank key. `option` names it.
 
 #### Throws
 
-ComposeFailedError if the supplied keys do not match the state's
-declared entry points, or if the ledger rejects a key blob; `stage` names
-which check refused it.
+ComposeFailedError if the keys do not match the declared entry
+points or the ledger rejects a key blob; `stage` names which check.
 
 #### See
 
@@ -181,12 +152,6 @@ not hash, or no usable balance.
 Reads the primary state out of a raw, serialized contract-state envelope
 written by this era.
 
-Fails closed on an envelope this era cannot read — including one written
-by the other era — rather than returning a partial or empty state. The
-failure is a `StateDecodeFailedError` naming this era, the same class
-[LedgerEraFacade.decodeContractState](#decodecontractstate) raises, with the decoder's own
-diagnosis on `cause`.
-
 #### Parameters
 
 ##### raw
@@ -203,7 +168,8 @@ The primary state read out of the envelope.
 
 #### Throws
 
-StateDecodeFailedError if this era's decoder rejects `raw`.
+StateDecodeFailedError if this era's decoder rejects `raw`,
+including an envelope the other era wrote; the decoder's diagnosis is on `cause`.
 
 #### See
 

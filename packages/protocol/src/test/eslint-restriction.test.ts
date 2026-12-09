@@ -74,7 +74,7 @@ describe('Protocol ACL: no-restricted-imports canaries', () => {
     '@midnight-ntwrk/compact-runtime',
     '@midnightntwrk/compact-js',
     '@midnightntwrk/onchain-runtime-v4',
-    '@midnight-ntwrk/platform-js',
+    '@midnightntwrk/platform-js',
     'compact-runtime-ledger8'
   ])('flags direct import of %s from a consumer package', async (restricted) => {
     const messages = await lintMessagesFor(importStatement(restricted), CONSUMER_PATH, RULE_ID);

@@ -14,8 +14,8 @@
  */
 
 import { type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
-import { ArtifactRuntimeVersionUnavailableError, type ProverKey, type VerifierKey, ZKConfigProvider, type ZKIR } from '@midnightntwrk/midnight-js-types';
-import { ZkArtifactContractInfoError } from '@midnightntwrk/midnight-js-utils';
+import { ArtifactRuntimeVersionUnavailableError, type ProverKey, PROVIDER_ERROR_CODES, type VerifierKey, ZKConfigProvider, type ZKIR } from '@midnightntwrk/midnight-js-types';
+import { UTILS_ERROR_CODES, ZkArtifactContractInfoError } from '@midnightntwrk/midnight-js-utils';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { EraMismatchError } from '../errors';
@@ -48,7 +48,7 @@ const transpiledCurrentEraShape = (): object => ({
 
 describe('resolveArtifactEra: the era comes from what the artifact declares', () => {
   it('places a ledger 9 container from the runtime version its compiler recorded', async () => {
-    const source = declaring('0.21.0');
+    const source = declaring('0.22.0');
 
     const era = await resolveArtifactEra(createMockCompiledContract(), source);
 
@@ -96,6 +96,40 @@ describe('resolveArtifactEra: the era comes from what the artifact declares', ()
     expect((error as EraMismatchError).cause).toBe(unavailable);
   });
 
+  it('refuses a ledger 9 container whose artifacts declare nothing, when the failure comes from another installed copy', async () => {
+    // A second installed copy of midnight-js-utils builds an error this copy's `instanceof`
+    // cannot see; the error CODE is the stable part (ADR 0017), so the mapping must key on it.
+    const foreign = Object.assign(new Error('no contract-info.json at https://cdn.example/compiler/'), {
+      code: UTILS_ERROR_CODES.ZK_ARTIFACT_CONTRACT_INFO_INVALID
+    });
+    expect(foreign).not.toBeInstanceOf(ZkArtifactContractInfoError);
+
+    const error = await resolveArtifactEra(createMockCompiledContract(), refusing(foreign)).catch(
+      (thrown: unknown) => thrown
+    );
+
+    expect(error).toBeInstanceOf(EraMismatchError);
+    expect(error).toMatchObject({ reason: 'artifact-era-undeclared' });
+    expect((error as EraMismatchError).cause).toBe(foreign);
+  });
+
+  it('refuses a provider that cannot declare an era, when the failure comes from another installed copy', async () => {
+    // Same version-skew case for midnight-js-types: a foreign copy's
+    // ArtifactRuntimeVersionUnavailableError fails this copy's `instanceof` but keeps its code.
+    const foreign = Object.assign(new Error('the provider does not report a runtime version'), {
+      code: PROVIDER_ERROR_CODES.ARTIFACT_RUNTIME_VERSION_UNAVAILABLE
+    });
+    expect(foreign).not.toBeInstanceOf(ArtifactRuntimeVersionUnavailableError);
+
+    const error = await resolveArtifactEra(createMockCompiledContract(), refusing(foreign)).catch(
+      (thrown: unknown) => thrown
+    );
+
+    expect(error).toBeInstanceOf(EraMismatchError);
+    expect(error).toMatchObject({ reason: 'provider-cannot-declare-era' });
+    expect((error as EraMismatchError).cause).toBe(foreign);
+  });
+
   it('places a ledger 8 artifact from the runtime version its compiler recorded', async () => {
     const source = declaring('0.16.0');
 
@@ -114,7 +148,7 @@ describe('resolveArtifactEra: the era comes from what the artifact declares', ()
     // from a ledger 8 artifact -- `constructor.name` reads 'Function' on both -- so routing on that
     // name sent a current-era contract into the ledger 8 pipeline. The declared runtime version
     // separates them, and it is the same on both sides of any transpilation.
-    const source = declaring('0.21.0');
+    const source = declaring('0.22.0');
 
     await expect(resolveArtifactEra(transpiledCurrentEraShape(), source)).rejects.toBeInstanceOf(
       EraMismatchError

@@ -165,9 +165,7 @@ export const createApolloClient = (validated: ValidatedConfig): ApolloHandle => 
 
   const wsClient = createClient({
     url: validated.subscriptionURLString,
-    // TODO(loggerProvider): forward provider's optional logger here once the indexer
-    // public-data-provider factory accepts and threads loggerProvider through.
-    webSocketImpl: wrapWithDeflate(validated.webSocket),
+    webSocketImpl: wrapWithDeflate(validated.webSocket, validated.logger),
     // A half-open socket produces no close event, so without these the subscription
     // waits for a server that is already gone and never reports anything.
     keepAlive: KEEP_ALIVE_INTERVAL_MS,
@@ -193,9 +191,7 @@ export const createApolloClient = (validated: ValidatedConfig): ApolloHandle => 
       pong: (received) => {
         if (received) clearPongDeadline();
       },
-      // The pong reaches us behind every queued frame's inflate and deserialization,
-      // so under a backlog it can miss its deadline on a socket that is plainly alive.
-      // Any message at all is the proof of life the deadline is really asking for.
+      // Any message proves life: under a backlog the pong arrives late (see SubscriptionShapes).
       message: () => clearPongDeadline()
     }
   });

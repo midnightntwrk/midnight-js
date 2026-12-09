@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,20 +6,17 @@
 
 # Class: NetworkVersionStateMismatchError
 
-An error indicating that the ledger version this operation read from the network is a different ledger era from
-the one the contract state it fetched was written by, and that a fresh read of the network's ledger version
-confirms the first reading was the stale half.
+An error indicating that the contract state this operation fetched was written by a newer ledger era than the
+ledger version it read from the network, and that a fresh read of the network's ledger version, no longer older
+than the state, confirms the first reading was the stale half.
 
-The two are read at separate moments, so during the fork window an operation can start from a
-network version reading that is already behind the state it goes on to fetch.
-
-The message deliberately does NOT claim which of the two readings moved: the check establishes
-that they disagree and that a fresh read agrees with the state, never a direction. Do not add
-one.
+During the fork window an operation can start from a reading already behind the state it
+fetches. Re-running the operation fixes it.
 
 ## See
 
-[EraDispatch](../../documents/EraDispatch.md) for the five-step check that produces this error.
+[EraDispatch](../../documents/EraDispatch.md) for the check that produces this error, and why the message names no
+direction.
 
 ## Extends
 

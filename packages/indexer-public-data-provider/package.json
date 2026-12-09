@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/midnight-js-indexer-public-data-provider",
-  "version": "5.0.3",
+  "version": "6.0.0",
   "type": "module",
   "description": "Implementation of public data provider based on the Midnight Pub-sub indexer",
   "types": "dist/index.d.ts",
@@ -20,7 +20,7 @@
     "url": "https://github.com/midnightntwrk/midnight-js/issues"
   },
   "author": "Midnight Foundation",
-  "packageManager": "yarn@4.14.1",
+  "packageManager": "yarn@4.19.0",
   "license": "Apache-2.0",
   "scripts": {
     "gen": "rm -rf gen && graphql-codegen",

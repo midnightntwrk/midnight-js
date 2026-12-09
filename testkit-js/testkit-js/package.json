@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/testkit-js",
-  "version": "5.0.3",
+  "version": "6.0.0",
   "type": "module",
   "description": "Testing kit for Midnight JS packages",
   "types": "dist/index.d.ts",
@@ -24,7 +24,7 @@
     "url": "https://github.com/midnightntwrk/midnight-js/issues"
   },
   "author": "Midnight Foundation",
-  "packageManager": "yarn@4.14.1",
+  "packageManager": "yarn@4.19.0",
   "license": "Apache-2.0",
   "scripts": {
     "clean": "rm -rf dist reports coverage logs tsconfig.build.tsbuildinfo .rollup.cache managed midnight-level-db",
@@ -60,7 +60,7 @@
     "ws": "^8.23.0"
   },
   "devDependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@midnightntwrk/ledger-v8": "8.1.3",
     "@midnightntwrk/ledger-v9": "1.0.2",
     "@types/ws": "^8.18.2",

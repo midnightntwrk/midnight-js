@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -10,18 +10,9 @@
 
 The public balances a contract holds, keyed by token type.
 
-Derived from the vendor's own `TokenType` rather than restated, so a rename
-fails this build instead of leaving a mirror describing a shape neither
-runtime has.
+Plain data: it survives `structuredClone`, but not a JSON round trip, which
+leaves a plain object the balance guards refuse.
 
-`shared-contract-state.test.ts` pins all three `TokenType` declarations —
-both eras' and the execution runtime's, which is where the map actually
-lands — mutually assignable. That pin is STRUCTURAL and can be no more:
-`raw` is an opaque `string` everywhere, so assignability says the handoff
-type-checks and says nothing about two eras reading a given key as the same
-colour.
+## See
 
-Plain data end to end — string-tagged objects and `bigint`s — so it crosses
-an era boundary like every other member of [ContractStatePojo](../interfaces/ContractStatePojo.md). That is
-a statement about `structuredClone`, which carries a `Map`; a JSON round trip
-does NOT, and leaves the plain object the balance guards refuse.
+[InjectedVendorSlices](../../documents/InjectedVendorSlices.md)

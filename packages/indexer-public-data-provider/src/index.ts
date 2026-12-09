@@ -40,15 +40,26 @@ export { IndexerPublicDataProvider } from './provider';
  * Constructs an indexer-backed `PublicDataProvider`.
  *
  * Two call forms:
- * 1. Object-config (preferred): `indexerPublicDataProvider({ queryURL, subscriptionURL, webSocket?, pollInterval? })`.
+ * 1. Object-config (preferred): `indexerPublicDataProvider({ queryURL, subscriptionURL, webSocket?, pollInterval?, logger? })`.
  * 2. Positional (deprecated, retained for backward compatibility): `indexerPublicDataProvider(queryURL, subscriptionURL, webSocket?)`.
  *
  * The returned concrete `IndexerPublicDataProvider` exposes `dispose()` to
  * release the WebSocket connection and Apollo state. Always call it on
  * long-running providers.
+ *
+ * Checks run in this order, and the first failure is thrown: parse `queryURL`, check its scheme,
+ * parse `subscriptionURL`, check its scheme, warn on each insecure remote URL, check `pollInterval`.
+ *
+ * @throws TypeError If `queryURL` or `subscriptionURL` is not a valid URL.
+ * @throws InvalidProtocolSchemeError If a URL has an unsupported scheme (http/https for queries,
+ *   ws/wss for subscriptions).
+ * @throws IndexerProviderConfigError If `pollInterval` is not a positive integer.
  */
 export function indexerPublicDataProvider(config: IndexerProviderConfig): IndexerPublicDataProvider;
-/** @deprecated Use the `IndexerProviderConfig` overload. */
+/**
+ * @deprecated Use the `IndexerProviderConfig` overload.
+ * @throws IndexerProviderConfigError If called without `subscriptionURL`.
+ */
 export function indexerPublicDataProvider(
   queryURL: string,
   subscriptionURL: string,

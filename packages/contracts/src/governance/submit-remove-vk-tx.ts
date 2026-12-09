@@ -88,25 +88,9 @@ const ledger9RemoveVerifierKeyFlow = async <C extends Contract.Any>(
  * Constructs and submits a transaction that removes the current verifier key stored
  * on the blockchain for the given circuit ID at the given contract address.
  *
- * ## Transaction Execution Phases
- *
- * Midnight transactions execute in two phases:
- * 1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
- * 2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
- *
- * ## Failure Behavior
- *
- * **Guaranteed Phase Failure:**
- * - Transaction is rejected and not included in the blockchain
- * - `TxFailedError` is thrown with transaction data
- * - Verifier key remains on the contract (unchanged)
- * - No on-chain record of the failed transaction
- *
- * **Fallible Phase Failure:**
- * - Transaction is recorded on-chain with non-`SucceedEntirely` status
- * - `TxFailedError` is thrown with transaction data
- * - Verifier key is NOT removed: maintenance runs in the fallible phase
- * - Transaction appears in blockchain history as partial success
+ * On any status but `SucceedEntirely` the update was not applied, unless the record holds another
+ * fallible segment (the message then says it may have landed); see
+ * `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers to use to manage the transaction lifecycle.
  * @param compiledContract The contract the circuit belongs to.
@@ -117,9 +101,8 @@ const ledger9RemoveVerifierKeyFlow = async <C extends Contract.Any>(
  * @returns A promise that resolves with the finalized transaction data under `public`, tagged
  *          with the pipeline's `era`, or rejects if an error occurs along the way.
  *
- * @throws {TxFailedError} When transaction fails in either guaranteed or fallible phase.
- *         The error contains the finalized transaction data for debugging. Raised by both eras;
- *         `record.era` tells which.
+ * @throws {TxFailedError} When the chain records the update with a non-success status; the update
+ *         was not applied. Raised by both eras; `record.era` tells which.
  * @throws {EraMismatchError} with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
  * @throws {Ledger8SigningKeyError} with reason `'unavailable'` When the ledger 8 overload finds no usable key.
  * @throws {MaintenanceAuthorityMismatchError} When the ledger 8 overload holds a key that is not
@@ -129,10 +112,7 @@ const ledger9RemoveVerifierKeyFlow = async <C extends Contract.Any>(
  * @throws {BlankVerifierKeySlotError} When the circuit's verifier key slot holds no key. Raised before
  *         anything is composed.
  *
- * TODO: We'll likely want to modify ZKConfigProvider provider so that the verifier keys are
- *       automatically rotated in this function. This likely involves storing key versions
- *       along with keys in ZKConfigProvider. By default, artifacts for the latest version
- *       would be fetched to build transactions.
+ * TODO: rotate verifier keys automatically through the ZK config provider (store key versions).
  */
 export async function submitRemoveVerifierKeyTx<C extends Ledger8Contract>(
   providers: Ledger8ContractProviders<C, Ledger8CircuitId<C>>,

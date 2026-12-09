@@ -185,6 +185,30 @@ describe('per-scope era resolution', () => {
     expect(logError.mock.calls[0]?.[0]?.err).toBe(failure);
   });
 
+  it('passes a failure of the submit step through unchanged when the logger itself throws', async () => {
+    // Arrange
+    onPostForkHead();
+    const failure = new Error('node unreachable');
+    vi.mocked(submitLedger9Payload).mockRejectedValue(failure);
+    const logged = {
+      ...providers,
+      loggerProvider: {
+        error: () => {
+          throw new Error('logger down');
+        },
+        isLevelEnabled: () => true
+      }
+    };
+
+    // Act
+    const error = await withContractScopedTransaction(logged, async (txCtx) => {
+      await submitCallTx(logged, callOptions(), txCtx);
+    }).catch((e: unknown) => e);
+
+    // Assert
+    expect(error).toBe(failure);
+  });
+
   it('passes a foreign coded failure of the submit step through unchanged', async () => {
     // Arrange
     onPostForkHead();

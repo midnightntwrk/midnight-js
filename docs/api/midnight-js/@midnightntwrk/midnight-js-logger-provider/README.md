@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../README.md)
 
 ***
 
@@ -8,4 +8,4 @@
 
 ## Classes
 
-- [LoggerProvider](classes/LoggerProvider.md)
+- [~~LoggerProvider~~](classes/LoggerProvider.md)

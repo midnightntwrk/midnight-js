@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -10,13 +10,8 @@ An error indicating that the fetched contract state declares the same entry
 point NAME more than once, so which slot a call would dispatch on is
 ambiguous.
 
-Two byte entry points can decode to the same name. Picking the first match
-would let the pre-proving key check pass against one slot while the chain
-dispatches the proof on another, which is a paid-for proof rejected at
-submission — the exact late failure that check exists to prevent.
-
-It reports a chain state this package cannot act on, and there is no remediation a caller can apply
-beyond reporting it.
+Raised before proving. There is no fix a caller can apply beyond reporting it; see
+[VerificationPath](../../documents/VerificationPath.md) for why it is refused rather than resolved to the first match.
 
 ## Extends
 

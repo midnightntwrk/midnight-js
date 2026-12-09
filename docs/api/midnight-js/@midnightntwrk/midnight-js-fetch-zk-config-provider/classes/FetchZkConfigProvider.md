@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -7,6 +7,13 @@
 # Class: FetchZkConfigProvider\<K\>
 
 Retrieves ZK artifacts from a remote source and verifies them against the `compactc` integrity manifest.
+
+The serving host must answer `404` for compiler files it does not have. Some hosts answer
+`403` for a missing object instead — S3 without `s3:ListBucket`, or CloudFront in front of S3
+with origin access control — and that answer cannot be told apart from a genuine refusal, so
+it is treated as one: a bundle with no manifest on such a host fails integrity verification
+rather than being read as unmanifested. Give the bucket list permission, or front it with a
+host that answers 404, for manifest-less bundles.
 
 ## Extends
 
@@ -118,8 +125,13 @@ The declared runtime version, verbatim.
 
 #### Throws
 
-ZkArtifactContractInfoError if the location does not serve the description, answers
-with an SPA fallback page, or serves something that is not a compiler description.
+ZkArtifactContractInfoError if the location does not serve the description (a 404 or
+an SPA fallback page), or serves something that is not a compiler description.
+
+#### Throws
+
+ZkArtifactFetchError if the manifest or the description is answered with any other
+non-OK status; a refused manifest stops the read before the description is requested.
 
 #### Throws
 

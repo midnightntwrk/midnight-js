@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -13,20 +13,16 @@
 The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
 the raw contract instance rather than inside a `CompiledContract` container.
 
-Reachable only BEFORE THE FORK: ledger 8 has no post-fork deployment, so a ledger 8
-artifact after the fork is refused with `EraMismatchError` (reason `'ledger8-deploy-on-ledger9-network'`). Recompile with the
-current toolchain and deploy that artifact instead; the ledger 8 artifact keeps working for calls
-against contracts deployed before the fork.
+Works only before the fork: after it, a ledger 8 artifact is refused with `EraMismatchError`
+(reason `'ledger8-deploy-on-ledger9-network'`). Recompile with the current toolchain to deploy;
+the ledger 8 artifact keeps working for calls against contracts deployed before the fork.
 
-A verifier key is registered for every entry point the artifact declares.
-
-A maintenance authority of one key at threshold 1 is registered, that key being
-`options.signingKey` or a freshly sampled one. Once the chain has recorded the deployment the key
-is stored against the minted address through `providers.privateStateProvider` and reported at
-`deployTxData.private.signingKey`. THAT PROVIDER IS THE ONLY COPY besides the returned handle:
-the key is not on chain and not derivable from anything that is, so a store that is lost or
-cleared leaves a contract on which no verifier key can ever be inserted, removed or replaced by
-anyone.
+A verifier key is registered for every entry point the artifact declares. The maintenance
+authority is one key at threshold 1: `options.signingKey`, or a freshly sampled key. After the
+chain records the deployment it is stored against the address through
+`providers.privateStateProvider` and reported at `deployTxData.private.signingKey`. That store is
+the only copy besides the returned handle: the key is not on chain, so losing it means the
+contract can never be maintained.
 
 ### Type Parameters
 
@@ -50,9 +46,8 @@ anyone.
 
 ### See
 
- - [OverloadTyping](../../documents/OverloadTyping.md) for how the two eras are discriminated.
- - [KeepStatePipeline](../../documents/KeepStatePipeline.md) for why every slot has to be registered here, and for the
-maintenance authority this builds.
+ - [OverloadTyping](../../documents/OverloadTyping.md)
+ - [KeepStatePipeline](../../documents/KeepStatePipeline.md)
 
 ## Call Signature
 
@@ -64,13 +59,13 @@ Deploys a contract that declares no private state, so no private state id is req
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 ### Parameters
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>, `unknown`\>
+[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -90,7 +85,7 @@ Deploys a contract that declares private state, naming where to store the initia
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 ### Parameters
 

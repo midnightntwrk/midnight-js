@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -10,15 +10,15 @@ Data for a deployment found on chain by `findDeployedContract`.
 
 ## Remarks
 
-**Privacy-sensitive type.** The `private` field carries the signing key and
-the initial private state. When logging, serializing, or transmitting, read
-only the `public` field or destructure specific non-sensitive fields.
+**Privacy-sensitive type.** The `private` field carries the signing key and the initial private
+state. Read only `public` when logging or sending it; see
+`docs/guides/privacy-sensitive-results.md`.
 
 ## Type Parameters
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 

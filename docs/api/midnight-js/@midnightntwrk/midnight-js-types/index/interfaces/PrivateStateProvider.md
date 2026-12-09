@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -85,13 +85,12 @@ A JSON-serializable export structure that can be saved or transmitted.
 
 If no keys exist to export, the key limit
   is exceeded, or a caller-supplied `options.password` does not satisfy
-  the minimum-length policy.
+  the password policy.
 
 #### Throws
 
 If the password returned by the configured password provider
-  does not satisfy the minimum strength policy (validation runs on
-  every invocation).
+  does not satisfy the password policy (validation runs on every invocation).
 
 #### Throws
 
@@ -147,12 +146,8 @@ The address of the contract for which to get the signing key.
 
 `Promise`\<[`SigningKey`](https://github.com/midnightntwrk/midnight-ledger) \| `null`\>
 
-The stored signing key, or `null` if either:
-  - no signing key is stored for the given address, or
-  - the stored value deserializes to `undefined`.
-
-  Callers should treat both `null` outcomes equivalently as "no usable
-  value".
+The stored signing key, or `null` when none is stored or the stored value is
+  `undefined`; treat both as "no usable value".
 
 #### Throws
 
@@ -160,35 +155,14 @@ If `address` is not a valid contract address.
 
 #### Throws
 
-If the password returned by the configured password provider does
-  not satisfy the minimum strength policy. Validation runs on every
-  invocation against the password returned by the provider — it is not
-  cached.
-
-#### Throws
-
-If the password does not match the store, even when no value is
-  stored, or if decryption of the stored value fails (salt mismatch,
-  unsupported encryption version, or authentication tag mismatch).
-  Decryption errors are propagated to the caller and do **not** collapse
-  to `null`.
-
-#### Throws
-
-Underlying store I/O errors are propagated; callers should not
-  include them in user-facing messages without redacting paths and
-  OS-level metadata.
+Everything [ContractPrivateStates.get](ContractPrivateStates.md#get) throws, for the same reasons: a password
+  that fails the policy (checked on every call), a password that does not match the store, a
+  decryption failure (never turned into `null`), and store I/O errors (redact before showing).
 
 #### Remarks
 
-Implementations may lazily migrate legacy or unencrypted entries on
-read, which means a successful logical read can trigger a write to the
-underlying store. In read-only environments, `getSigningKey` may reject
-with an I/O error even when the value is present and decryptable. The
-list of decryption failure modes above is illustrative, not exhaustive
-— payload encoding/parse errors, crypto-backend availability errors,
-and other corruption modes are also surfaced as throws rather than
-`null`.
+Like `get`, a read can migrate a legacy entry and so write: on read-only storage it may reject
+with an I/O error even when the key is present and decryptable.
 
 ***
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -13,6 +13,14 @@ All fields except the URLs are optional; defaults are filled in by
 validateConfig.
 
 ## Properties
+
+### logger?
+
+> `readonly` `optional` **logger?**: [`MidnightLogger`](../../../midnight-js/types/interfaces/MidnightLogger.md)
+
+Receives subscription transport warnings. A pino instance fits as is.
+
+***
 
 ### pollInterval?
 

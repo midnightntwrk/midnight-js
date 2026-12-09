@@ -68,12 +68,9 @@ export function assertSemVer(version: string, label: string): void {
  * targeting a non-loopback host. No-op for encrypted schemes (`https:`, `wss:`),
  * other schemes, and unparseable input.
  *
- * Intended to be called once at provider-factory construction time so
- * misconfigured remote endpoints surface immediately rather than after sensitive
- * payloads are transmitted in clear text. As a diagnostic helper it never throws —
- * an unparseable URL will produce errors through other channels (the protocol
- * checks at every call site already throw `InvalidProtocolSchemeError`), and
- * crashing the factory from a warning helper would be worse than silence.
+ * Call it once when a provider is constructed, so a misconfigured remote endpoint is reported
+ * before anything is sent in clear text. It never throws; the call sites' own protocol checks
+ * reject an unusable URL.
  *
  * @param url   An absolute URL string to inspect (e.g. `https://indexer.example/graphql`).
  * @param label Human-readable label used in the warning (e.g. "indexer query URL").

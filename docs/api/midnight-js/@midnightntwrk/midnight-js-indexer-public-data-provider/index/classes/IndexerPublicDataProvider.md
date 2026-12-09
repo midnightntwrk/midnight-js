@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -384,7 +384,7 @@ The `txId` configuration is not supported and throws
 [IndexerProviderConfigError](IndexerProviderConfigError.md); this provider offers no tx-anchored
 balance stream.
 
-See blockOffsetToUnshieldedBalances$ for the per-subscription doc.
+The fork-block re-emission is dropped.
 
 #### Parameters
 
@@ -403,6 +403,15 @@ The configuration of the stream. Defaults to `latest`.
 #### Returns
 
 `Observable`\<[`PositionedRecord`](../../../midnight-js/types/type-aliases/PositionedRecord.md)\<[`UnshieldedBalances`](../../../midnight-js/types/type-aliases/UnshieldedBalances.md)\>\>
+
+#### Throws
+
+On the stream, when an action's `stateAt` is neither its own
+block nor a later one.
+
+#### See
+
+[SubscriptionShapes](../../documents/SubscriptionShapes.md) for what the feed serves.
 
 #### Implementation of
 

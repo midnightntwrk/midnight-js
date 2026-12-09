@@ -131,16 +131,11 @@ export type Ledger9CallOptions<C extends Contract.Any, PCK extends Contract.Prov
  * The private (sensitive) portions of the call result.
  *
  * @remarks
- * **Privacy-sensitive type.** Every field on this type carries data the
- * zero-knowledge proofs were designed to keep confidential: the ZK-aligned
- * circuit input/output, the private transcript outputs from witness calls,
- * the JS-typed circuit result, the next private state, and the next Zswap
- * local state.
- *
- * Application code must not log, serialize, or transmit instances of this
- * type. If a non-sensitive subset of the call result is needed (for example,
- * the JS `result` value alone), extract that field explicitly rather than
- * passing the whole object across a trust boundary.
+ * **Privacy-sensitive type.** Every field on this type carries data the zero-knowledge proofs were
+ * designed to keep confidential: the ZK-aligned circuit input/output, the private transcript
+ * outputs from witness calls, the JS-typed circuit result, the next private state, and the next
+ * Zswap local state. Do not log, serialize or transmit it; see
+ * `docs/guides/privacy-sensitive-results.md`.
  */
 export type Ledger9CallResultPrivate<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> =
   CallResultPrivateBase<Contract.CircuitReturnType<C, PCK>, Contract.PrivateState<C>>;
@@ -168,7 +163,7 @@ export interface Ledger9CallResultPublic extends CallResultPublicBase {
    * {@link Ledger9CallResultPublic.nextContractState} instead when the value never
    * leaves the process that produced it.
    *
-   * @see ADR-0010 for the decision to publish the handle AND the bytes.
+   * @see ADR 0010 for the decision to publish the handle AND the bytes.
    */
   readonly nextContractStateEncoded: EncodedStateValue;
   /**
@@ -190,11 +185,9 @@ export interface Ledger9CallResultPublic extends CallResultPublicBase {
  * Contains all information resulting from circuit execution.
  *
  * @remarks
- * **Privacy-sensitive type.** The `private` field is a
- * {@link Ledger9CallResultPrivate} carrying ZK-confidential data. Treat the whole
- * object as confidential when logging, serializing, or transmitting — read
- * only the `public` field or destructure specific non-sensitive fields rather
- * than spreading or stringifying the whole object.
+ * **Privacy-sensitive type.** The `private` field is a {@link Ledger9CallResultPrivate} carrying
+ * ZK-confidential data. Read only `public` when logging or sending it; see
+ * `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9CallResult<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> {
   /**
@@ -221,11 +214,8 @@ export interface Ledger9CallResult<C extends Contract.Any, PCK extends Contract.
    */
   readonly calls: readonly ContractExecutable.ContractExecutable.ContractCall[];
   /**
-   * The pipeline that produced this result: always ledger 9 here.
-   *
-   * Read off the compiled artifact, NEVER off a transaction record — the two
-   * facts disagree after the fork, and only this one says which module the
-   * objects in this result came from.
+   * The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+   * not a transaction record (see ADR 0011).
    */
   readonly era: 'v9';
 }

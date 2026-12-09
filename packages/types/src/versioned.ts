@@ -45,28 +45,14 @@ export interface Ledger8FinalizedTxData extends FinalizedTxRecord {
  * handle of their own era, so narrowing on `era` narrows `tx.era` with it.
  * Read the transaction with your own ledger copy: `record.tx.deserialize({ v9: Transaction })`.
  *
- * The providers in this framework resolve `era` from the record's own
- * `protocolVersion` at the one construction point per provider, and throw
- * rather than mislabel a record from an era they cannot decode. Nothing in the
- * type system obliges a third-party `PublicDataProvider` to do the same, so the
- * discriminant is exactly as trustworthy as the provider that produced it.
+ * The discriminant is only as trustworthy as the provider that produced it: this framework's
+ * providers derive it from the record's `protocolVersion`, a third-party one need not (see
+ * {@link VersionTaggedPayloads}).
  */
 export type FinalizedTxRead = Ledger8FinalizedTxData | Ledger9FinalizedTxData;
 
-// Compile-time-only bridge to the era vocabulary in
-// `@midnightntwrk/midnight-js-protocol`, which owns the mapping from a raw
-// `protocolVersion` to an era. These two assertions keep the discriminant sets
-// here and `LedgerEra` there as one fact: if either side gains an era the
-// other lacks, the difference is non-empty and `Assert` fails to satisfy its
-// `true` constraint. No runtime declarations, so `versioned.ts` stays
-// types-only.
-//
-// The difference is wrapped in a tuple deliberately. A bare
-// `Difference extends never ? true : false` is a *distributive* conditional:
-// when `Difference` is `never` it distributes over the empty union and yields
-// `never` rather than `true`, and `never` satisfies `T extends true`, so the
-// assertion holds no matter what the two sides say. `[D] extends [never]`
-// compares the types directly, which is what makes these load-bearing.
+// Compile-time check that the read variants and `LedgerEra` name the same eras. Keep the tuple:
+// a bare `D extends never` distributes over `never`, yields `never`, and always passes.
 type Assert<T extends true> = T;
 type _EveryEraHasAReadVariant = Assert<
   [Exclude<LedgerEra, FinalizedTxRead['era']>] extends [never] ? true : false

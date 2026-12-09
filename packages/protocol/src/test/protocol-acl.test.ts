@@ -58,6 +58,7 @@ describe('Protocol ACL package', () => {
         'INITIAL_LEDGER_PARAMETERS',
         'InvalidArgumentError',
         'InvariantViolationError',
+        'isNewerEra',
         'latestNetworkLedgerVersion',
         'LEDGER_ERAS',
         'LEDGER_STATE_KINDS',

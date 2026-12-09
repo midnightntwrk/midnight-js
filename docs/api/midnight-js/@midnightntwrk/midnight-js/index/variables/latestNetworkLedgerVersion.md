@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,12 +11,8 @@
 Queries `source` for the network's latest protocol version and
 resolves it to a [LedgerEra](../type-aliases/LedgerEra.md).
 
-The source is expected to read the network on every call. This is the
-construct path: the era being resolved is the one a transaction built now
-will land in, and a stale reading is wrong exactly at the fork boundary,
-where that question matters. `PublicDataProvider.queryLatestProtocolVersion`
-states the same prohibition as a requirement on its implementations; this
-parameter is a structural type, so nothing here can enforce it. See ADR 0007.
+`source` must read the network on every call, never cache: a stale reading
+is wrong exactly at the fork boundary. See ADR 0007.
 
 ## Parameters
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -70,7 +70,7 @@ for a contract the ledger 8 Compact toolchain produced.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 ### Parameters
 
@@ -82,7 +82,7 @@ The providers to use to build transactions.
 
 #### compiledContract
 
-[`CompiledContract`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `any`\>
+[`CompiledContract`](https://github.com/midnightntwrk/compact-js)\<`C`, `any`\>
 
 The contract to use to execute circuits.
 

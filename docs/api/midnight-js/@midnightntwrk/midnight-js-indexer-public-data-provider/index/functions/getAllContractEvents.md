@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,7 +11,7 @@
 Iterates **all** contract events matching `filter`, safely paged, yielding in
 ascending `id` order. The recommended way to read full history — it hides the
 off-by-one and offset-instability traps of manual `queryContractEvents`
-paging (spec §3.3).
+paging.
 
 Provider-agnostic: depends only on the `queryContractEvents` primitive.
 

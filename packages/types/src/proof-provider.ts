@@ -39,10 +39,9 @@ export type Ledger9UnboundTransaction = Transaction<SignatureEnabled, Proof, Pre
  */
 export interface ProveTxConfig {
   /**
-   * The timeout for the request, in milliseconds. This is a per-request timeout for the underlying
-   * proof server call, not a hard wall-clock ceiling for the whole `proveTx` call — the proof
-   * provider's internal retry/backoff means a `proveTx` call may take longer than this value when
-   * retries occur. See https://github.com/midnightntwrk/midnight-js/issues/974.
+   * The timeout, in milliseconds, for each proof-server request (`/check` or `/prove`) a
+   * `proveTx` call makes, retries included. It is not a ceiling for the whole `proveTx`.
+   * It overrides the provider's construction-time timeout.
    *
    * Honoured by `httpClientProofProvider`. Providers that cannot apply it reject `proveTx` with
    * `InvalidArgumentError` instead of ignoring it: {@link createLedger9ProofProvider},
@@ -194,12 +193,9 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
 };
 
 /**
- * Assembles a {@link ProofProvider} from one {@link ProvingProvider} per ledger
- * era, deriving the routing and the `supportedEras` declaration from the
- * proving providers given.
- *
- * This is the route for an in-process prover that crosses the fork, which needs
- * one instance per era; the package document explains why.
+ * Assembles a {@link ProofProvider} from one {@link ProvingProvider} per ledger era, deriving the
+ * routing and `supportedEras` from them. Use it for an in-process prover that crosses the fork: it
+ * needs one instance per era (see ADR 0014 and {@link ProviderEraDeclarations}).
  *
  * @param provingProviders One entry per ledger era, and an optional v9 cost model.
  * @returns A {@link ProofProvider} routing each handle to its era's proving provider.
@@ -208,10 +204,8 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  * @throws InvalidArgumentError if `provingProviders` is not an object, has no key
  *         for a ledger era, serves no era (every entry `undefined`), or `costModel`
  *         is given but is not an object. Raised at construction.
- * @throws InvalidArgumentError raised by `proveTx`, before any proving starts,
- *         if `proveTxConfig.timeout` is set (including `0`): a `ProvingProvider`
- *         takes no per-request configuration. To bound proving time, use
- *         `httpClientProofProvider`, which honours it.
+ * @throws InvalidArgumentError raised by `proveTx`, before any proving starts, if
+ *         `proveTxConfig.timeout` is set (including `0`); `httpClientProofProvider` honours it.
  * @throws Ledger8RuntimeMissingError raised by `proveTx` if a v8 handle arrives
  *         and the v8 runtime cannot be loaded. Defined in
  *         `@midnightntwrk/midnight-js-protocol/errors`.

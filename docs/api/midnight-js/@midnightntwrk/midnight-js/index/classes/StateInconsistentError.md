@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,10 +6,10 @@
 
 # Class: StateInconsistentError
 
-Thrown by `decodeContractState` (`lib/shared/contract-state.ts`) when the
-era's decoder read the bytes but the state it produced is internally
-inconsistent: it declares an entry point it resolves no operation for, holds
-a verifier key that will not hash, or resolves no usable balance.
+Thrown by `decodeContractState` when the era's decoder read the bytes but the
+state it produced is internally inconsistent: it declares an entry point it
+resolves no operation for, holds a verifier key that will not hash, or
+resolves no usable balance.
 
 Distinct from [StateDecodeFailedError](StateDecodeFailedError.md): the bytes were readable by the
 requested era, so decoding them as the other era cannot help. A caller that

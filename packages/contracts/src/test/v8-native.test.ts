@@ -86,6 +86,7 @@ import {
   EraInvariantViolationError,
   EraMismatchError,
   ForkCrossedDuringOperationError,
+  IncompleteCallTxPrivateStateConfig,
   IncompleteDeployContractPrivateStateConfig,
   IncompleteFindContractPrivateStateConfig,
   Ledger8AmbiguousEntryPointError,
@@ -1964,6 +1965,57 @@ describe('the ledger 8 native pipeline through the unchanged entry points', () =
     expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
+  type Ledger8CallEntryPoint = (
+    providers: Ledger8Providers,
+    options: Ledger8CallTxOptions<CoinReceiver016Contract, typeof CIRCUIT_ID>
+  ) => Promise<unknown>;
+  it.each<[string, Ledger8CallEntryPoint]>([
+    ['submitCallTx', (providers, options) => submitCallTx(providers, options)],
+    ['submitCallTxAsync', (providers, options) => submitCallTxAsync(providers, options)],
+    ['createUnprovenCallTx', (providers, options) => createUnprovenCallTx(providers, options)],
+    ['createLedger8UnprovenCallTx', (providers, options) => createLedger8UnprovenCallTx(providers, options)]
+  ])('%s refuses a privateStateId written as undefined, as the ledger 9 call does', async (_, entryPoint) => {
+    // Arrange
+    const providers = preForkProviders(v6Envelope);
+
+    // Act
+    const calling = entryPoint(providers, { ...callOptions(), privateStateId: undefined });
+
+    // Assert
+    await expect(calling).rejects.toMatchObject({
+      name: 'InvalidArgumentError',
+      code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+      message: expect.stringContaining("'privateStateId' was given as undefined")
+    });
+    expect(contractStatesOf(providers.privateStateProvider).get).not.toHaveBeenCalled();
+    expect(providers.proofProvider.proveTx).not.toHaveBeenCalled();
+    expect(providers.midnightProvider.submitTx).not.toHaveBeenCalled();
+  });
+
+  it('refuses a privateStateId written as undefined without a private state provider as an incomplete configuration', async () => {
+    // Arrange
+    const { privateStateProvider: _, ...withoutPrivateStates } = preForkProviders(v6Envelope);
+
+    // Act
+    // @ts-expect-error a JavaScript caller can pass a provider set without a private-state provider
+    const calling = submitCallTx(withoutPrivateStates, { ...callOptions(), privateStateId: undefined });
+
+    // Assert
+    await expect(calling).rejects.toBeInstanceOf(IncompleteCallTxPrivateStateConfig);
+  });
+
+  it('runs a call with neither a privateStateId nor a private state provider', async () => {
+    // Arrange
+    const { privateStateProvider: _, ...withoutPrivateStates } = preForkProviders(v6Envelope);
+
+    // Act
+    // @ts-expect-error a JavaScript caller can pass a provider set without a private-state provider
+    const finalized = await submitCallTx(withoutPrivateStates, callOptions());
+
+    // Assert
+    expect(finalized.circuitId).toBe(CIRCUIT_ID);
+  });
+
   /**
    * WHICH KEY each shielded output is encrypted to, asserted through the entry
    * point rather than against a resolver in isolation.
@@ -2306,6 +2358,7 @@ describe('the ledger 8 native pipeline through the unchanged entry points', () =
       expect((caught as Error).message).toContain('guaranteed');
       expect((caught as Error).message).not.toMatch(/state advanced/);
       expect((caught as Error).message).toMatch(/before repeating/i);
+      expect((caught as TxFailedError).privateState).toEqual({});
       expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
     });
   });
@@ -3371,6 +3424,24 @@ describe('deploying a ledger 8 contract through deployContract', () => {
       expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
     });
 
+    it('submitLedger8DeployTx hands back the constructor private state when the submit may have landed', async () => {
+      const providers = deployProviders();
+      providers.publicDataProvider.queryLatestProtocolVersion = vi
+        .fn()
+        .mockResolvedValueOnce(PRE_FORK_PROTOCOL_VERSION)
+        .mockResolvedValue(POST_FORK_PROTOCOL_VERSION);
+      providers.midnightProvider.submitTx = vi.fn().mockRejectedValue(new Error('node refused the transaction'));
+
+      const caught: unknown = await submitLedger8DeployTx(providers, {
+        compiledContract: contract,
+        privateStateId: 'ledger8-private-state',
+        initialPrivateState: {}
+      }).catch((error: unknown) => error);
+
+      expect(caught).toBeInstanceOf(Ledger8UnconfirmedError);
+      expect((caught as Ledger8UnconfirmedError).privateState).toEqual({});
+    });
+
     it('submitLedger8DeployTx passes a submit rejection on an unmoved head through unchanged', async () => {
       const providers = deployProviders();
       providers.midnightProvider.submitTx = vi.fn().mockRejectedValue(new Error('node refused the transaction'));
@@ -3424,7 +3495,7 @@ describe('deploying a ledger 8 contract through deployContract', () => {
     expect(providers.zkConfigProvider.getVerifierKeys).not.toHaveBeenCalled();
   });
 
-  it('carries the signing key on a FailFallible deployment and says the contract was not deployed', async () => {
+  it('carries the signing key on a FailFallible deployment and says it may have landed', async () => {
     const providers = deployProviders();
     providers.publicDataProvider.watchForDeployTxData = vi.fn().mockResolvedValue(ledger8EraRecord(FailFallible));
 
@@ -3437,7 +3508,27 @@ describe('deploying a ledger 8 contract through deployContract', () => {
 
     expect(caught).toBeInstanceOf(TxFailedError);
     expect((caught as TxFailedError).signingKey).toEqual(SAMPLED_KEY);
-    expect((caught as TxFailedError).message).toContain('the contract was not deployed');
+    expect((caught as TxFailedError).message).toContain('may have landed');
+  });
+
+  it('carries the constructor private state on a FailFallible deployment, and stores none', async () => {
+    const providers = deployProviders();
+    providers.publicDataProvider.watchForDeployTxData = vi.fn().mockResolvedValue(ledger8EraRecord(FailFallible));
+
+    let caught: unknown;
+    try {
+      await deployContract(providers, {
+        compiledContract: contract,
+        privateStateId: 'ledger8-private-state',
+        initialPrivateState: {}
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(TxFailedError);
+    expect((caught as TxFailedError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
   it('carries the signing key when the record cannot be attributed to the head it composed on', async () => {
@@ -3604,7 +3695,38 @@ describe('deploying a ledger 8 contract through deployContract', () => {
     expect((caught as Ledger8NotStoredError).signingKey).toEqual(SAMPLED_KEY);
     expect((caught as Ledger8NotStoredError).stage).toBe('private-state');
     expect((caught as Ledger8NotStoredError).cause).toBe(refused);
+    expect((caught as Ledger8NotStoredError).privateState).toEqual({});
     expect(providers.privateStateProvider.setSigningKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries the constructor private state when the store refuses the key', async () => {
+    const providers = deployProviders();
+    providers.privateStateProvider.setSigningKey = vi.fn().mockRejectedValue(new Error('signing-key sublevel is read-only'));
+
+    const caught: unknown = await deployContract(providers, {
+      compiledContract: contract,
+      privateStateId: 'ledger8-private-state',
+      initialPrivateState: {}
+    }).catch((error: unknown) => error);
+
+    expect(caught).toBeInstanceOf(Ledger8NotStoredError);
+    expect((caught as Ledger8NotStoredError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
+  });
+
+  it('carries the constructor private state when the record cannot be read back, and stores none', async () => {
+    const providers = deployProviders();
+    providers.publicDataProvider.watchForDeployTxData = vi.fn().mockRejectedValue(new Error('indexer unreachable'));
+
+    const caught: unknown = await deployContract(providers, {
+      compiledContract: contract,
+      privateStateId: 'ledger8-private-state',
+      initialPrivateState: {}
+    }).catch((error: unknown) => error);
+
+    expect(caught).toBeInstanceOf(Ledger8UnconfirmedError);
+    expect((caught as Ledger8UnconfirmedError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
 });

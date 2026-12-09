@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -101,3 +101,33 @@ The cost of that sharing is that one transcription error breaks every member at
 once, which is why the branch behaviour that is invisible in a type — the start
 rules and the replay suppression above all — is pinned by tests rather than by
 review.
+
+## When a frame cannot be decoded, and when a socket goes quiet
+
+Both cases leave the socket itself looking healthy, so nothing in `graphql-ws`
+would notice them. The provider closes the socket on purpose, with a code that
+says what should happen next.
+
+**A frame that cannot be decoded** (the deflate layer in `src/deflate-websocket.ts`)
+is a hole in the stream. The socket is closed with 4490, which `graphql-ws` treats
+as retryable: the client reconnects and the indexer replays what was lost. 4499 is
+not used because `graphql-ws` uses it for its own terminate. The socket is muted
+before it closes, because the frames queued behind the hole belong to a stream the
+consumer can no longer trust, and they are about to be replayed.
+
+A failure that depends on the frame's content (an oversized payload, invalid
+UTF-8) fails the same way on every replay, and `graphql-ws` resets its own retry
+budget on each acknowledgement. So after 3 consecutive decode failures the socket
+is closed with 4004 (`BadResponse`), which `graphql-ws` treats as fatal, and the
+consumer sees an error instead of a silent reconnect loop. The count is shared
+across sockets, because each reconnect builds a new socket and a per-socket count
+would never reach the limit. A decoded frame resets it.
+
+**A half-open socket** produces no close event, so a subscription would wait for a
+server that is already gone. The client pings every 10 s and refuses a connection
+not acknowledged within 10 s. A ping we sent must be answered within 5 s, or the
+socket is closed with 4408, which is retryable. Any message clears the deadline,
+not only a pong: under a backlog the pong arrives behind every queued frame's
+inflate and deserialization, and any message proves the socket is alive. The
+deadline is bound to the socket that was pinged, so a reconnect in the meantime
+does not close its replacement.

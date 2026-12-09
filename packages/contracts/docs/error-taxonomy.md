@@ -47,7 +47,8 @@ Its constructor is `TxFailedError(operation, record, details)`:
   `record.era` before `record.tx` is touched. The message names the status, the
   transaction id and hash, the block height and the failed segments; every
   other field is read from `record`.
-- `contractAddress`, `circuitId` and `signingKey` are optional members. The
+- `contractAddress`, `circuitId`, `signingKey` and `privateState` are optional
+  members. `privateState` is set by a call or a deploy. The
   constructor requires the ones each operation always has: `contractAddress`
   and `signingKey` for a deploy or a replacement, `contractAddress` and
   `circuitId` for a verifier key update, `circuitId` for a call. A ledger 9
@@ -68,8 +69,8 @@ finer code.
 
 ## Which errors carry a registered code, and which do not
 
-Every class here carries a registered code (ADR 0017). The ledger 8 classes
-that remain carry one each, and they describe what the caller must do next, not
+Every class here carries a registered code (ADR 0017). The ledger 8 and
+ledger 9 classes below carry one each, and they describe what the caller must do next, not
 the record:
 
 - `Ledger8SigningKeyError` (`LEDGER8_SIGNING_KEY`, USAGE), `reason` `'unusable'`
@@ -79,7 +80,14 @@ the record:
   or the replacement may still land.
 - `Ledger8NotStoredError` (`LEDGER8_NOT_STORED`, ENVIRONMENT), `operation`
   `'deploy'` or `'replace-authority'`, and `stage` `'signing-key'` or
-  `'private-state'`.
+  `'private-state'`. For a deploy, `Ledger8UnconfirmedError` and
+  `Ledger8NotStoredError` carry the constructor's private state on `privateState`.
+- `Ledger9UnconfirmedError` (`LEDGER9_UNCONFIRMED`, UNCERTAIN) and
+  `Ledger9NotStoredError` (`LEDGER9_NOT_STORED`, ENVIRONMENT): the ledger 9
+  counterparts of the two above: both have `operation`, `Ledger9NotStoredError`
+  also has `stage`. A ledger 9 deploy carries the constructor's private state as
+  `privateState`, and any failure of the `submitTx` call itself counts as
+  unconfirmed, because the node may still have the transaction.
 - `Ledger8CallUnsupportedError` (`LEDGER8_CALL_UNSUPPORTED`, USAGE), `reason`
   `'shielded-spend'` or `'unmappable-recipient'`.
 - `Ledger8AmbiguousEntryPointError` (`LEDGER8_AMBIGUOUS_ENTRY_POINT`,
@@ -238,15 +246,28 @@ along.
 `Ledger8UnconfirmedError` is reachable only AFTER submission. Every refusal
 ahead of it is raised with no key having been sampled.
 
+The ledger 9 deploy and authority replacement follow the same rules with
+`Ledger9UnconfirmedError` and `Ledger9NotStoredError`: the key is written first,
+each write is wrapped, and a deploy's errors also carry its private state.
+
 ### The key is named, never rendered
 
-`TxFailedError.signingKey` (after a failed deploy or replacement),
-`Ledger8UnconfirmedError.signingKey` and `Ledger8NotStoredError.signingKey` are
+`TxFailedError.signingKey` (after a failed deploy or replacement) and the
+`signingKey` of the `Ledger8*` and `Ledger9*` unconfirmed and not-stored errors are
 referenced in their classes' documentation but never interpolated into a
-message. An error message reaches logs and issue trackers. The two `Ledger8*`
+message. An error message reaches logs and issue trackers. Those `Ledger8*` and `Ledger9*`
 keys may be the only copy of the authority over a deployment or a replacement
-that landed. The `TxFailedError` key authorizes nothing, because the deploy or
-replacement was not applied: do not store it.
+that landed. The `TxFailedError` key authorizes nothing when the message says the
+deploy or replacement was not applied: do not store it. When the message says the
+operation may have landed, read the chain first, and store the key only if it
+landed.
+
+`TxFailedError.privateState` follows the same rule: never in the message, not
+enumerable, and never stored. So does the `privateState` a deploy's unconfirmed
+and not-stored errors carry. A call carries the next private state it computed, a
+deploy the private state its constructor produced. Neither can be derived again, so
+the error is the only copy. The caller reads the chain and decides whether to store
+it. A scope carries only the state after its last call.
 
 The key is not enumerable either. `Object.keys`, object spread, `JSON.stringify`
 and a logger that serializes the properties of an error leave it out; the
@@ -258,7 +279,7 @@ A failed deploy and a failed call are the same class, `TxFailedError`, but the
 remediation in the message differs by `operation` — the same reason
 `ForkCrossedDuringOperationError` writes a deploy's remediation separately. A failed call can simply be run again. A failed deploy
 left no contract, and a new attempt mints a fresh nonce, so it lands at a
-different address.
+different address, unless the message says the deploy may have landed.
 
 ## Messages state the consequence per status
 
@@ -268,12 +289,17 @@ two differ.
 With the whole transaction rejected, nothing landed. With a fallible-phase
 failure, every guaranteed effect is kept — and this pipeline places every
 movement it makes in the guaranteed segment, so the chain moved while the private
-state was not stored.
+state was not stored. The error hands that private state back on `privateState`.
 
 Contract deployment and maintenance updates are the exception. The ledger applies
-them only in the fallible phase, and a failed fallible segment is dropped whole, so
-on `FailFallible` the contract was not deployed and the maintenance update was not
-applied. Only the guaranteed effects, such as fees, are kept.
+them only in the fallible phase, and a failed fallible segment is dropped whole.
+When theirs is the only fallible segment in the record, `FailFallible` means the
+contract was not deployed and the maintenance update was not applied. Only the
+guaranteed effects, such as fees, are kept. Each fallible segment commits or rolls back on its
+own, so a transaction with more than one (another transaction merged into it, for
+example) can fail in a different segment while the deploy or update lands. Then, and
+when the record names no segments, the message says the operation may have landed
+and asks the caller to read the chain.
 
 ## When no diagnosis can be made
 

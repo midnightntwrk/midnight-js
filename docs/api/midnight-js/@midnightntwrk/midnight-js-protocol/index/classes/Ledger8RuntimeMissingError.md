@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -7,9 +7,8 @@
 # Class: Ledger8RuntimeMissingError
 
 Thrown when a lazily-loaded subpath export carrying the pre-fork ledger 8
-runtime could not be acquired at all. Raised by `loadLedger8Protocol`
-(`lib/v8/load.ts`) and `loadLedger8Engine` (`lib/v8/load-engine.ts`), and
-surfaced through `createLedger8Engine` and `loadLedgerEra('v8')`.
+runtime could not be acquired at all. Raised by `loadLedger8Protocol` and
+`loadLedger8Engine`, and surfaced through `loadLedgerEra('v8')`.
 
 A failed acquisition is not memoised: the next call retries the import.
 Distinct from [Ledger8RuntimeInvalidError](Ledger8RuntimeInvalidError.md), which reports a runtime

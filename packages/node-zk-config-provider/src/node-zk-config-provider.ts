@@ -129,10 +129,8 @@ export class NodeZkConfigProvider<K extends string> extends ZKConfigProvider<K> 
    * that requires it.
    */
   override async getArtifactRuntimeVersion(): Promise<string> {
-    // The cached promise CLEARS ITSELF on failure, so a transient error is retried rather than
-    // remembered. Written as one self-clearing chain rather than as a stored promise compared
-    // against the slot: nothing can replace the slot between the rejection and this handler, so a
-    // comparison would only add a branch no test can reach.
+    // Clears itself on failure, so a transient error is retried, not remembered (see ADR 0012).
+    // Do not rewrite as a stored promise compared against the slot: that branch can never run.
     this.runtimeVersionPromise ??= this.readRuntimeVersion().catch((error: unknown) => {
       this.runtimeVersionPromise = undefined;
       throw error;

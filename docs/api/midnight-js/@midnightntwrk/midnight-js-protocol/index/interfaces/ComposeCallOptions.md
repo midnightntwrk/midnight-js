@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,16 +11,12 @@ Everything a call transaction needs.
 `calls` is in execution-trace order: cross-contract callees first, the root
 call last. A circuit with no cross-contract calls has a single entry.
 
-`zswapOffer` is called back once every call has been assembled, with the
-partitions to route against; omitting it composes a transaction with no
-shielded offer. `networkId` and `ttl` carry the caller's policy decisions —
-which network, how long the transaction lives.
+`zswapOffer` is called back once every call has been assembled; omitting it
+composes a transaction with no shielded offer.
 
 ## See
 
- - [ZswapOfferFactory](../type-aliases/ZswapOfferFactory.md)
- - [ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md) for when the envelope options are checked.
- - [EraBoundary](../../documents/EraBoundary.md)
+[ComposeRefusalOrder](../../documents/ComposeRefusalOrder.md)
 
 ## Properties
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,12 +6,8 @@
 
 # Interface: WrapKeepStateCallOptions
 
-Everything wrapKeepStateCall needs to wrap one keep-state call.
-`contractState` is the migrated, post-fork v9 `ContractState` — read from
-chain, or otherwise carrying the contract's real registered operations —
-used only to look up the `ContractOperation` for `transcript.circuitId`
-(mirrors `ComposeLedger8CallOptions`'s `contractState` parameter in
-`../v8/compose.ts`).
+Everything `wrapKeepStateCall` needs. `contractState` is the migrated v9
+state, which must already register the operation for `transcript.circuitId`.
 
 ## Properties
 
@@ -32,12 +28,7 @@ used only to look up the `ContractOperation` for `transcript.circuitId`
 > `readonly` **ledgerParametersBytes**: [`LedgerParametersOption`](../type-aliases/LedgerParametersOption.md)
 
 The ledger parameters of the block this call is built against, or
-[INITIAL\_LEDGER\_PARAMETERS](../variables/INITIAL_LEDGER_PARAMETERS.md) to accept the initial cost model.
-
-Required rather than defaulted, and not hard-coded to the initial parameters here: the
-transcript crosses as `'unpartitioned'`, so the partitioner DOES run and the cost model it uses
-is whatever this supplies. Defaulting it would make this function the silent
-wrong-cost-model path the option exists to close. See [LedgerParametersOption](../type-aliases/LedgerParametersOption.md).
+[INITIAL\_LEDGER\_PARAMETERS](../variables/INITIAL_LEDGER_PARAMETERS.md). The transcript is partitioned against them.
 
 ***
 
