@@ -16,7 +16,7 @@
 /**
  * Integration tests against real WASM bindings.
  *
- * Acts as a CANARY: if `@midnight-ntwrk/ledger` or any underlying source
+ * Acts as a CANARY: if `@midnightntwrk/ledger-vN` or any underlying source
  * library changes error message strings (e.g. on a major bump), one or more
  * tests fail loudly and force a refresh of `patterns.ts` (spec §7.1).
  *
@@ -193,7 +193,7 @@ describe('integration: mitigation hints rendered (D12 — keyed on classificatio
 
     const joined = err.context.mitigation.join('\n');
     expect(joined).toMatch(/structural (version )?tag/i);
-    expect(joined).toMatch(/@midnight-ntwrk\/ledger/);
+    expect(joined).toContain('@midnightntwrk/ledger-vN');
     expect(joined).not.toContain('midnight-js-protocol');
   });
 });

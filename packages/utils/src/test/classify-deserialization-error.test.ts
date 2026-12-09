@@ -235,7 +235,8 @@ describe('classify — mitigation generation (D12: keyed on classification × so
     expect(ctx.mitigation.length).toBeGreaterThan(0);
     const joined = ctx.mitigation.join('\n');
     expect(joined).toMatch(/structural (version )?tag/i);
-    expect(joined).toMatch(/@midnight-ntwrk\/ledger/);
+    expect(joined).toContain('@midnightntwrk/ledger-vN');
+    expect(joined).toContain('@midnightntwrk/onchain-runtime-vN');
     // The hint MUST NOT reference midnight-js-protocol — consumers may import the underlying libs directly.
     expect(joined).not.toContain('midnight-js-protocol');
     // The hint MUST NOT hardcode major-version suffixes (they go stale on bump).
