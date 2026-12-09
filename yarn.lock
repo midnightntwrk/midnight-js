@@ -2251,6 +2251,7 @@ __metadata:
     "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.1"
     "@noble/hashes": "npm:^2.4.0"
     "@types/node": "npm:^24.0.0"
+    buffer: "npm:^6.0.3"
     rollup: "npm:^4.68.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"

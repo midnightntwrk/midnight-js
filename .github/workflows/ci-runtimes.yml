@@ -1,14 +1,13 @@
 name: CI - Runtimes
 
-# The only lanes that run the framework somewhere other than the `.nvmrc` Node:
-# real browser engines, and the oldest Node the packages declare in `engines`.
+# Runs the framework on real browser engines and on the oldest Node.js the
+# packages declare in `engines`.
 # @see docs/adr/0031-declare-runtime-support-in-tiers.md
 
 permissions:
   contents: read
 
 on:
-  workflow_dispatch:
   workflow_call:
     inputs:
       should_run:
@@ -32,7 +31,7 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      # The harness loads `dist`, as a dApp does.
+      # The harness imports the packages by name, so it needs their `dist`.
       - name: Build
         run: yarn build:core
         env:

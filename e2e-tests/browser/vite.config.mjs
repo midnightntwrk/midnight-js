@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { builtinModules } from 'node:module';
+import { isBuiltin } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,16 +38,16 @@ const browserEntriesModule = () => ({
   }
 });
 
-/**
- * Vite replaces a Node builtin with an empty stub and only warns. Here that is an error.
- * A builtin name that resolves to an installed package (`buffer`) is not a stub and passes.
- */
 const KNOWN_UPSTREAM = [
   // utils -> @midnightntwrk/wallet-sdk-address-format -> @subsquid/scale-codec and
   // @subsquid/util-internal-hex do `require('assert')`.
   { builtin: 'assert', importer: '/node_modules/@subsquid/' }
 ];
 
+/**
+ * Vite replaces a Node builtin with an empty stub and only warns. Here that is an error.
+ * A builtin name that resolves to an installed package (`buffer`) is not a stub and passes.
+ */
 const failOnNodeBuiltins = () => ({
   name: 'fail-on-node-builtins',
   enforce: 'pre',
@@ -55,7 +55,7 @@ const failOnNodeBuiltins = () => ({
     const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
     const builtin = source.replace(/^node:/, '');
     const known = KNOWN_UPSTREAM.some((entry) => entry.builtin === builtin && importer?.includes(entry.importer));
-    if (resolved?.id === '__vite-browser-external' && builtinModules.includes(builtin) && !known) {
+    if (resolved?.id === '__vite-browser-external' && isBuiltin(source) && !known) {
       this.error(`Node-only module "${source}" is reachable from a browser entry, imported by ${importer}`);
     }
     return resolved;

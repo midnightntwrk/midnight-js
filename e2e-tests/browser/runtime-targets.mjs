@@ -55,11 +55,21 @@ export const browserEntries = (packagesDir, targets = RUNTIME_TARGETS) => {
         `Not classified: [${unclassified.join(', ')}]. Classified but absent: [${missing.join(', ')}].`
     );
   }
+  const unknown = classified.filter((name) => !['browser', 'node'].includes(targets[name]));
+  if (unknown.length > 0) {
+    throw new Error(
+      `RUNTIME_TARGETS values must be 'browser' or 'node'. Got another value for: [${unknown.join(', ')}].`
+    );
+  }
   return manifests
     .filter((manifest) => targets[manifest.name] === 'browser')
-    .flatMap((manifest) =>
-      Object.entries(manifest.exports)
-        .filter(([, target]) => typeof target === 'object')
-        .map(([subpath]) => manifest.name + subpath.slice(1))
-    );
+    .flatMap((manifest) => {
+      const entries = Object.entries(manifest.exports)
+        .filter(([, target]) => (typeof target === 'string' ? target : target.default).endsWith('.js'))
+        .map(([subpath]) => manifest.name + subpath.slice(1));
+      if (entries.length === 0) {
+        throw new Error(`${manifest.name} is classified 'browser' but exports no JavaScript entry.`);
+      }
+      return entries;
+    });
 };

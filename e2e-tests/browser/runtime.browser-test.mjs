@@ -51,17 +51,18 @@ describe('browser runtime', () => {
     expect(new Uint8Array(fromHex(hex))).toEqual(bytes);
   });
 
-  // @midnightntwrk/wallet-sdk-address-format 4.0.1 reads the Node `Buffer` global.
-  // `fails` turns red once that is fixed upstream; then make this a plain `test`.
-  test.fails('a Bech32m coin public key decodes without a Buffer global', () => {
+  // @midnightntwrk/wallet-sdk-address-format 4.0.1 and its @subsquid dependencies read the
+  // Node `Buffer` global. Once fixed upstream this turns red; then assert the decoded value:
+  // expect(decode()).toBe('dca6896e7fe2f00a3d63be2168df8862cae24a770471e08c646d260db162675f');
+  test('a Bech32m coin public key does not decode without a Buffer global', () => {
     const bech32 = 'mn_shield-cpk_undeployed1mjngjmnlutcq50trhcsk3hugvt9wyjnhq3c7prryd5nqmvtzva0sn7kq7h';
 
-    const hex = parseCoinPublicKeyToHex(bech32, 'undeployed');
+    const decode = () => parseCoinPublicKeyToHex(bech32, 'undeployed');
 
-    expect(hex).toBe('dca6896e7fe2f00a3d63be2168df8862cae24a770471e08c646d260db162675f');
+    expect(decode).toThrow(/Buffer/);
   });
 
-  test('private state survives an encrypted round trip through IndexedDB', async () => {
+  test('private state survives a round trip through the default browser store', async () => {
     const provider = levelPrivateStateProvider({
       privateStateStoreName: `browser-e2e-${crypto.randomUUID()}`,
       privateStoragePasswordProvider: () => 'Browser-E2E-Passw0rd!',
