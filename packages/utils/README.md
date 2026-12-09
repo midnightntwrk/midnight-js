@@ -14,8 +14,7 @@ yarn add @midnightntwrk/midnight-js-utils
 import {
   toHex,
   fromHex,
-  assertDefined,
-  assertIsContractAddress
+  assertDefined
 } from '@midnightntwrk/midnight-js-utils';
 
 // Convert bytes to hex
@@ -26,9 +25,6 @@ const bytes = fromHex('abcd');
 
 // Assert value is defined
 assertDefined(maybeValue, 'Value must be defined');
-
-// Validate contract address
-assertIsContractAddress(address);
 ```
 
 ## API
@@ -88,19 +84,17 @@ assertUndefined<A>(
 assertNever(value: never, context: string): never
 ```
 
-### Type Utilities
+### Config and TTL
 
 ```typescript
-// Assert valid contract address format (32 bytes hex, no prefix)
-assertIsContractAddress(
-  contractAddress: string
-): asserts contractAddress is ContractAddress
-```
+// Expiry for an intent built now: the current time plus config.ttlSeconds.
+// This is the TTL the framework uses. Throws if the config is not valid.
+intentTtl(config: MidnightConfig): Date
 
-### Date Utilities
+// Check a MidnightConfig ({ networkId, ttlSeconds }) before using it
+assertValidMidnightConfig(config: MidnightConfig | null | undefined, source?: string): asserts config is MidnightConfig
 
-```typescript
-// Get Date one hour from now (for TTL)
+// A fixed one-hour expiry, not tied to a config
 ttlOneHour(): Date
 ```
 
@@ -111,13 +105,20 @@ ttlOneHour(): Date
 CONTRACTS_ERROR_CODES
 PROVIDER_ERROR_CODES
 UTILS_ERROR_CODES
-// Protocol-layer codes are not re-exported here — import PROTOCOL_ERROR_CODES
-// from '@midnightntwrk/midnight-js-protocol/errors'.
+// Protocol-layer and shared codes are not re-exported here — import
+// PROTOCOL_ERROR_CODES and COMMON_ERROR_CODES from
+// '@midnightntwrk/midnight-js-protocol/errors'.
 
-// The combined, frozen registry of every code carried by a *coded* midnight-js
-// error. Not every midnight-js error carries a code, so a `false` from
-// hasErrorCode does not mean the error came from somewhere else.
+// The combined, frozen registry of every midnight-js error code (common,
+// protocol, contracts, provider and utils). Every error midnight-js raises
+// itself carries a code. So a `false` from hasErrorCode means the error came
+// from a dependency, the platform or user code, or from another installed
+// midnight-js copy using a code this copy does not know.
 MIDNIGHT_JS_ERROR_CODES: readonly MidnightJsErrorCode[]
+
+// What the caller should do about `e` (USAGE, TRANSIENT, ...), or undefined
+// when `e` is not a midnight-js error
+errorCategory(e: unknown): MidnightJsErrorCategory | undefined
 
 // Type guard, two forms:
 // - no-arg: true only if `e` is an Error and `e.code` is a member of
@@ -147,11 +148,13 @@ hasForeignErrorCode<C extends string>(
 
 ```typescript
 // Parses the 'namespace:version:' prefix off the front of a serialized
-// value's raw bytes. Only scans the first 64 bytes (MAX_TAG_PREFIX_BYTES) —
+// value's raw bytes. Only scans the first 64 bytes —
 // throws TagParseError without reading further if no well-formed prefix is
 // found there. `body` is a `.slice()` copy, independent of the input buffer.
 // Both segments must be non-empty and match /^[a-z0-9_[\](),-]+$/i — the
 // character set the ledger runtimes emit, e.g. 'midnight:contract-state[v8]:'.
+// There `version` is 'contract-state[v8]': the `[v8]` is the schema version of
+// that object, not the ledger era.
 // The tag is a defence-in-depth discriminant only; it is never the
 // authority on the decoded body.
 parseSerializedTag(bytes: Uint8Array): {
@@ -164,48 +167,37 @@ parseSerializedTag(bytes: Uint8Array): {
 
 ## Exports
 
-```typescript
-import {
-  // Hex utilities
-  toHex,
-  fromHex,
-  isHex,
-  assertIsHex,
-  parseHex,
-  type ParsedHexString,
+Grouped as in `src/index.ts`:
 
-  // Bech32m parsing
-  parseCoinPublicKeyToHex,
-  parseEncPublicKeyToHex,
-
-  // Assertions
-  assertDefined,
-  assertUndefined,
-  assertNever,
-
-  // Type utilities
-  assertIsContractAddress,
-
-  // Date utilities
-  ttlOneHour,
-
-  // Error codes and guards
-  CONTRACTS_ERROR_CODES,
-  type ContractsErrorCode,
-  PROVIDER_ERROR_CODES,
-  type ProviderErrorCode,
-  UTILS_ERROR_CODES,
-  type UtilsErrorCode,
-  MIDNIGHT_JS_ERROR_CODES,
-  type MidnightJsErrorCode,
-  hasErrorCode,
-  hasForeignErrorCode,
-
-  // Serialized tag parsing
-  parseSerializedTag,
-  TagParseError
-} from '@midnightntwrk/midnight-js-utils';
-```
+- Assertions: `assertDefined`, `assertUndefined`, `assertNever`, `UnhandledUnionMemberError`
+- Contract state version: `ledgerVersionOfContractState`
+- Dates: `ttlOneHour`
+- Deserialization: `DeserializationError`, `isDeserializationError`, `classify`, `withDeserializationContext`,
+  `deserializeLedger9ContractState`, `deserializeLedger9CompactContractState`, `deserializeLedger9ZswapChainState`,
+  `deserializeLedgerTransaction`, `deserializeLedger9Parameters`, `decodeLedger9StateValue`, `PATTERNS`,
+  `SOURCE_PACKAGES`, and the types `DeserializationContext`, `DeserializationCallSite`, `CallSiteContext`,
+  `Classification`, `Direction`, `ExtractedInfo`, `PatternEntry`, `SourceLibrary`
+- Error codes: `CONTRACTS_ERROR_CODES`, `PROVIDER_ERROR_CODES`, `UTILS_ERROR_CODES`, `MIDNIGHT_JS_ERROR_CODES`,
+  `CONTRACTS_ERROR_CATEGORIES`, `PROVIDER_ERROR_CATEGORIES`, `UTILS_ERROR_CATEGORIES`, `MIDNIGHT_JS_ERROR_CATEGORIES`,
+  `MIDNIGHT_JS_ERROR_CATEGORY_BY_CODE`, `hasErrorCode`, `hasForeignErrorCode`, `isMidnightJsError`, `errorCategory`,
+  and the types `ContractsErrorCode`, `ProviderErrorCode`, `UtilsErrorCode`, `MidnightJsErrorCode`,
+  `MidnightJsErrorCategory`
+- Hex and Bech32m: `toHex`, `fromHex`, `isHex`, `assertIsHex`, `parseHex`, `ParsedHexString`,
+  `parseCoinPublicKeyToHex`, `parseEncPublicKeyToHex`
+- Ledger parameters version: `ledgerVersionOfLedgerParameters`
+- Config: `assertValidMidnightConfig`, `intentTtl`
+- Providers: `createMidnightProviders`
+- Networks: `networks`, `MidnightNetwork`
+- Passwords: `validatePassword`, `PasswordValidationError`, `PasswordValidationFailure`, `MIN_PASSWORD_LENGTH`,
+  `MIN_CHARACTER_CLASSES`, `MAX_CONSECUTIVE_REPEATED`, `MIN_SEQUENTIAL_LENGTH`
+- Security: `assertSafeName`, `assertSemVer`, `warnIfInsecureRemoteUrl`, `MAX_SAFE_NAME_LENGTH`
+- Serialized tags: `parseSerializedTag`, `ParsedSerializedTag`, `TagParseError`
+- Signing keys: `isValidSigningKey`
+- ZK artifact contract info: `parseZkArtifactRuntimeVersion`, `ZkArtifactContractInfoError`,
+  `ZK_CONTRACT_INFO_FILE_NAME`
+- ZK artifact manifest: `parseZkArtifactManifest`, `verifyZkArtifactIntegrity`, `assertManifestHash`,
+  `computeSha256Hex`, `ZkArtifactIntegrityError`, `ZK_MANIFEST_DIR`, `ZK_MANIFEST_FILE_NAME`, and the types
+  `ZkArtifactIntegrityMode`, `ZkConfigIntegrityOptions`, `ZkArtifactManifest`, `ZkArtifactManifestFile`
 
 ## Architecture Documents
 

@@ -52,8 +52,8 @@ the re-export adds nothing to the eager graph; `dist-laziness.test.ts` holds it.
 deliberately not on the root barrel: the root links far more, and a consumer that
 needs one of them should not link the rest. `./prove` keeps the ledger 8 runtime
 behind the dynamic import in `loadLedger8Protocol`, so importing it does not load
-the v8 WASM. `dist-laziness.test.ts` checks that `./transaction` links no ledger
-statically; `./prove` has no such check.
+the v8 WASM. `dist-laziness.test.ts` checks that `./transaction` does not link the ledger 8
+runtime statically (it does link ledger 9); `./prove` has no such check.
 
 ## Where `LEDGER_ERAS` lives, and the cycle it avoids
 
@@ -63,7 +63,8 @@ that imports nothing, and is re-exported unchanged by `version.ts`. Consumers im
 
 Two modules need that set, and the dependency between them runs one way:
 `version.ts` imports `errors.ts` for the error it throws, while `errors.ts`
-imports nothing but this file. `errors.ts` needs `LedgerEra` to type the
+imports only `lib/shared/cause-chain.ts` (itself a leaf) and types from this
+file and `lib/shared/ledger-transaction.ts`. `errors.ts` needs `LedgerEra` to type the
 era its composition failures name. Declaring the constant in `version.ts`
 would therefore close a cycle.
 
@@ -114,11 +115,13 @@ rather than of a convention spread across files.
 annotate a variable or write a helper without a second, subpath-gated import,
 and without linking the engine chunk.
 
-The list is complete for the execution engine: `executeConstructor(options:
+The list covers the execution methods: `executeConstructor(options:
 Ledger8ConstructorOptions): Promise<ConstructorResultPojo>`
 (`lib/v8/engine.ts`) has both its argument and its result type on the list
-above, so every method on the engine can be annotated without the gated
-import.
+above. It does not cover `composeMaintenanceTx`: its input types
+`Ledger8MaintenanceRequest` and `Ledger8MaintenanceUpdateRequest` are not
+re-exported from the root. Import them with `import type` from `./v8/engine`,
+which the ESLint gate allows.
 
 ## The tests that enforce each property
 

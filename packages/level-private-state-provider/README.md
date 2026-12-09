@@ -22,7 +22,7 @@ yarn add @midnightntwrk/midnight-js-level-private-state-provider
 import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-private-state-provider';
 
 const provider = levelPrivateStateProvider({
-  privateStoragePasswordProvider: () => 'your-secure-password',
+  privateStoragePasswordProvider: () => 'Your-Secure-Passw0rd!',
   accountId: walletProvider.getCoinPublicKey()
 });
 
@@ -100,6 +100,12 @@ await states.clear();                    // Clear all states of this contract
 await provider.clearAll();               // Clear the states of every contract of this account
 ```
 
+States are stored with `superjson`. Plain objects, arrays, `string`, `number`, `boolean`, `null`,
+`undefined`, `bigint`, `NaN`, `Infinity`, `Date`, `RegExp`, `URL`, `Map`, `Set`, `Buffer` and the nine
+built-in typed arrays read back unchanged. `set` refuses anything else (for example `Error`,
+`ArrayBuffer`, `DataView`, `BigInt64Array`, or a subclass of the types above) with
+`PrivateStateSerializationError`.
+
 ### Signing Keys
 
 ```typescript
@@ -110,7 +116,8 @@ await provider.clearSigningKeys();
 ```
 
 `getSigningKey`, `setSigningKey` and `removeSigningKey` throw `InvalidArgumentError` for a value that is
-not a contract address. `importSigningKeys` refuses an export that holds such an address with
+not a contract address. `getSigningKey` and `exportSigningKeys` throw `StoredSigningKeyFormatError` when
+the stored entry is not a valid signing key. `importSigningKeys` refuses an export that holds such an address with
 `InvalidExportFormatError` and imports nothing.
 
 ### Password Rotation
@@ -118,18 +125,22 @@ not a contract address. `importSigningKeys` refuses an export that holds such an
 ```typescript
 // Rotate the private state password of every contract of this account
 await provider.changePassword(
-  () => 'old-password',
-  () => 'new-password'
+  () => 'Old-Secret-Passw0rd!',
+  () => 'New-Secret-Passw0rd!'
 );
 
-// Rotate signing keys password
+// Rotate the signing keys password of every contract of this account
 await provider.changeSigningKeysPassword(
-  () => 'old-password',
-  () => 'new-password'
+  () => 'Old-Secret-Passw0rd!',
+  () => 'New-Secret-Passw0rd!'
 );
 ```
 
 Password rotation is atomic—all data is re-encrypted or none is.
+
+Both methods return `{ entriesMigrated }` and take an optional third argument, `{ maxEntries }`
+(default `10000`). A store with more entries than `maxEntries` fails with
+`PrivateStateLimitExceededError`, and nothing is changed.
 
 Each of the two stores, private states and signing keys, keeps a key check: a known value encrypted
 with the store's password. Every read, write, remove and clear checks the password against it first.
@@ -154,16 +165,16 @@ A store that already holds records encrypted under two passwords is not repaired
 
 ```typescript
 // Export the states of one contract
-const statesExport = await provider.forContract(contractAddress).exportPrivateStates({ password: 'export-pw' });
-const keysExport = await provider.exportSigningKeys({ password: 'export-pw' });
+const statesExport = await provider.forContract(contractAddress).exportPrivateStates({ password: 'Export-Secret-Passw0rd!' });
+const keysExport = await provider.exportSigningKeys({ password: 'Export-Secret-Passw0rd!' });
 
 // Import
 await provider.forContract(contractAddress).importPrivateStates(statesExport, {
-  password: 'export-pw',
+  password: 'Export-Secret-Passw0rd!',
   conflictStrategy: 'skip' // 'skip' | 'overwrite' | 'error'
 });
 await provider.importSigningKeys(keysExport, {
-  password: 'export-pw',
+  password: 'Export-Secret-Passw0rd!',
   conflictStrategy: 'skip'
 });
 ```
@@ -173,7 +184,7 @@ await provider.importSigningKeys(keysExport, {
 Encryption keys are cached to avoid repeated PBKDF2 derivation. Invalidate manually when needed:
 
 ```typescript
-provider.invalidateEncryptionCache();
+await provider.invalidateEncryptionCache();
 ```
 
 Cache is automatically invalidated after password rotation.
@@ -219,21 +230,20 @@ import {
   migrateToAccountScoped,
   StorageEncryption,
   decryptValue,
-  timingSafeEqual,
   DEFAULT_CONFIG,
+  StoredSigningKeyFormatError,
   type LevelPrivateStateProviderConfig,
   type PrivateStoragePasswordProvider,
+  type StorageEncryptionOptions,
+  type PasswordRotationOptions,
   type PasswordRotationResult,
-  type MigrationResult
+  type MigrationResult,
+  type DatabaseLevel,
+  type LevelFactory,
+  type CryptoBackend,
+  type CryptoBackendType
 } from '@midnightntwrk/midnight-js-level-private-state-provider';
 ```
-
----
-
-### `timingSafeEqual`
-
-Compares two `Buffer`s or `Uint8Array`s in constant time. If the inputs differ in length, returns false immediately (not constant-time for length mismatch). This matches the Node.js native `timingSafeEqual` behavior (which throws on length mismatch). For fixed-length buffers (e.g., hashes), this is safe. When used with variable-length buffers, you should be aware of potential timing leakage.
-
 
 ## Detailed
 

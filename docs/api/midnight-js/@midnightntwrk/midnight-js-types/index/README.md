@@ -174,7 +174,7 @@
 ## Functions
 
 - [asContractAddress](functions/asContractAddress.md)
-- [asEffectOption](functions/asEffectOption.md)
+- [~~asEffectOption~~](functions/asEffectOption.md)
 - [assertProvidersSupportEra](functions/assertProvidersSupportEra.md)
 - [createLedger9MidnightProvider](functions/createLedger9MidnightProvider.md)
 - [createLedger9ProofProvider](functions/createLedger9ProofProvider.md)

@@ -13,7 +13,8 @@ The provider set a ledger 9 call accepts.
 Two variants, because a call does not always need private state. The variant WITHOUT
 `privateStateProvider` is valid only for options that name no
 `privateStateId`; naming one without the provider is refused with
-[IncompleteCallTxPrivateStateConfig](../classes/IncompleteCallTxPrivateStateConfig.md) before any provider is touched.
+[IncompleteCallTxPrivateStateConfig](../classes/IncompleteCallTxPrivateStateConfig.md) after only the ZK config provider has been asked for
+the artifact's era, and before anything is built.
 
 ## Type Parameters
 

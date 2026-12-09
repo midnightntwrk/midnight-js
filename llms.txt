@@ -25,6 +25,7 @@ MidnightProviders
 ├── walletProvider         - Transaction balancing & signing
 ├── midnightProvider       - Transaction submission
 ├── config                 - Network id and transaction TTL (required)
+├── contractModuleProvider - Optional modules of cross-contract callees
 └── loggerProvider         - Optional diagnostics, e.g. a pino instance
 ```
 
@@ -43,8 +44,9 @@ MidnightProviders
 | `@midnightntwrk/midnight-js-http-client-proof-provider` | HTTP client for proof server |
 | `@midnightntwrk/midnight-js-fetch-zk-config-provider` | Browser-based ZK artifact provider |
 | `@midnightntwrk/midnight-js-node-zk-config-provider` | Node.js filesystem ZK artifact provider |
+| `@midnightntwrk/midnight-js-bundled-contract-module-provider` | Resolves cross-contract callees to the contract modules bundled with the application |
 | `@midnightntwrk/midnight-js-logger-provider` | Deprecated: pass a pino instance as `loggerProvider` instead |
-| `@midnightntwrk/midnight-js-utils` | Shared utilities (hex, bech32m, assertions, error-code registry) |
+| `@midnightntwrk/midnight-js-utils` | Shared utilities (network endpoints, hex, bech32m, assertions, error codes) |
 | `@midnightntwrk/midnight-js-compact` | Compact compiler manager |
 
 ### Testing (testkit-js/*)
@@ -77,7 +79,7 @@ MidnightProviders
 - **`versionOfRecord(record)`**: the era a record was produced in, from its own `protocolVersion` (read path).
 - **`latestNetworkLedgerVersion(source)`**: the era of the network's latest block, read fresh on every call — never cached, never latched (ADR 0007). This is the construct path.
 - **Transaction handles**: the `proveTx` / `balanceTx` / `submitTx` methods carry `UnprovenTx` / `UnboundTx` / `FinalizedTx` — `LedgerTransaction<Stage>` from `@midnightntwrk/midnight-js-types`. The handle holds the transaction's bytes and carries its era (`handle.era`, `'v8'` or `'v9'`); the stage is in the type. Make one with `LedgerTransaction.fromBytes(era, stage, bytes)`, which checks the header that era's ledger writes for that stage, or with `LedgerTransaction.seal(era, stage, tx)` (= `fromBytes(era, stage, tx.serialize())`, an object of any ledger copy). Decode it with your own ledger copy: `handle.deserialize({ v9: Transaction })`, with `Transaction` from `@midnightntwrk/ledger-v9` (or `{ v8: Transaction }` from `@midnightntwrk/ledger-v8`); it decodes at the handle's own stage and returns your type. A refused value is an `InvalidTransactionHandleError`; a missing decoder is `TransactionDecoderMissingError`, a body that does not decode is `TransactionDecodeFailedError`.
-- **One era rule for every value**: the era (`'v8' | 'v9'`) of a value is the ledger era that WROTE it, and every value names it `era` — on a transaction record (`FinalizedTxRead`), on a handle (`LedgerTransaction`) and on a state (`SerializedContractState`, `SerializedLedgerParameters`, `SerializedZswapChainState`); `protocolVersion` dates the block. On-chain state is bytes in both eras (ADR 0020): `watchForContractState`, `contractStateObservable` and `queryDeployContractState` return `ContractStateRead` (`{ protocolVersion, contractState }`); `queryContractState` returns `ContractStateAndParametersRead` (adds the required `ledgerParameters`); `queryZSwapAndContractState`, `getPublicStates`, `getStates` and `Ledger9TransactionContext.getCurrentStates()` return `PublicStatesRead` (adds `zswapChainState`). Each state is one class per kind from types — `SerializedContractState`, `SerializedLedgerParameters` or `SerializedZswapChainState`: `era` is the ledger that wrote the bytes, `serialize()` gives the bytes, `deserialize({ v9: ContractState })` decodes with the decoder YOU pass — use the `ContractState` of the `compact-runtime` your contract was compiled against, or its `ledger()` refuses the result (`expected instance of ChargedState`). A missing decoder throws `SerializedStateDecoderMissingError`; a decoder that throws is reported as `SerializedStateDecodeFailedError` (INTEGRITY), unless its error is already a `MidnightJsError`, which is rethrown unchanged; decoders with none for any era the state can be do not compile. Only the class's own `fromBytes(era, bytes)` makes one (e.g. `SerializedContractState.fromBytes(era, bytes)`); `isSerializedContractState(value)` and its siblings check one. The contracts API uses the same classes for every full ledger state, in both eras (except `Ledger9ContractConstructorResult.nextContractState`, still a decoded `ContractState`): the `FromInitialStates` builders take `read.contractState`, `read.zswapChainState` and `read.ledgerParameters` as they are; `deployTxData.public.initialContractState` on deploy and found handles is a `SerializedContractState` (decode it with your own runtime); `verifyContractState(verifierKeys, read.contractState)` is async; `ContractTypeError.contractState` is a `SerializedContractState` and the message does not show it. The contracts `submitTx` takes `{ unprovenTx }`, an `UnprovenTx` handle, and accepts only a transaction of the network head's era.
+- **One era rule for every value**: the era (`'v8' | 'v9'`) of a value is the ledger era that WROTE it, and every value names it `era` — on a transaction record (`FinalizedTxRead`), on a handle (`LedgerTransaction`) and on a state (`SerializedContractState`, `SerializedLedgerParameters`, `SerializedZswapChainState`); `protocolVersion` dates the block. On-chain state is bytes in both eras (ADR 0020): `watchForContractState` and `queryDeployContractState` return `ContractStateRead` (`{ protocolVersion, contractState }`), and `contractStateObservable` emits `PositionedRecord<ContractStateRead>` (`{ value, blockHeight, blockHash }`); `queryContractState` returns `ContractStateAndParametersRead` (adds the required `ledgerParameters`); `queryZSwapAndContractState`, `getPublicStates`, `getStates` and `Ledger9TransactionContext.getCurrentStates()` return `PublicStatesRead` (adds `zswapChainState`). Each state is one class per kind from types — `SerializedContractState`, `SerializedLedgerParameters` or `SerializedZswapChainState`: `era` is the ledger that wrote the bytes, `serialize()` gives the bytes, `deserialize({ v9: ContractState })` decodes with the decoder YOU pass — use the `ContractState` of the `compact-runtime` your contract was compiled against, or its `ledger()` refuses the result (`expected instance of ChargedState`). A missing decoder throws `SerializedStateDecoderMissingError`; a decoder that throws is reported as `SerializedStateDecodeFailedError` (INTEGRITY), unless its error is already a `MidnightJsError`, which is rethrown unchanged; decoders with none for any era the state can be do not compile. Only the class's own `fromBytes(era, bytes)` makes one (e.g. `SerializedContractState.fromBytes(era, bytes)`); `isSerializedContractState(value)` and its siblings check one. The contracts API uses the same classes for every full ledger state, in both eras (except `Ledger9ContractConstructorResult.nextContractState`, still a decoded `ContractState`): the `FromInitialStates` builders take `read.contractState`, `read.zswapChainState` and `read.ledgerParameters` as they are; `deployTxData.public.initialContractState` on deploy and found handles is a `SerializedContractState` (decode it with your own runtime); `verifyContractState(verifierKeys, read.contractState)` is async; `ContractTypeError.contractState` is a `SerializedContractState` and the message does not show it. The contracts `submitTx` takes `{ unprovenTx }`, an `UnprovenTx` handle, and accepts only a transaction of the network head's era.
 - **Era-tagged records**: `watchForTxData` / `watchForDeployTxData` return `FinalizedTxRead`. In both variants `tx` is a `FinalizedTx` of the record's era (`record.tx.era === record.era`); narrow on `record.era` and read it with `record.tx.deserialize({ v9: Transaction })`. The record is not decoded, so reading a v8 record does not load the v8 runtime. To treat the eras differently, narrow with a `switch` on `era` closed by `assertNever(record, '<call site>')`. The context argument is required; the message never renders the value. Reaching it raises `MIDNIGHT_JS_U_UNHANDLED_UNION_MEMBER`.
 - **Keep-state**: calling a contract deployed before the fork, after the fork, through the same unchanged call site.
 - **Contract maintenance**: `submitInsertVerifierKeyTx`, `submitRemoveVerifierKeyTx`, `submitReplaceAuthorityTx` (and `circuitMaintenanceTx` / `contractMaintenanceTx` on both handles) take either era's artifact and resolve `{ era, public }`; `FinalizedMaintenanceTxData` is the union. A ledger 8 artifact maintains only before the fork; after the fork it is refused with `EraMismatchError` (reason `'ledger8-maintenance-on-ledger9-network'`) — recompile and use the same function with the ledger 9 artifact.
@@ -244,7 +246,7 @@ import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-priv
 // accountId: the wallet's coin public key for a new store. Keep an existing store's value:
 // another value opens another, empty store.
 const provider = levelPrivateStateProvider({
-  privateStoragePasswordProvider: () => 'secure-password',
+  privateStoragePasswordProvider: () => 'Str0ng-Pass-Phrase!',
   accountId: walletProvider.getCoinPublicKey()
 });
 
@@ -269,10 +271,10 @@ import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-
 import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
 import { Transaction } from '@midnightntwrk/ledger-v9';
 
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider
-);
+});
 
 // A transaction reaches a provider method as a handle that carries its era.
 // The proven handle comes back in the same era.
@@ -370,13 +372,16 @@ import { dappConnectorProofProvider } from '@midnightntwrk/midnight-js-dapp-conn
 
 // High-level: transaction proving via DApp Connector wallet
 const proofProvider = await dappConnectorProofProvider(
-  walletConnectedAPI,   // from @midnight-ntwrk/dapp-connector-api
+  walletConnectedAPI,   // from @midnightntwrk/dapp-connector-api
   zkConfigProvider,
   costModel
 );
 
 const provenTx = await proofProvider.proveTx(unprovenTx);
 ```
+
+- The wallet proving API takes no timeout: `proveTx` throws `InvalidArgumentError` when `proveTxConfig.timeout`
+  is set (including `0`).
 
 ```typescript
 import { dappConnectorProvingProvider } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
@@ -402,7 +407,7 @@ const publicDataProvider = indexerPublicDataProvider(network.indexer);
 ```
 
 - The wallet reports one node URI; `nodeURL` and `nodeWsURL` are that URI with the http and ws scheme.
-- `InvalidArgumentError`: the wallet's `networkId` is empty, or one of its URIs is not a URL of the expected
+- `InvalidArgumentError`: the wallet's `networkId` is empty or has whitespace around it, or one of its URIs is not a URL of the expected
   scheme with a host. The message names the field, never its value.
 
 ### DApp Connector Balancing and Submission
@@ -418,14 +423,15 @@ const { walletProvider, midnightProvider } = await dappConnectorWalletProviders(
   `deployContract` / `callTx` it arrives as `ProviderFailedError`, and the `code` is not kept.
 - The connector takes no TTL: the `ttl` argument of `balanceTx` is not forwarded and the wallet picks the
   expiry (midnightntwrk/midnight-dapp-connector-api#102).
-- `InvalidArgumentError`: the wallet answer is not hex or not a balanced transaction of the requested ledger,
-  or `submitTx` gets a transaction without an identifier (checked before submitting).
+- `InvalidArgumentError`: the wallet answer is not hex, or `submitTx` gets a transaction without an identifier
+  (checked before submitting).
+- `PayloadNotATransactionError`: the wallet answer is not a balanced transaction of the requested ledger.
 
 ### Barrel Package
 
 ```typescript
 // Single import for all core modules
-import { contracts, protocol, types, utils } from '@midnightntwrk/midnight-js';
+import { contracts, ledger9Protocol, types, utils } from '@midnightntwrk/midnight-js';
 
 // providers.config carries the network id: { networkId: 'preview', ttlSeconds: 3600 }
 const deployed = await contracts.deployContract(providers, options);
@@ -525,7 +531,7 @@ The ledger 8 (`v8`, pre-fork) pipeline raises its own errors, whose classes the
 barrel also publishes so a consumer can read their payload without a cast:
 `Ledger8RuntimeMissingError` (`subpath`), `ComposeFailedError` (`version`,
 `stage`, `circuitId`), `ComposeOptionError` (`version`, `option`),
-`StateDecodeFailedError` (`version`) and `UnknownLedgerEraError`
+`StateDecodeFailedError` (`version`), `StateInconsistentError` (`version`) and `UnknownLedgerEraError`
 (`requestedVersion`). `PayloadNotATransactionError` is published alongside them
 for the `proveTx` rejection path.
 
@@ -533,6 +539,27 @@ The ledger 8 (pre-fork) runtime itself is **not** re-exported from the
 barrel and is absent from its static import graph, loaded only on demand when a
 `v8` contract is actually touched. Importing the barrel does pull the `v9`
 ledger and onchain-runtime, because `contracts` needs them.
+
+### Cross-Contract Calls
+
+A circuit that calls another contract needs the compiled module of the callee. Nothing on chain says
+which module implements the contract at an address, so the application lists the ones it bundles and
+passes them as the optional `contractModuleProvider`. Without it, a cross-contract call fails naming
+the call it could not bind. Cross-contract calls exist on ledger 9 only.
+
+```typescript
+import { bundledContractModuleProvider } from '@midnightntwrk/midnight-js-bundled-contract-module-provider';
+
+const providers = createMidnightProviders({
+  // ...the rest of your providers
+  contractModuleProvider: bundledContractModuleProvider(
+    new Map([[tokenContractAddress, () => import('./managed/token/contract/index.js')]])
+  )
+});
+```
+
+Every key must be a contract address, checked when the provider is built (`InvalidArgumentError`).
+An address the table does not hold resolves to `undefined`.
 
 ### Network Setup
 
@@ -575,7 +602,7 @@ try {
 }
 ```
 
-`UNCERTAIN` (`MIDNIGHT_JS_C_FORK_CROSSED_DURING_OPERATION`, `MIDNIGHT_JS_C_SUBMIT_REJECTION_UNDIAGNOSED`, `MIDNIGHT_JS_C_LEDGER8_UNCONFIRMED`, `MIDNIGHT_JS_C_LEDGER9_UNCONFIRMED`) means a submitted transaction may already be on chain. Never retry these blindly: follow the code's row first.
+`UNCERTAIN` (`MIDNIGHT_JS_C_FORK_CROSSED_DURING_OPERATION`, `MIDNIGHT_JS_C_SUBMIT_REJECTION_UNDIAGNOSED`, `MIDNIGHT_JS_C_LEDGER8_UNCONFIRMED`, `MIDNIGHT_JS_C_LEDGER9_UNCONFIRMED`, `MIDNIGHT_JS_PR_WATCH_TIMED_OUT`) means a submitted transaction may already be on chain. Never retry these blindly: follow the code's row first.
 
 Use `hasErrorCode`, `isMidnightJsError` and `errorCategory` rather than `instanceof`: two installed copies
 of a package make `instanceof` answer `false`.
@@ -609,11 +636,11 @@ Where `instanceof` is used above it is a convenience; branch on the code when mo
 import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-private-state-provider';
 import { indexerPublicDataProvider } from '@midnightntwrk/midnight-js-indexer-public-data-provider';
 import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
-import { FetchZkConfigProvider } from '@midnightntwrk/midnight-js-fetch-zk-config-provider';
+import { fetchZkConfigProvider } from '@midnightntwrk/midnight-js-fetch-zk-config-provider';
 import { createMidnightProviders, networks } from '@midnightntwrk/midnight-js-utils';
 
 const net = networks.preview();
-const zkConfigProvider = new FetchZkConfigProvider(zkArtifactsUrl);
+const zkConfigProvider = fetchZkConfigProvider({ baseURL: zkArtifactsUrl });
 
 // Checks the set and returns it unchanged: a missing provider or a bad config fails here,
 // not at the first operation.
@@ -624,7 +651,7 @@ const providers = createMidnightProviders({
   }),
   publicDataProvider: indexerPublicDataProvider(net.indexer),
   zkConfigProvider,
-  proofProvider: httpClientProofProvider(proofServerUrl, zkConfigProvider),
+  proofProvider: httpClientProofProvider({ url: proofServerUrl, zkConfigProvider }),
   walletProvider,    // from @midnight-ntwrk/wallet-sdk-facade
   midnightProvider,  // from @midnight-ntwrk/wallet-sdk-facade
   config: { networkId: net.networkId, ttlSeconds: 3600 } // network and transaction TTL, required
@@ -666,12 +693,15 @@ await testEnv.shutdown();
 
 | Variable | Values |
 |----------|--------|
-| `MN_TEST_ENVIRONMENT` | `undeployed`, `qanet`, `preview`, `preprod`, `env-var-remote` |
-| `MN_TEST_WALLET_SEED` | Specific seed phrase (optional) |
-| `MN_TEST_NETWORK_ID` | Network identifier |
-| `MN_TEST_INDEXER` | Custom indexer URL |
-| `MN_TEST_NODE` | Custom node URL |
-| `MN_TEST_FAUCET` | Custom faucet URL |
+| `MN_TEST_ENVIRONMENT` | `undeployed`, `qanet`, `preview`, `preprod`, `env-var-remote` (case-insensitive); any other value selects the local stack |
+| `MN_TEST_WALLET_SEED` | Comma-separated list of hex master seeds (optional; remote environments only, the local stack uses its genesis seeds) |
+| `MN_TEST_NETWORK_ID` | Network identifier (required for `env-var-remote`) |
+| `MN_TEST_INDEXER` | Custom indexer URL (required for `env-var-remote`) |
+| `MN_TEST_INDEXER_WS` | Custom indexer WebSocket URL (required for `env-var-remote`) |
+| `MN_TEST_NODE` | Custom node URL (required for `env-var-remote`) |
+| `MN_TEST_NODE_WS` | Custom node WebSocket URL (required for `env-var-remote`) |
+| `MN_TEST_FAUCET` | Custom faucet URL (optional) |
+| `MN_TEST_WALLET_NETWORK_ID` | Network id given to the wallet, e.g. `preview` (optional, `env-var-remote` only) |
 
 ## Project Structure
 
@@ -687,6 +717,7 @@ midnight-js/
 │   ├── http-client-proof-provider/    # Proof HTTP client
 │   ├── fetch-zk-config-provider/      # Browser ZK provider
 │   ├── node-zk-config-provider/       # Node.js ZK provider
+│   ├── bundled-contract-module-provider/ # Cross-contract callee modules
 │   ├── logger-provider/               # Logging (deprecated)
 │   ├── utils/                         # Utilities
 │   └── compact/                       # Compiler tools

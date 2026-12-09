@@ -4,7 +4,7 @@
 
 [Midnight.js API Reference](../../../../packages.md) / [@midnightntwrk/midnight-js-types](../../README.md) / [index](../README.md) / asEffectOption
 
-# Function: asEffectOption()
+# ~~Function: asEffectOption()~~
 
 > **asEffectOption**\<`T`\>(`obj`): `Option`\<`T`\>
 
@@ -29,3 +29,7 @@ The value that should be wrapped into an `Option`.
 `Option`\<`T`\>
 
 An `Option.some` for `obj`.
+
+## Deprecated
+
+Use `Option.some` from `effect`. This helper casts any value to `T` unchecked.

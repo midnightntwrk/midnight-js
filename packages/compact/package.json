@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/midnight-js-compact",
-  "description": "Compact fetcher",
+  "description": "Compact compiler manager",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/midnightntwrk/midnight-js.git",
@@ -32,8 +32,8 @@
     "@types/node": "^24.0.0",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "files": [
     "dist/"

@@ -18,7 +18,7 @@ There are two version tags, and each era reads only its own:
 - `v9` — a post-fork `contract-state[v8]`-tagged state, read via
   `@midnightntwrk/ledger-v9`.
 - `v8` — a pre-fork `contract-state[v6]`-tagged state, read via
-  onchain-runtime-v3, the same codec that produced it.
+  `ContractState` from `@midnightntwrk/ledger-v8`.
 
 A reported protocol version selects which of those decoders is used; it does
 not establish what the bytes are. The same bytes are a valid state for one era

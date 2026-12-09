@@ -7,12 +7,19 @@
 
 ```typescript
 import pino from 'pino';
+import { indexerPublicDataProvider } from '@midnightntwrk/midnight-js-indexer-public-data-provider';
+
+const logger = pino({ level: 'debug' });
 
 const providers = {
-  loggerProvider: pino({ level: 'debug' }),
+  loggerProvider: logger,
+  publicDataProvider: indexerPublicDataProvider({ queryURL, subscriptionURL, logger }),
   // ... other providers
 };
 ```
+
+`loggerProvider` does not reach the indexer provider. Pass the same logger to `indexerPublicDataProvider` as `logger`
+to get its subscription transport warnings.
 
 The framework logs structured fields first, then a fixed message: `logger.warn({ ...fields }, 'message')`.
 Your own calls should use the same order, so pino keeps the fields:

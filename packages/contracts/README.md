@@ -21,7 +21,7 @@ const deployed = await deployContract(providers, {
 });
 
 // Call a circuit on the deployed contract
-const result = await deployed.callTx.myCircuit({ arg: 'value' });
+const result = await deployed.callTx.myCircuit('value'); // circuit arguments, in order
 
 // Find an existing deployed contract
 const found = await findDeployedContract(providers, {
@@ -62,7 +62,7 @@ const found = await findDeployedContract(providers, {
   contractAddress,           // Address of deployed contract
   privateStateId,            // ID for retrieving/storing private state (optional)
   initialPrivateState,       // Private state to store (optional, uses existing if omitted)
-  signingKey,                // Maintenance authority key (optional, auto-generated if needed)
+  signingKey,                // Maintenance authority key (optional, auto-generated on ledger 9 only)
   circuitIds                 // Circuits to check and call (optional, ledger 9 only, all if omitted)
 });
 ```
@@ -291,6 +291,7 @@ type ContractProviders = {
   walletProvider: WalletProvider;              // Transaction balancing
   midnightProvider: MidnightProvider;          // Transaction submission
   config: MidnightConfig;                      // Network id and transaction TTL
+  contractModuleProvider?: ContractModuleProvider;  // Optional, resolves cross-contract callees
   loggerProvider?: LoggerProvider;             // Optional logging, e.g. a pino instance
 };
 ```
@@ -418,6 +419,8 @@ docstring resolves to it.
 | [Keep-state pipeline](./docs/keep-state-pipeline.md) | The order one ledger 8 operation runs in, the two composition paths, per-recipient shielded encryption, provider-failure sanitization, and why a ledger 8 deploy is refused |
 | [Fork crossed during an operation](./docs/stale-head-remediation.md) | How a submit rejection is told apart from a fork crossing, the two-step remediation it carries, and which scope a contract-scoped transaction runs on each side of the fork |
 | [Breadcrumbs](./docs/breadcrumbs.md) | Which era decisions reach the log and which deliberately do not, the four network version readings and their provenance, the privacy rule, and the one fault that is swallowed |
+| [Private state pairing](./docs/private-state-pairing.md) | When deploy, find and call refuse a half-given private state id and initial private state, and why a property counts as given even when its value is `undefined` |
+| [Cross-contract offers](./docs/cross-contract-offers.md) | How the coin offers of a transaction are built from every call in a cross-contract call tree |
 | [Error taxonomy](./docs/error-taxonomy.md) | Which class to catch across both eras, how the ledger 8 names are used, the code every class registers, the four refusals that fire before a caller pays, and the after-submission region the signing key rides through |
 
 Docstrings in `src/` carry the API contract: what a symbol does, its
