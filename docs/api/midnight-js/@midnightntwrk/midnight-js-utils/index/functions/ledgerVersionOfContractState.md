@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,13 +11,9 @@
 Reads which ledger runtime wrote a serialized contract state, from the version tag in front of
 the state body — without deserializing the body.
 
-The tag is attacker-controlled input and is never the authority on the body; the node remains the
-sole authority on what the bytes decode to. What this check buys is a cheap, early rejection of
-anything that is not a contract state from a supported runtime, before those bytes reach a
-decoder — and, for a caller that holds two runtimes, the answer to which one to hand them to.
-
-Supported public API, deliberately: a caller reading raw contract state from an indexer needs to
-know which era's decoder to hand the bytes to before it hands them over.
+The tag only routes: it picks which runtime's decoder gets the bytes, and that decoder still
+validates the body. Anything that is not a contract state from a supported runtime is refused
+cheaply here, before it reaches a decoder.
 
 ## Parameters
 

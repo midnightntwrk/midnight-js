@@ -48,24 +48,7 @@ import type { Ledger9FinalizedDeployTxData } from './tx-model';
  * the `signingKey` is now optional, since {@link deployContract} will generate a
  * fresh signing key in the event that `signingKey` is undefined.
  *
- * Neither variant extends the other. Written as an intersection alias, a variant
- * declaring `privateStateId: PrivateStateId` over a base declaring
- * `privateStateId?: never` collapses that member to `never` and leaves the
- * private-state variant uninhabitable — so the pairing rule can only be stated by
- * making the two variants siblings over this.
- *
- * {@link Ledger8DeployContractOptionsShared} plays the same role for
- * ledger 8, which arrives there by a different route: its variants are
- * interfaces, and an interface redeclaring the member is rejected outright as an
- * incompatible extension. This era cannot use interfaces, because `args` reaches
- * both variants through the {@link Ledger9ContractConstructorOptionsWithArguments}
- * conditional and an interface cannot extend a conditional type.
- *
- * PUBLISHED, unlike its ledger 8 counterpart, purely so the two members
- * below keep a documented page of their own: TypeDoc inlines the members an
- * interface inherits, but renders an unexported alias as bare text, which would
- * delete `signingKey` and `additionalCoinEncPublicKeyMappings` from the
- * reference for both variants.
+ * The two variants are siblings over this type; see {@link OverloadTyping}.
  */
 export type Ledger9DeployContractOptionsShared<C extends Contract.Any> = Ledger9ContractConstructorOptionsWithArguments<C> & {
   /**
@@ -92,23 +75,9 @@ export type Ledger9DeployContractOptionsShared<C extends Contract.Any> = Ledger9
  * The other variant is {@link Ledger9DeployContractOptionsWithPrivateState}.
  */
 export type Ledger9DeployContractOptionsBase<C extends Contract.Any> = Ledger9DeployContractOptionsShared<C> & {
-  /**
-   * DECLARED on this variant, and only ever `undefined`.
-   *
-   * Left off the variant entirely, `{ compiledContract, privateStateId: 'x' }`
-   * compiled: union excess-property checking admits a member declared on the
-   * SIBLING variant as long as one variant is satisfied, and `compiledContract` alone
-   * satisfies this one. The constructor then ran against `undefined`,
-   * `undefined` was stored under the caller's id, and
-   * `deployTxData.private.initialPrivateState` was typed non-optional while
-   * actually undefined.
-   */
+  /** Always `undefined` on this variant (see {@link OverloadTyping}). */
   readonly privateStateId?: never;
-  /**
-   * DECLARED on this variant, and only ever `undefined` — see
-   * {@link Ledger9DeployContractOptionsBase.privateStateId} for why the member is
-   * present rather than absent.
-   */
+  /** Always `undefined` on this variant (see {@link OverloadTyping}). */
   readonly initialPrivateState?: never;
 };
 
@@ -116,9 +85,7 @@ export type Ledger9DeployContractOptionsBase<C extends Contract.Any> = Ledger9De
  * {@link deployContract} options with information needed to store private states;
  * only used if the contract being deployed has a private state.
  *
- * Both members together or neither: a state with no id has nowhere to go, and
- * an id with no state stores `undefined` under a name a later call will read
- * back.
+ * Both members together or neither; see {@link PrivateStatePairing}.
  */
 export type Ledger9DeployContractOptionsWithPrivateState<C extends Contract.Any> = Ledger9DeployContractOptionsShared<C> & {
   /**
@@ -234,35 +201,24 @@ const ledger9DeployFlow = async <C extends Contract.Any>(
   };
 };
 
-/*
- * OVERLOAD ORDER IS LOAD-BEARING: the ledger 8 overload below is declared FIRST, and the
- * overload that was already LAST stays last. Do not append. Pinned by
- * `src/test/typecheck/overloads.test-d.ts`. Every overload carries its own TSDoc, because TypeDoc
- * gives an uncommented signature the comment of the first commented sibling -- which published
- * this overload's caveat on the current-era overloads.
- */
+// Overload order is load-bearing, and every overload keeps its own TSDoc: see OverloadTyping.
 /**
  * The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
  * the raw contract instance rather than inside a `CompiledContract` container.
  *
- * Reachable only BEFORE THE FORK: ledger 8 has no post-fork deployment, so a ledger 8
- * artifact after the fork is refused with `EraMismatchError` (reason `'ledger8-deploy-on-ledger9-network'`). Recompile with the
- * current toolchain and deploy that artifact instead; the ledger 8 artifact keeps working for calls
- * against contracts deployed before the fork.
+ * Works only before the fork: after it, a ledger 8 artifact is refused with `EraMismatchError`
+ * (reason `'ledger8-deploy-on-ledger9-network'`). Recompile with the current toolchain to deploy;
+ * the ledger 8 artifact keeps working for calls against contracts deployed before the fork.
  *
- * A verifier key is registered for every entry point the artifact declares.
+ * A verifier key is registered for every entry point the artifact declares. The maintenance
+ * authority is one key at threshold 1: `options.signingKey`, or a freshly sampled key. After the
+ * chain records the deployment it is stored against the address through
+ * `providers.privateStateProvider` and reported at `deployTxData.private.signingKey`. That store is
+ * the only copy besides the returned handle: the key is not on chain, so losing it means the
+ * contract can never be maintained.
  *
- * A maintenance authority of one key at threshold 1 is registered, that key being
- * `options.signingKey` or a freshly sampled one. Once the chain has recorded the deployment the key
- * is stored against the minted address through `providers.privateStateProvider` and reported at
- * `deployTxData.private.signingKey`. THAT PROVIDER IS THE ONLY COPY besides the returned handle:
- * the key is not on chain and not derivable from anything that is, so a store that is lost or
- * cleared leaves a contract on which no verifier key can ever be inserted, removed or replaced by
- * anyone.
- *
- * @see {@link OverloadTyping} for how the two eras are discriminated.
- * @see {@link KeepStatePipeline} for why every slot has to be registered here, and for the
- * maintenance authority this builds.
+ * @see {@link OverloadTyping}
+ * @see {@link KeepStatePipeline}
  */
 export async function deployContract<C extends Ledger8Contract>(
   providers: Ledger8ContractProviders<C, Ledger8CircuitId<C>>,
@@ -292,43 +248,34 @@ export async function deployContract<C extends Contract.Any>(
  * @param providers The providers used to manage the transaction lifecycle.
  * @param options Configuration.
  *
- * @throws TxFailedError If the transaction is submitted successfully but produces an error
- *                       when executed by the node, in either era. Carries the contract address and
- *                       the signing key, and the constructor's private state on `privateState`,
- *                       unstored. The contract was not deployed, unless the message says it may
- *                       have landed.
- * @throws EraMismatchError If `options.compiledContract` belongs to neither Compact era, is
- *                                  a raw current-era contract instance passed instead of its
- *                                  `CompiledContract` container, or its artifacts declare no
- *                                  toolchain this framework can place or the other era's
- *                                  toolchain. Raised before anything is
- *                                  built or submitted; the ZK config provider is asked for the
- *                                  artifacts' declared runtime version, and no other provider is
- *                                  consulted.
- * @throws Ledger8SigningKeyError with reason `'unusable'` If a ledger 8 deploy is given a `signingKey` that is not a
- *                                        `schnorr` key of 64 hex characters. Raised before anything
- *                                        is composed.
- * @throws EraMismatchError with reason `'ledger8-deploy-on-ledger9-network'` If a ledger 8 artifact is deployed after the fork.
- *                                Raised before the constructor runs and before any verifier key is
- *                                fetched.
- * @throws EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` If a ledger 9 artifact is deployed
- *                                before the fork. Raised after one network version read, before the
- *                                constructor runs and before anything is proven.
- * @throws Ledger8UnconfirmedError with operation `'deploy'` If what the chain did with a submitted ledger 8
- *                                        deployment cannot be confirmed - the record unreadable, or
- *                                        back from an era the head it composed on cannot have
- *                                        recorded. Carries the signing key, and the underlying
- *                                        failure on `cause`.
+ * @throws TxFailedError If the chain records the deployment with a non-success status, in either era.
+ *         It carries the contract address, the signing key and the constructor's private state on
+ *         `privateState`, unstored. The contract was not deployed, unless the message says it may
+ *         have landed.
+ * @throws EraMismatchError With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
+ *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
+ *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`), before
+ *         anything is built. Only the ZK config provider is asked; any other failure of it propagates unchanged.
+ * @throws EraMismatchError With reason `'ledger8-deploy-on-ledger9-network'` for a ledger 8 artifact
+ *         after the fork, before the constructor runs or any verifier key is fetched.
+ * @throws EraMismatchError With reason `'ledger9-artifact-on-ledger8-network'` for a ledger 9 artifact
+ *         before the fork, after one network version read and before the constructor runs.
+ * @throws Ledger8SigningKeyError With reason `'unusable'` if a ledger 8 deploy is given a `signingKey`
+ *         that is not a `schnorr` key of 64 hex characters, before anything is composed.
+ * @throws Ledger8UnconfirmedError With operation `'deploy'` if what the chain did with a submitted
+ *         ledger 8 deployment cannot be confirmed (the record is unreadable, or from an era the head
+ *         it composed on cannot have recorded). Carries the signing key; the failure is on `cause`.
+ * @throws Ledger9UnconfirmedError With operation `'deploy'` if a submitted ledger 9 deployment cannot
+ *         be confirmed (the `submitTx` call failed, or the record could not be read). Carries the signing key
+ *         and the constructor's private state; nothing is stored.
+ * @throws Ledger9NotStoredError With operation `'deploy'` if a confirmed ledger 9 deployment could not
+ *         be stored locally. Carries the signing key and the private state.
  * @throws IncompleteDeployContractPrivateStateConfig If `privateStateId` is present without
- *                                                    `initialPrivateState`, or `initialPrivateState`
- *                                                    holds a value without `privateStateId`. The
- *                                                    option types refuse both shapes, so only a
- *                                                    caller the compiler never checked can reach it.
- *                                                    Raised on both eras, before any provider is
- *                                                    touched.
- * @throws InvalidArgumentError If `privateStateId` is present with an undefined value, which is a caller that
- *               believes it named an id. Raised on both eras, before any provider is touched, and
- *               ahead of the pairing refusal.
+ *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
+ *         Both eras, before any provider is touched.
+ * @throws InvalidArgumentError If `privateStateId` is present with an undefined value. Both eras,
+ *         before any provider is touched and ahead of the pairing refusal.
+ * @see {@link PrivateStatePairing}
  */
 export async function deployContract<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -7,3 +7,5 @@
 # Variable: DEFAULT\_TIMEOUT
 
 > `const` **DEFAULT\_TIMEOUT**: `300000` = `300000`
+
+Default timeout in milliseconds for one proof-server request, retries included.

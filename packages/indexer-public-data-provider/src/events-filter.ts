@@ -48,13 +48,8 @@ const EVENT_TYPE_TO_INDEXER: Record<ContractEventType, IndexerContractEventType>
   Misc: 'MISC'
 };
 
-/**
- * Indexed (prefix-filterable) fields per standard variant, derived from the
- * schema's "Indexed." annotations. `recipient` (UnshieldedReceive) and
- * `ciphertext` (ShieldedReceive) are deliberately excluded pending indexer
- * confirmation (spec §3.2 / §7.5) — they remain in the response type, only the
- * *filter* is conservative. `Paused`/`Unpaused`/`Misc` have no indexed fields.
- */
+// Prefix-filterable fields per variant, from the schema's "Indexed." annotations. `recipient` and
+// `ciphertext` are left out until the indexer confirms them as indexed; they stay in the response.
 const INDEXED_FIELDS: Record<ContractEventType, readonly string[]> = {
   ShieldedSpend: ['nullifier'],
   ShieldedReceive: ['commitment'],

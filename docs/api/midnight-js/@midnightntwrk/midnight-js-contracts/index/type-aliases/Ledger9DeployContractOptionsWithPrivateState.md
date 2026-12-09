@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,21 +11,19 @@
 [deployContract](../functions/deployContract.md) options with information needed to store private states;
 only used if the contract being deployed has a private state.
 
-Both members together or neither: a state with no id has nowhere to go, and
-an id with no state stores `undefined` under a name a later call will read
-back.
+Both members together or neither; see [PrivateStatePairing](../../documents/PrivateStatePairing.md).
 
 ## Type Parameters
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Type Declaration
 
 ### initialPrivateState
 
-> `readonly` **initialPrivateState**: [`Contract.PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+> `readonly` **initialPrivateState**: [`Contract.PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 The private state to run the circuit against.
 

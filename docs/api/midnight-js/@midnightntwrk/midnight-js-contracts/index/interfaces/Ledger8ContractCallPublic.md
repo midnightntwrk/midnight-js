@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,7 +11,7 @@ The public half of ONE ledger 8 contract call.
 Both state members are LIVE `onchain-runtime-v3` handles, valid only while
 the ledger 8 runtime instance that produced them is loaded. Neither survives
 `structuredClone`, a worker transfer or serialization; both are published
-under ADR-0010 for callers that want the object rather than another decode of
+under ADR 0010 for callers that want the object rather than another decode of
 the same bytes, and both carry an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) twin for
 everything else.
 

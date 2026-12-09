@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -7,6 +7,9 @@
 # Function: httpClientProvingProvider()
 
 > **httpClientProvingProvider**\<`K`\>(`url`, `zkConfigProvider`, `config?`): `TimeoutAwareProvingProvider`
+
+Creates the circuit-level proving provider: one `/check` and one `/prove` call per circuit,
+for callers that drive proving step by step.
 
 ## Type Parameters
 
@@ -31,3 +34,11 @@
 ## Returns
 
 `TimeoutAwareProvingProvider`
+
+## Throws
+
+TypeError At construction, when `url` is not a valid URL.
+
+## Throws
+
+InvalidProtocolSchemeError At construction, when `url` is not `http:` or `https:`.

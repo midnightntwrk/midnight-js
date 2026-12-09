@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -10,11 +10,9 @@ Base type for data relevant to an unsubmitted deployment transaction.
 
 ## Remarks
 
-**Privacy-sensitive type.** Transitively contains
-[Ledger9UnsubmittedDeployTxPrivateData](Ledger9UnsubmittedDeployTxPrivateData.md) via the `private` field (signing key
-and initial private state). When logging, serializing, or transmitting,
-read only the `public` field or destructure specific non-sensitive fields
-— never spread or stringify the whole object.
+**Privacy-sensitive type.** Transitively contains [Ledger9UnsubmittedDeployTxPrivateData](Ledger9UnsubmittedDeployTxPrivateData.md)
+via the `private` field (signing key and initial private state). Read only `public` when logging
+or sending it; see `docs/guides/privacy-sensitive-results.md`.
 
 ## Extended by
 
@@ -25,7 +23,7 @@ read only the `public` field or destructure specific non-sensitive fields
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 
@@ -33,11 +31,8 @@ read only the `public` field or destructure specific non-sensitive fields
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 ***
 

@@ -14,14 +14,9 @@
  */
 
 /**
- * The canonical key-location grammar for contract calls.
- *
- * The grammar is defined once, upstream, in `@midnightntwrk/compact-js` (the
- * `ContractKeyLocation` module) so that every transaction assembler and prover shares a single
- * definition; this module re-exports it. See the upstream module for the full specification:
- * each contract call's proof preimage carries the canonical, self-describing location
- * `contract:<address-hex>/<circuitId>?vk=<sha-256 of the deployed verifier key>`, which provers
- * resolve by verifier-key content rather than by circuit name (see `ZKConfigRegistry`).
+ * The key-location grammar for contract calls, re-exported from `@midnightntwrk/compact-js`
+ * (`ContractKeyLocation`), which owns it: `contract:<address-hex>/<circuitId>?vk=<sha-256 of the
+ * deployed verifier key>`. Provers resolve it by verifier key, not circuit name (see `ZKConfigRegistry`).
  */
 export {
   type ContractKeyLocation,

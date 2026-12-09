@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -13,6 +13,8 @@ unproven, unsubmitted, call transaction.
 
 **zkConfigProvider**
 
+Serves the circuit's ZK artifacts.
+
 ## Param
 
 **options**
@@ -22,6 +24,8 @@ Configuration.
 ## Param
 
 **walletEncryptionPublicKey**
+
+The calling wallet's encryption public key.
 
 ## Param
 
@@ -60,23 +64,17 @@ SerializedStateDecodeFailedError, or the framework decoder's coded error, If the
 
 ## Throws
 
-ConfigurationError If `options.config` is missing.
+ConfigurationError If `options.config` is missing; InvalidArgumentError if its `networkId` is
+        not a non-empty string without surrounding whitespace, or `ttlSeconds` is not a positive
+        whole number that fits a `Date` (see ADR 0016).
 
 ## Throws
 
-InvalidArgumentError If its `networkId` is not a non-empty string without surrounding
-        whitespace.
-
-## Throws
-
-InvalidArgumentError If `options.config.ttlSeconds` is not a positive whole number, or overflows a `Date`.
+TxNotWellFormedError If the ledger refuses the call's transaction; nothing is proven.
 
 ## Remarks
 
-The returned [Ledger9UnsubmittedCallTxData](../interfaces/Ledger9UnsubmittedCallTxData.md) is privacy-sensitive and carries
-the unproven transaction, ZK inputs/outputs, and next private state. See
-that type for handling guidance before logging, serializing, or
-transmitting the result.
+The returned [Ledger9UnsubmittedCallTxData](../interfaces/Ledger9UnsubmittedCallTxData.md) is privacy-sensitive; see that type.
 
 ## Call Signature
 
@@ -86,7 +84,7 @@ transmitting the result.
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 
@@ -122,7 +120,7 @@ transmitting the result.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 

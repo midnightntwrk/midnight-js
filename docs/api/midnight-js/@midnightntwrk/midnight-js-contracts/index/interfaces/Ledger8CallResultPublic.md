@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -23,7 +23,7 @@ second absence from joining it unnoticed.
 
 ### nextContractState
 
-> `readonly` **nextContractState**: `StateValue`
+> `readonly` **nextContractState**: [`StateValue`](https://github.com/midnightntwrk/midnight-ledger)
 
 The state the execution ENDED on, as a LIVE `onchain-runtime-v3` handle
 rather than as bytes.
@@ -32,7 +32,7 @@ Valid only while the ledger 8 runtime instance that produced it is loaded.
 It does not survive `structuredClone`, a `postMessage` to a worker, or
 serialization — anything that walks it sees `__wbg_ptr`, an integer that
 means nothing outside its module. Serialize it yourself if you need to
-keep it; see ADR-0010.
+keep it; see ADR 0010.
 
 ***
 

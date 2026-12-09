@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../README.md)
 
 ***
 
@@ -8,6 +8,7 @@
 
 ## Documents
 
+- [ContractStateReads](documents/ContractStateReads.md)
 - [ErrorBoundaries](documents/ErrorBoundaries.md)
 - [SubscriptionShapes](documents/SubscriptionShapes.md)
 

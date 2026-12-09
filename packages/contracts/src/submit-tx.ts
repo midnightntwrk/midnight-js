@@ -30,7 +30,7 @@ import { type Ledger9ContractProviders } from './contract-providers';
 import { EraInvariantViolationError,EraMismatchError, type EraMismatchReason, type SubmittedTransaction } from './errors';
 import { readHeadEra, requireLedger9Record, requireTaggedRecord } from './internal/era';
 import { diagnosedSubmit } from './internal/stale-head';
-import { proveBalanceSubmit } from './internal/submit-payload';
+import { proveBalanceSubmit, type SubmitRunner } from './internal/submit-payload';
 
 /**
  * Configuration for {@link submitTx}.
@@ -76,7 +76,8 @@ export interface Ledger9PayloadSubmitOptions<PCK extends AnyProvableCircuitId> {
  */
 export const submitLedger9PayloadAsync = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK>,
-  options: Ledger9PayloadSubmitOptions<PCK>
+  options: Ledger9PayloadSubmitOptions<PCK>,
+  submit?: SubmitRunner
 ): Promise<string> => {
   const unprovenTx = LedgerTransaction.require(options.unprovenTx, 'Unproven', 'submitTx');
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 9 path refuses every other era
@@ -87,21 +88,23 @@ export const submitLedger9PayloadAsync = async <C extends Contract.Any, PCK exte
   // refused before a proof is paid for, not at `balanceTx`.
   assertProvidersSupportEra('v9', providers);
   assertValidMidnightConfig(providers.config);
-  return proveBalanceSubmit(providers, unprovenTx, options.circuitId);
+  return proveBalanceSubmit(providers, unprovenTx, options.circuitId, submit);
 };
 
-/** @internal {@link submitLedger9PayloadAsync}, then waits for the v9 record. */
+/** @internal Waits for the v9 record of a transaction {@link submitLedger9PayloadAsync} submitted. */
+export const watchLedger9Payload = async <PCK extends AnyProvableCircuitId>(
+  providers: Pick<MidnightProviders, 'publicDataProvider'>,
+  txId: string,
+  circuitId?: PCK | PCK[]
+): Promise<Ledger9FinalizedTxData> =>
+  requireLedger9Record(await providers.publicDataProvider.watchForTxData(txId), 'watchForTxData', circuitId);
+
+/** @internal {@link submitLedger9PayloadAsync}, then {@link watchLedger9Payload}. */
 export const submitLedger9Payload = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK>,
   options: Ledger9PayloadSubmitOptions<PCK>
-): Promise<Ledger9FinalizedTxData> => {
-  const txId = await submitLedger9PayloadAsync(providers, options);
-  return requireLedger9Record(
-    await providers.publicDataProvider.watchForTxData(txId),
-    'watchForTxData',
-    options.circuitId
-  );
-};
+): Promise<Ledger9FinalizedTxData> =>
+  watchLedger9Payload(providers, await submitLedger9PayloadAsync(providers, options), options.circuitId);
 
 const transactionEra = (unprovenTx: UnprovenTx): LedgerEra =>
   LedgerTransaction.require(unprovenTx, 'Unproven', 'submitTx').era;
@@ -142,49 +145,13 @@ const submitOnHead = async (
  * Proves, balances, and submits an unproven deployment or call transaction using
  * the given providers, according to the given options.
  *
- * ## Which era it runs on
+ * It reads the network's ledger version once, and the handle's `era` must match it; otherwise it
+ * refuses with `EraMismatchError` before proving. If the node rejects the submission, the head is
+ * read once more (see {@link ForkCrossedRemediation}).
  *
- * It reads the network's ledger version once and runs on that era. The handle's `era` must match it:
- *
- * | input | network | what happens |
- * |---|---|---|
- * | v9 | v9 | proved, balanced and submitted as v9 handles |
- * | v8 | v8 | proved, balanced and submitted as v8 handles |
- * | v8 | v9 | refused with `EraMismatchError` before proving: the v9 ledger cannot read a v8 transaction |
- * | v9 | v8 | refused with `EraMismatchError` before proving |
- *
- * The head is read before proving. If the node rejects the submission, the head is read once more:
- * when the network crossed the hard fork in between, the rejection arrives as
- * `ForkCrossedDuringOperationError` (kind `'transaction'`); verify the transaction did not finalize,
- * then build it again for the new era. A failure while proving or balancing reads nothing again.
- *
- * ## Blocking Behavior
- *
- * This method **waits indefinitely** for the transaction to appear on the blockchain via
- * `providers.publicDataProvider.watchForTxData(txId)`. It will not return until:
- * - The transaction is successfully included in the blockchain, OR
- * - An error occurs during proving, balancing, or submission
- *
- * ## Conditions When Transaction May Not Appear
- *
- * A submitted transaction may fail to appear on-chain if:
- * - Transaction is invalid in ways not detected during local validation
- * - Network issues prevent propagation to validators
- * - Transaction is rejected by validator consensus
- * - Insufficient fees or resources
- * - Contract state has changed making the transaction invalid
- *
- * ## Implications of Aborting This Method
- *
- * If the application terminates this method before it returns:
- * - Transaction may still be pending/processing on-chain
- * - **Private state updates are NOT stored** (even if transaction later succeeds on-chain)
- * - **Signing keys are NOT updated** (for deploy/replace authority transactions)
- * - Application state will be out of sync with blockchain state
- * - Manual recovery may be required to reconcile state
- *
- * **Recommendation**: Use {@link submitTxAsync} for non-blocking submission with manual
- * finalization handling and timeout control.
+ * It **waits indefinitely** for the record via `publicDataProvider.watchForTxData(txId)`. If the
+ * caller abandons it, the transaction may still finalize and nothing local is updated; use
+ * {@link submitTxAsync} for a timeout. See `docs/guides/submitting-transactions-and-handling-failure.md`.
  *
  * @param providers The providers used to manage the transaction lifecycle.
  * @param options Configuration.

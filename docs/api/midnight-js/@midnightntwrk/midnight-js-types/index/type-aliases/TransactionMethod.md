@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,7 +8,5 @@
 
 > **TransactionMethod** = `"proveTx"` \| `"balanceTx"` \| `"submitTx"`
 
-The provider methods that carry a transaction handle.
-
-Closed rather than a bare `string` so a caught error can be switched on
-exhaustively, and so a typo in a throw site is a compile error.
+The provider methods that carry a transaction handle; a closed union, so a caught error can be
+switched on exhaustively.

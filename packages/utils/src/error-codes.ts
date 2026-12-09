@@ -13,10 +13,7 @@
  * limitations under the License.
  */
 
-// Imported from the `./errors` leaf subpath rather than the package root:
-// the root barrel re-exports the ledger/compact-js/onchain-runtime/platform
-// namespaces too, and pulling those into every `utils` consumer just to read
-// a handful of error-code strings would be a needless dependency footprint.
+// Leaf subpaths, not the package roots: reading a code must not load a ledger (see ADR 0017).
 import {
   COMMON_ERROR_CATEGORIES,
   COMMON_ERROR_CODES,
@@ -28,21 +25,14 @@ import {
   PROTOCOL_ERROR_CODES,
   type ProtocolErrorCode
 } from '@midnightntwrk/midnight-js-protocol/errors';
-// Same leaf-subpath reasoning as above: the `types` root barrel pulls `effect`
-// and the protocol ledger namespace, neither of which reading a code needs.
 import {
   PROVIDER_ERROR_CATEGORIES,
   PROVIDER_ERROR_CODES,
   type ProviderErrorCode
 } from '@midnightntwrk/midnight-js-types/errors';
 
-// Declared here, above the package that throws them, because the no-argument
-// `hasErrorCode` needs a COMPLETE registry. That form is called from `contracts`
-// (`internal/ledger8-entry.ts`, `internal/transaction.ts`), and the registry
-// itself is read by `src/test/troubleshooting-coverage.test.ts`. All three sit
-// at or above `utils`, so the registry cannot move up with them. Every other
-// group is imported from its owner. Add a constant here in the same change that
-// first throws with it.
+// Here, not in `contracts`, so the registry is complete (see ADR 0017). Add a constant in the same
+// change that first throws with it.
 export const CONTRACTS_ERROR_CODES = Object.freeze({
   ERA_INVARIANT_VIOLATION: 'MIDNIGHT_JS_C_ERA_INVARIANT_VIOLATION',
   ERA_MISMATCH: 'MIDNIGHT_JS_C_ERA_MISMATCH',
@@ -65,6 +55,8 @@ export const CONTRACTS_ERROR_CODES = Object.freeze({
   LEDGER8_SIGNING_KEY: 'MIDNIGHT_JS_C_LEDGER8_SIGNING_KEY',
   LEDGER8_UNCONFIRMED: 'MIDNIGHT_JS_C_LEDGER8_UNCONFIRMED',
   LEDGER8_NOT_STORED: 'MIDNIGHT_JS_C_LEDGER8_NOT_STORED',
+  LEDGER9_UNCONFIRMED: 'MIDNIGHT_JS_C_LEDGER9_UNCONFIRMED',
+  LEDGER9_NOT_STORED: 'MIDNIGHT_JS_C_LEDGER9_NOT_STORED',
   LEDGER8_CALL_UNSUPPORTED: 'MIDNIGHT_JS_C_LEDGER8_CALL_UNSUPPORTED',
   NETWORK_VERSION_READ_FAILED: 'MIDNIGHT_JS_C_NETWORK_VERSION_READ_FAILED',
   ZSWAP_OUTPUT_UNRESOLVED: 'MIDNIGHT_JS_C_ZSWAP_OUTPUT_UNRESOLVED',
@@ -118,6 +110,8 @@ export const CONTRACTS_ERROR_CATEGORIES: Readonly<Record<ContractsErrorCode, Mid
   [CONTRACTS_ERROR_CODES.LEDGER8_SIGNING_KEY]: USAGE,
   [CONTRACTS_ERROR_CODES.LEDGER8_UNCONFIRMED]: UNCERTAIN,
   [CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED]: ENVIRONMENT,
+  [CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED]: UNCERTAIN,
+  [CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED]: ENVIRONMENT,
   [CONTRACTS_ERROR_CODES.LEDGER8_CALL_UNSUPPORTED]: USAGE,
   [CONTRACTS_ERROR_CODES.NETWORK_VERSION_READ_FAILED]: TRANSIENT,
   [CONTRACTS_ERROR_CODES.ZSWAP_OUTPUT_UNRESOLVED]: USAGE,
@@ -226,13 +220,9 @@ export const errorCategory = (e: unknown): MidnightJsErrorCategory | undefined =
   hasErrorCode(e) ? MIDNIGHT_JS_ERROR_CATEGORY_BY_CODE[e.code] : undefined;
 
 /**
- * Type guard for "this error carries exactly `code`", where `code` belongs to
- * someone else — Node's `ECONNREFUSED`, a driver's own vocabulary, anything
- * outside {@link MidnightJsErrorCode}.
- *
- * Separate from {@link hasErrorCode} so that reaching outside this framework's
- * codes is deliberate and visible at the call site. Foreignness is enforced
- * twice: by the compiler via {@link ForeignErrorCode}, and at run time by prefix.
+ * Type guard for "this error carries exactly `code`", where `code` belongs to someone else, such
+ * as Node's `ECONNREFUSED`. A framework code is refused at compile time and, by its `MIDNIGHT_JS_`
+ * prefix, at run time.
  *
  * @throws InvalidArgumentError if `code` carries this framework's own `MIDNIGHT_JS_` prefix.
  *   That is a mistake at the call site, not a property of `e`, so it is raised

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -393,9 +393,9 @@ era should be. The null prototype buys a correct diagnosis, not a correct
 verdict — which is why the test that pins it asserts which era gets blamed
 rather than asserting the prototype.
 
-Neither guard is a live boundary today: both call sites pass literals, and this
-module is not reachable from outside the package. They are here so a future call
-site threading a value through cannot quietly widen what the table admits.
+The `head` guard is a live boundary: `buildLedger8CallTxFromStates` passes the
+caller's `options.head` straight through, so the head can be any value a
+JavaScript caller wrote.
 
 `packages/protocol/docs/shared-table-discipline.md` prescribes the null
 prototype and the freeze for a table indexed by a value, which this one is.
@@ -405,8 +405,21 @@ frozen nor null-prototyped.
 
 ## Pairing the head against the fetched state
 
-`resolveContractStateEra` refuses an operation whose network head and
-fetched contract state belong to different ledger eras.
+`resolveContractStateEra` decides which era's decoder is handed a fetched
+contract state, and refuses only the one combination that cannot describe one
+chain: an envelope NEWER than the head dating the read. The envelope decides, the
+head only bounds it; the two are never compared for equality
+(`docs/adr/0028-date-a-fetched-contract-state-by-its-envelope-bounded-by-the-head.md`).
+Eras are compared by their order in `LEDGER_ERAS` (`isNewerEra` from
+`@midnightntwrk/midnight-js-protocol/version`), so a new era needs no change here.
+
+A state that is not newer than the head is accepted. A ledger 8 envelope is
+accepted under either head. Pre-fork that is a native call; post-fork it is
+keep-state, served by a read pinned to a pre-fork block, by a record of one
+action's own state, or by an indexer older than `4.4.0-rc.6` (midnight-indexer
+#1605). A current-era envelope under a post-fork head is the ordinary migrated
+contract. Only an envelope newer than the head is impossible, because no runtime
+can have written it yet.
 
 The envelope is `contractState.era` on the read record. Only
 `SerializedContractState.fromBytes` makes a `SerializedContractState`, and it refuses
@@ -433,13 +446,14 @@ The order is load-bearing:
 2. ERAS are compared, never raw `protocolVersion` integers — a same-era node
    minor bump (2_000_000 to 2_001_000) is not a disagreement and must not be
    reported as one.
-3. On a disagreement the head is re-read, FRESH. The provider issues an uncached
+3. When the state is newer than the head, the head is re-read, FRESH. The provider issues an uncached
    request per call, so a re-read really is a second reading of the network
    (`docs/adr/0007-never-latch-the-network-head-version.md`).
-4. If the fresh head now agrees with the state, the first reading was merely
+4. If the fresh head is no longer older than the state, the first reading was merely
    stale: the caller can fix it by re-running, so `NetworkVersionStateMismatchError`
-   says how.
-5. If the fresh head still disagrees, the head was not stale and the two served
+   says how. The message never claims which reading moved: the check shows only
+   that they disagreed and that a fresh read is no longer older than the state.
+5. If the fresh head is still older than the state, the head was not stale and the two served
    answers cannot both describe one chain: `IndexerInconsistencyError`, with
    retry-later text and never a claim that a fork is under way.
 
@@ -447,6 +461,12 @@ A transport failure on the step-3 re-read is not swallowed — it propagates on
 `cause` — but on its own it arrives with no trace that an era disagreement was
 under investigation, which is the most diagnostic fact available in the fork
 window. So it is rethrown wrapped, naming both eras that disagreed.
+
+The only caller is the ledger 8 pipeline, and its decoder (`decodeLedger8Snapshot`)
+reads only ledger 8 states and states of the head's era. With three eras, a state
+of an era between the two (a ledger 9 state under a ledger 10 head) is accepted
+here and then refused there with `InvariantViolationError`. What the ledger 8
+pipeline does after the next fork is not decided yet.
 
 ## Refusing an answer in the other era
 

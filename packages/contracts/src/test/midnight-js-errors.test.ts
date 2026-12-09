@@ -69,6 +69,8 @@ const cases: readonly Case[] = [
   ['Ledger8SigningKeyError', new errors.Ledger8SigningKeyError('unusable', ADDRESS), CONTRACTS_ERROR_CODES.LEDGER8_SIGNING_KEY, 'USAGE'],
   ['Ledger8UnconfirmedError', new errors.Ledger8UnconfirmedError('deploy', ADDRESS, SIGNING_KEY, CAUSE), CONTRACTS_ERROR_CODES.LEDGER8_UNCONFIRMED, 'UNCERTAIN'],
   ['Ledger8NotStoredError', new errors.Ledger8NotStoredError('deploy', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE), CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED, 'ENVIRONMENT'],
+  ['Ledger9UnconfirmedError', new errors.Ledger9UnconfirmedError('deploy', ADDRESS, SIGNING_KEY, CAUSE), CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED, 'UNCERTAIN'],
+  ['Ledger9NotStoredError', new errors.Ledger9NotStoredError('deploy', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE), CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED, 'ENVIRONMENT'],
   ['Ledger8CallUnsupportedError', new errors.Ledger8CallUnsupportedError('shielded-spend', 'spend'), CONTRACTS_ERROR_CODES.LEDGER8_CALL_UNSUPPORTED, 'USAGE'],
   ['NetworkVersionReadFailedError', new errors.NetworkVersionReadFailedError('network version read failed', { cause: CAUSE }), CONTRACTS_ERROR_CODES.NETWORK_VERSION_READ_FAILED, 'TRANSIENT'],
   ['ZswapOutputResolutionError', new errors.ZswapOutputResolutionError('unresolved', { cause: CAUSE }), CONTRACTS_ERROR_CODES.ZSWAP_OUTPUT_UNRESOLVED, 'USAGE'],
@@ -78,7 +80,7 @@ const cases: readonly Case[] = [
 
 describe('contracts error classes', () => {
   it('every error class in errors.ts extends MidnightJsError', () => {
-    expect(errorClasses.length).toBe(27);
+    expect(errorClasses.length).toBe(29);
     expect(errorClasses.filter((c) => !(c.prototype instanceof MidnightJsError)).map((c) => c.name)).toEqual([]);
   });
 

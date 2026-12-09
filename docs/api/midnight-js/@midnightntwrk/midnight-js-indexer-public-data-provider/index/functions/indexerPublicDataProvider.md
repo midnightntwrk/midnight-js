@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -20,6 +20,9 @@ The returned concrete `IndexerPublicDataProvider` exposes `dispose()` to
 release the WebSocket connection and Apollo state. Always call it on
 long-running providers.
 
+Checks run in this order, and the first failure is thrown: parse `queryURL`, check its scheme,
+parse `subscriptionURL`, check its scheme, warn on each insecure remote URL, check `pollInterval`.
+
 ### Parameters
 
 #### config
@@ -29,6 +32,19 @@ long-running providers.
 ### Returns
 
 [`IndexerPublicDataProvider`](../classes/IndexerPublicDataProvider.md)
+
+### Throws
+
+TypeError If `queryURL` or `subscriptionURL` is not a valid URL.
+
+### Throws
+
+InvalidProtocolSchemeError If a URL has an unsupported scheme (http/https for queries,
+  ws/wss for subscriptions).
+
+### Throws
+
+IndexerProviderConfigError If `pollInterval` is not a positive integer.
 
 ## Call Signature
 
@@ -55,3 +71,7 @@ long-running providers.
 ### Deprecated
 
 Use the `IndexerProviderConfig` overload.
+
+### Throws
+
+IndexerProviderConfigError If called without `subscriptionURL`.

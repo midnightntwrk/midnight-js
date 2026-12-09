@@ -30,17 +30,10 @@ import type { Ledger9CallResult, Ledger9CallResultPrivate, Ledger9CallResultPubl
  * Data relevant to any unsubmitted transaction.
  *
  * @remarks
- * **Privacy-sensitive type.** Every field on this type is private: the
- * `unprovenTx` field carries the unproven transaction that the underlying
- * zero-knowledge proofs were designed to keep confidential, and `newCoins`
- * includes shielded coin material that must not leak.
- *
- * Application code must not log, serialize, or transmit instances of this
- * type. The framework deliberately exposes these references to support
- * retry, replay, debug, and redacted-telemetry workflows that require
- * access to the underlying transaction structure — raw transmission to
- * observability platforms (log shippers, error reporters, analytics) is
- * not an intended use.
+ * **Privacy-sensitive type.** Every field on this type is private: the `unprovenTx` field carries
+ * the unproven transaction that the underlying zero-knowledge proofs were designed to keep
+ * confidential, and `newCoins` includes shielded coin material that must not leak. Do not log,
+ * serialize or transmit it; see `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9UnsubmittedTxData extends UnsubmittedTxDataBase {
   /**
@@ -69,15 +62,10 @@ export interface Ledger9UnsubmittedDeployTxPublicData {
  * Base type for private data relevant to an unsubmitted deployment transaction.
  *
  * @remarks
- * **Privacy-sensitive type.** The `signingKey` field carries the contract's
- * maintenance authority, and `initialPrivateState` carries application-defined
- * private state that the zero-knowledge proofs were designed to keep
- * confidential. Every field on this type is private.
- *
- * Application code must not log, serialize, or transmit instances of this
- * type. If a non-sensitive identifier derived from the deployment is needed,
- * compute it explicitly outside this type rather than passing the whole
- * object across a trust boundary.
+ * **Privacy-sensitive type.** The `signingKey` field carries the contract's maintenance authority,
+ * and `initialPrivateState` carries application-defined private state that the zero-knowledge
+ * proofs were designed to keep confidential. Do not log, serialize or transmit it; see
+ * `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9UnsubmittedDeployTxPrivateData<C extends Contract.Any> {
   /**
@@ -95,19 +83,14 @@ export interface Ledger9UnsubmittedDeployTxPrivateData<C extends Contract.Any> {
  * Base type for data relevant to an unsubmitted deployment transaction.
  *
  * @remarks
- * **Privacy-sensitive type.** Transitively contains
- * {@link Ledger9UnsubmittedDeployTxPrivateData} via the `private` field (signing key
- * and initial private state). When logging, serializing, or transmitting,
- * read only the `public` field or destructure specific non-sensitive fields
- * — never spread or stringify the whole object.
+ * **Privacy-sensitive type.** Transitively contains {@link Ledger9UnsubmittedDeployTxPrivateData}
+ * via the `private` field (signing key and initial private state). Read only `public` when logging
+ * or sending it; see `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9UnsubmittedDeployTxDataBase<C extends Contract.Any> {
   /**
-   * The pipeline that produced this result: always ledger 9 here.
-   *
-   * Read off the compiled artifact, NEVER off a transaction record — the two
-   * facts disagree after the fork, and only this one says which module the
-   * objects in this result came from.
+   * The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+   * not a transaction record (see ADR 0011).
    */
   readonly era: 'v9';
   /**
@@ -120,17 +103,6 @@ export interface Ledger9UnsubmittedDeployTxDataBase<C extends Contract.Any> {
   readonly private: Ledger9UnsubmittedDeployTxPrivateData<C>;
 }
 
-/**
- * Data for an unsubmitted deployment transaction.
- *
- * @remarks
- * **Privacy-sensitive type.** Extends {@link Ledger9UnsubmittedDeployTxDataBase} and
- * further embeds {@link Ledger9UnsubmittedTxData} (carrying the
- * unproven transaction) plus the contract constructor's
- * `initialZswapState` under the `private` field. When logging, serializing,
- * or transmitting, read only the `public` field or destructure specific
- * non-sensitive fields — never spread or stringify the whole object.
- */
 /**
  * The private data of an unsubmitted deployment transaction: the deploy-specific
  * private data ({@link Ledger9UnsubmittedDeployTxPrivateData}) combined with the
@@ -147,6 +119,15 @@ export interface Ledger9UnsubmittedDeployTxPrivateDataFull<C extends Contract.An
   readonly initialZswapState: ZswapLocalState;
 }
 
+/**
+ * Data for an unsubmitted deployment transaction.
+ *
+ * @remarks
+ * **Privacy-sensitive type.** Extends {@link Ledger9UnsubmittedDeployTxDataBase} and further
+ * embeds {@link Ledger9UnsubmittedTxData} (carrying the unproven transaction) plus the contract
+ * constructor's `initialZswapState` under the `private` field. Read only `public` when logging or
+ * sending it; see `docs/guides/privacy-sensitive-results.md`.
+ */
 export interface Ledger9UnsubmittedDeployTxData<C extends Contract.Any> extends Ledger9UnsubmittedDeployTxDataBase<C> {
   /**
    * The data of this transaction that is only visible on the user device.
@@ -155,22 +136,20 @@ export interface Ledger9UnsubmittedDeployTxData<C extends Contract.Any> extends 
 }
 
 /**
- * Data for a finalized deploy transaction submitted in this process.
- *
- * @remarks
- * **Privacy-sensitive type.** Inherits {@link Ledger9UnsubmittedDeployTxDataBase}'s
- * `private` field (signing key, initial private state). Treat as confidential
- * when logging, serializing, or transmitting — destructure only the
- * non-sensitive fields (`public.txId`, `public.blockHeight`, etc.) rather
- * than spreading or stringifying the whole object.
- */
-/**
  * The public data of a finalized deployment transaction: the deploy-specific
  * public data ({@link Ledger9UnsubmittedDeployTxPublicData}) combined with the
  * finalized transaction data ({@link Ledger9FinalizedTxData}).
  */
 export interface Ledger9FinalizedDeployTxPublicData extends Ledger9UnsubmittedDeployTxPublicData, Ledger9FinalizedTxData {}
 
+/**
+ * Data for a finalized deploy transaction submitted in this process.
+ *
+ * @remarks
+ * **Privacy-sensitive type.** Inherits {@link Ledger9UnsubmittedDeployTxDataBase}'s `private`
+ * field (signing key, initial private state). Read only `public` when logging or sending it; see
+ * `docs/guides/privacy-sensitive-results.md`.
+ */
 export interface Ledger9FinalizedDeployTxDataBase<C extends Contract.Any> extends Ledger9UnsubmittedDeployTxDataBase<C> {
   /**
    * The data of this transaction that is visible on the blockchain.
@@ -185,7 +164,7 @@ export interface Ledger9FinalizedDeployTxDataBase<C extends Contract.Any> extend
  * @remarks Unlike the other `Ledger8*` types, it outlives the ledger 8 pipeline:
  * it is part of `Ledger9FoundDeployTxData`.
  *
- * @see {@link ErrorTaxonomy} for how the `Ledger8` names are used.
+ * @see ADR 0018 for how the `Ledger8` names are used.
  */
 export interface Ledger8FoundDeployTxPublicData extends Ledger8FinalizedTxData {
   /**
@@ -227,9 +206,9 @@ export interface Ledger9FinalizedMaintenanceTxData {
  * Data for a deployment found on chain by `findDeployedContract`.
  *
  * @remarks
- * **Privacy-sensitive type.** The `private` field carries the signing key and
- * the initial private state. When logging, serializing, or transmitting, read
- * only the `public` field or destructure specific non-sensitive fields.
+ * **Privacy-sensitive type.** The `private` field carries the signing key and the initial private
+ * state. Read only `public` when logging or sending it; see
+ * `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9FoundDeployTxData<C extends Contract.Any> {
   /**
@@ -251,18 +230,10 @@ export interface Ledger9FoundDeployTxData<C extends Contract.Any> {
  * Data for a finalized deploy transaction submitted in this process.
  *
  * @remarks
- * **Privacy-sensitive type.** Inherits {@link Ledger9UnsubmittedDeployTxData}'s
- * `private` field, which transitively carries the unproven transaction,
- * `newCoins`, signing key, initial private state, and `initialZswapState`.
- * Treat as confidential when logging, serializing, or transmitting —
- * destructure only the non-sensitive fields (`public.txId`,
- * `public.blockHeight`, etc.) rather than spreading or stringifying the whole
- * object.
- *
- * The framework deliberately exposes these references to support retry,
- * replay, debug, and redacted-telemetry workflows — raw transmission to
- * observability platforms (log shippers, error reporters, analytics) is
- * not an intended use.
+ * **Privacy-sensitive type.** Inherits {@link Ledger9UnsubmittedDeployTxData}'s `private` field,
+ * which transitively carries the unproven transaction, `newCoins`, signing key, initial private
+ * state, and `initialZswapState`. Read only `public` when logging or sending it; see
+ * `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9FinalizedDeployTxData<C extends Contract.Any> extends Ledger9UnsubmittedDeployTxData<C> {
   /**
@@ -272,18 +243,6 @@ export interface Ledger9FinalizedDeployTxData<C extends Contract.Any> extends Le
 }
 
 /**
- * Data for an unsubmitted call transaction.
- *
- * @remarks
- * **Privacy-sensitive type.** Intersects {@link Ledger9CallResult} (whose `private`
- * field exposes ZK inputs/outputs, the private transcript outputs, and the
- * next private state) with an additional {@link Ledger9UnsubmittedTxData} under
- * `private` (carrying the unproven transaction and new shielded
- * coins). Treat as confidential when logging, serializing, or transmitting —
- * destructure specific non-sensitive fields rather than spreading or
- * stringifying the whole object.
- */
-/**
  * The private data of an unsubmitted call transaction: the circuit execution's
  * private result ({@link Ledger9CallResultPrivate}) combined with the unproven
  * transaction data ({@link Ledger9UnsubmittedTxData}).
@@ -292,6 +251,16 @@ export interface Ledger9UnsubmittedCallTxPrivateData<C extends Contract.Any, PCK
   extends Ledger9CallResultPrivate<C, PCK>,
     Ledger9UnsubmittedTxData {}
 
+/**
+ * Data for an unsubmitted call transaction.
+ *
+ * @remarks
+ * **Privacy-sensitive type.** Intersects {@link Ledger9CallResult} (whose `private` field exposes
+ * ZK inputs/outputs, the private transcript outputs, and the next private state) with an
+ * additional {@link Ledger9UnsubmittedTxData} under `private` (carrying the unproven transaction
+ * and new shielded coins). Read only `public` when logging or sending it; see
+ * `docs/guides/privacy-sensitive-results.md`.
+ */
 export interface Ledger9UnsubmittedCallTxData<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>
   extends Ledger9CallResult<C, PCK> {
   /**
@@ -301,61 +270,29 @@ export interface Ledger9UnsubmittedCallTxData<C extends Contract.Any, PCK extend
 }
 
 /**
- * Data for a submitted, finalized call transaction.
- *
- * @remarks
- * **Privacy-sensitive type.** Inherits {@link Ledger9UnsubmittedCallTxData}'s
- * `private` field, which transitively carries the unproven transaction,
- * new shielded coins, ZK inputs/outputs, the private transcript outputs, and
- * the next private state. Treat as confidential when logging, serializing, or
- * transmitting — destructure only the non-sensitive fields (`public.txId`,
- * `public.blockHeight`, etc.) rather than spreading or stringifying the whole
- * object.
- *
- * The framework deliberately exposes these references to support retry,
- * replay, debug, and redacted-telemetry workflows — raw transmission to
- * observability platforms (log shippers, error reporters, analytics) is
- * not an intended use.
- */
-/**
  * The public data of a finalized call transaction: the circuit execution's
  * public result ({@link Ledger9CallResultPublic}) combined with the finalized
  * transaction data ({@link Ledger9FinalizedTxData}).
  */
 export interface Ledger9FinalizedCallTxPublicData extends Ledger9CallResultPublic, Ledger9FinalizedTxData {}
 
+/**
+ * Data for a submitted, finalized call transaction.
+ *
+ * @remarks
+ * **Privacy-sensitive type.** Inherits {@link Ledger9UnsubmittedCallTxData}'s `private` field,
+ * which transitively carries the unproven transaction, new shielded coins, ZK inputs/outputs, the
+ * private transcript outputs, and the next private state. Read only `public` when logging or
+ * sending it; see `docs/guides/privacy-sensitive-results.md`.
+ */
 export interface Ledger9FinalizedCallTxData<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>
   extends Ledger9UnsubmittedCallTxData<C, PCK> {
   /**
    * The circuit whose call this result describes.
    *
-   * On the result itself rather than only in the caller's own variables: a
-   * handler that receives a finalized result -- from a queue, a retry, a
-   * batch -- has the execution data and no way back to the options that
-   * produced it. Both eras carry it.
-   *
-   * In a scope that made several calls this names the LAST one, which is the
-   * call `public`, `private` and `calls` also describe: this type is one
-   * call's result, not the transaction's. The transaction may carry more, and
-   * a failure reports all of them -- `TxFailedError`'s `circuitId` is the
-   * accumulated list. The two are answering different questions, and a caller
-   * routing on this one is routing on the call, not the transaction.
-   *
-   * Typed as the contract's whole circuit-id union, NOT as `PCK`, and that is
-   * load-bearing. This type is reachable through `Ledger9TransactionContext[Submit]`,
-   * so naming `PCK` in a property position makes the context invariant in
-   * `PCK`. A scope is legitimately typed with the union --
-   * `withContractScopedTransaction<C>` defaults it that way -- while the calls
-   * made inside it name one circuit each, and invariance refuses exactly that
-   * pairing. `Ledger9SubmittedCallTx` has no scope on its path and names `PCK`
-   * precisely.
-   *
-   * What catches a regression here is `testkit-js-e2e`'s scoped-transaction
-   * test, through the repo-wide `typecheck:tests`. NOT an assertion in this
-   * package: reproducing the failure needs a contract whose circuits differ in
-   * arity, and every era-9 fixture here declares exactly one no-argument
-   * circuit, so an in-package assertion passes whichever way this member is
-   * typed. Do not add one and take it for a gate.
+   * In a scope that made several calls this names the LAST one; `TxFailedError.circuitId` lists
+   * all of them. Both eras carry it. Typed as the whole circuit-id union, not `PCK`: see
+   * {@link OverloadTyping}.
    */
   readonly circuitId: Contract.ProvableCircuitId<C>;
   /**
@@ -369,23 +306,17 @@ export interface Ledger9FinalizedCallTxData<C extends Contract.Any, PCK extends 
  * Contains the transaction ID and call transaction data without waiting for finalization.
  *
  * @remarks
- * **Privacy-sensitive type.** The `callTxData` field carries
- * {@link Ledger9UnsubmittedCallTxData} and transitively the unproven transaction
- * and the call's private state. Treat as confidential when logging,
- * serializing, or transmitting — read only `txId` or destructure specific
- * non-sensitive fields rather than spreading or stringifying the whole
- * object.
+ * **Privacy-sensitive type.** The `callTxData` field carries {@link Ledger9UnsubmittedCallTxData}
+ * and transitively the unproven transaction and the call's private state. Read only `txId` when
+ * logging or sending it; see `docs/guides/privacy-sensitive-results.md`.
  */
 export interface Ledger9SubmittedCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>
   extends SubmittedCallTxBase<Ledger9UnsubmittedCallTxData<C, PCK>> {
   /** See {@link Ledger9FinalizedCallTxData.circuitId}. */
   readonly circuitId: PCK;
   /**
-   * The pipeline that produced this result: always ledger 9 here.
-   *
-   * Read off the compiled artifact, NEVER off a transaction record — the two
-   * facts disagree after the fork, and only this one says which module the
-   * objects in this result came from.
+   * The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+   * not a transaction record (see ADR 0011).
    */
   readonly era: 'v9';
 }

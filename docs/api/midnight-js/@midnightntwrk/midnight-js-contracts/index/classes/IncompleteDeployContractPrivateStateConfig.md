@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -11,9 +11,10 @@ an initial private state with no private state ID to store it under, or a privat
 no initial private state to store. The message names the missing half.
 
 Raised by `deployContract` (both eras) and `submitDeployTx`, before any provider is touched.
-It is the deploy member of the three-refusal family `IncompleteCallTxPrivateStateConfig` and
-[IncompleteFindContractPrivateStateConfig](IncompleteFindContractPrivateStateConfig.md) belong to — one client-side rule per entry
-point, and client-side storage is era-independent.
+
+## See
+
+[PrivateStatePairing](../../documents/PrivateStatePairing.md)
 
 ## Extends
 

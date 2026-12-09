@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -31,6 +31,12 @@ A never-deployed slot and a wrong key are reported as separate conditions —
 different faults with different fixes. Collapsing them would send a caller
 looking for a build mismatch that is not there. Every failure names the entry
 point, so a dApp calling many circuits can tell which one refused.
+
+A contract state that declares the same entry point NAME more than once is
+refused with `Ledger8AmbiguousEntryPointError`, not resolved to the first match.
+Two byte entry points can decode to the same name; picking one would let this
+check pass against one slot while the chain dispatches the proof on the other —
+the paid-for, late failure the check exists to prevent.
 
 The comparison reuses `verifierKeysEqual`, already exported from this package,
 rather than reimplementing it, so there is one definition of what makes two

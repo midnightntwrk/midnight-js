@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -67,16 +67,11 @@ The circuit ID of the artifacts to retrieve.
 
 Reports the `compact-runtime` version the artifact set this provider serves was compiled
 against, as `compactc` recorded it in `compiler/contract-info.json` (for example `'0.16.0'`).
-
-A DECLARED fact, read from the compiler's own output, and the only era statement about an
-artifact that survives a consumer's build: a bundler's `target` rewrites generated code, and a
-minifier rewrites its names, but neither touches this file. It is what lets a caller's contract
-be placed on the ledger-era timeline without inspecting the shape of the generated JavaScript.
+The contract's ledger era is read from it (see ADR 0012).
 
 Every contract operation consults it, for artifacts of every era, so every provider used for
-contract operations must implement it. Both providers this framework ships override it. The
-base implementation throws rather than being abstract, so a provider that serves keys only to a
-proof provider keeps compiling.
+contract operations must override it; both providers this framework ships do. A provider that
+serves keys only to a proof provider may leave the base implementation, which throws.
 
 #### Returns
 

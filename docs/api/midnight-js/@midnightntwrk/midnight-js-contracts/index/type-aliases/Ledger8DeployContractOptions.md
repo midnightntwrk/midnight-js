@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -10,17 +10,8 @@
 
 Configuration for deploying a ledger 8 contract.
 
-`args` is CONDITIONAL, exactly as [Ledger8CallTxOptionsBase](Ledger8CallTxOptionsBase.md)'s is: a
-constructor that takes no arguments of its own has no `args` member at all.
-A ledger 8 constructor CAN take arguments — `Ledger8Contract.initialState`
-says so, and the pipeline under this overload has always passed them through — so
-denying them here made a zero-argument constructor the only deployable one.
-
-The conditional is applied to the WHOLE union, so it reaches both variants: a
-constructor with parameters demands `args` whether or not private state is
-named, and a nullary one carries the member on neither. Writing the union
-inside one branch only would have made the private-state variant the one shape a
-caller could not supply arguments on.
+A constructor with no arguments has no `args` member; one with parameters demands `args` on
+both variants (see [OverloadTyping](../../documents/OverloadTyping.md)).
 
 `additionalCoinEncPublicKeyMappings`, which the current era's deploy options
 also carry, stays absent by decision; see [KeepStatePipeline](../../documents/KeepStatePipeline.md).

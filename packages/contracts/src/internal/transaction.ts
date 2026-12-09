@@ -78,12 +78,8 @@ export interface CachedStatesWithIdentity<PS> {
   readonly states: Ledger9ContractStates<PS> | Ledger9PublicStates;
   /** The public states as read, as bytes. Its contract state is the one the scope started from. */
   readonly read: PublicStatesRead;
-  /**
-   * The hash of the block the states were read as of. A scoped transaction is a single chain
-   * snapshot: the first read pins this block and every subsequent call in the scope reuses it, so
-   * the cached `zswapChainState`/`ledgerParameters` and the block used for `parentBlockHash` and
-   * cross-contract callee reads all refer to one coherent block.
-   */
+  // The block the first read pinned; every later call in the scope reuses it, so the whole scope is
+  // one chain snapshot (see CrossContractOffers "Reading the call tree from one block").
   readonly blockHash: string;
 }
 
@@ -190,34 +186,11 @@ export const scopeEraMismatch = (
 ): EraMismatchError =>
   new EraMismatchError('scope-era-mismatch', { detail: `Function: ${entryPoint}. Network version: '${head}'.` });
 
-/**
- * Resolves the ONE era reading a ledger 9 scope runs under, and refuses a head of another era.
- *
- * Read once, when the scope is created, and threaded down as a value. Nothing is
- * cached ACROSS scopes.
- *
- * KEEP THE REFUSAL HERE. It is the earliest point it can be made: before the
- * scope body runs, and before the head era's own runtime is acquired, so a
- * refused scope pays for no era load and its refusal cannot be replaced by one
- * failing.
- *
- * The reading is breadcrumbed BEFORE the refusal below, so a refused scope
- * still says in the log which head it was refused on.
- *
- * @internal
- * @param pdp The read surface, for the single head read.
- * @param logger The optional logger the network-version-read breadcrumb is written to.
- * @returns The era facts the scope runs under.
- * @throws EraMismatchError with reason `'scope-era-mismatch'` if the head is not on ledger 9.
- * @throws UnknownProtocolVersionError if the head integer is off the era timeline.
- * @see {@link ForkCrossedRemediation} for why both properties of this placement
- *      are load-bearing.
- */
+// The scope's ONE head read. KEEP THE REFUSAL HERE: before the body runs and before any era load,
+// and after the breadcrumb (ADR 0025; ForkCrossedRemediation "Why a scope function of one era is refused").
 export const resolveScopeEra = async (pdp: HeadVersionSource, logger?: BreadcrumbSink): Promise<ResolvedOperationEra> => {
   const reading = await readScopeHead(pdp, logger);
-  // REFUSED FROM THE READING ALONE, before any era is acquired. Acquiring first would make every
-  // refused scope pay to instantiate a ledger it is about to be refused on -- and would make the
-  // refusal depend on that instantiation succeeding.
+  // Refused from the reading alone, before any era is acquired.
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 9 path refuses every other era
   if (reading.head !== 'v9') {
     throw scopeEraMismatch('withLedger9ContractScopedTransaction', reading.head);
@@ -235,31 +208,13 @@ export class TransactionContextImpl<
   readonly [ScopeEra] = 'v9';
   readonly providers: Ledger9ContractProviders<any, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   readonly options?: Transaction.ScopedTransactionOptions;
-  /**
-   * The era facts this scope resolved when it was created, or `undefined` for a
-   * context built without them.
-   *
-   * OPTIONAL, and the two cases are genuinely different rather than one being a
-   * degraded form of the other. A scope created through
-   * `withContractScopedTransaction` always carries a reading, resolved once by
-   * {@link readScopeHead}. A context built for a SINGLE call outside any
-   * scope carries none, because the current-era single-call path resolves no
-   * era of its own and reading the head for it would add a network round trip
-   * to every call in the framework to answer a question that path does not ask.
-   */
+  // Absent for a single call outside any scope: that path reads no head, by a cost decision (see
+  // EraDispatch "Pairing the two").
   readonly resolvedEra?: ResolvedOperationEra;
 
   cachedStates: CachedStatesWithIdentity<Contract.PrivateState<C>> | undefined = undefined;
-  /**
-   * The call this scope will transact, with the circuit that made it.
-   *
-   * One field rather than a call and a circuit id side by side: the two must
-   * be set together or the result names a circuit from a different call, and
-   * holding them in one object is what makes the existing "no calls were
-   * submitted" guard prove both. The circuit is kept here rather than read
-   * back off `submitTxOptions`, whose own `circuitId` accumulates EVERY
-   * circuit merged into the scope and becomes an array.
-   */
+  // Call and circuit in one field, so they are set together. Not read off `submitTxOptions`,
+  // whose `circuitId` accumulates every merged circuit into an array.
   currentUnsubmittedCall:
     | { readonly callTxData: Ledger9UnsubmittedCallTxData<C, PCK>; readonly privateStateTarget?: PrivateStateTarget; readonly circuitId: PCK }
     | undefined;
@@ -400,16 +355,7 @@ export const mergeUnsubmittedCallTxData = <
   txCtx[MergeUnsubmittedCallTxData](circuitId, callData, privateStateTarget);
 };
 
-/**
- * Whether `u` carries the scope brand `TypeId`, of either era.
- *
- * Type-parameterised so a caller can narrow to ITS OWN context type instead of
- * the widest one. Both parameters default to the widest, so supplying none
- * behaves exactly as before.
- *
- * @internal
- * @see {@link OverloadTyping} for why the internal call sites supply them.
- */
+// Type-parameterised so a caller narrows to its own context type (see OverloadTyping).
 export const isTransactionContext = <
   C extends Contract.Any = Contract.Any,
   PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>
@@ -573,15 +519,7 @@ export const logScopeFailure = (
   return err;
 };
 
-/**
- * The body every scope runs, with its inputs already separated: the outer
- * context if this is a nested call, the scope options, and the era reading if
- * this scope has one.
- *
- * Split out from {@link scoped} so the two entry points below differ in exactly
- * ONE thing -- whether an era was resolved for the scope -- rather than each
- * re-implementing the execute-then-submit-or-rebuild logic here.
- */
+// Shared body, so the two entry points below differ only in whether an era was resolved.
 const runScope = async <
   C extends Contract.Any,
   PCK extends Contract.ProvableCircuitId<C>
@@ -609,7 +547,6 @@ const runScope = async <
     // ...otherwise, return the `Ledger9CallResult` from the last submitted call within the scope of the transaction context.
     const [unprovenCallTxData] = innerTxCtx.getLastUnsubmittedCallTxDataToTransact() ?? [];
     if (!unprovenCallTxData) {
-      //disable-next-line: no-throw-literal
       throw new InvalidArgumentError('No calls were submitted.');
     }
     // ANNOTATED, not asserted: this function answers both scope cases and so
@@ -640,18 +577,8 @@ const runScope = async <
   }
 };
 
-/**
- * Runs `fn` against a transaction context, WITHOUT resolving an era of its own.
- *
- * This is the single-call entry point, plus the nested form a call inside a
- * user scope takes. It resolves no era deliberately: the current-era
- * single-call path asks no era question, and reading the head here would add a
- * network round trip to every call in the framework. A call nested inside a
- * user scope inherits that scope's reading through `outerTxCtx`, so the scope
- * is still read once and only once.
- *
- * @internal
- */
+// Single-call and nested entry point: resolves no era of its own (a cost decision, see EraDispatch).
+// A nested call inherits the scope's one reading.
 export const scoped: {
   <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
     providers: Ledger9ContractProviders<C, PCK>,
@@ -681,20 +608,8 @@ export const scoped: {
   return runScope<C, PCK>(providers, fn, outerTxCtx, txOptions, undefined);
 };
 
-/**
- * Runs `fn` as a USER ledger 9 scope: one head read up front, unless the caller
- * hands in a reading it already took, and a refusal if the head is not on ledger 9.
- *
- * The era read happens BEFORE the context exists, so a scope on a head of another
- * era is refused before any circuit runs -- see {@link resolveScopeEra}. Every call
- * merged into the scope afterwards inherits that one reading, which is what makes
- * the head read once per scope rather than once per call.
- *
- * @internal
- * @throws EraMismatchError with reason `'scope-era-mismatch'` for a ledger 8 scope passed as the
- * outer scope, or a head that is not on ledger 9.
- * @throws InvalidArgumentError for a scope context of an unknown era.
- */
+// A user ledger 9 scope: one head read up front, before the context exists (ADR 0025). Throws
+// EraMismatchError `'scope-era-mismatch'` or InvalidArgumentError for an unknown-era context.
 export const scopedTransaction = async <
   C extends Contract.Any,
   PCK extends Contract.ProvableCircuitId<C>
@@ -704,14 +619,8 @@ export const scopedTransaction = async <
   txCtxOrOptions?: Transaction.Ledger9TransactionContext<C, PCK> | Transaction.ScopedTransactionOptions,
   ledger9Reading?: HeadEraReading & { readonly head: 'v9' }
 ): Promise<Ledger9FinalizedCallTxData<C, PCK>> => {
-  // The third argument is DISCRIMINATED, not assumed to be options, and the
-  // guard is not decorative: this parameter is declared as options on the
-  // public entry point, so a JavaScript caller passing a transaction context
-  // here -- which the entry point accepted before these era rules, by nesting
-  // into it -- would otherwise have it read as an options bag. A fresh scope
-  // would be created and the transaction the caller believed was nested would
-  // be submitted on its own. That is the same "silently ran outside the scope
-  // it was handed" failure `'ledger8-call-in-scope'` exists to stop, one case over.
+  // DISCRIMINATED, not assumed to be options: a JavaScript caller may still pass a scope context
+  // here (see ForkCrossedRemediation "Why a ledger 8 call cannot join a ledger 9 scope").
   const outerEra = readScopeEra(txCtxOrOptions);
   switch (outerEra) {
     case 'v8':
@@ -726,10 +635,7 @@ export const scopedTransaction = async <
   }
   const outerTxCtx = isLedger9ScopeContext<C, PCK>(txCtxOrOptions) ? txCtxOrOptions : undefined;
   if (outerTxCtx !== undefined) {
-    // Nested: no head read of its own. The scope this joins already made one,
-    // which is what keeps it at one read per scope, and the outer scope is the
-    // one that submits -- so this returns that scope's `Ledger9CallResult`, exactly as
-    // it did before.
+    // Nested: no head read of its own, and the outer scope submits.
     return runScope<C, PCK>(providers, fn, outerTxCtx, undefined, undefined);
   }
 

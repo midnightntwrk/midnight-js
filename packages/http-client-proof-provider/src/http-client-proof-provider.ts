@@ -27,17 +27,13 @@ import {
 
 import { DEFAULT_TIMEOUT, httpClientProvingProvider, type ProvingProviderConfig } from './http-client-proving-provider';
 
+/** Default proving configuration: `timeout` is {@link DEFAULT_TIMEOUT}. */
 export const DEFAULT_CONFIG = {
   timeout: DEFAULT_TIMEOUT,
   zkConfig: undefined
 };
 
-/**
- * Resolves the timeout for a `proveTx` call. Precedence: per-call `proveTxConfig.timeout` >
- * construction-time `config.timeout` > `DEFAULT_TIMEOUT`. The per-call value was previously
- * discarded, so a caller-supplied timeout had no effect — see
- * https://github.com/midnightntwrk/midnight-js/issues/974.
- */
+// Per-call `proveTxConfig.timeout` > construction-time `config.timeout` > `DEFAULT_TIMEOUT`.
 const resolveTimeout = (
   constructionConfig: ProvingProviderConfig | undefined,
   proveTxConfig: ProveTxConfig | undefined
@@ -55,28 +51,18 @@ export interface HttpClientProofProviderOptions<K extends string> extends Provin
 }
 
 /**
- * Creates a high-level {@link ProofProvider} that implements transaction-level proving
- * using the low-level circuit-by-circuit {@link ProvingProvider} as its foundation.
+ * Creates a {@link ProofProvider} that proves a whole transaction circuit by circuit through the
+ * proof server's `/check` and `/prove` endpoints (`/prove-tx` is not used).
  *
- * This adapter bridges the gap between:
- * - High-level ProofProvider interface (works with complete transactions)
- * - Low-level ProvingProvider interface (works with individual circuits)
+ * It serves both ledger eras (`supportedEras` is `['v8', 'v9']`): a handle comes back proven in
+ * its own era. Its own refusals carry a midnight-js `code`; a failure inside proof generation is
+ * raised by the ledger runtime and carries none. Only `proveTx` is covered: a hand-wired v8 flow
+ * also needs wallet and midnight providers that serve v8 (see `packages/types/docs/provider-era-declarations.md`).
  *
  * @param options Connection and proving configuration — see {@link HttpClientProofProviderOptions}
- * @returns A ProofProvider instance that uses ProvingProvider internally
- *
- * @remarks
- * **Architecture:**
- * ```
- * ProofProvider (Transaction-level)
- *     ↓ (adapter)
- * ProvingProvider (Circuit-level)
- *     ↓ (HTTP client)
- * Proof Server (/check, /prove endpoints)
- * ```
- *
- * **Note:** The /prove-tx endpoint is NOT used. All proving is done through
- * individual circuit operations using /check and /prove endpoints.
+ * @returns A ProofProvider backed by {@link httpClientProvingProvider}
+ * @throws TypeError If `url` is not a valid URL; raised here, at construction.
+ * @throws InvalidProtocolSchemeError If `url` is not http or https; raised here, at construction.
  */
 export function httpClientProofProvider<K extends string>(
   options: HttpClientProofProviderOptions<K>
@@ -89,6 +75,9 @@ export function httpClientProofProvider<K extends string>(
  * @param zkConfigProvider Provider for zero-knowledge configuration artifacts
  * @param config Optional configuration for the underlying ProvingProvider
  * @returns A ProofProvider instance that uses ProvingProvider internally
+ * @throws ConfigurationError If `zkConfigProvider` is missing.
+ * @throws TypeError If `url` is not a valid URL.
+ * @throws InvalidProtocolSchemeError If `url` is not http or https.
  */
 export function httpClientProofProvider<K extends string>(
   url: string,
@@ -118,16 +107,11 @@ export function httpClientProofProvider<K extends string>(
     resolvedConfig = rest;
   }
 
-  // Build the underlying ProvingProvider once at construction time so URL validation
-  // (InvalidProtocolSchemeError) and the insecure-URL warning fire eagerly here — at wiring time —
-  // rather than being deferred to (and repeated on) every proveTx call.
+  // Built once, so URL validation and the insecure-URL warning fire at wiring time, not per proveTx.
   const baseProvingProvider = httpClientProvingProvider(url, resolvedZkConfigProvider, resolvedConfig);
 
-  // Wraps the construction-time provider so every circuit-level check/prove in one `proveTx` uses
-  // that call's timeout, without rebuilding the underlying provider. The timeout override is
-  // exposed by TimeoutAwareProvingProvider, so this needs no cast. Shared by both era handlers because
-  // both drive the same proof server through the same per-call timeout — the proving protocol is
-  // per-circuit and era-independent.
+  // Applies one proveTx call's timeout to every check/prove; shared by both eras because the
+  // proof-server envelope is era-independent (see ADR 0014).
   const provingProviderFor = (proveTxConfig: ProveTxConfig | undefined): ProvingProvider => {
     const perCallTimeout = resolveTimeout(resolvedConfig, proveTxConfig);
     return {
@@ -139,8 +123,6 @@ export function httpClientProofProvider<K extends string>(
     };
   };
 
-  // One handler per era, with the routing, the sealing of the answer in the era of the request and
-  // the refusal of an era with no handler all left to the factory.
   return createProofProviderFromHandlers({
     v8: async (tx, proveTxConfig) =>
       proveLedger8Transaction(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction }), provingProviderFor(proveTxConfig)),

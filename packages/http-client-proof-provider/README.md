@@ -95,7 +95,9 @@ The argument and the result are transaction handles from
 `@midnightntwrk/midnight-js-types`. The result has the same era as the
 argument. Read the ledger object with your own ledger copy:
 `provenTx.deserialize({ v9: Transaction })`. This provider serves both
-eras: `supportedEras` is `['v8', 'v9']`.
+eras: `supportedEras` is `['v8', 'v9']`. `createLedger9ProofProvider` from
+`@midnightntwrk/midnight-js-types` refuses the v8 era, so use this provider when
+you need both eras.
 
 ### ProvingProvider (Low-Level)
 

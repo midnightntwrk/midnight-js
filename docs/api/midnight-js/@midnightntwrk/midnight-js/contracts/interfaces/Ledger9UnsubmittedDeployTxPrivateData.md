@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -10,15 +10,10 @@ Base type for private data relevant to an unsubmitted deployment transaction.
 
 ## Remarks
 
-**Privacy-sensitive type.** The `signingKey` field carries the contract's
-maintenance authority, and `initialPrivateState` carries application-defined
-private state that the zero-knowledge proofs were designed to keep
-confidential. Every field on this type is private.
-
-Application code must not log, serialize, or transmit instances of this
-type. If a non-sensitive identifier derived from the deployment is needed,
-compute it explicitly outside this type rather than passing the whole
-object across a trust boundary.
+**Privacy-sensitive type.** The `signingKey` field carries the contract's maintenance authority,
+and `initialPrivateState` carries application-defined private state that the zero-knowledge
+proofs were designed to keep confidential. Do not log, serialize or transmit it; see
+`docs/guides/privacy-sensitive-results.md`.
 
 ## Extended by
 
@@ -28,13 +23,13 @@ object across a trust boundary.
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 
 ### initialPrivateState
 
-> `readonly` **initialPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+> `readonly` **initialPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 The initial private state of the contract deployed to the blockchain. This
 value is persisted if the transaction succeeds.

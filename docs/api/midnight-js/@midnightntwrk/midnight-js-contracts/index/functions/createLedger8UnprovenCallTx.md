@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -24,9 +24,8 @@
 
 [`Ledger8ContractProviders`](../type-aliases/Ledger8ContractProviders.md)\<`C`, `PCK`\>
 
-The providers to use to create the call transaction. `privateStateProvider`, when
-       given, is pointed at `options.contractAddress`; its state is read only when
-       `options.privateStateId` is given.
+The providers to use. `privateStateProvider`, when given, is pointed at
+       `options.contractAddress`; its state is read only with `options.privateStateId`.
 
 ### options
 

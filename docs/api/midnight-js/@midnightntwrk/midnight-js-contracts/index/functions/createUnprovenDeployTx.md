@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -19,8 +19,8 @@ InvalidArgumentError for a ledger 8 contract given without `publicDataProvider`,
 
 EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
-        `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. A failure of the
-        ZK config provider propagates unchanged.
+        `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
+        of the ZK config provider propagates unchanged.
 
 ## Call Signature
 
@@ -54,7 +54,7 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 ### Parameters
 
@@ -78,7 +78,7 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 ### Parameters
 

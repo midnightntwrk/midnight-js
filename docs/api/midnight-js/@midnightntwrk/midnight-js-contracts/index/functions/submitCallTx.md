@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,27 +6,9 @@
 
 # Function: submitCallTx()
 
-Creates and submits a transaction for the invocation of a circuit on a given contract.
-
-## Transaction Execution Phases
-
-Midnight transactions execute in two phases:
-1. **Guaranteed phase**: If failure occurs, the transaction is NOT included in the blockchain
-2. **Fallible phase**: If failure occurs, the transaction IS recorded on-chain as a partial success
-
-## Failure Behavior
-
-**Guaranteed Phase Failure:**
-- Transaction is rejected and not included in the blockchain
-- `TxFailedError` is thrown with transaction data and circuit ID
-- Private state updates are NOT stored (state remains unchanged)
-- No on-chain record of the failed transaction
-
-**Fallible Phase Failure:**
-- Transaction is recorded on-chain with non-`SucceedEntirely` status
-- `TxFailedError` is thrown with transaction data and circuit ID
-- Private state updates are NOT stored (state remains unchanged)
-- Transaction appears in blockchain history as partial success
+Creates and submits a transaction for the invocation of a circuit on a given contract. On any
+status but `SucceedEntirely` no private state is stored, and the computed one is on the error as
+`privateState`; see `docs/guides/submitting-transactions-and-handling-failure.md`.
 
 ## Param
 
@@ -49,24 +31,25 @@ Optional scoped transaction context to participate in an
 
 ## Throws
 
-When transaction fails in either guaranteed or fallible phase.
-        The error contains the finalized transaction data and circuit ID for debugging.
+When the chain records the call with a non-success status. It carries the
+        record, the circuit id and the computed private state on `privateState`; nothing is stored.
 
 ## Throws
 
-When `options.compiledContract` belongs to neither Compact
-        era, is a raw current-era contract instance passed instead of its `CompiledContract`
-        container, or its artifacts declare no toolchain this framework can place or the other
-        era's toolchain. Raised before
-        anything is built or submitted; the ZK config provider is asked for the artifacts'
-        declared runtime version, and no other provider is consulted.
+If the ledger refuses the call's transaction; nothing is proven.
+
+## Throws
+
+With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
+        `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
+        `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`). Raised before
+        anything is built or submitted; only the ZK config provider is asked, and any other
+        failure of it propagates unchanged.
 
 ## Remarks
 
-The returned [Ledger9FinalizedCallTxData](../interfaces/Ledger9FinalizedCallTxData.md) (and the [Ledger9CallResult](../interfaces/Ledger9CallResult.md) variant)
-is privacy-sensitive and carries the unproven transaction and private
-state. See those types for handling guidance before logging, serializing,
-or transmitting the result.
+The returned [Ledger9FinalizedCallTxData](../interfaces/Ledger9FinalizedCallTxData.md) (and the [Ledger9CallResult](../interfaces/Ledger9CallResult.md) variant) is
+privacy-sensitive; see those types.
 
 ## Call Signature
 
@@ -104,9 +87,8 @@ ledger 8 pipeline runs, after it the keep-state one.
 
 ### See
 
- - [KeepStatePipeline](../../documents/KeepStatePipeline.md) for the era table, and for why a provider needs to serve v8
-     handles only while the network is still before the fork.
- - [OverloadTyping](../../documents/OverloadTyping.md) for how the two eras are discriminated.
+ - [KeepStatePipeline](../../documents/KeepStatePipeline.md)
+ - [OverloadTyping](../../documents/OverloadTyping.md)
 
 ## Call Signature
 
@@ -154,7 +136,7 @@ Calls a circuit on a contract that declares no private state.
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 
@@ -184,7 +166,7 @@ Calls a circuit on a contract that declares private state, naming where that sta
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
@@ -215,7 +197,7 @@ call is added to the scope rather than submitted on its own.
 
 #### C
 
-`C` *extends* [`Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
 
 #### PCK
 
@@ -249,7 +231,7 @@ Calls a circuit inside a scoped transaction, on a contract that declares no priv
 
 #### C
 
-`C` *extends* [`Contract`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/midnight-sdk)\<`undefined`\>\>
+`C` *extends* [`Contract`](https://github.com/midnightntwrk/compact-js)\<`undefined`, [`Witnesses`](https://github.com/midnightntwrk/compact-js)\<`undefined`\>\>
 
 #### PCK
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -24,13 +24,13 @@ live ledger 8 handles; every other member is plain data.
 
 ### input
 
-> `readonly` **input**: `AlignedValue`
+> `readonly` **input**: [`AlignedValue`](https://github.com/midnightntwrk/midnight-ledger)
 
 ***
 
 ### output
 
-> `readonly` **output**: `AlignedValue`
+> `readonly` **output**: [`AlignedValue`](https://github.com/midnightntwrk/midnight-ledger)
 
 ***
 
@@ -42,7 +42,7 @@ live ledger 8 handles; every other member is plain data.
 
 ### postContractState
 
-> `readonly` **postContractState**: `StateValue`
+> `readonly` **postContractState**: [`StateValue`](https://github.com/midnightntwrk/midnight-ledger)
 
 The state the call LEFT. See [TranscriptPojo.preContractState](#precontractstate).
 
@@ -59,7 +59,7 @@ persisted, cloned or sent to a worker, unlike the handle.
 
 ### preContractState
 
-> `readonly` **preContractState**: `StateValue`
+> `readonly` **preContractState**: [`StateValue`](https://github.com/midnightntwrk/midnight-ledger)
 
 The state the call BOUND to. Same type as
 [TranscriptPojo.postContractState](#postcontractstate), so swapping them is not a compile
@@ -75,13 +75,13 @@ error; partitioning against the wrong one is refused or mis-charged.
 
 ### privateTranscriptOutputs
 
-> `readonly` **privateTranscriptOutputs**: `AlignedValue`[]
+> `readonly` **privateTranscriptOutputs**: [`AlignedValue`](https://github.com/midnightntwrk/midnight-ledger)[]
 
 ***
 
 ### publicTranscript
 
-> `readonly` **publicTranscript**: `Op`\<`AlignedValue`\>[]
+> `readonly` **publicTranscript**: [`Op`](https://github.com/midnightntwrk/midnight-ledger)\<[`AlignedValue`](https://github.com/midnightntwrk/midnight-ledger)\>[]
 
 ***
 

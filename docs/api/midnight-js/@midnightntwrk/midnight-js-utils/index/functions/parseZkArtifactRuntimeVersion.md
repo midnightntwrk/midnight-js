@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,13 +8,8 @@
 
 > **parseZkArtifactRuntimeVersion**(`rawJson`): `string`
 
-Reads the `runtime-version` a `compactc` `contract-info.json` declares.
-
-Only the runtime version is returned. It names the `compact-runtime` the artifact set was
-compiled against, which is what places the artifact on the ledger-era timeline.
-
-FAIL-CLOSED: a missing, empty or non-string `runtime-version` throws rather than answering
-`undefined`.
+Reads the `runtime-version` a `compactc` `contract-info.json` declares: the `compact-runtime` the
+artifact set was compiled against. A missing, empty or non-string value throws.
 
 ## Parameters
 

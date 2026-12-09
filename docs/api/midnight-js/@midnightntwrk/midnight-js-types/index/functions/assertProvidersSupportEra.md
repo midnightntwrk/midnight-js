@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -8,17 +8,11 @@
 
 > **assertProvidersSupportEra**(`era`, `providers`): `void`
 
-Refuses an operation whose ledger era is not served by all three transaction
-providers, before the operation does any work.
+Refuses an operation whose ledger era is not served by all three transaction providers.
+Call it at the start of an operation: proving is the expensive step and comes first.
 
-CALL THIS AT THE START OF AN OPERATION. The placement is the point: proving is
-the expensive step and it is the first of the three transaction methods.
-
-It does not make the providers safe by itself. A declaration is a claim, so a
-provider built from per-era handlers still refuses an era it has no handler
-for when the handle arrives, before doing any work.
-
-Generic in the era, so a further ledger era needs no change here.
+A declaration is a claim only; a provider built from per-era handlers still refuses an era it
+has no handler for when the handle arrives.
 
 ## Parameters
 

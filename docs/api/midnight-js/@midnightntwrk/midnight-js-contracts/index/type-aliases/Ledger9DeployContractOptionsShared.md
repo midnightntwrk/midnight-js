@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -13,30 +13,13 @@ decides. Identical to [Ledger9ContractConstructorOptionsWithArguments](Ledger9Co
 the `signingKey` is now optional, since [deployContract](../functions/deployContract.md) will generate a
 fresh signing key in the event that `signingKey` is undefined.
 
-Neither variant extends the other. Written as an intersection alias, a variant
-declaring `privateStateId: PrivateStateId` over a base declaring
-`privateStateId?: never` collapses that member to `never` and leaves the
-private-state variant uninhabitable — so the pairing rule can only be stated by
-making the two variants siblings over this.
-
-Ledger8DeployContractOptionsShared plays the same role for
-ledger 8, which arrives there by a different route: its variants are
-interfaces, and an interface redeclaring the member is rejected outright as an
-incompatible extension. This era cannot use interfaces, because `args` reaches
-both variants through the [Ledger9ContractConstructorOptionsWithArguments](Ledger9ContractConstructorOptionsWithArguments.md)
-conditional and an interface cannot extend a conditional type.
-
-PUBLISHED, unlike its ledger 8 counterpart, purely so the two members
-below keep a documented page of their own: TypeDoc inlines the members an
-interface inherits, but renders an unexported alias as bare text, which would
-delete `signingKey` and `additionalCoinEncPublicKeyMappings` from the
-reference for both variants.
+The two variants are siblings over this type; see [OverloadTyping](../../documents/OverloadTyping.md).
 
 ## Type Parameters
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Type Declaration
 

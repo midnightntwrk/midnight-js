@@ -3424,6 +3424,24 @@ describe('deploying a ledger 8 contract through deployContract', () => {
       expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
     });
 
+    it('submitLedger8DeployTx hands back the constructor private state when the submit may have landed', async () => {
+      const providers = deployProviders();
+      providers.publicDataProvider.queryLatestProtocolVersion = vi
+        .fn()
+        .mockResolvedValueOnce(PRE_FORK_PROTOCOL_VERSION)
+        .mockResolvedValue(POST_FORK_PROTOCOL_VERSION);
+      providers.midnightProvider.submitTx = vi.fn().mockRejectedValue(new Error('node refused the transaction'));
+
+      const caught: unknown = await submitLedger8DeployTx(providers, {
+        compiledContract: contract,
+        privateStateId: 'ledger8-private-state',
+        initialPrivateState: {}
+      }).catch((error: unknown) => error);
+
+      expect(caught).toBeInstanceOf(Ledger8UnconfirmedError);
+      expect((caught as Ledger8UnconfirmedError).privateState).toEqual({});
+    });
+
     it('submitLedger8DeployTx passes a submit rejection on an unmoved head through unchanged', async () => {
       const providers = deployProviders();
       providers.midnightProvider.submitTx = vi.fn().mockRejectedValue(new Error('node refused the transaction'));
@@ -3677,7 +3695,38 @@ describe('deploying a ledger 8 contract through deployContract', () => {
     expect((caught as Ledger8NotStoredError).signingKey).toEqual(SAMPLED_KEY);
     expect((caught as Ledger8NotStoredError).stage).toBe('private-state');
     expect((caught as Ledger8NotStoredError).cause).toBe(refused);
+    expect((caught as Ledger8NotStoredError).privateState).toEqual({});
     expect(providers.privateStateProvider.setSigningKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries the constructor private state when the store refuses the key', async () => {
+    const providers = deployProviders();
+    providers.privateStateProvider.setSigningKey = vi.fn().mockRejectedValue(new Error('signing-key sublevel is read-only'));
+
+    const caught: unknown = await deployContract(providers, {
+      compiledContract: contract,
+      privateStateId: 'ledger8-private-state',
+      initialPrivateState: {}
+    }).catch((error: unknown) => error);
+
+    expect(caught).toBeInstanceOf(Ledger8NotStoredError);
+    expect((caught as Ledger8NotStoredError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
+  });
+
+  it('carries the constructor private state when the record cannot be read back, and stores none', async () => {
+    const providers = deployProviders();
+    providers.publicDataProvider.watchForDeployTxData = vi.fn().mockRejectedValue(new Error('indexer unreachable'));
+
+    const caught: unknown = await deployContract(providers, {
+      compiledContract: contract,
+      privateStateId: 'ledger8-private-state',
+      initialPrivateState: {}
+    }).catch((error: unknown) => error);
+
+    expect(caught).toBeInstanceOf(Ledger8UnconfirmedError);
+    expect((caught as Ledger8UnconfirmedError).privateState).toEqual({});
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
   });
 
 });

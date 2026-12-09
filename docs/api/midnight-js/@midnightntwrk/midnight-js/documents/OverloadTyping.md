@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../README.md)
 
 ***
 
@@ -161,6 +161,10 @@ to reject a current-era contract: it names only the ledger 8 runtime's four
 required members, so six of the current runtime's seven are absent (see the list
 above; `costModel` is the one they share).
 
+`Ledger8CircuitContextArgument` is deliberately not on the package surface (it is
+not re-exported from the index): it is uninhabited, so no caller can obtain one,
+and a type nobody can hold has no place there.
+
 Both directions are load-bearing, and each catches drift the other cannot. The
 descriptive shape requires the real context to HAVE its members, so a member
 removed upstream breaks the argument-stripping assertions; the argument shape
@@ -210,6 +214,66 @@ from the LAST signature, so an overload appended to the end of any of these list
 fails them. The diagnostic a failed call prints resolves from that same last
 signature, and so moves only when they do; its exact wording is TypeScript's to
 choose and is deliberately not pinned.
+
+## Every overload carries its own TSDoc
+
+TypeDoc gives a signature without a comment the comment of the first commented
+sibling. One uncommented overload therefore publishes another overload's
+caveat — for example the ledger 8 overload's — on the current-era overloads. So
+every declared overload has its own comment, even a one-line one.
+
+The function-level summary sits on the IMPLEMENTATION signature, because that is
+where TypeDoc reads a function's summary from. Per-era detail belongs on each
+declared overload, not there.
+
+## Deploy option variants are siblings
+
+The deploy options come in two variants: one with no private state, one that
+names `privateStateId` and `initialPrivateState` together (see
+[PrivateStatePairing](PrivateStatePairing.md)). Neither variant extends the other.
+
+- **Why siblings.** Written as an intersection, a variant declaring
+  `privateStateId: PrivateStateId` over a base declaring `privateStateId?: never`
+  collapses that member to `never`, and the private-state variant can no longer
+  be built. For ledger 8 the variants are interfaces, and an interface that
+  redeclares the member is rejected as an incompatible extension. Either way,
+  the pairing rule can only be stated with two siblings over a shared base.
+- **Why the ledger 9 base is a type alias.** `args` reaches both ledger 9
+  variants through the `Ledger9ContractConstructorOptionsWithArguments`
+  conditional, and an interface cannot extend a conditional type.
+- **Why `Ledger9DeployContractOptionsShared` is published.** TypeDoc inlines
+  the members an interface inherits, but renders an unexported alias as bare
+  text. Unpublished, it would drop `signingKey` and
+  `additionalCoinEncPublicKeyMappings` from the reference of both variants.
+- **Why the no-state variant declares the pair as `undefined`.** Left off the
+  variant, `{ compiledContract, privateStateId: 'x' }` compiled: union
+  excess-property checking admits a member declared on the sibling as long as
+  one variant is satisfied, and `compiledContract` alone satisfies the no-state
+  one. The constructor then ran against `undefined`, `undefined` was stored
+  under the caller's id, and `initialPrivateState` was typed non-optional while
+  actually undefined.
+- **Why `args` is conditional on the whole union.** A constructor or circuit
+  with no arguments has no `args` member at all, so the two eras agree about a
+  zero-argument constructor. The conditional covers the whole union, so a
+  constructor with parameters demands `args` on both variants. Written inside
+  one branch only, the private-state variant would be the one shape a caller
+  could not pass arguments on. A ledger 8 constructor can take arguments;
+  denying them made a zero-argument constructor the only deployable one.
+
+## A result's `circuitId` is the whole union, not `PCK`
+
+`Ledger9FinalizedCallTxData.circuitId` is typed as the contract's whole
+circuit-id union, not as the call's `PCK`. The type is reachable through
+`Ledger9TransactionContext[Submit]`, so naming `PCK` in a property position
+makes the context invariant in `PCK`. A scope is legitimately typed with the
+union (`withContractScopedTransaction<C>` defaults it that way) while each call
+made inside it names one circuit, and invariance refuses exactly that pairing.
+`Ledger9SubmittedCallTx` has no scope on its path and names `PCK` precisely.
+
+What catches a regression is the scoped-transaction test in `testkit-js-e2e`,
+through the repo-wide `typecheck:tests`. An assertion in this package would not:
+it needs a contract whose circuits differ in arity, and every ledger 9 fixture
+here declares one no-argument circuit, so it would pass either way.
 
 ## There is no catch-all overload
 

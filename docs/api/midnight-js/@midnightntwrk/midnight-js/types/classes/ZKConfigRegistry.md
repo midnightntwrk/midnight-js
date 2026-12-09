@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,23 +6,14 @@
 
 # Class: ZKConfigRegistry
 
-Resolves canonical contract key locations to ZK artifacts across a *set* of compiled-contract
-artifact sources.
+Resolves contract key locations to ZK artifacts across a set of compiled-contract sources, as
+needed for a cross-contract call (one proof per contract in the call tree).
 
-A cross-contract call transaction carries one proof per contract in the call tree, so proving
-requires artifacts for several compiled contracts, keyed by `(contractAddress, circuitId)`. No
-registration of addresses is required: the binding is *derived* by joining on the verifier key.
-Each location embeds the SHA-256 of the call's deployed verifier key (known at transaction
-assembly from the contract's resolved on-chain state), and resolution selects the source whose
-local verifier key for the circuit matches. The join is sound because it is the predicate the
-chain itself enforces — a proof must verify against the deployed key — and it makes the
-resolution immune to redeploys, multiple deployments of one contract, and circuit-name
-collisions across contracts.
-
-The sources are the per-contract [ZKConfigProvider](ZKConfigProvider.md)s the application already constructs. The
-location→source binding and each source's verifier-key hashes are memoized; the (potentially
-multi-MB) artifacts themselves are re-fetched from the bound source rather than retained, so the
-registry's memory does not grow with the number of distinct locations resolved.
+Pass one [ZKConfigProvider](ZKConfigProvider.md) per compiled contract the application can call to the
+constructor; no addresses. A location names the hash of the deployed verifier key, and the registry picks the
+source whose verifier key for the circuit matches, so redeploys, several deployments of one
+contract and circuit-name collisions all resolve correctly. Bindings and key hashes are
+memoized; artifacts are fetched again from the bound source, not kept. See ADR 0030.
 
 ## Constructors
 
@@ -68,7 +59,7 @@ Resolves the ZK artifacts for a structured contract key.
 
 ##### location
 
-[`ContractKeyLocation`](https://github.com/midnightntwrk/midnight-sdk)
+[`ContractKeyLocation`](https://github.com/midnightntwrk/compact-js)
 
 The contract address, circuit, and deployed verifier key hash to resolve.
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -12,7 +12,7 @@ The updated states resulting from executing a contract constructor.
 
 ### C
 
-`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract$1.Any`](https://github.com/midnightntwrk/compact-js)
 
 ## Properties
 
@@ -20,11 +20,8 @@ The updated states resulting from executing a contract constructor.
 
 > `readonly` **era**: `"v9"`
 
-The pipeline that produced this result: always ledger 9 here.
-
-Read off the compiled artifact, NEVER off a transaction record — the two
-facts disagree after the fork, and only this one says which module the
-objects in this result came from.
+The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+not a transaction record (see ADR 0011).
 
 ***
 
@@ -38,7 +35,7 @@ The public state resulting from executing the contract constructor.
 
 ### nextPrivateState
 
-> `readonly` **nextPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+> `readonly` **nextPrivateState**: [`PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 The private state resulting from executing the contract constructor.
 

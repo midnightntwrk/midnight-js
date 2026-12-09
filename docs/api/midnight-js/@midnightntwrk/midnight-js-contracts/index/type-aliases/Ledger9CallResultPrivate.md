@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v5.0.3**](../../../../README.md)
+[**Midnight.js API Reference v6.0.0**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Type Alias: Ledger9CallResultPrivate\<C, PCK\>
 
-> **Ledger9CallResultPrivate**\<`C`, `PCK`\> = [`CallResultPrivateBase`](../../../midnight-js/types/interfaces/CallResultPrivateBase.md)\<[`Contract.CircuitReturnType`](https://github.com/midnightntwrk/midnight-sdk)\<`C`, `PCK`\>, [`Contract.PrivateState`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>\>
+> **Ledger9CallResultPrivate**\<`C`, `PCK`\> = [`CallResultPrivateBase`](../../../midnight-js/types/interfaces/CallResultPrivateBase.md)\<[`Contract.CircuitReturnType`](https://github.com/midnightntwrk/compact-js)\<`C`, `PCK`\>, [`Contract.PrivateState`](https://github.com/midnightntwrk/compact-js)\<`C`\>\>
 
 The private (sensitive) portions of the call result.
 
@@ -14,21 +14,16 @@ The private (sensitive) portions of the call result.
 
 ### C
 
-`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/midnight-sdk)
+`C` *extends* [`Contract.Any`](https://github.com/midnightntwrk/compact-js)
 
 ### PCK
 
-`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/midnight-sdk)\<`C`\>
+`PCK` *extends* [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
 
 ## Remarks
 
-**Privacy-sensitive type.** Every field on this type carries data the
-zero-knowledge proofs were designed to keep confidential: the ZK-aligned
-circuit input/output, the private transcript outputs from witness calls,
-the JS-typed circuit result, the next private state, and the next Zswap
-local state.
-
-Application code must not log, serialize, or transmit instances of this
-type. If a non-sensitive subset of the call result is needed (for example,
-the JS `result` value alone), extract that field explicitly rather than
-passing the whole object across a trust boundary.
+**Privacy-sensitive type.** Every field on this type carries data the zero-knowledge proofs were
+designed to keep confidential: the ZK-aligned circuit input/output, the private transcript
+outputs from witness calls, the JS-typed circuit result, the next private state, and the next
+Zswap local state. Do not log, serialize or transmit it; see
+`docs/guides/privacy-sensitive-results.md`.
