@@ -216,6 +216,29 @@ HTTP errors throw with details about the failed request:
 Failed Proof Server response: url="http://localhost:6300/prove", code="500", status="Internal Server Error"
 ```
 
+When the server explains a rejection in the response body, the body is not part of that message: it is
+carried on the error's `cause` instead, so it passes through the contracts layer's redaction like any
+other provider cause (a "bad input" answer can echo parts of the proving request). The body is
+server-controlled text, so at most 1,000 characters of it are carried, with an ellipsis marking the cut.
+
+Because the error then has a `cause`, a contract call (`deployContract`, `callTx`, ...) reports it as
+`ProviderFailedError` (code `MIDNIGHT_JS_C_PROVIDER_FAILED`), with the redacted `ProofServerError` and its
+`MIDNIGHT_JS_PR_PROOF_SERVER_REFUSED` code on `cause`. A rejection with an empty body still arrives as
+`ProofServerError` itself, so check both:
+
+```typescript
+const refused = (e: unknown): boolean =>
+  hasErrorCode(e, PROVIDER_ERROR_CODES.PROOF_SERVER_REFUSED) ||
+  (e instanceof ProviderFailedError && hasErrorCode(e.cause, PROVIDER_ERROR_CODES.PROOF_SERVER_REFUSED));
+```
+
+A request that runs into the configured timeout — while waiting for the answer or while reading it —
+is reported as a timeout, with the original failure on `cause`:
+
+```
+Proof Server request timed out after 300000 ms: url="http://localhost:6300/prove"
+```
+
 ## Exports
 
 ```typescript
