@@ -25,7 +25,7 @@ Removed in the next major release.
 | `RETAINED_LEDGER_ERAS` | `@midnightntwrk/midnight-js-protocol/version` | ``LEDGER_ERAS.filter((era): era is Exclude<LedgerEra, CurrentLedgerEra> => era !== CURRENT_LEDGER_ERA)`` |
 | `LogLevel` | `@midnightntwrk/midnight-js-types` | nothing; the framework does not read log levels |
 | `LoggerProvider.isLevelEnabled` | `@midnightntwrk/midnight-js-types` | nothing; the framework never calls it |
-| `@midnightntwrk/midnight-js-logger-provider` | whole package | a pino instance, or any `MidnightLogger` |
+| `@midnightntwrk/midnight-js-logger-provider` | whole package | a pino instance, or your own object implementing the `LoggerProvider` interface from `@midnightntwrk/midnight-js-types` |
 
 ## Changed behaviour (no signature change)
 
@@ -67,7 +67,7 @@ later. A `ttlSeconds` above the chain's `global_ttl` is now refused before provi
 |--------|--------|--------|
 | 404 / HTML fallback | missing | missing |
 | 401 / 403 on `contract-info.json` | missing → `EraMismatchError('artifact-era-undeclared')` | `ZkArtifactFetchError` |
-| 401 / 403 on `contract-manifest.json` | cached as "no manifest" | `ZkArtifactFetchError`, not cached |
+| 401 / 403 on `contract-manifest.json` | cached as "no manifest" | `ZkArtifactIntegrityError` on key and ZKIR reads (none with `verify: 'off'` and no `expectedManifestHash`: the manifest is not read), `ZkArtifactFetchError` on the runtime-version read; not cached |
 
 ### `logger-provider` (`@midnightntwrk/midnight-js-logger-provider`)
 

@@ -247,7 +247,8 @@ export const createProofProviderFromProvingProviders = (provingProviders: Provin
 
 /**
  * Creates a {@link ProofProvider} from a v9 {@link ProvingProvider}.
- * The returned provider proves transactions using the initial cost model.
+ * The returned provider proves transactions with `costModel`, or the initial
+ * cost model when none is given.
  *
  * The returned provider serves v9 only — `supportedEras` says so — and refuses
  * a v8 handle with `ProviderEraUnsupportedError`. It also rejects any

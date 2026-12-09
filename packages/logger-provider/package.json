@@ -2,7 +2,7 @@
   "name": "@midnightntwrk/midnight-js-logger-provider",
   "version": "6.0.0",
   "type": "module",
-  "description": "MidnightJS module for configuring an application specific pino logger",
+  "description": "Deprecated: forwards calls to a pino logger. Pass pino directly as loggerProvider instead",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {

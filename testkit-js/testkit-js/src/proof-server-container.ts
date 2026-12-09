@@ -64,7 +64,8 @@ export class DynamicProofServerContainer implements ProofServerContainer {
    * Starts a new proof server container.
    * @param {Logger} logger - Logger instance for recording operations
    * @param {string} [maybeUID] - Optional unique identifier for the container
-   * @param {string} [maybeNetworkId] - Optional network ID for the container
+   * @param {string} [maybeNetworkId] - Optional value passed to Docker Compose as `NETWORK_ID`
+   *   (default `'undeployed'`); the bundled `proof-server.yml` does not use it
    * @returns {Promise<DynamicProofServerContainer>} A promise that resolves to the new container instance
    */
   static async start(logger: Logger, maybeUID?: string, maybeNetworkId?: string): Promise<DynamicProofServerContainer> {

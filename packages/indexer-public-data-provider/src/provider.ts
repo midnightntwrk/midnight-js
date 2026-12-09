@@ -313,8 +313,9 @@ export class IndexerPublicDataProvider implements PublicDataProvider {
   }
 
   /**
-   * Reads the deploy's record, or the latest update's record when the contract
-   * has been updated. The record keeps the encoding its block wrote: a v8-era
+   * Reads the deploy's record, or the update's record when the contract's latest
+   * action is an update. When a call follows the update, it reads the deploy's
+   * record again. The record keeps the encoding its block wrote: a v8-era
    * record comes back as its stored bytes, never translated to the v9 encoding.
    */
   queryDeployContractState(contractAddress: ContractAddress): Promise<ContractStateRead | null> {

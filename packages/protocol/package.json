@@ -2,7 +2,7 @@
   "name": "@midnightntwrk/midnight-js-protocol",
   "version": "6.0.0",
   "type": "module",
-  "description": "Protocol type re-exports for midnight-js framework",
+  "description": "Era-named Midnight protocol re-exports, ledger era facade and protocol errors for the midnight-js framework",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {

@@ -30,7 +30,6 @@
     "build-dev": "turbo build && yarn build",
     "e2e": "docker compose -f ../compose.yml pull --policy missing && DEBUG='testcontainers:compose' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.config.ts run",
     "e2e-debug": "docker compose -f ../compose.yml pull --policy missing && DEBUG='testcontainers:containers' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.config.ts run",
-    "e2e-testnet": "MN_TEST_ENVIRONMENT=testnet-02 DEBUG='testcontainers:compose' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.config.ts run",
     "e2e-single": "docker compose -f ../compose.yml pull --policy missing && DEBUG='testcontainers:*' NODE_OPTIONS=--experimental-vm-modules vitest --config vitest.single.config.ts run",
     "compact-copy": "mkdir -p ./dist/contract/ && cp -Rf ./src/contract/compiled ./dist/contract",
     "compact": "rimraf ./src/contract/compiled && yarn fetch-compactc && yarn compact-counter && yarn compact-simple && yarn compact-counter-clone && yarn compact-block-time && yarn compact-unshielded && yarn compact-shielded && yarn compact-shielded-fallible && yarn compact-fee-mint && yarn compact-double-counter && yarn compact-events && yarn compact-private-counter && yarn compact-vault && yarn compact-vault-caller",

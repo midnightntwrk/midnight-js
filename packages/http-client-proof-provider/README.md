@@ -15,10 +15,10 @@ import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-
 import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
 import { Transaction } from '@midnightntwrk/ledger-v9';
 
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider
-);
+});
 
 // A transaction is passed to a provider as a handle that carries its era.
 // The proven handle comes back in the same era.
@@ -29,11 +29,17 @@ const ledgerProvenTx = provenTx.deserialize({ v9: Transaction });
 
 ## Configuration
 
-| Option             | Required | Default  | Description                                    |
-| ------------------ | -------- | -------- | ---------------------------------------------- |
-| `url`              | ✓        | -        | Proof server URL (http/https only)             |
-| `zkConfigProvider` | ✓        | -        | Provider for ZK configuration artifacts        |
-| `timeout`          |          | `300000` | Request timeout in milliseconds (5 minutes)    |
+`httpClientProofProvider` takes one `HttpClientProofProviderOptions` object:
+
+| Option             | Required | Default  | Description                                               |
+| ------------------ | -------- | -------- | --------------------------------------------------------- |
+| `url`              | ✓        | -        | Proof server URL (http/https only)                        |
+| `zkConfigProvider` | ✓        | -        | `ZKConfigProvider` or `ZKConfigRegistry` for ZK artifacts |
+| `timeout`          |          | `300000` | Request timeout in milliseconds (5 minutes)               |
+| `headers`          |          | `{}`     | Extra HTTP headers sent with every proof server request   |
+
+The positional form `httpClientProofProvider(url, zkConfigProvider, config?)` is
+deprecated. Use the object form above.
 
 ## Architecture
 
@@ -54,10 +60,10 @@ Use `httpClientProofProvider` for most use cases. It handles complete transactio
 ```typescript
 import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
 
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider
-);
+});
 
 const provenTx = await proofProvider.proveTx(unprovenTx);
 ```
@@ -102,16 +108,24 @@ you need both eras.
 ### ProvingProvider (Low-Level)
 
 ```typescript
-check(serializedPreimage: Uint8Array, keyLocation: string): Promise<(bigint | undefined)[]>
+check(serializedPreimage: Uint8Array, keyLocation: string, overrideTimeout?: number): Promise<(bigint | undefined)[]>
 ```
 
 Validates circuit inputs before proof generation.
 
 ```typescript
-prove(serializedPreimage: Uint8Array, keyLocation: string, overwriteBindingInput?: bigint): Promise<Uint8Array>
+prove(
+  serializedPreimage: Uint8Array,
+  keyLocation: string,
+  overwriteBindingInput?: bigint,
+  overrideTimeout?: number
+): Promise<Uint8Array>
 ```
 
 Generates a zero-knowledge proof for a circuit.
+
+`httpClientProvingProvider` returns a `TimeoutAwareProvingProvider`. The optional
+`overrideTimeout` replaces the configured timeout for that one request.
 
 ## URL Configuration
 
@@ -120,30 +134,30 @@ The provider supports complex URL configurations including path prefixes and que
 ### Path Prefix
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300/api/v1',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300/api/v1',
   zkConfigProvider
-);
+});
 // Endpoints: /api/v1/check, /api/v1/prove
 ```
 
 ### Query Parameters
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300?token=your-api-key',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300?token=your-api-key',
   zkConfigProvider
-);
+});
 // Endpoints: /check?token=your-api-key, /prove?token=your-api-key
 ```
 
 ### Combined Path and Query
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300/api/v1?token=your-api-key&env=production',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300/api/v1?token=your-api-key&env=production',
   zkConfigProvider
-);
+});
 // Endpoints: /api/v1/check?token=your-api-key&env=production
 ```
 
@@ -160,15 +174,22 @@ const proofProvider = httpClientProofProvider(
 ## Timeout Configuration
 
 ```typescript
-const proofProvider = httpClientProofProvider(
-  'http://localhost:6300',
+const proofProvider = httpClientProofProvider({
+  url: 'http://localhost:6300',
   zkConfigProvider,
-  { timeout: 60000 } // 60 seconds
-);
+  timeout: 60000 // 60 seconds
+});
 ```
 
 The timeout applies to each HTTP request to the proof server (`/check` or `/prove`), and covers every retry
 and every wait between retries. When it runs out, the request stops at once and is not retried.
+
+To use another timeout for one `proveTx` call, pass it in `proveTxConfig`. It overrides the configured
+timeout for every request of that call:
+
+```typescript
+const provenTx = await proofProvider.proveTx(unprovenTx, { timeout: 120000 });
+```
 
 ## Retry Behavior
 
@@ -205,7 +226,7 @@ Only `http:` and `https:` protocols are supported.
 
 ```typescript
 // Throws InvalidProtocolSchemeError
-httpClientProofProvider('ws://localhost:6300', zkConfigProvider);
+httpClientProofProvider({ url: 'ws://localhost:6300', zkConfigProvider });
 ```
 
 ### Server Errors
@@ -246,11 +267,13 @@ import {
   // High-level: Transaction proving
   httpClientProofProvider,
   DEFAULT_CONFIG,
+  type HttpClientProofProviderOptions,
 
   // Low-level: Circuit proving
   httpClientProvingProvider,
   DEFAULT_TIMEOUT,
-  type ProvingProviderConfig
+  type ProvingProviderConfig,
+  type TimeoutAwareProvingProvider
 } from '@midnightntwrk/midnight-js-http-client-proof-provider';
 ```
 
@@ -291,7 +314,7 @@ import {
 │  │                           │                  │        │        │
 │  │                           ▼                  ▼        │        │
 │  │                    ┌─────────────────────────────┐    │        │
-│  │                    │ Retry Logic (3 attempts)    │    │        │
+│  │                    │ Retry Logic (4 attempts)    │    │        │
 │  │                    │ Exponential backoff         │    │        │
 │  │                    └─────────────────────────────┘    │        │
 │  └──────────────────────────────────────────────────────┘        │
