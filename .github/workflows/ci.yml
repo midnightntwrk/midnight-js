@@ -38,6 +38,7 @@ jobs:
       build_mn_js: ${{ steps.build-targets.outputs.midnight-js }}
       build_t_js: ${{ steps.build-targets.outputs.testkit-js }}
       build_consumer_e2e: ${{ steps.build-targets.outputs.consumer-e2e }}
+      build_browser_e2e: ${{ steps.build-targets.outputs.browser-e2e }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
@@ -78,6 +79,8 @@ jobs:
               - 'testkit-js/**'
             consumer-e2e:
               - 'consumer-e2e/**'
+            browser-e2e:
+              - 'e2e-tests/browser/**'
 
   ci-midnightjs:
     needs: ci
@@ -89,7 +92,7 @@ jobs:
       # stays inside that directory skips the lint it is the sole subject of,
       # while still spending 13 minutes per Hard fork shard discovering the same
       # defect at runtime.
-      should_run: ${{ needs.ci.outputs.build_mn_js == 'true' || needs.ci.outputs.build_consumer_e2e == 'true' || needs.ci.outputs.build_shared == 'true' }}
+      should_run: ${{ needs.ci.outputs.build_mn_js == 'true' || needs.ci.outputs.build_consumer_e2e == 'true' || needs.ci.outputs.build_browser_e2e == 'true' || needs.ci.outputs.build_shared == 'true' }}
       should_prerelease: ${{
           !inputs.publish_stable && github.event_name != 'schedule' &&
           (github.ref_name == 'main' || contains(github.event.head_commit.message, '[do_publish]') || github.event_name == 'workflow_dispatch')
@@ -104,6 +107,13 @@ jobs:
     with:
       should_run: ${{ needs.ci.outputs.build_consumer_e2e == 'true' || needs.ci.outputs.build_mn_js == 'true' || needs.ci.outputs.build_shared == 'true' }}
     uses: ./.github/workflows/ci-consumer-e2e.yml
+
+  runtimes:
+    needs: ci
+    name: Runtimes
+    with:
+      should_run: ${{ needs.ci.outputs.build_browser_e2e == 'true' || needs.ci.outputs.build_mn_js == 'true' || needs.ci.outputs.build_shared == 'true' }}
+    uses: ./.github/workflows/ci-runtimes.yml
 
   # The fork-crossing gate: blocking, and expected green -- a red shard is a
   # regression to investigate, never a known state to wave through. The path
@@ -178,7 +188,7 @@ jobs:
   # and the integrity of the published packages attached.
   publish:
     name: Publish release
-    needs: [ci-midnightjs, ci-testkit, consumer-e2e, hardfork, detect-release]
+    needs: [ci-midnightjs, ci-testkit, consumer-e2e, runtimes, hardfork, detect-release]
     if: needs.detect-release.outputs.is_release == 'true' && github.repository == 'midnightntwrk/midnight-js'
     runs-on: ubuntu-latest
     environment: npm-publish-stable
@@ -327,7 +337,7 @@ jobs:
   # npm matches the calling workflow filename against each package's trusted publisher.
   publish-manual:
     name: Publish current main
-    needs: [ci-midnightjs, ci-testkit, consumer-e2e, hardfork]
+    needs: [ci-midnightjs, ci-testkit, consumer-e2e, runtimes, hardfork]
     if: github.repository == 'midnightntwrk/midnight-js' && github.event_name == 'workflow_dispatch' && inputs.publish_stable
     runs-on: ubuntu-latest
     environment: npm-publish-stable

@@ -31,7 +31,7 @@ jobs:
       # the Consumer E2E and Hard fork lanes EXECUTE. Until this list named it,
       # an undeclared binding shipped and cost a 13-minute shard to find (#1288,
       # fixed in `1d9d0ebc`).
-      yarn_lint_paths: ./packages .github/scripts ./consumer-e2e
+      yarn_lint_paths: ./packages .github/scripts ./consumer-e2e ./e2e-tests
     secrets: inherit
 
   cd-prerelease:

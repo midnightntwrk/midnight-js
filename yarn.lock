@@ -353,6 +353,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@blazediff/core@npm:1.10.0":
+  version: 1.10.0
+  resolution: "@blazediff/core@npm:1.10.0"
+  checksum: 10/881406f8aaa28b7c1507f1631a6339811017c3bea789410eac16b9a02800824e8b756c560ee747ebb55454086c006b1d92249bf6c50791fc9b13f3dcd59c486f
+  languageName: node
+  linkType: hard
+
 "@cacheable/memory@npm:^2.2.0":
   version: 2.2.0
   resolution: "@cacheable/memory@npm:2.2.0"
@@ -2148,6 +2155,7 @@ __metadata:
     "@rollup/plugin-typescript": "npm:^12.3.1"
     "@tsconfig/node24": "npm:^24.0.6"
     "@types/node": "npm:^24.0.0"
+    "@vitest/browser-playwright": "npm:5.1.1"
     "@vitest/coverage-v8": "npm:^5.1.1"
     "@vitest/ui": "npm:^5.1.1"
     "@yarnpkg/types": "npm:^4.0.1"
@@ -2163,6 +2171,7 @@ __metadata:
     husky: "npm:^9.1.7"
     lint-staged: "npm:^17.6.1"
     pinst: "npm:^3.0.0"
+    playwright: "npm:^1.65.2"
     pnpm: "npm:12.22.0"
     prettier: "npm:^3.10.1"
     rollup: "npm:^4.68.2"
@@ -2174,6 +2183,7 @@ __metadata:
     typescript: "npm:^6.0.3"
     typescript-eslint: "npm:^8.73.0"
     vite: "npm:^8.3.8"
+    vite-plugin-wasm: "npm:^3.6.0"
     vitest: "npm:^5.1.1"
     yaml: "npm:^2.9.1"
   languageName: unknown
@@ -4676,6 +4686,42 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@vitest/browser-playwright@npm:5.1.1":
+  version: 5.1.1
+  resolution: "@vitest/browser-playwright@npm:5.1.1"
+  dependencies:
+    "@vitest/browser": "npm:5.1.1"
+    "@vitest/mocker": "npm:5.1.1"
+    tinyrainbow: "npm:^3.2.0"
+  peerDependencies:
+    playwright: "*"
+    vitest: 5.1.1
+  peerDependenciesMeta:
+    playwright:
+      optional: false
+  checksum: 10/81b24228bfc685b2bc45fe955aa20c8ec3ce666fc8fb6477f9e31d69dcc600c0366cae8a0efbada65bd07c3c55c223c91c72d4f7e5f96eb9f6b50f804fbfc017
+  languageName: node
+  linkType: hard
+
+"@vitest/browser@npm:5.1.1":
+  version: 5.1.1
+  resolution: "@vitest/browser@npm:5.1.1"
+  dependencies:
+    "@blazediff/core": "npm:1.10.0"
+    "@vitest/mocker": "npm:5.1.1"
+    "@vitest/ui": "npm:5.1.1"
+    "@vitest/utils": "npm:5.1.1"
+    magic-string: "npm:^1.4.5"
+    pngjs: "npm:^7.0.0"
+    sirv: "npm:^3.0.2"
+    tinyrainbow: "npm:^3.2.0"
+    ws: "npm:^8.22.1"
+  peerDependencies:
+    vitest: 5.1.1
+  checksum: 10/56ee2b8ce4662d787f908796fdfeae8de37c5fabb8ec43d8dce522987957839ddab64e146ea9dfe04b51de53fe13fbde6d4235954e834cf0398c7874f4bc97bd
+  languageName: node
+  linkType: hard
+
 "@vitest/coverage-v8@npm:^5.1.1":
   version: 5.1.1
   resolution: "@vitest/coverage-v8@npm:5.1.1"
@@ -4769,7 +4815,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/ui@npm:^5.1.1":
+"@vitest/ui@npm:5.1.1, @vitest/ui@npm:^5.1.1":
   version: 5.1.1
   resolution: "@vitest/ui@npm:5.1.1"
   dependencies:
@@ -9819,6 +9865,33 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:1.65.2":
+  version: 1.65.2
+  resolution: "playwright-core@npm:1.65.2"
+  bin:
+    playwright-core: cli.js
+  checksum: 10/e48bdde4e248473231283b530ab90e95fd671e6e63a71676d73ec686aa92d9760ba21381beb84548079c264d836863f3a047df8d9604e716ba8f819a24f45b56
+  languageName: node
+  linkType: hard
+
+"playwright@npm:^1.65.2":
+  version: 1.65.2
+  resolution: "playwright@npm:1.65.2"
+  dependencies:
+    playwright-core: "npm:1.65.2"
+  bin:
+    playwright: cli.js
+  checksum: 10/b688daed233962af11b5f722f715330bb4db52cdfc6d9f5f760ce5614ca5adc0fa2663a4f122e3878859711d27cd59da51210907486f6c9db81379ec2eed3b8f
+  languageName: node
+  linkType: hard
+
+"pngjs@npm:^7.0.0":
+  version: 7.0.0
+  resolution: "pngjs@npm:7.0.0"
+  checksum: 10/e843ebbb0df092ee0f3a3e7dbd91ff87a239a4e4c4198fff202916bfb33b67622f4b83b3c29f3ccae94fcb97180c289df06068624554f61686fe6b9a4811f7db
+  languageName: node
+  linkType: hard
+
 "pnpm@npm:12.22.0":
   version: 12.22.0
   resolution: "pnpm@npm:12.22.0"
@@ -11853,6 +11926,15 @@ __metadata:
   version: 0.5.0
   resolution: "verkit@npm:0.5.0"
   checksum: 10/82efcb8da3d8e20d8745a51ab6500046651297ff6446ea83ca83ee4d1f610347a4d4553adf9c74d483814ad6752e3eec8250313c32912f853ea34fd31203dbec
+  languageName: node
+  linkType: hard
+
+"vite-plugin-wasm@npm:^3.6.0":
+  version: 3.6.0
+  resolution: "vite-plugin-wasm@npm:3.6.0"
+  peerDependencies:
+    vite: ^2 || ^3 || ^4 || ^5 || ^6 || ^7 || ^8
+  checksum: 10/404e8aab51ba35db1599f84da53a1d123e158bd6f41ea1ce9000ab660af171c62d3ed305ae0366e593eb2201157917f0cfb1c287334abbb4690a3ad94aeae5b1
   languageName: node
   linkType: hard
 

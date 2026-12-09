@@ -450,5 +450,18 @@ export default tseslint.config(
       }
     }
   },
+  {
+    // Runs inside real browsers, so `no-undef` needs the web globals it uses.
+    files: ['e2e-tests/browser/*.browser-test.mjs'],
+    languageOptions: {
+      globals: {
+        Blob: 'readonly',
+        CompressionStream: 'readonly',
+        crypto: 'readonly',
+        Response: 'readonly',
+        TextEncoder: 'readonly'
+      }
+    }
+  },
   prettierConfig
 );

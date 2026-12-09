@@ -1,0 +1,89 @@
+name: CI - Runtimes
+
+# The only lanes that run the framework somewhere other than the `.nvmrc` Node:
+# real browser engines, and the oldest Node the packages declare in `engines`.
+# @see docs/adr/0031-declare-runtime-support-in-tiers.md
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      should_run:
+        required: true
+        type: string
+
+jobs:
+  browser:
+    name: Browser bundle and engines
+    if: inputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+        with:
+          cache-key-prefix: 'turbo-runtimes'
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # The harness loads `dist`, as a dApp does.
+      - name: Build
+        run: yarn build:core
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Install browser engines
+        run: yarn playwright install --with-deps chromium firefox webkit
+
+      - name: Run the browser bundle check and tests
+        run: yarn test:browser-e2e
+
+  node-minimum:
+    name: Minimum Node.js
+    if: inputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Keep equal to `engines.node` in the package manifests.
+      MINIMUM_NODE: '22.12.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+
+      # No turbo cache: its key has no Node version, so it would hand this job
+      # output built under the `.nvmrc` Node.
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+        with:
+          turbo-cache: 'false'
+
+      - name: Switch to the minimum Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ env.MINIMUM_NODE }}
+
+      - name: Check the Node.js version
+        run: |
+          actual="$(node --version)"
+          if [ "$actual" != "v${MINIMUM_NODE}" ]; then
+            echo "::error::expected Node v${MINIMUM_NODE}, got ${actual}"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Build
+        run: yarn build:core --force
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # `vitest` directly, not the `test` scripts: one of them starts with
+      # `graphql-codegen --check`, a development tool that needs a newer Node.js.
+      - name: Run unit tests
+        run: yarn workspaces foreach -R --from './packages/*' exec vitest run

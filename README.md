@@ -206,6 +206,34 @@ The `LevelPrivateStateProvider` encrypts all private state data at rest using:
 | Iterations | 600,000 |
 | Password Minimum | 16 characters |
 
+## Supported runtimes
+
+A runtime is listed as tested only when CI runs the code on it. See
+[ADR 0031](docs/adr/0031-declare-runtime-support-in-tiers.md).
+
+| Runtime | Status | What CI runs |
+| --- | --- | --- |
+| Node.js 24 (the `.nvmrc` version) | Tested | All unit, integration and end-to-end tests |
+| Node.js 22.12 (the minimum in `engines`) | Tested | Unit tests of `packages/*` |
+| Chromium, Firefox, WebKit | Tested | Every browser entry point loads; the ledger WebAssembly, private state storage and subscription decompression run |
+| Mobile profiles of Chromium and WebKit | Emulated | The same tests with a mobile viewport, user agent and touch. Not a mobile browser |
+| Anything else, including browsers on real mobile devices | Unverified | Nothing |
+
+In a browser:
+
+- Bundle with WebAssembly support. CI uses Vite with `vite-plugin-wasm`. See the
+  [Vite and WASM guide](docs/guides/vite-wasm-resolution.md).
+- The browser must provide WebAssembly, `DecompressionStream`, Web Crypto and IndexedDB.
+- Known gap: a Bech32m coin or encryption public key fails to decode unless the dApp
+  defines `globalThis.Buffer` (from the `buffer` package). The cause is in
+  `@midnightntwrk/wallet-sdk-address-format`.
+
+`@midnightntwrk/midnight-js-compact`, `@midnightntwrk/midnight-js-node-zk-config-provider`
+and `@midnightntwrk/testkit-js` are for Node.js only.
+
+Run the browser checks locally with `yarn build:core`, `yarn playwright install chromium firefox webkit`
+and `yarn test:browser-e2e`.
+
 ## Development
 
 ### Prerequisites
@@ -330,7 +358,7 @@ New functionality must include unit and integration tests (TDD — tests first).
 
 #### Interoperability
 
-- Isomorphic design supporting both browser and Node.js environments
+- Runs on Node.js and in browsers; see [Supported runtimes](#supported-runtimes)
 - Supports different Midnight networks (TestNet, MainNet)
 
 #### Reusability
