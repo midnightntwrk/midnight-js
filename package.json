@@ -30,7 +30,7 @@
     "it": "turbo run it",
     "test:workflow-scripts": "vitest run --config .github/scripts/vitest.config.mjs",
     "test:consumer-e2e": "vitest run --config e2e-tests/consumer/vitest.config.mjs",
-    "test:browser-e2e": "vite build --config e2e-tests/browser/vite.config.mjs && vitest run --config e2e-tests/browser/vitest.config.mjs",
+    "test:browser-e2e": "node e2e-tests/browser/bundle-check.mjs && vitest run --config e2e-tests/browser/vitest.config.mjs",
     "e2e": "turbo run e2e",
     "e2e-single": "turbo run e2e-single",
     "check": "turbo run check && yarn lint && yarn constraints",
