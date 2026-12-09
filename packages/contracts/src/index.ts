@@ -104,7 +104,9 @@ export {
   type Ledger8NotStoredStage,
   Ledger8SigningKeyError,
   type Ledger8SigningKeyReason,
-  Ledger8UnconfirmedError
+  Ledger8UnconfirmedError,
+  Ledger9NotStoredError,
+  Ledger9UnconfirmedError
 } from './errors';
 // The ledger 8 types, flat: a dApp's declaration emit can name only flat exports (TS4023; ADR 0018).
 export type {
