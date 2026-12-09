@@ -55,7 +55,8 @@ import {
  * Two variants, because a call does not always need private state. The variant WITHOUT
  * `privateStateProvider` is valid only for options that name no
  * `privateStateId`; naming one without the provider is refused with
- * {@link IncompleteCallTxPrivateStateConfig} before any provider is touched.
+ * {@link IncompleteCallTxPrivateStateConfig} after only the ZK config provider has been asked for
+ * the artifact's era, and before anything is built.
  *
  * @see {@link OverloadTyping} for why that run-time refusal is what makes the
  * narrowing inside these functions sound.
@@ -191,7 +192,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  *        existing transaction scope.
  *
  * @returns A `Promise` that resolves with the finalized transaction data for the invocation of
- *         `circuitId` on `contract` with the given `args`; or rejects with an error if the invocation fails.
+ *         `circuitId` on `compiledContract` with the given `args`; or rejects with an error if the invocation fails.
  *
  * @throws {TxFailedError} When the chain records the call with a non-success status. It carries the
  *         record, the circuit id and the computed private state on `privateState`; nothing is stored.

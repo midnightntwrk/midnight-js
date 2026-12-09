@@ -54,7 +54,7 @@ const pattern1Extract = (match: RegExpExecArray): ExtractedInfo => {
  * Sources share the same `serialize` Rust crate, so error message formats are identical.
  * Order matters — more specific patterns come first; first match wins.
  *
- * Patterns sourced from `midnight-ledger` repo audit (spec §7.1):
+ * Patterns sourced from an audit of the `midnight-ledger` repo:
  *  - `serialize/src/deserializable.rs`, `serialize/src/util.rs`
  *  - `serialize-macros/src/lib.rs`
  *  - `ledger/src/structure.rs`, `ledger/src/error.rs`

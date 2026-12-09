@@ -24,7 +24,7 @@
  * the underlying package is bumped.
  */
 export const SOURCE_PACKAGES = {
-  ledger: '@midnight-ntwrk/ledger',
+  ledger: '@midnightntwrk/ledger',
   compactRuntime: '@midnight-ntwrk/compact-runtime',
-  onchainRuntime: '@midnight-ntwrk/onchain-runtime'
+  onchainRuntime: '@midnightntwrk/onchain-runtime'
 } as const;

@@ -22,8 +22,8 @@ import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
  * chain, so this table is the only place the association exists, and only the application has it.
  *
  * Each entry is a thunk over a literal `import()` specifier, so a bundler sees every edge, splits
- * the chunk, and fetches an implementation only if a call actually reaches it. Build tooling
- * generates the table; nothing here executes an entry.
+ * the chunk, and fetches an implementation only if a call actually reaches it. The application
+ * writes the table; nothing here executes an entry.
  */
 export type ModulesByAddress = ReadonlyMap<string, ModuleThunk>;
 

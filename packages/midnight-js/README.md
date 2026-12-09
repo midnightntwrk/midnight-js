@@ -28,6 +28,7 @@ const deployed = await contracts.deployContract(providers, {
 | `contracts`  | `@midnightntwrk/midnight-js-contracts`  | Contract deployment and interaction utilities   |
 | `types`      | `@midnightntwrk/midnight-js-types`      | Shared types, interfaces, and provider contracts|
 | `utils`      | `@midnightntwrk/midnight-js-utils`      | Hex encoding, address validation, and utilities |
+| `ledger9Protocol` | `@midnightntwrk/midnight-js-protocol/v9/compact-js` (part) | Ledger 9 `CompiledContract`, `ContractExecutable` and the `Contract` type |
 
 ## Ledger Era Vocabulary
 
@@ -90,7 +91,7 @@ try {
 }
 ```
 
-Both eras are worth handling explicitly, because the two reasons need different
+Both reasons are worth handling explicitly, because the two reasons need different
 responses: `'unknown'` means this framework build predates the network, and
 `'malformed'` means the wrong field was wired into the resolver.
 
@@ -120,7 +121,8 @@ too, so you can catch them and read their payload without a cast:
 | `StateDecodeFailedError` | `version` | contract-state bytes could not be read as that era |
 | `StateInconsistentError` | `version` | contract-state bytes were read as that era, but the state is internally inconsistent |
 | `UnknownLedgerEraError` | `requestedVersion` | the value names an era outside `LEDGER_ERAS`, or carries no era (`requestedVersion` is `undefined`: a pre-5.0.0 provider) |
-| `PayloadNotATransactionError` | none | a `v8` payload sent for proving was not a transaction |
+| `PayloadNotATransactionError` | none | bytes were not a transaction of the requested era and stage |
+| `ContractExecutionError` | `cause`, `errors` | a circuit or constructor execution failed, usually on a Compact `assert` |
 
 ### What importing the barrel loads
 
@@ -140,13 +142,14 @@ Each module is also available as a sub-path import for tree-shaking:
 import { deployContract, findDeployedContract } from '@midnightntwrk/midnight-js/contracts';
 import { type ProofProvider, type WalletProvider } from '@midnightntwrk/midnight-js/types';
 import { toHex, fromHex } from '@midnightntwrk/midnight-js/utils';
+import { CompiledContract } from '@midnightntwrk/midnight-js/protocol/v9';
 ```
 
 ## Exports
 
 ```typescript
 // Namespace imports (all modules)
-import { contracts, types, utils } from '@midnightntwrk/midnight-js';
+import { contracts, ledger9Protocol, types, utils } from '@midnightntwrk/midnight-js';
 
 // Ledger era vocabulary (named, not namespaced)
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js';
@@ -155,6 +158,7 @@ import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js';
 import { ... } from '@midnightntwrk/midnight-js/contracts';
 import { ... } from '@midnightntwrk/midnight-js/types';
 import { ... } from '@midnightntwrk/midnight-js/utils';
+import { ... } from '@midnightntwrk/midnight-js/protocol/v9';
 ```
 
 ## Resources

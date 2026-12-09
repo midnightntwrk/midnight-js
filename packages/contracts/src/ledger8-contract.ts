@@ -302,16 +302,6 @@ export type Ledger8CallOptionsWithInitialStates<C extends Ledger8Contract, PCK e
   };
 
 /**
- * The finalized data a ledger 8 call transaction resolves with.
- *
- * `txData` is era-tagged rather than single-era: the same ledger 8
- * contract is called as a v8 transaction before the fork and as a v9 keep-state
- * transaction after it, so the record it finalizes as carries the era that
- * produced it.
- *
- * @see {@link OverloadTyping} for the era-tagged provider methods that rule follows from.
- */
-/**
  * What a ledger 8 circuit's own return value narrows to.
  *
  * Derived through `infer` with a fallback rather than read off
