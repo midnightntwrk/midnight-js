@@ -49,7 +49,7 @@
     "@midnightntwrk/wallet-sdk-prover-client": "2.0.1",
     "@midnightntwrk/zkir-v3": "3.2.1",
     "@scure/bip39": "^2.4.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "buffer": "^6.0.3",
     "cross-fetch": "^4.1.0",
     "effect": "^3.22.1",
