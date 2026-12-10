@@ -14,6 +14,7 @@
 - [ ] Reviewer requested
 - [ ] Update README.md file (if relevant)
 - [ ] Update documentation (if relevant)
+- [ ] Design decisions are in an ADR or `docs/`, not in comments
 - [ ] No new todos introduced
 
 ## Links
