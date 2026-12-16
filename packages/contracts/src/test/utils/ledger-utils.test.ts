@@ -263,7 +263,7 @@ describe('ledger-utils', () => {
           contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
           circuitId,
           public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: emptyTranscript, partitionInputs: makePartitionInputs() },
-          private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs },
+          private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs },
           communicationCommitment: Option.none()
         }
       ],
@@ -296,7 +296,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(dummyContractAddress),
             circuitId: unregisteredCircuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: emptyTranscript, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -332,7 +332,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(dummyContractAddress),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: emptyTranscript, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -368,7 +368,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(sampleContractAddress()),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: emptyTranscript, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -459,6 +459,7 @@ describe('ledger-utils', () => {
               circuitId: 'deposit',
               public: { contractState: shieldedInitialState.data.state, publicTranscript: [], partitionedTranscript: [transcript, undefined], partitionInputs: makePartitionInputs() },
               private: {
+                innerProofs: [],
                 input: proofData.input,
                 output: proofData.output,
                 privateTranscriptOutputs: proofData.privateTranscriptOutputs
@@ -507,6 +508,7 @@ describe('ledger-utils', () => {
             circuitId: 'deposit',
             public: { contractState: shieldedInitialState.data.state, publicTranscript: [], partitionedTranscript: partitioned, partitionInputs: makePartitionInputs() },
             private: {
+              innerProofs: [],
               input: proofData.input,
               output: proofData.output,
               privateTranscriptOutputs: proofData.privateTranscriptOutputs
@@ -549,6 +551,7 @@ describe('ledger-utils', () => {
             circuitId: 'deposit',
             public: { contractState: shieldedInitialState.data.state, publicTranscript: [], partitionedTranscript: [transcript, undefined], partitionInputs: makePartitionInputs() },
             private: {
+              innerProofs: [],
               input: proofData.input,
               output: proofData.output,
               privateTranscriptOutputs: proofData.privateTranscriptOutputs
@@ -616,7 +619,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: partitioned, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -662,7 +665,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: partitioned, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -707,7 +710,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: partitioned, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -756,7 +759,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: partitioned, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -805,7 +808,7 @@ describe('ledger-utils', () => {
             contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
             circuitId,
             public: { contractState: contractState.data.state, publicTranscript: [], partitionedTranscript: partitioned, partitionInputs: makePartitionInputs() },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] },
             communicationCommitment: Option.none()
           }
         ],
@@ -870,7 +873,7 @@ describe('ledger-utils', () => {
         partitionedTranscript,
         partitionInputs: makePartitionInputs()
       },
-      private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [], zswapLocalState },
+      private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [], zswapLocalState },
       communicationCommitment: Option.none()
     });
 
@@ -1226,7 +1229,7 @@ describe('ledger-utils', () => {
               partitionedTranscript: [guaranteed, fallible] as PartitionedTranscript,
               partitionInputs: makePartitionInputs()
             },
-            private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs },
+            private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs },
             communicationCommitment: Option.none()
           }
         ],
@@ -1383,7 +1386,7 @@ describe('ledger-utils', () => {
             partitionedTranscript: calleeTranscripts,
             partitionInputs: makePartitionInputs()
           },
-          private: { input: callAlignedValue, output: callAlignedValue, privateTranscriptOutputs: [] },
+          private: { innerProofs: [], input: callAlignedValue, output: callAlignedValue, privateTranscriptOutputs: [] },
           communicationCommitment: Option.none()
         },
         {
@@ -1395,7 +1398,7 @@ describe('ledger-utils', () => {
             partitionedTranscript: rootTranscripts,
             partitionInputs: makePartitionInputs()
           },
-          private: { input: callAlignedValue, output: callAlignedValue, privateTranscriptOutputs: [] },
+          private: { innerProofs: [], input: callAlignedValue, output: callAlignedValue, privateTranscriptOutputs: [] },
           communicationCommitment: Option.none()
         }
       ];
@@ -1618,7 +1621,7 @@ describe('createUnprovenLedgerCallTx multi-call assembly', () => {
     contractAddress: PlatformContractAddress.ContractAddress(address),
     circuitId,
     public: { contractState: state.data.state, publicTranscript: [], partitionedTranscript: emptyTranscript, partitionInputs: makePartitionInputs() },
-    private: { input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] as AlignedValue[] },
+    private: { innerProofs: [], input: alignedValue, output: alignedValue, privateTranscriptOutputs: [] as AlignedValue[] },
     communicationCommitment: commitment
   });
 

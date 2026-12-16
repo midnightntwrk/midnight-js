@@ -7,6 +7,7 @@ name: CI - Consumer E2E
 # the framework is exercised the way a consumer installs it: inside the monorepo
 # every package resolves through one hoisted tree, so a retained-era dApp holding
 # `@midnight-ntwrk/compact-runtime@0.16` alongside the framework's own current line
+# (`@midnightntwrk/compact-runtime-v1` since upstream split the package)
 # cannot be represented at all.
 
 permissions:

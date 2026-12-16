@@ -36,7 +36,8 @@ const require = createRequire(import.meta.url);
 //   argv[3] the persona's own runtime, empty for this one -- it declares none
 //   argv[4] expected ledger 8 runtime
 //   argv[5] expected current runtime
-const [expectedLedger8Runtime, expectedCurrentRuntime] = process.argv.slice(4);
+const [expectedLedger8Runtime, expectedCurrentRuntime, LEDGER8_RUNTIME_PACKAGE, CURRENT_RUNTIME_PACKAGE] =
+  process.argv.slice(4);
 
 const failures = [];
 const observed = {};
@@ -48,10 +49,16 @@ const check = (label, actual, expected) => {
   }
 };
 
-/** The Compact runtime version a given package resolves, from that package's own position. */
-const runtimeSeenBy = (packageName) => {
+/**
+ * The Compact runtime version a given package resolves, from that package's own position.
+ *
+ * The runtime package name is a parameter because upstream split it: ledger 8
+ * codegen still emits `@midnight-ntwrk/compact-runtime`, while ledger 9 and the
+ * framework resolve `@midnightntwrk/compact-runtime-v1`. Two eras, two names.
+ */
+const runtimeSeenBy = (packageName, runtimePackage) => {
   const resolver = createRequire(require.resolve(`${packageName}/package.json`));
-  return require(resolver.resolve('@midnight-ntwrk/compact-runtime/package.json')).version;
+  return require(resolver.resolve(`${runtimePackage}/package.json`)).version;
 };
 
 // 1. Each wrapped contract resolves the runtime its own codegen demands. These are
@@ -59,8 +66,16 @@ const runtimeSeenBy = (packageName) => {
 if (!expectedLedger8Runtime || !expectedCurrentRuntime) {
   throw new Error('the harness did not pass both expected runtime versions');
 }
-check('ledger 8 contract sees runtime', runtimeSeenBy('@midnight-ntwrk/fork-ledger8-baseline'), expectedLedger8Runtime);
-check('current contract sees runtime', runtimeSeenBy('@midnight-ntwrk/fork-current-baseline'), expectedCurrentRuntime);
+check(
+  'ledger 8 contract sees runtime',
+  runtimeSeenBy('@midnight-ntwrk/fork-ledger8-baseline', LEDGER8_RUNTIME_PACKAGE),
+  expectedLedger8Runtime
+);
+check(
+  'current contract sees runtime',
+  runtimeSeenBy('@midnight-ntwrk/fork-current-baseline', CURRENT_RUNTIME_PACKAGE),
+  expectedCurrentRuntime
+);
 
 // 2. Both modules import. `checkRuntimeVersion` runs at import time and throws on a
 //    mismatch, so a successful import of BOTH is the assertion -- and it is the one
@@ -85,7 +100,7 @@ for (const [label, specifier] of [
 //    demand -- the dApp holds two eras' contracts and one framework.
 try {
   const protocol = await import('@midnightntwrk/midnight-js-protocol');
-  observed['framework sees runtime'] = runtimeSeenBy('@midnightntwrk/midnight-js-protocol');
+  observed['framework sees runtime'] = runtimeSeenBy('@midnightntwrk/midnight-js-protocol', CURRENT_RUNTIME_PACKAGE);
   const ledger8 = await protocol.loadLedger8Protocol();
   observed['loadLedger8Protocol'] = typeof ledger8 === 'object' && ledger8 !== null ? 'ok' : String(ledger8);
   if (observed['loadLedger8Protocol'] !== 'ok') {

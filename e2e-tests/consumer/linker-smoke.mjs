@@ -35,11 +35,13 @@ import {
   CONTRACT_PACKAGES,
   contractPackageManifest,
   CURRENT_RUNTIME,
+  CURRENT_RUNTIME_PACKAGE,
   CONSUMER_E2E_DIR,
   PERSONAS,
   personaManifest,
   readManifest,
   LEDGER8_RUNTIME,
+  LEDGER8_RUNTIME_PACKAGE,
   REPOSITORY_ROOT
 } from './personas.mjs';
 
@@ -207,7 +209,7 @@ export const buildPersona = (name, linkerName, manifest, entryOverride, extraCon
     // second instance of it.
     writeFileSync(
       path.join(contractDir, 'runtime.js'),
-      "export * from '@midnight-ntwrk/compact-runtime';\n",
+      `export * from '${contract.runtimePackage}';\n`,
       'utf8'
     );
     cpSync(path.join(REPOSITORY_ROOT, contract.source), contractDir, { recursive: true });
@@ -251,7 +253,15 @@ const main = () => {
       try {
         const { cwd, persona, linker } = buildPersona(personaName, linkerName, manifest);
         linker.install(cwd);
-        linker.run(cwd, ['entry.mjs', personaName, persona.runtime ?? '', LEDGER8_RUNTIME, CURRENT_RUNTIME]);
+        linker.run(cwd, [
+          'entry.mjs',
+          personaName,
+          persona.runtime ?? '',
+          LEDGER8_RUNTIME,
+          CURRENT_RUNTIME,
+          persona.runtimePackage ?? LEDGER8_RUNTIME_PACKAGE,
+          CURRENT_RUNTIME_PACKAGE
+        ]);
         process.stdout.write(`--- ${label}: ok\n`);
       } catch (error) {
         failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);

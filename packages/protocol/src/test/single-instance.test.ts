@@ -149,9 +149,9 @@ describe('installed ledger and runtime instances', () => {
     expect(resolvedVersionsOf('@midnightntwrk/ledger-v9')).toEqual([pinned]);
   });
 
-  // TWO copies of compact-runtime are correct and load-bearing: the 0.16 line
-  // is the ledger-8 era's runtime and 0.20 is the current era's. This package
-  // reaches the 0.16 line through BOTH compact-js and its own
+  // TWO compact-runtime lines are correct and load-bearing: 0.16 is the
+  // ledger-8 era's runtime and 0.23 (`compact-runtime-v1`) is ledger 9's. This
+  // package reaches the 0.16 line through BOTH compact-js and its own
   // `compact-runtime-ledger8` alias: compact-js executes the circuit, and the
   // alias supplies the `StateValue`/`ChargedState` VALUES its `CompactRuntime`
   // binding does not re-export (spec finding E9), which is what builds the
@@ -172,12 +172,18 @@ describe('installed ledger and runtime instances', () => {
     expect(resolvedVersionsOf('@midnight-ntwrk/onchain-runtime-v3')).toEqual([pinned]);
   });
 
+  // Each era line is now its OWN package, so each is counted under its own name.
+  // Upstream split the runtime into `compact-runtime-v1` (ledger 9) and `-v2`
+  // (ledger 10), which is why the bare `@midnight-ntwrk/compact-runtime` no
+  // longer names an era: ledger 8 reaches its 0.16 line through the
+  // `compact-runtime-ledger8` alias, and nothing else claims the bare name.
   it('resolves exactly one copy of each compact-runtime era line', () => {
-    const currentEra = versionOf(manifestEntry('package.json', 'resolutions', '@midnight-ntwrk/compact-runtime'));
     const ledger8Version = versionOf(
       manifestEntry('packages/protocol/package.json', 'dependencies', 'compact-runtime-ledger8')
     );
+    const ledger9Version = versionOf(manifestEntry('package.json', 'resolutions', '@midnightntwrk/compact-runtime-v1'));
 
-    expect(resolvedVersionsOf('@midnight-ntwrk/compact-runtime')).toEqual([ledger8Version, currentEra].sort(byVersion));
+    expect(resolvedVersionsOf('@midnight-ntwrk/compact-runtime')).toEqual([ledger8Version]);
+    expect(resolvedVersionsOf('@midnightntwrk/compact-runtime-v1')).toEqual([ledger9Version]);
   });
 });

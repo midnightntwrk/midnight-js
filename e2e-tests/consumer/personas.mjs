@@ -20,10 +20,17 @@
 // A ledger 8 dApp pins `@midnight-ntwrk/compact-runtime@0.16.0`, because the
 // contract module its pre-fork toolchain emitted calls
 // `checkRuntimeVersion('0.16.0')` and throws otherwise. The framework it installs
-// pins the current line for itself. Both therefore have to be resolvable in one
-// install -- which a hoisted linker cannot do and an isolated one can. That is
-// the whole point of the smoke, and it is why the monorepo cannot show it: there
-// is only ever one copy in the workspace tree.
+// resolves the current line for itself. Both have to be resolvable in one
+// install, and each contract has to reach the instance ITS codegen imported --
+// which the monorepo cannot show, because there is only ever one copy in the
+// workspace tree.
+//
+// NOTE: the two eras stopped colliding on a package NAME when upstream split the
+// runtime (ledger 9 is now `compact-runtime-v1`). A hoisted linker can satisfy
+// two different names, so the install smoke no longer demonstrates that an
+// isolated linker is REQUIRED -- only that the personas resolve correctly under
+// one. What still needs isolation is module identity per wrapper, which is what
+// `./runtime` and the fork-crossing entry assert.
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -112,6 +119,18 @@ export const LEDGER8_TWINS = [
 export const LEDGER8_RUNTIME = '0.16.0';
 
 /**
+ * The npm package each era's runtime is published as.
+ *
+ * Upstream split the runtime in two: ledger 9 is `compact-runtime-v1` and ledger
+ * 10 is `-v2`, both on line 0.23, so a version number no longer identifies an era
+ * and the PACKAGE has to be carried beside it. The pre-fork name keeps its
+ * original spelling because the ledger 8 codegen emits that specifier and those
+ * artifacts are never recompiled.
+ */
+export const LEDGER8_RUNTIME_PACKAGE = '@midnight-ntwrk/compact-runtime';
+export const CURRENT_RUNTIME_PACKAGE = '@midnightntwrk/compact-runtime-v1';
+
+/**
  * Read from the repository's own pin rather than restated here.
  *
  * The current contract module is recompiled whenever the toolchain moves, and it
@@ -126,10 +145,9 @@ export const CURRENT_RUNTIME = (() => {
   // actually resolves; `devDependencies` is checked as a fallback rather than
   // assumed absent.
   const pinned =
-    root.resolutions?.['@midnight-ntwrk/compact-runtime'] ??
-    root.devDependencies?.['@midnight-ntwrk/compact-runtime'];
+    root.resolutions?.[CURRENT_RUNTIME_PACKAGE] ?? root.devDependencies?.[CURRENT_RUNTIME_PACKAGE];
   if (typeof pinned !== 'string') {
-    throw new Error('The repository root does not pin @midnight-ntwrk/compact-runtime');
+    throw new Error(`The repository root does not pin ${CURRENT_RUNTIME_PACKAGE}`);
   }
   return pinned;
 })();
@@ -145,8 +163,18 @@ export const CURRENT_RUNTIME = (() => {
  * current one, and therefore the only arrangement in which the fork crossing can be written.
  */
 export const CONTRACT_PACKAGES = {
-  ledger8: { name: '@midnight-ntwrk/fork-ledger8-baseline', runtime: LEDGER8_RUNTIME, source: LEDGER8_CONTRACT },
-  current: { name: '@midnight-ntwrk/fork-current-baseline', runtime: CURRENT_RUNTIME, source: CURRENT_CONTRACT },
+  ledger8: {
+    name: '@midnight-ntwrk/fork-ledger8-baseline',
+    runtime: LEDGER8_RUNTIME,
+    runtimePackage: LEDGER8_RUNTIME_PACKAGE,
+    source: LEDGER8_CONTRACT
+  },
+  current: {
+    name: '@midnight-ntwrk/fork-current-baseline',
+    runtime: CURRENT_RUNTIME,
+    runtimePackage: CURRENT_RUNTIME_PACKAGE,
+    source: CURRENT_CONTRACT
+  },
   // Wrapped the same way as the two above rather than reached for through the
   // e2e workspace: the point of this tier is what an installed consumer can
   // resolve, and a package that came from the monorepo's own tree would answer a
@@ -154,7 +182,12 @@ export const CONTRACT_PACKAGES = {
   ...Object.fromEntries(
     MATRIX_CONTRACTS.map((key) => [
       key,
-      { name: `@midnight-ntwrk/fork-current-${key}`, runtime: CURRENT_RUNTIME, source: `${E2E_COMPILED}/${key}` }
+      {
+        name: `@midnight-ntwrk/fork-current-${key}`,
+        runtime: CURRENT_RUNTIME,
+        runtimePackage: CURRENT_RUNTIME_PACKAGE,
+        source: `${E2E_COMPILED}/${key}`
+      }
     ])
   ),
   // The ledger 8 twins, keyed apart from their current-era namesakes because a
@@ -167,6 +200,7 @@ export const CONTRACT_PACKAGES = {
       {
         name: `@midnight-ntwrk/fork-ledger8-${key}`,
         runtime: LEDGER8_RUNTIME,
+        runtimePackage: LEDGER8_RUNTIME_PACKAGE,
         source: path.relative(REPOSITORY_ROOT, ledger8TwinPath(key))
       }
     ])
@@ -227,7 +261,7 @@ export const contractPackageManifest = (contract) => ({
   // Compact runtime this wrapper resolved, and a package that hides its manifest
   // cannot be interrogated that way.
   //
-  // `./runtime` re-exports the very `@midnight-ntwrk/compact-runtime` instance
+  // `./runtime` re-exports the very Compact runtime instance
   // this wrapper's codegen imports. A caller that has to hand the contract a
   // state value must mint it in THAT instance: `ledger()` checks its argument
   // with `instanceof`, and a handle from any other copy is refused. Resolving
@@ -240,7 +274,7 @@ export const contractPackageManifest = (contract) => ({
     './runtime': './runtime.js',
     './package.json': './package.json'
   },
-  dependencies: { '@midnight-ntwrk/compact-runtime': contract.runtime }
+  dependencies: { [contract.runtimePackage]: contract.runtime }
 });
 
 /**
@@ -290,6 +324,7 @@ export const PINNED_LEDGER8_RUNTIME = (() => {
 export const PERSONAS = {
   ledger8: {
     runtime: LEDGER8_RUNTIME,
+    runtimePackage: LEDGER8_RUNTIME_PACKAGE,
     contractSource: LEDGER8_CONTRACT,
     // Only what a ledger 8 dApp actually reaches for. Keeping this narrow is
     // deliberate: a persona that installed every package would not show which
@@ -298,6 +333,7 @@ export const PERSONAS = {
   },
   current: {
     runtime: CURRENT_RUNTIME,
+    runtimePackage: CURRENT_RUNTIME_PACKAGE,
     contractSource: CURRENT_CONTRACT,
     framework: ['@midnightntwrk/midnight-js', '@midnightntwrk/midnight-js-protocol']
   },
@@ -348,7 +384,7 @@ export const personaManifest = (name, persona, manifest, packageManager, tarball
   const everyFrameworkPackage = Object.keys(manifest.packages);
 
   const dependencies = {
-    ...(persona.runtime === undefined ? {} : { '@midnight-ntwrk/compact-runtime': persona.runtime }),
+    ...(persona.runtime === undefined ? {} : { [persona.runtimePackage]: persona.runtime }),
     ...Object.fromEntries(
       [...(persona.contracts ?? []), ...extraContracts].map((key) => [
         CONTRACT_PACKAGES[key].name,

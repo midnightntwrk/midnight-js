@@ -1,33 +1,35 @@
 {
   "manifest-version": "1",
-  "compiler-version": "0.37.0",
-  "compiler-commit": "60d8bf03033698ffcad47d905f861fcfae639859",
-  "language-version": "0.29.0",
-  "runtime-version": "0.22.0",
+  "compiler-version": "0.38.0-rc.1",
+  "compiler-commit": "cdf873dcc302ac7f9197df602631086df7cab81f",
+  "language-version": "0.30.0",
+  "runtime-version": "0.23.0",
+  "onchain-runtime-version": "4.0",
+  "zkir-version": "3.2",
   "compiler": {
     "type": "directory",
     "contract-info.json": {
       "type": "file",
-      "size": 1513,
-      "hash": "4ee0a1dbb7d96ab7c3541b61517c8175a5fba615d1b0ab7f7c22dce23b840c19"
+      "size": 1518,
+      "hash": "7ae73d91d0c5726888d3791c648836adbd342c98c12877fcf0fa12e23385c0ac"
     }
   },
   "contract": {
     "type": "directory",
     "index.d.ts": {
       "type": "file",
-      "size": 2221,
-      "hash": "a89219a5e6effe2528e43a2961b1af262d279f4b982192d6577100131fc63334"
+      "size": 2223,
+      "hash": "d29c8a1e03a0e5e887acdccdaf3c752eb0d01b2fe47e02c95d986805c3702830"
     },
     "index.js": {
       "type": "file",
-      "size": 23151,
-      "hash": "945bebc3c1af492c3d250d7c63ed4c2b7a88c74671a683437ce952677d2bf1d8"
+      "size": 25470,
+      "hash": "ed4caf38c7b4a30af465ccd8a70e40a98c9577739720ba0789923ffcc20113a1"
     },
     "index.js.map": {
       "type": "file",
-      "size": 979,
-      "hash": "5108a81b5fda374db384768817fbbe4cc160d1b7f398db347f17240ea2c71117"
+      "size": 1039,
+      "hash": "78c9d27f01f77c79079fd0a6a04fa5aa1ebcccfd4933e089dad574d6683ff3dd"
     }
   },
   "zkir": {

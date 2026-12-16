@@ -486,7 +486,7 @@ const ASYNC_FUNCTION = 'AsyncFunction';
 // must be a CONSTRAINT: a bare conditional type is computed and discarded, so it never fails a build.
 const RUNTIME_VERSION_TO_ERA = Object.freeze({
   '0.16': 'v8',
-  '0.22': 'v9'
+  '0.23': 'v9'
 } as const satisfies Readonly<Record<`${number}.${number}`, LedgerEra>>);
 
 // Compile-time gate: every pipeline era must map from some declared runtime version.

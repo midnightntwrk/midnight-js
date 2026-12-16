@@ -75,9 +75,9 @@ const entryNamesBySubpath = (): Map<string, string[]> =>
 
 const LEDGER9_SUBPATHS: readonly (readonly [subpath: string, load: () => Promise<Record<string, unknown>>])[] = [
   ['./v9', () => import('@midnightntwrk/ledger-v9')],
-  ['./v9/compact-runtime', () => import('@midnight-ntwrk/compact-runtime')],
+  ['./v9/compact-runtime', () => import('@midnightntwrk/compact-runtime-v1')],
   ['./v9/compact-js', () => import('@midnightntwrk/compact-js')],
-  ['./v9/compact-js/effect', () => import('@midnightntwrk/compact-js/effect')],
+  ['./v9/compact-js/effect', () => import('@midnightntwrk/compact-js/v9/effect')],
   ['./v9/compact-js/effect/Contract', () => import('@midnightntwrk/compact-js/effect/Contract')],
   ['./v9/onchain-runtime', () => import('@midnightntwrk/onchain-runtime-v4')]
 ];
@@ -145,6 +145,26 @@ describe('protocol export surface', () => {
 
     expect(Object.keys(served).sort()).toEqual(Object.keys(upstream).sort());
     expect(Object.keys(served).filter((name) => served[name] !== upstream[name])).toEqual([]);
+  });
+
+  /**
+   * @given the ./v9/compact-js/effect facade and compact-js's unsuffixed entry
+   * @when the era-bound members of each are compared
+   * @then the facade serves ledger 9 and is not the unsuffixed entry, which
+   *       follows compact-js's current-era binding past the fork (issue #1832)
+   */
+  it('binds ./v9/compact-js/effect to ledger 9, not to the era compact-js currently defaults to', async () => {
+    const served = await import('../v9-compact-js-effect');
+    const unsuffixed = await import('@midnightntwrk/compact-js/effect');
+
+    expect(served.Ledger.era.ledger).toBe(9);
+    // Identity, not shape: both entries carry these three names, and today both
+    // resolve them to ledger 9. Only the object identity tells them apart.
+    const shared = (['Ledger', 'CompactRuntime', 'ContractExecutable'] as const).filter(
+      (name) => served[name] === unsuffixed[name]
+    );
+
+    expect(shared).toEqual([]);
   });
 
   it('publishes exactly the deserializer, the instance check and the stage reader from ./transaction', () => {
