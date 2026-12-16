@@ -125,7 +125,7 @@ declare module '@midnight-ntwrk/fork-current-*' {
 }
 
 /**
- * The current runtime as a wrapper re-exports it: the `@midnight-ntwrk/compact-runtime` instance
+ * The current runtime as a wrapper re-exports it: the `@midnightntwrk/compact-runtime-v1` instance
  * its codegen imports. Named exactly, because the wildcard above would type it as the contract.
  */
 declare module '@midnight-ntwrk/fork-current-baseline/runtime' {

@@ -33,7 +33,8 @@ const require = createRequire(import.meta.url);
 // both personas -- that is the whole point of the ledger 8 persona, where the two
 // are different majors in one install. Hence the hole: reading the fourth
 // argument here compared the framework against 0.16.0 and failed every run.
-const [, , personaName, expectedRuntime, , frameworkRuntime] = process.argv;
+const [, , personaName, expectedRuntime, , frameworkRuntime, personaRuntimePackage, currentRuntimePackage] =
+  process.argv;
 
 const failures = [];
 const observed = {};
@@ -66,14 +67,16 @@ const realPathOf = (specifier, fromSpecifier) => {
   return realpathSync(path.dirname(resolver.resolve(specifier)));
 };
 
-// 1. The persona's own Compact runtime is the one its era's codegen demands.
-check('persona compact-runtime', versionOf('@midnight-ntwrk/compact-runtime'), expectedRuntime);
+// 1. The persona's own Compact runtime is the one its era's codegen demands. The
+//    PACKAGE differs per era too since upstream split it, so it is passed in
+//    rather than spelled here.
+check('persona compact-runtime', versionOf(personaRuntimePackage), expectedRuntime);
 
 // 2. The framework brings its own, which for the ledger 8 persona is a DIFFERENT
 //    major living in the same install. A hoisted linker cannot satisfy both.
 check(
   'framework compact-runtime',
-  versionOf('@midnight-ntwrk/compact-runtime', '@midnightntwrk/midnight-js-protocol'),
+  versionOf(currentRuntimePackage, '@midnightntwrk/midnight-js-protocol'),
   frameworkRuntime
 );
 
