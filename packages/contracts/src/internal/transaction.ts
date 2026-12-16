@@ -625,6 +625,8 @@ export const scopedTransaction = async <
   switch (outerEra) {
     case 'v8':
       throw scopeEraMismatch('withLedger9ContractScopedTransaction', 'v8');
+    case 'v10':
+      throw scopeEraMismatch('withLedger9ContractScopedTransaction', 'v10');
     case 'unrecognised':
       throw unrecognisedScopeContext('withLedger9ContractScopedTransaction');
     case 'v9':

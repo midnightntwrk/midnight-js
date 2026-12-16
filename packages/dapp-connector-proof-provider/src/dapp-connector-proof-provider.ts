@@ -17,7 +17,8 @@ import type { KeyMaterialProvider, ProvingProvider } from '@midnightntwrk/dapp-c
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { proveLedger8Transaction } from '@midnightntwrk/midnight-js-protocol/prove';
-import { type CostModel, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel9, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { type CostModel, Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import {
   createProofProviderFromHandlers,
   type ProofProvider,
@@ -72,8 +73,8 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  * {@link ZKConfigRegistry} that supplies ZK configuration artifacts and key material. A registry is
  * required to prove transactions that make cross-contract calls, which carry one proof per contract
  * in the call tree.
- * @param costModel - Cost model for proving a v9 transaction. Not used for v8, which proves with its
- * own era's cost model (see ADR 0014).
+ * @param costModel - Cost model for proving a v10 transaction. Not used for v8 or v9, each of which
+ * proves with its own era's initial cost model (see ADR 0014).
  * @returns A {@link ProofProvider} whose `proveTx` method delegates to the wallet.
  * @throws InvalidArgumentError raised by `proveTx`, before any proving starts, if
  * `proveTxConfig.timeout` is set (including `0`): the wallet proving API takes no timeout.
@@ -92,7 +93,13 @@ export const dappConnectorProofProvider = async <K extends string>(
     },
     v9: (tx, config) => {
       refuseTimeout(config);
-      return tx.deserialize({ v9: Transaction }).prove(provingProvider, costModel);
+      // An older era proves with its own initial cost model: `costModel` is the current era's, and
+      // the two ledgers' cost models are unrelated types.
+      return tx.deserialize({ v9: Transaction }).prove(provingProvider, CostModel9.initialCostModel());
+    },
+    v10: (tx, config) => {
+      refuseTimeout(config);
+      return tx.deserialize({ v10: Transaction10 }).prove(provingProvider, costModel);
     }
   });
 };

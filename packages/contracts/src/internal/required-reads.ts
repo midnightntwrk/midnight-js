@@ -16,10 +16,11 @@
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import type { ContractAddress, SigningKey } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { ContractState as ContractState10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import type { PrivateStateProvider, PublicDataProvider } from '@midnightntwrk/midnight-js-types';
 
 import { ContractNotFoundError } from '../errors';
-import { decodeLedger9ContractState } from './era';
+import { decodeLedger9ContractState, decodeLedger10ContractState } from './era';
 
 /**
  * Narrows a contract-state read to a deployed contract.
@@ -73,4 +74,21 @@ export const getExistingSigningKey = async (
     throw new InvalidArgumentError(`Signing key for contract address '${contractAddress}' not found`);
   }
   return signingKey;
+};
+
+/**
+ * The ledger 10 twin of {@link queryExistingContractState}.
+ *
+ * @throws ContractNotFoundError if no contract is deployed at `contractAddress`.
+ * @throws Everything {@link decodeLedger10ContractState} raises.
+ */
+export const queryExistingLedger10ContractState = async (
+  publicDataProvider: Pick<PublicDataProvider, 'queryContractState'>,
+  contractAddress: ContractAddress
+): Promise<ContractState10> => {
+  const state = await publicDataProvider.queryContractState(contractAddress);
+  if (state === undefined || state === null) {
+    throw new ContractNotFoundError(`No contract state found on chain for contract address '${contractAddress}'`);
+  }
+  return decodeLedger10ContractState(state, contractAddress, 'queryExistingLedger10ContractState', 'queryContractState');
 };

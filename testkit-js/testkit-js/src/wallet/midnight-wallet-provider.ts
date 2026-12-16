@@ -74,12 +74,16 @@ export class MidnightWalletProvider implements MidnightProvider, WalletProvider 
     this.balancer = createWalletProviderFromHandlers({
       v8: (tx, ttl) => this.balance('v8', tx, ttl),
       v9: (tx, ttl) => this.balance('v9', tx, ttl),
+      // Routed like the others: the refusal lives in `walletDecoders`, which has no ledger 10
+      // module to decode with until the wallet SDK ships one.
+      v10: (tx, ttl) => this.balance('v10', tx, ttl),
       getCoinPublicKey: () => this.getCoinPublicKey(),
       getEncryptionPublicKey: () => this.getEncryptionPublicKey()
     });
     this.submitter = createMidnightProviderFromHandlers({
       v8: (tx) => this.submit('v8', tx),
-      v9: (tx) => this.submit('v9', tx)
+      v9: (tx) => this.submit('v9', tx),
+      v10: (tx) => this.submit('v10', tx)
     });
     this.supportedEras = this.balancer.supportedEras;
   }

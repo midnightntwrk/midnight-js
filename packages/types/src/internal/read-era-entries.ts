@@ -199,7 +199,7 @@ export const readEraEntries = <T extends Readonly<Record<LedgerEra, unknown>>>(
         `Give every ledger era (${LEDGER_ERAS.join(', ')}) an entry, and set an era this provider does not serve to undefined.`
     );
   }
-  const copy: EraEntries<T> = Object.freeze({ v8: entries.v8, v9: entries.v9 });
+  const copy: EraEntries<T> = Object.freeze({ v8: entries.v8, v9: entries.v9, v10: entries.v10 });
   for (const era of LEDGER_ERAS) {
     const entry = copy[era];
     if (entry !== undefined) {

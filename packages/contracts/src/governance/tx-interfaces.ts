@@ -30,7 +30,7 @@ import type {
   Ledger8ContractMaintenanceTxInterface,
   Ledger8ContractProviders
 } from '../ledger8-contract';
-import type { Ledger9FinalizedMaintenanceTxData } from '../tx-model';
+import type { Ledger9FinalizedMaintenanceTxData, Ledger10FinalizedMaintenanceTxData } from '../tx-model';
 import { submitInsertVerifierKeyTx } from './submit-insert-vk-tx';
 import { submitRemoveVerifierKeyTx } from './submit-remove-vk-tx';
 import { submitReplaceAuthorityTx } from './submit-replace-authority-tx';
@@ -197,4 +197,41 @@ export function createContractMaintenanceTxInterface<C extends Contract.Any>(
     return { replaceAuthority: submitReplaceAuthorityTx(providers, compiledContract, contractAddress) };
   }
   return { replaceAuthority: submitReplaceAuthorityTx(providers, compiledContract, contractAddress) };
+}
+
+/**
+ * The ledger 10 twin of {@link Ledger9CircuitMaintenanceTxInterface}.
+ */
+export interface Ledger10CircuitMaintenanceTxInterface {
+  /**
+   * Constructs and submits a transaction that removes the current verifier key stored
+   * on the blockchain for this circuit at this contract's address.
+   */
+  removeVerifierKey(): Promise<Ledger10FinalizedMaintenanceTxData>;
+  /**
+   * Constructs and submits a transaction that adds a new verifier key to the
+   * blockchain for this circuit at this contract's address.
+   *
+   * @param newVk The new verifier key to add for this circuit.
+   */
+  insertVerifierKey(newVk: VerifierKey): Promise<Ledger10FinalizedMaintenanceTxData>;
+}
+
+/** The ledger 10 twin of {@link Ledger9CircuitMaintenanceTxInterfaces}. */
+export type Ledger10CircuitMaintenanceTxInterfaces<C extends Contract.Any> = Record<
+  Contract.ProvableCircuitId<C>,
+  Ledger10CircuitMaintenanceTxInterface
+>;
+
+/**
+ * The ledger 10 twin of {@link Ledger9ContractMaintenanceTxInterface}.
+ */
+export interface Ledger10ContractMaintenanceTxInterface {
+  /**
+   * Constructs and submits a transaction that replaces the maintenance
+   * authority stored on the blockchain for this contract.
+   *
+   * @param newAuthority The new contract maintenance authority for this contract.
+   */
+  replaceAuthority(newAuthority: SigningKey): Promise<Ledger10FinalizedMaintenanceTxData>;
 }

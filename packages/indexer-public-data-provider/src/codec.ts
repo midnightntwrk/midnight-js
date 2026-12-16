@@ -136,6 +136,10 @@ const transactionDecoders = {
   v9: async (hexTransaction: string, details: ReadDetails) => ({
     era: 'v9' as const,
     tx: await parseHexTransaction('v9', hexTransaction, details)
+  }),
+  v10: async (hexTransaction: string, details: ReadDetails) => ({
+    era: 'v10' as const,
+    tx: await parseHexTransaction('v10', hexTransaction, details)
   })
 } satisfies TransactionDecoders;
 

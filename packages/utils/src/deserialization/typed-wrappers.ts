@@ -22,6 +22,14 @@ import {
   ZswapChainState
 } from '@midnightntwrk/midnight-js-protocol/v9';
 import { ContractState as CompactContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import {
+  ContractState as Ledger10ContractState,
+  type EncodedStateValue as Ledger10EncodedStateValue,
+  LedgerParameters as Ledger10Parameters,
+  StateValue as Ledger10StateValue,
+  ZswapChainState as Ledger10ZswapChainState
+} from '@midnightntwrk/midnight-js-protocol/v10';
+import { ContractState as Ledger10CompactContractState } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
 
@@ -192,4 +200,102 @@ export const decodeLedger9StateValue = (
       details: ctx.details
     },
     () => LedgerStateValue.decode(encoded)
+  );
+
+/**
+ * Deserialize a ledger 10 {@link Ledger10ContractState} from raw bytes.
+ *
+ * @throws {DeserializationError} On any underlying ledger deserialization
+ *   failure. The error carries classification, direction inference, and
+ *   actionable mitigation hints.
+ */
+export const deserializeLedger10ContractState = (bytes: Uint8Array, ctx: CallSiteContext): Ledger10ContractState =>
+  withDeserializationContext(
+    {
+      dataType: 'ContractState',
+      source: 'ledger',
+      caller: ctx.caller,
+      details: ctx.details
+    },
+    () => Ledger10ContractState.deserialize(bytes)
+  );
+
+/**
+ * Deserialize a compact-runtime ledger 10 contract state from raw bytes.
+ *
+ * @throws {DeserializationError} On any underlying compact-runtime
+ *   deserialization failure.
+ */
+export const deserializeLedger10CompactContractState = (
+  bytes: Uint8Array,
+  ctx: CallSiteContext
+): Ledger10CompactContractState =>
+  withDeserializationContext(
+    {
+      dataType: 'ContractState',
+      source: 'compact-runtime',
+      caller: ctx.caller,
+      details: ctx.details
+    },
+    () => Ledger10CompactContractState.deserialize(bytes)
+  );
+
+/**
+ * Deserialize a ledger 10 {@link Ledger10ZswapChainState} from raw bytes.
+ *
+ * @throws {DeserializationError} On any underlying ledger deserialization
+ *   failure.
+ */
+export const deserializeLedger10ZswapChainState = (
+  bytes: Uint8Array,
+  ctx: CallSiteContext
+): Ledger10ZswapChainState =>
+  withDeserializationContext(
+    {
+      dataType: 'ZswapChainState',
+      source: 'ledger',
+      caller: ctx.caller,
+      details: ctx.details
+    },
+    () => Ledger10ZswapChainState.deserialize(bytes)
+  );
+
+/**
+ * Deserialize ledger 10 {@link Ledger10Parameters} from raw bytes.
+ *
+ * @throws {DeserializationError} On any underlying ledger deserialization
+ *   failure.
+ */
+export const deserializeLedger10Parameters = (bytes: Uint8Array, ctx: CallSiteContext): Ledger10Parameters =>
+  withDeserializationContext(
+    {
+      dataType: 'LedgerParameters',
+      source: 'ledger',
+      caller: ctx.caller,
+      details: ctx.details
+    },
+    () => Ledger10Parameters.deserialize(bytes)
+  );
+
+/**
+ * Decode a ledger 10 onchain-runtime {@link Ledger10StateValue} from its encoded representation.
+ *
+ * The ledger 10 twin of {@link decodeLedger9StateValue}; see that wrapper for why the encoded form
+ * is a tagged union rather than a byte buffer, and why the source is attributed to
+ * `onchain-runtime`.
+ *
+ * @throws {DeserializationError} On any underlying onchain-runtime decode failure.
+ */
+export const decodeLedger10StateValue = (
+  encoded: Ledger10EncodedStateValue,
+  ctx: CallSiteContext
+): Ledger10StateValue =>
+  withDeserializationContext(
+    {
+      dataType: 'StateValue',
+      source: 'onchain-runtime',
+      caller: ctx.caller,
+      details: ctx.details
+    },
+    () => Ledger10StateValue.decode(encoded)
   );

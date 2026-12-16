@@ -133,12 +133,23 @@ export type EraMismatchReason =
   | 'ledger9-transaction-on-ledger8-network'
   /** A v8 transaction handed to `submitTx`, on a network that has crossed the fork. */
   | 'ledger8-transaction-on-ledger9-network'
+  /**
+   * A transaction handed to `submitTx` whose era is not the network head's, for a pair the two
+   * reasons above do not name. `detail` carries both eras.
+   */
+  | 'transaction-era-mismatch'
   /** An artifact set that does not declare which `compact-runtime` produced it. */
   | 'artifact-era-undeclared'
   /** A ZK config provider that cannot report a declared runtime version at all. */
   | 'provider-cannot-declare-era'
   /** An artifact set declaring a `compact-runtime` this framework places on no ledger era. */
   | 'unknown-artifact-runtime-version'
+  /**
+   * An artifact set on a `compact-runtime` line that more than one ledger era declares, whose
+   * on-chain runtime line — the field that still separates them — could not be read. `detail`
+   * carries the declared runtime version.
+   */
+  | 'ambiguous-artifact-runtime-version'
   /** A ledger 9 `CompiledContract` container whose artifacts declare the ledger 8 toolchain. `detail` carries the declared version. */
   | 'ledger8-artifacts-in-ledger9-container'
   /** A ledger 8 (pre-fork) contract submitted for deployment to a network that has crossed the fork. */
@@ -149,6 +160,17 @@ export type EraMismatchReason =
   | 'ledger8-artifact-on-ledger9-contract'
   /** A read that handles only ledger 9 states met a state the v8 ledger wrote. `detail` carries the contract address and the operation. */
   | 'ledger8-contract-state-unsupported'
+  /**
+   * A contract held on chain in a state a NEWER ledger wrote, given to an operation pinned to an
+   * older era. `detail` carries the contract address, the operation, and both eras.
+   */
+  | 'newer-contract-state-unsupported'
+  /**
+   * A contract held on chain in a state an OLDER ledger wrote, given to an operation pinned to a
+   * newer era, where no dedicated older-era pipeline serves it. `detail` carries the contract
+   * address, the operation, and both eras.
+   */
+  | 'older-contract-state-unsupported'
   /** A contract-scoped transaction function bound to one ledger, run on a network of another ledger. `detail` carries the function and the network version. */
   | 'scope-era-mismatch'
   /** A call against a ledger 8 (pre-fork) contract given a ledger 9 contract-scoped transaction to join. `detail` carries the circuit id. */
@@ -186,6 +208,10 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'A v8 transaction was handed to submitTx, but the network has crossed the fork to the v9 ' +
     'ledger era, which cannot read it. Nothing was proved. Compose the transaction again against the ' +
     'v9 ledger and submit the v9 transaction.',
+  'transaction-era-mismatch':
+    'The transaction handed to submitTx belongs to a different ledger era than the network head, ' +
+    'which cannot read it. Nothing was proved. Compose the transaction again against the era the ' +
+    'head is on and submit that one. See this refusal\'s detail for both eras.',
   // Named as a missing DECLARATION rather than a missing file: the fix is to serve what the compiler
   // already emitted, not to produce something new.
   'artifact-era-undeclared':
@@ -205,6 +231,15 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'These artifacts declare a compact-runtime this version of midnight-js places on no ledger era, so ' +
     'no pipeline can be chosen for them. Upgrade midnight-js to one that knows this toolchain, or ' +
     'rebuild the contract with a toolchain this version supports.',
+  'ambiguous-artifact-runtime-version':
+    'These artifacts declare a compact-runtime line that both ledger 9 and ledger 10 use, so the ' +
+    'runtime version alone cannot say which ledger they target. The field that separates them is ' +
+    'onchain-runtime-version in compiler/contract-manifest.json (4.0 for ledger 9, 5.0 for ledger ' +
+    '10), and it could not be read: either the artifact set has no manifest, or the ZK config ' +
+    'provider does not implement getArtifactOnchainRuntimeVersion(). Serve the full compiler ' +
+    'output directory that compactc emits beside the keys, manifest included. This is refused ' +
+    'rather than assumed, because running ledger 10 artifacts through the ledger 9 pipeline fails ' +
+    'later with an opaque runtime or proof error instead of this one.',
   'ledger8-artifacts-in-ledger9-container':
     'The contract is a ledger 9 CompiledContract container, but the ZK config provider serves ' +
     'artifacts that declare the ledger 8 (pre-fork) Compact toolchain, so these artifacts do not ' +
@@ -234,6 +269,17 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'operation through the contract the ledger 8 (pre-fork) Compact toolchain produced. After the fork, the ' +
     'indexer serves every contract\'s state translated to v9 from version 4.4.0-rc.6 on: upgrade an ' +
     'older indexer.',
+  'newer-contract-state-unsupported':
+    'The contract is held on chain in a state written by a ledger newer than the one this operation ' +
+    'is pinned to, so that operation cannot read it. This is the normal shape of the window after a ' +
+    'hard fork: the network head has moved on while the call site still names the older era. Use the ' +
+    'function of the era the head is on, or the era-routing function that picks it for you. See this ' +
+    'refusal\'s detail for both eras.',
+  'older-contract-state-unsupported':
+    'The contract is held on chain in a state written by a ledger older than the one this operation ' +
+    'is pinned to, so that operation cannot read it. Either the network head has not crossed the ' +
+    'fork yet — in which case run the operation of the era the head is still on — or the indexer is ' +
+    'serving an untranslated state and should be upgraded. See this refusal\'s detail for both eras.',
   'scope-era-mismatch':
     'This contract-scoped transaction function serves one ledger era, and the network is on another, ' +
     'the function and the network era are named below. withLedger8ContractScopedTransaction runs only before the hard fork and ' +

@@ -163,12 +163,15 @@ export interface Ledger8ExecutionEngine<TState> {
   executeCircuit(options: Ledger8ExecuteRequest): Promise<Ledger8Transcript<TState>>;
   executeConstructor(options: Ledger8ConstructRequest): Promise<Ledger8ConstructedState>;
   /**
-   * Re-expresses the entry points a ledger 8 state declared as a CURRENT-era contract state.
+   * Re-expresses the entry points a ledger 8 state declared as a ledger 9 contract state.
    *
-   * Needed only when the two eras differ, i.e. keep-state. See the call below for why the chain's
-   * own bytes cannot be passed through in that case.
+   * Needed only when the artifact's era and the head's differ, i.e. keep-state. See the call below
+   * for why the chain's own bytes cannot be passed through in that case. One method per head era,
+   * because the state has to be built by the ledger the head is actually on.
    */
   reexpressOperationsForLedger9(entryPoints: ContractStatePojo['entryPoints']): Uint8Array;
+  /** The ledger 10 twin of {@link Ledger8Engine.reexpressOperationsForLedger9}. */
+  reexpressOperationsForLedger10(entryPoints: ContractStatePojo['entryPoints']): Uint8Array;
   /**
    * Builds and signs one maintenance update against the full serialized contract state, and
    * composes the UNPROVEN transaction carrying it.
@@ -552,7 +555,8 @@ export const composeLedger8Call = async <TState>(
   // read or an older indexer still serves a ledger 8 envelope (packages/protocol/docs/cross-era-operation-registry.md).
   const registeredOperationsByHead: Record<LedgerEra, () => Uint8Array> = {
     v8: () => snapshot.state.raw,
-    v9: () => engine.reexpressOperationsForLedger9(snapshot.decoded.entryPoints)
+    v9: () => engine.reexpressOperationsForLedger9(snapshot.decoded.entryPoints),
+    v10: () => engine.reexpressOperationsForLedger10(snapshot.decoded.entryPoints)
   };
   const registeredOperations = registeredOperationsByHead[head]();
 

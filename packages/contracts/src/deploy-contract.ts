@@ -19,9 +19,9 @@ import { sampleSigningKey, type SigningKey } from '@midnightntwrk/midnight-js-pr
 import type { PrivateStateId } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import type { Ledger9ContractConstructorOptionsWithArguments } from './call-constructor';
-import { type Ledger9ContractProviders } from './contract-providers';
-import type { Ledger9FoundContract } from './find-deployed-contract';
+import type { Ledger9ContractConstructorOptionsWithArguments, Ledger10ContractConstructorOptionsWithArguments } from './call-constructor';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
+import type { Ledger9FoundContract, Ledger10FoundContract } from './find-deployed-contract';
 import {
   createCircuitMaintenanceTxInterfaces,
   createContractMaintenanceTxInterface
@@ -38,9 +38,13 @@ import {
   type Ledger8DeployContractOptions,
   type Ledger8DeployedContract
 } from './ledger8-contract';
-import { type Ledger9DeployTxOptions, submitLedger9DeployTx } from './submit-deploy-tx';
+import {
+  type Ledger9DeployTxOptions,
+  submitLedger9DeployTx,
+  submitLedger10DeployTx
+} from './submit-deploy-tx';
 import { createCircuitCallTxInterface, createLedger8CircuitCallTxInterface } from './tx-interfaces';
-import type { Ledger9FinalizedDeployTxData } from './tx-model';
+import type { Ledger9FinalizedDeployTxData, Ledger10FinalizedDeployTxData } from './tx-model';
 
 /**
  * What both {@link deployContract} option variants carry, and nothing either variant
@@ -201,6 +205,106 @@ const ledger9DeployFlow = async <C extends Contract.Any>(
   };
 };
 
+/**
+ * What both {@link deployContract} option variants carry, and nothing either variant
+ * decides. Identical to {@link Ledger10ContractConstructorOptionsWithArguments} except
+ * the `signingKey` is now optional, since {@link deployContract} will generate a
+ * fresh signing key in the event that `signingKey` is undefined.
+ *
+ * The two variants are siblings over this type; see {@link OverloadTyping}.
+ */
+export type Ledger10DeployContractOptionsShared<C extends Contract.Any> = Ledger10ContractConstructorOptionsWithArguments<C> & {
+  /**
+   * An optional mapping of {@link CoinPublicKey} to {@link EncPublicKey} that can be used to resolve encryption
+   * keys for coins created in the contract constructor. This is useful in cases where the constructor creates
+   * outputs to addresses that don't belong to the current user.
+   */
+  readonly additionalCoinEncPublicKeyMappings?: ReadonlyMap<CoinPublicKey, EncPublicKey>;
+
+  /**
+   * The signing key to add as the to-be-deployed contract's maintenance authority.
+   * If undefined, a new signing key is sampled and used as the CMA then stored
+   * in the private state provider under the newly deployed contract's address.
+   * Otherwise, the passed signing key is added as the CMA. The second case is
+   * useful when you want to use the same CMA for two different contracts.
+   */
+  readonly signingKey?: SigningKey;
+};
+/**
+ * The {@link deployContract} options variant for a contract whose private state is stored
+ * NOWHERE: the constructor runs against `undefined` and nothing is written.
+ *
+ * The other variant is {@link Ledger10DeployContractOptionsWithPrivateState}.
+ */
+export type Ledger10DeployContractOptionsBase<C extends Contract.Any> = Ledger10DeployContractOptionsShared<C> & {
+  /** Always `undefined` on this variant (see {@link OverloadTyping}). */
+  readonly privateStateId?: never;
+  /** Always `undefined` on this variant (see {@link OverloadTyping}). */
+  readonly initialPrivateState?: never;
+};
+/**
+ * {@link deployContract} options with information needed to store private states;
+ * only used if the contract being deployed has a private state.
+ *
+ * Both members together or neither; see {@link PrivateStatePairing}.
+ */
+export type Ledger10DeployContractOptionsWithPrivateState<C extends Contract.Any> = Ledger10DeployContractOptionsShared<C> & {
+  /**
+   * An identifier for the private state of the contract being deployed.
+   */
+  readonly privateStateId: PrivateStateId;
+  /**
+   * The private state to run the circuit against.
+   */
+  readonly initialPrivateState: Contract.PrivateState<C>;
+};
+/**
+ * Configuration for {@link deployContract}.
+ */
+export type Ledger10DeployContractOptions<C extends Contract.Any> =
+  | Ledger10DeployContractOptionsBase<C>
+  | Ledger10DeployContractOptionsWithPrivateState<C>;
+/**
+ * Interface for a contract that has been deployed to the blockchain.
+ */
+export interface Ledger10DeployedContract<C extends Contract.Any> extends Ledger10FoundContract<C> {
+  /**
+   * Data resulting from the deployment transaction that created this contract. The information in a
+   * {@link deployTxData} contains additional private information that does not
+   * exist in {@link Ledger10FoundContract.deployTxData} because certain private data is only available to
+   * the deployer of a contract.
+   */
+  readonly deployTxData: Ledger10FinalizedDeployTxData<C>;
+}
+const ledger10DeployFlow = async <C extends Contract.Any>(
+  providers: Ledger10ContractProviders<C>,
+  options: Ledger10DeployContractOptions<C>
+): Promise<Ledger10DeployedContract<C>> => {
+  const deployTxData = await submitLedger10DeployTx(providers, createDeployTxOptions(options));
+  return {
+    era: 'v10',
+    compiledContract: options.compiledContract,
+    contractAddress: deployTxData.public.contractAddress,
+    deployTxData,
+    callTx: createCircuitCallTxInterface(
+      providers,
+      options.compiledContract,
+      deployTxData.public.contractAddress,
+      'privateStateId' in options ? options.privateStateId : undefined
+    ),
+    circuitMaintenanceTx: createCircuitMaintenanceTxInterfaces(
+      providers,
+      options.compiledContract,
+      deployTxData.public.contractAddress
+    ),
+    contractMaintenanceTx: createContractMaintenanceTxInterface(
+      providers,
+      options.compiledContract,
+      deployTxData.public.contractAddress
+    )
+  };
+};
+
 // Overload order is load-bearing, and every overload keeps its own TSDoc: see OverloadTyping.
 /**
  * The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
@@ -231,7 +335,7 @@ export async function deployContract<C extends Ledger8Contract>(
 export async function deployContract<C extends Contract<undefined>>(
   providers: Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9DeployContractOptionsBase<C>
-): Promise<Ledger9DeployedContract<C>>;
+): Promise<Ledger9DeployedContract<C> | Ledger10DeployedContract<C>>;
 
 /**
  * Deploys a contract that declares private state, naming where to store the initial state.
@@ -239,7 +343,7 @@ export async function deployContract<C extends Contract<undefined>>(
 export async function deployContract<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9DeployContractOptionsWithPrivateState<C>
-): Promise<Ledger9DeployedContract<C>>;
+): Promise<Ledger9DeployedContract<C> | Ledger10DeployedContract<C>>;
 
 /**
  * Creates and submits a contract deployment transaction. This function is the entry point for the transaction
@@ -280,7 +384,7 @@ export async function deployContract<C extends Contract.Any>(
 export async function deployContract<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9DeployContractOptions<C> | AnyLedger8DeployContractOptions
-): Promise<Ledger9DeployedContract<C> | AnyLedger8DeployedContract> {
+): Promise<Ledger9DeployedContract<C> | Ledger10DeployedContract<C> | AnyLedger8DeployedContract> {
   assertValidMidnightConfig(providers.config);
   assertDeployPrivateStatePairing(options);
   const request = await resolveEraRequest<AnyLedger8DeployContractOptions, Ledger9DeployContractOptions<C>>(
@@ -292,6 +396,8 @@ export async function deployContract<C extends Contract.Any>(
       return ledger8DeployFlow(providers, request.options);
     case 'v9':
       return ledger9DeployFlow(providers, request.options);
+    case 'v10':
+      return ledger10DeployFlow(providers, request.options);
     default:
       return assertNever(request, 'deployContract');
   }

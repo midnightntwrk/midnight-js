@@ -19,7 +19,7 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { type PrivateStateId } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9CallResult } from './call';
+import { type Ledger9CallResult, type Ledger10CallResult } from './call';
 import { type Ledger9ContractProviders } from './contract-providers';
 import { hasLedger8ContractShape } from './internal/era';
 import { ledger8ScopeOf } from './internal/ledger8-scope';
@@ -34,7 +34,7 @@ import type {
 } from './ledger8-contract';
 import { submitCallTx } from './submit-call-tx';
 import type * as Transaction from './transaction';
-import type { Ledger9FinalizedCallTxData } from './tx-model';
+import type { Ledger9FinalizedCallTxData, Ledger10FinalizedCallTxData } from './tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsWithPrivateStateId } from './unproven-call-tx';
 
 /**
@@ -45,6 +45,36 @@ export type Ledger9CircuitCallTxInterface<C extends Contract.Any> = {
   [PCK in Contract.ProvableCircuitId<C>]: {
     (...args: Contract.CircuitParameters<C, PCK>): Promise<Ledger9FinalizedCallTxData<C, PCK>>,
     (txCtx: Transaction.Ledger9TransactionContext<C, PCK>, ...args: Contract.CircuitParameters<C, PCK>): Promise<Ledger9CallResult<C, PCK>>
+  };
+};
+
+/**
+ * The ledger 10 twin of {@link Ledger9CircuitCallTxInterface}.
+ */
+export type Ledger10CircuitCallTxInterface<C extends Contract.Any> = {
+  [PCK in Contract.ProvableCircuitId<C>]: {
+    (...args: Contract.CircuitParameters<C, PCK>): Promise<Ledger10FinalizedCallTxData<C, PCK>>,
+    (txCtx: Transaction.Ledger10TransactionContext<C, PCK>, ...args: Contract.CircuitParameters<C, PCK>): Promise<Ledger10CallResult<C, PCK>>
+  };
+};
+
+/**
+ * The call interface of a contract handed in as a `CompiledContract` container, whose era is read
+ * from its artifacts at call time.
+ *
+ * A ledger 9 and a ledger 10 container are the same shape, so this cannot name one era up front.
+ * Each result carries its own `era`; narrow on it, or use `isLedger8Result` and the era-pinned
+ * interfaces when the era is known at the call site.
+ */
+export type ContainerCircuitCallTxInterface<C extends Contract.Any> = {
+  [PCK in Contract.ProvableCircuitId<C>]: {
+    (...args: Contract.CircuitParameters<C, PCK>): Promise<
+      Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>
+    >,
+    (
+      txCtx: Transaction.Ledger9TransactionContext<C, PCK>,
+      ...args: Contract.CircuitParameters<C, PCK>
+    ): Promise<Ledger9CallResult<C, PCK> | Ledger10CallResult<C, PCK>>
   };
 };
 

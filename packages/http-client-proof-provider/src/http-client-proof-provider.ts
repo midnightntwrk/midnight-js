@@ -17,6 +17,7 @@ import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { ConfigurationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { proveLedger8Transaction } from '@midnightntwrk/midnight-js-protocol/prove';
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel10, Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import {
   createProofProviderFromHandlers,
   type ProofProvider,
@@ -127,6 +128,8 @@ export function httpClientProofProvider<K extends string>(
     v8: async (tx, proveTxConfig) =>
       proveLedger8Transaction(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction }), provingProviderFor(proveTxConfig)),
     v9: (tx, proveTxConfig) =>
-      tx.deserialize({ v9: Transaction }).prove(provingProviderFor(proveTxConfig), CostModel.initialCostModel())
+      tx.deserialize({ v9: Transaction }).prove(provingProviderFor(proveTxConfig), CostModel.initialCostModel()),
+    v10: (tx, proveTxConfig) =>
+      tx.deserialize({ v10: Transaction10 }).prove(provingProviderFor(proveTxConfig), CostModel10.initialCostModel())
   });
 };

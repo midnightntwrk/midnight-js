@@ -394,7 +394,8 @@ export class TransactionEraMismatchError extends MidnightJsError {
 
 const TRANSACTION_DECODER_SOURCE: Readonly<Record<LedgerEra, string>> = {
   v8: '`Transaction` from `@midnightntwrk/ledger-v8`',
-  v9: '`Transaction` from `@midnightntwrk/ledger-v9`'
+  v9: '`Transaction` from `@midnightntwrk/ledger-v9`',
+  v10: '`Transaction` from `@midnightntwrk/ledger-v10`'
 };
 
 /**
@@ -506,15 +507,18 @@ export class InvalidSerializedStateError extends MidnightJsError {
 const DECODER_SOURCE: Readonly<Record<StateKind, Readonly<Record<LedgerEra, string>>>> = {
   ContractState: {
     v8: '`ContractState` from a ledger 8 `@midnight-ntwrk/compact-runtime` (0.16), such as the copy a ledger 8 contract was compiled against',
-    v9: '`ContractState` from the `@midnight-ntwrk/compact-runtime` copy your contract was compiled against'
+    v9: '`ContractState` from the `@midnightntwrk/compact-runtime-v1` copy your contract was compiled against',
+    v10: '`ContractState` from the `@midnightntwrk/compact-runtime-v2` copy your contract was compiled against'
   },
   LedgerParameters: {
     v8: '`LedgerParameters` from `@midnightntwrk/ledger-v8`',
-    v9: '`LedgerParameters` from `@midnightntwrk/ledger-v9`'
+    v9: '`LedgerParameters` from `@midnightntwrk/ledger-v9`',
+    v10: '`LedgerParameters` from `@midnightntwrk/ledger-v10`'
   },
   ZswapChainState: {
     v8: '`ZswapChainState` from `@midnightntwrk/ledger-v8`',
-    v9: '`ZswapChainState` from `@midnightntwrk/ledger-v9`'
+    v9: '`ZswapChainState` from `@midnightntwrk/ledger-v9`',
+    v10: '`ZswapChainState` from `@midnightntwrk/ledger-v10`'
   }
 };
 

@@ -24,6 +24,17 @@ import type {
   UnprovenTransaction
 } from '@midnightntwrk/ledger-v9';
 import { Transaction as Ledger9Transaction } from '@midnightntwrk/ledger-v9';
+import type {
+  Binding as Binding10,
+  FinalizedTransaction as FinalizedTransaction10,
+  PreBinding as PreBinding10,
+  PreProof as PreProof10,
+  Proof as Proof10,
+  SignatureEnabled as SignatureEnabled10,
+  Transaction as Ledger10TransactionAt,
+  UnprovenTransaction as UnprovenTransaction10
+} from '@midnightntwrk/ledger-v10';
+import { Transaction as Ledger10Transaction } from '@midnightntwrk/ledger-v10';
 
 import {
   InvalidArgumentError,
@@ -49,6 +60,11 @@ export interface LedgerTransactionTypes {
     Unproven: UnprovenTransaction;
     Unbound: Ledger9TransactionAt<SignatureEnabled, Proof, PreBinding>;
     Finalized: FinalizedTransaction;
+  };
+  v10: {
+    Unproven: UnprovenTransaction10;
+    Unbound: Ledger10TransactionAt<SignatureEnabled10, Proof10, PreBinding10>;
+    Finalized: FinalizedTransaction10;
   };
 }
 
@@ -83,6 +99,20 @@ const ledger9Decoders: StageDecoders<'v9'> = Object.freeze({
     Ledger9Transaction.deserialize<SignatureEnabled, Proof, Binding>('signature', 'proof', 'binding', bytes)
 });
 
+const ledger10Decoders: StageDecoders<'v10'> = Object.freeze({
+  Unproven: (bytes) =>
+    Ledger10Transaction.deserialize<SignatureEnabled10, PreProof10, PreBinding10>(
+      'signature',
+      'pre-proof',
+      'pre-binding',
+      bytes
+    ),
+  Unbound: (bytes) =>
+    Ledger10Transaction.deserialize<SignatureEnabled10, Proof10, PreBinding10>('signature', 'proof', 'pre-binding', bytes),
+  Finalized: (bytes) =>
+    Ledger10Transaction.deserialize<SignatureEnabled10, Proof10, Binding10>('signature', 'proof', 'binding', bytes)
+});
+
 const ledger8DecodersOf = ({ Transaction }: Ledger8Protocol): StageDecoders<'v8'> => ({
   Unproven: (bytes) =>
     Transaction.deserialize<Ledger8.SignatureEnabled, Ledger8.PreProof, Ledger8.PreBinding>(
@@ -109,7 +139,8 @@ const ledger8DecodersOf = ({ Transaction }: Ledger8Protocol): StageDecoders<'v8'
 
 const decodersOf: { readonly [E in LedgerEra]: () => Promise<StageDecoders<E>> } = Object.freeze({
   v8: async () => ledger8DecodersOf(await loadLedger8Protocol()),
-  v9: () => Promise.resolve(ledger9Decoders)
+  v9: () => Promise.resolve(ledger9Decoders),
+  v10: () => Promise.resolve(ledger10Decoders)
 });
 
 const TRANSACTION_TAG_PREFIX_BYTES = Uint8Array.from(TRANSACTION_TAG_PREFIX, (character) => character.charCodeAt(0));
@@ -186,6 +217,8 @@ export const isFrameworkLedgerTransaction = (era: LedgerEra, value: unknown): Fr
     return 'not-a-transaction';
   }
   switch (era) {
+    case 'v10':
+      return value instanceof Ledger10Transaction ? 'own' : 'foreign-instance';
     case 'v9':
       return value instanceof Ledger9Transaction ? 'own' : 'foreign-instance';
     case 'v8': {
@@ -198,10 +231,17 @@ export const isFrameworkLedgerTransaction = (era: LedgerEra, value: unknown): Fr
   }
 };
 
+// Keyed by the proof and binding markers `TAG_MARKERS` captures, with any `[vN]`
+// suffix stripped. Ledger 10 renamed the proof markers to `proof-preimage-marker`
+// and `proof-marker` (upstream #877), which is a different stem, not a new
+// suffix -- so its three stages need their own rows here.
 const STAGE_OF_MARKERS: Readonly<Record<string, TransactionStage>> = Object.freeze({
   'proof-preimage,embedded-fr': 'Unproven',
   'proof,embedded-fr': 'Unbound',
-  'proof,pedersen-schnorr': 'Finalized'
+  'proof,pedersen-schnorr': 'Finalized',
+  'proof-preimage-marker,embedded-fr': 'Unproven',
+  'proof-marker,embedded-fr': 'Unbound',
+  'proof-marker,pedersen-schnorr': 'Finalized'
 });
 
 const TAG_MARKERS = /^midnight:transaction\[v\d+\]\([^,()]+,([a-z-]+)(?:\[v\d+\])?,([a-z-]+)(?:\[v\d+\])?\):/;

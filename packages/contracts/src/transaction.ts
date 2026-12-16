@@ -30,7 +30,12 @@ import type {
   Ledger8FinalizedCallTxData,
   Ledger8UnsubmittedCallTxData
 } from './ledger8-contract';
-import type { Ledger9FinalizedCallTxData, Ledger9UnsubmittedCallTxData } from './tx-model';
+import type {
+  Ledger9FinalizedCallTxData,
+  Ledger9UnsubmittedCallTxData,
+  Ledger10FinalizedCallTxData,
+  Ledger10UnsubmittedCallTxData
+} from './tx-model';
 
 export const TypeId: unique symbol = Internal.TypeId;
 export type TypeId = typeof TypeId;
@@ -80,6 +85,53 @@ export interface Ledger9TransactionContext<
    * ID, or `undefined` if circuit calls are yet to be made.
    */
   getLastUnsubmittedCallTxDataToTransact(): [Ledger9UnsubmittedCallTxData<C, PCK>, PrivateStateId?] | undefined;
+}
+
+/**
+ * Encapsulates the context for managing a scoped ledger 10 contract transaction.
+ */
+export interface Ledger10TransactionContext<
+  C extends Contract.Any,
+  PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>
+> {
+  readonly [TypeId]: TypeId;
+  readonly [Internal.ScopeEra]: 'v10';
+  readonly [Internal.Submit]: () => Promise<Ledger10FinalizedCallTxData<C, PCK>>;
+  readonly [Internal.MergeUnsubmittedCallTxData]: (
+    circuitId: PCK,
+    callData: Ledger10UnsubmittedCallTxData<C, PCK>,
+    privateStateTarget?: Internal.PrivateStateTarget
+  ) => void;
+
+  /**
+   * Gets the additional scoped {@link CoinPublicKey} to {@link EncPublicKey} mappings.
+   *
+   * @return A `ReadonlyMap`<{@link CoinPublicKey}, {@link EncPublicKey}> instance, or `undefined` if no additional
+   * mappings were specified for the current transaction context.
+   */
+  getAdditionalMappings(): ReadonlyMap<CoinPublicKey, EncPublicKey> | undefined;
+
+  /**
+   * Gets the public states of the contract within the transaction context, as bytes. Decode them with
+   * your own runtime, as with `getStates`: `states.contractState.deserialize({ v10: ContractState })`.
+   *
+   * @return The public states, or `undefined` if circuit calls are yet to be made.
+   *
+   * @remarks
+   * The contract state is the unsubmitted _running_ state of the contract within the transaction context,
+   * reflecting any unsubmitted circuit calls made to the contract during the scope of the transaction. The
+   * ledger parameters and the zswap chain state are those of the block the scope was first read at. The
+   * running private state is `getLastUnsubmittedCallTxDataToTransact()?.[0].private.nextPrivateState`.
+   */
+  getCurrentStates(): PublicStatesRead | undefined;
+
+  /**
+   * Gets the last unsubmitted call transaction data.
+   *
+   * @return A tuple containing an {@link Ledger10UnsubmittedCallTxData} instance, and an optional private state
+   * ID, or `undefined` if circuit calls are yet to be made.
+   */
+  getLastUnsubmittedCallTxDataToTransact(): [Ledger10UnsubmittedCallTxData<C, PCK>, PrivateStateId?] | undefined;
 }
 
 /**
@@ -265,6 +317,8 @@ export async function withLedger8ContractScopedTransaction(
       return Ledger8Scope.nestLedger8Scope(fn, Ledger8Scope.requireLedger8Scope(options, 'withLedger8ContractScopedTransaction'));
     case 'v9':
       throw Internal.scopeEraMismatch('withLedger8ContractScopedTransaction', 'v9');
+    case 'v10':
+      throw Internal.scopeEraMismatch('withLedger8ContractScopedTransaction', 'v10');
     case 'unrecognised':
       throw Internal.unrecognisedScopeContext('withLedger8ContractScopedTransaction');
     case undefined:

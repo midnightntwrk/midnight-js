@@ -23,6 +23,8 @@ import {
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import type { LedgerParameters, ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { LedgerParameters as LedgerParameters10, ZswapChainState as ZswapChainState10 } from '@midnightntwrk/midnight-js-protocol/v10';
+import type { ContractState as ContractState10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import {
   isNewerEra,
   LEDGER_ERAS,
@@ -33,6 +35,7 @@ import {
   type FinalizedTxRead,
   InvalidSerializedStateError,
   type Ledger9FinalizedTxData,
+  type Ledger10FinalizedTxData,
   LedgerTransaction,
   PROVIDER_ERROR_CODES,
   type PublicDataProvider,
@@ -50,6 +53,9 @@ import {
   deserializeLedger9CompactContractState,
   deserializeLedger9Parameters,
   deserializeLedger9ZswapChainState,
+  deserializeLedger10CompactContractState,
+  deserializeLedger10Parameters,
+  deserializeLedger10ZswapChainState,
   hasErrorCode,
   UTILS_ERROR_CODES
 } from '@midnightntwrk/midnight-js-utils';
@@ -189,8 +195,47 @@ export const requireLedger9ContractStateRead = (
       });
     case 'v9':
       return SerializedContractState.fromBytes('v9', state.serialize());
+    case 'v10':
+      throw new EraMismatchError('newer-contract-state-unsupported', {
+        detail: `Contract address: ${contractAddress}. Operation: ${operation}. State era: 'v10'. Operation era: 'v9'.`,
+        contractAddress
+      });
     default:
       return assertNever(state.era, 'requireLedger9ContractStateRead');
+  }
+};
+
+/**
+ * The contract state of a read, which a ledger 10 operation can run on only when the v10 ledger
+ * wrote it.
+ *
+ * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` if the v8 ledger wrote
+ * the state, or `'newer-contract-state-unsupported'` if the v9 ledger did — a v9 state is not one a
+ * ledger 10 operation can run against, and the indexer serves it only before the head has crossed.
+ * @throws Everything {@link requireContractStateRead} raises.
+ */
+export const requireLedger10ContractStateRead = (
+  read: ContractStateRead,
+  contractAddress: string,
+  operation: string,
+  servedBy: StateReadMethod
+): SerializedContractState<'v10'> => {
+  const state = requireContractStateRead(read, servedBy);
+  switch (state.era) {
+    case 'v8':
+      throw new EraMismatchError('ledger8-contract-state-unsupported', {
+        detail: `Contract address: ${contractAddress}. Operation: ${operation}.`,
+        contractAddress
+      });
+    case 'v9':
+      throw new EraMismatchError('older-contract-state-unsupported', {
+        detail: `Contract address: ${contractAddress}. Operation: ${operation}. State era: 'v9'. Operation era: 'v10'.`,
+        contractAddress
+      });
+    case 'v10':
+      return SerializedContractState.fromBytes('v10', state.serialize());
+    default:
+      return assertNever(state.era, 'requireLedger10ContractStateRead');
   }
 };
 
@@ -245,6 +290,24 @@ export const decodeLedger9ContractState = (
   const state = requireLedger9ContractStateRead(read, contractAddress, operation, servedBy);
   const caller = `${CONTRACTS_PACKAGE}:${operation}`;
   return state.deserialize({ v9: { deserialize: (bytes) => deserializeLedger9CompactContractState(bytes, { caller }) } });
+};
+
+/**
+ * The ledger 10 twin of {@link decodeLedger9ContractState}.
+ *
+ * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` if the v8 ledger
+ * wrote the state, or `'older-contract-state-unsupported'` if the v9 ledger did.
+ * @throws UnknownLedgerEraError if the record carries no state of a known era.
+ */
+export const decodeLedger10ContractState = (
+  read: ContractStateRead,
+  contractAddress: string,
+  operation: string,
+  servedBy: StateReadMethod
+): ContractState10 => {
+  const state = requireLedger10ContractStateRead(read, contractAddress, operation, servedBy);
+  const caller = `${CONTRACTS_PACKAGE}:${operation}`;
+  return state.deserialize({ v10: { deserialize: (bytes) => deserializeLedger10CompactContractState(bytes, { caller }) } });
 };
 
 const decodeLedger9States = (
@@ -333,6 +396,20 @@ export const requireStateOption = <T extends { readonly era: LedgerEra }>(
   return state;
 };
 
+const requireLedger10OptionEra = <T extends { readonly era: LedgerEra }>(
+  state: T,
+  option: keyof Ledger10InitialStates
+): T => {
+  // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 10 path refuses every other era
+  if (state.era !== 'v10') {
+    throw new InvalidArgumentError(
+      `options.${option} was written by the ${state.era} ledger, but a ledger 10 call runs on v10 states. ` +
+        `Read the states of one block after the fork and pass them together.`
+    );
+  }
+  return state;
+};
+
 const requireLedger9OptionEra = <T extends { readonly era: LedgerEra }>(state: T, option: keyof Ledger9InitialStates): T => {
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 9 path refuses every other era
   if (state.era !== 'v9') {
@@ -377,6 +454,11 @@ export const decodeLedger9InitialStates = (
       });
     case 'v9':
       break;
+    case 'v10':
+      throw new EraMismatchError('newer-contract-state-unsupported', {
+        detail: `Contract address: ${contractAddress}. Operation: ${operation}. State era: 'v10'. Operation era: 'v9'.`,
+        contractAddress
+      });
     default:
       return assertNever(contractState.era, 'decodeLedger9InitialStates');
   }
@@ -417,6 +499,7 @@ export function requireTaggedRecord(
   switch (record.era) {
     case 'v8':
     case 'v9':
+    case 'v10':
       return requireRecordHandle(record, method, circuitId);
     default: {
       const unhandled: never = record;
@@ -453,6 +536,45 @@ export function requireLedger9Record(
       return requireRecordHandle(record, method, circuitId);
     case 'v8':
       throw new EraInvariantViolationError(method, circuitId, 'v9', 'v8');
+    case 'v10':
+      throw new EraInvariantViolationError(method, circuitId, 'v9', 'v10');
+    default: {
+      const unhandled: never = record;
+      throw new UnknownLedgerEraError(eraTagOf(unhandled), method);
+    }
+  }
+}
+
+/**
+ * Narrows a finalized-transaction record from the read surface to its v10 variant.
+ *
+ * @see {@link EraDispatch} for why the v10-only flows reject here rather than
+ *      widening their own public return types.
+ *
+ * @param record The record the read surface returned.
+ * @param method The read-surface method that returned it.
+ * @param circuitId The circuit, or circuits, this flow is running, for the error message.
+ * @returns The v10 finalized-transaction record.
+ * @throws EraInvariantViolationError if the record carries an older era's variant, or its
+ *         `tx` is an older era's handle.
+ * @throws UnknownLedgerEraError if `era` is missing or unrecognised.
+ * @throws InvalidTransactionHandleError if `tx` is not a transaction handle.
+ */
+export function requireLedger10Record(
+  record: FinalizedTxRead,
+  method: ReadMethod,
+  circuitId?: string | readonly string[]
+): Ledger10FinalizedTxData {
+  if (typeof record !== 'object' || record === null) {
+    throw new UnknownLedgerEraError(eraTagOf(record), method);
+  }
+  switch (record.era) {
+    case 'v10':
+      return requireRecordHandle(record, method, circuitId);
+    case 'v8':
+      throw new EraInvariantViolationError(method, circuitId, 'v10', 'v8');
+    case 'v9':
+      throw new EraInvariantViolationError(method, circuitId, 'v10', 'v9');
     default: {
       const unhandled: never = record;
       throw new UnknownLedgerEraError(eraTagOf(unhandled), method);
@@ -482,21 +604,46 @@ export type HeadVersionSource = Pick<PublicDataProvider, 'queryLatestProtocolVer
 const PLAIN_FUNCTION = 'Function';
 const ASYNC_FUNCTION = 'AsyncFunction';
 
-// The one place a toolchain version becomes an era, keyed by `major.minor` (ADR 0012). The gate below
-// must be a CONSTRAINT: a bare conditional type is computed and discarded, so it never fails a build.
+// A toolchain version becomes an era here, keyed by `major.minor` (ADR 0012). The gate below must
+// be a CONSTRAINT: a bare conditional type is computed and discarded, so it never fails a build.
+//
+// Only the lines a single era declares. The `0.22` line is deliberately absent: its package
+// (`@midnight-ntwrk/compact-runtime`) is no longer installed, so an artifact declaring it could not
+// execute even if this table placed it -- it would fail at import rather than at this gate.
+// Line `0.23` is absent for the opposite reason: TWO eras declare it, so it is resolved through
+// ONCHAIN_RUNTIME_VERSION_TO_ERA instead. See AMBIGUOUS_RUNTIME_VERSIONS.
 const RUNTIME_VERSION_TO_ERA = Object.freeze({
-  '0.16': 'v8',
-  '0.23': 'v9'
+  '0.16': 'v8'
 } as const satisfies Readonly<Record<`${number}.${number}`, LedgerEra>>);
 
-// Compile-time gate: every pipeline era must map from some declared runtime version.
-type MappedEra = (typeof RUNTIME_VERSION_TO_ERA)[keyof typeof RUNTIME_VERSION_TO_ERA];
+// The discriminator that still works once `runtime-version` stops discriminating. compactc 0.38
+// declares `runtime-version 0.23.0` in BOTH ledger modes and differs only here: it tracks the
+// on-chain runtime package the artifact imports one-to-one, and the ledger era follows that
+// package (`4.0` <-> `compact-runtime-v1` <-> ledger 9, `5.0` <-> `compact-runtime-v2` <-> ledger 10).
+// `zkir-version` also differs, but it is a proving-system version that can move for reasons
+// unrelated to the ledger, so it is not read here.
+const ONCHAIN_RUNTIME_VERSION_TO_ERA = Object.freeze({
+  '4.0': 'v9',
+  '5.0': 'v10'
+} as const satisfies Readonly<Record<`${number}.${number}`, LedgerEra>>);
+
+// Runtime lines more than one era declares, which therefore require the on-chain runtime line to be
+// read before an era can be named. A line listed here and absent from RUNTIME_VERSION_TO_ERA is
+// never resolved from the runtime version alone.
+const AMBIGUOUS_RUNTIME_VERSIONS = Object.freeze(['0.23'] as const);
+
+// Compile-time gate: every pipeline era must map from some declared version, in either table.
+type MappedEra =
+  | (typeof RUNTIME_VERSION_TO_ERA)[keyof typeof RUNTIME_VERSION_TO_ERA]
+  | (typeof ONCHAIN_RUNTIME_VERSION_TO_ERA)[keyof typeof ONCHAIN_RUNTIME_VERSION_TO_ERA];
 type Assert<T extends true> = T;
 // The tuple wrapping keeps this a whole-union check rather than a distributive one, so a single
 // mapped era could never satisfy it on behalf of the rest.
 type _EveryEraHasARuntimeVersion = Assert<[LedgerEra] extends [MappedEra] ? true : false>;
 
 const RUNTIME_VERSION = /^(\d+\.\d+)\.\d+/;
+// The on-chain line is declared as `major.minor` already, with no patch component to trim.
+const ONCHAIN_RUNTIME_VERSION = /^(\d+\.\d+)/;
 
 // `Object.hasOwn`, not `in`: a discriminator that survives an object spread is an own property.
 const hasOwnProperty = <K extends string>(value: object, key: K): value is object & Record<K, unknown> =>
@@ -505,14 +652,22 @@ const hasOwnProperty = <K extends string>(value: object, key: K): value is objec
 /** What the artifact's own shape can establish, which is never an era on its own. */
 type ArtifactShape = 'ledger9-container' | 'ledger8-candidate';
 
-// The one era each shape admits. The era itself always comes from the artifacts' declaration;
-// the shape only refuses a declaration that contradicts it.
-const ERA_OF_SHAPE = Object.freeze({
-  'ledger9-container': 'v9',
-  'ledger8-candidate': 'v8'
-} as const satisfies Record<ArtifactShape, LedgerEra>);
+// The eras each shape admits. The era itself always comes from the artifacts' declaration; the
+// shape only refuses a declaration that contradicts it.
+//
+// The container shape admits BOTH post-fork eras, and that is not a loosening: compact-js wraps a
+// contract into the same structure through `/v9/effect` and `/v10/effect` alike, because
+// `CompiledContract` sits in its era-free surface. A v10 container is structurally identical to a
+// v9 one by design, so the shape cannot separate them and must not pretend to.
+const ERAS_OF_SHAPE = Object.freeze({
+  'ledger9-container': Object.freeze(['v9', 'v10'] as const),
+  'ledger8-candidate': Object.freeze(['v8'] as const)
+} as const satisfies Record<ArtifactShape, readonly LedgerEra[]>);
 
-export type ArtifactRuntimeVersionSource = Pick<ZKConfigProvider<string>, 'getArtifactRuntimeVersion'>;
+export type ArtifactRuntimeVersionSource = Pick<ZKConfigProvider<string>, 'getArtifactRuntimeVersion'> &
+  // Optional so a provider written against an earlier version of the interface still satisfies this
+  // type. Absent means the on-chain line cannot be read, which is refused, never assumed.
+  Partial<Pick<ZKConfigProvider<string>, 'getArtifactOnchainRuntimeVersion'>>;
 
 /**
  * Places a declared `compact-runtime` version on the era timeline.
@@ -525,6 +680,49 @@ const eraOfRuntimeVersion = (runtimeVersion: string): LedgerEra | undefined => {
   const majorMinor = RUNTIME_VERSION.exec(runtimeVersion)?.[1];
 
   return majorMinor === undefined ? undefined : RUNTIME_VERSION_TO_ERA[majorMinor as keyof typeof RUNTIME_VERSION_TO_ERA];
+};
+
+/** Whether a declared runtime version is on a line that more than one era declares. */
+const isAmbiguousRuntimeVersion = (runtimeVersion: string): boolean => {
+  const majorMinor = RUNTIME_VERSION.exec(runtimeVersion)?.[1];
+
+  return majorMinor !== undefined && AMBIGUOUS_RUNTIME_VERSIONS.some((line) => line === majorMinor);
+};
+
+/**
+ * Places an artifact set whose runtime line more than one era declares, using the on-chain runtime
+ * line the manifest carries.
+ *
+ * @param runtimeVersion The ambiguous runtime version, for the refusals' `detail`.
+ * @param source The artifact version source, normally `zkConfigProvider`.
+ * @returns The era the on-chain runtime line names.
+ * @throws EraMismatchError `'ambiguous-artifact-runtime-version'` when the on-chain line cannot be
+ * read at all, or `'unknown-artifact-runtime-version'` when it names a runtime this framework
+ * places on no era. Never defaults to the older era: that is the silent misroute this exists to stop.
+ */
+const eraOfOnchainRuntimeVersion = async (
+  runtimeVersion: string,
+  source: ArtifactRuntimeVersionSource
+): Promise<LedgerEra> => {
+  const declared = await source.getArtifactOnchainRuntimeVersion?.();
+  if (declared === undefined) {
+    throw new EraMismatchError('ambiguous-artifact-runtime-version', {
+      detail: `The artifacts declare compact-runtime ${runtimeVersion}, which ledger 9 and ledger 10 share.`
+    });
+  }
+
+  const majorMinor = ONCHAIN_RUNTIME_VERSION.exec(declared)?.[1];
+  const era =
+    majorMinor === undefined
+      ? undefined
+      : ONCHAIN_RUNTIME_VERSION_TO_ERA[majorMinor as keyof typeof ONCHAIN_RUNTIME_VERSION_TO_ERA];
+  if (era === undefined) {
+    throw new EraMismatchError('unknown-artifact-runtime-version', {
+      detail: `The artifacts declare compact-runtime ${runtimeVersion} and onchain-runtime ${declared}.`
+    });
+  }
+
+  return era;
 };
 
 // Structural, and never decides an era. Do not test the `CompiledContract` brand instead: the
@@ -592,13 +790,19 @@ export const resolveArtifactEra = async (
     throw error;
   }
 
-  const era = eraOfRuntimeVersion(runtimeVersion);
-  if (era === undefined) {
-    throw new EraMismatchError('unknown-artifact-runtime-version', {
-      detail: `The artifacts declare compact-runtime ${runtimeVersion}.`
-    });
+  let era: LedgerEra;
+  if (isAmbiguousRuntimeVersion(runtimeVersion)) {
+    era = await eraOfOnchainRuntimeVersion(runtimeVersion, source);
+  } else {
+    const fromLine = eraOfRuntimeVersion(runtimeVersion);
+    if (fromLine === undefined) {
+      throw new EraMismatchError('unknown-artifact-runtime-version', {
+        detail: `The artifacts declare compact-runtime ${runtimeVersion}.`
+      });
+    }
+    era = fromLine;
   }
-  if (era !== ERA_OF_SHAPE[shape]) {
+  if (!ERAS_OF_SHAPE[shape].some((admitted) => admitted === era)) {
     // A container whose artifacts declare ledger 8 is served another contract's artifacts. A
     // ledger 8 SHAPE whose artifacts declare ledger 9 is a ledger 9 contract passed raw, with its
     // `async` erased by the caller's build: it reads as ledger 8 and is not.
@@ -632,6 +836,24 @@ export const requireLedger9Contract = async (
   const era = await resolveArtifactEra(compiledContract, source);
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 9 path refuses every other era
   if (era !== 'v9') {
+    throw unsupportedContractEra(functionName, era);
+  }
+};
+
+/**
+ * Reads the era the contract's artifacts declare and refuses any era but ledger 10.
+ *
+ * @throws EraMismatchError with reason `'contract-era-unsupported'` for a contract of another era,
+ *         and the refusals of {@link resolveArtifactEra}.
+ */
+export const requireLedger10Contract = async (
+  compiledContract: unknown,
+  source: ArtifactRuntimeVersionSource,
+  functionName: string
+): Promise<void> => {
+  const era = await resolveArtifactEra(compiledContract, source);
+  // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 10 path refuses every other era
+  if (era !== 'v10') {
     throw unsupportedContractEra(functionName, era);
   }
 };
@@ -675,10 +897,18 @@ const isLedger8Contract = <C extends object>(
 // eslint-disable-next-line no-restricted-syntax -- type predicate called only inside the exhaustive era switch of resolveContractEraRequest
 ): _compiledContract is Ledger8Contract => era === 'v8';
 
-/** A router's options, tagged with the era their contract's artifacts declare. */
-export type EraRequest<L8, L9> =
+/**
+ * A router's options, tagged with the era their contract's artifacts declare.
+ *
+ * `L10` defaults to `L9` because the two are the same shape: a ledger 9 and a ledger 10 contract
+ * both arrive as a `CompiledContract` container, and only the declaration separates them (see
+ * ERAS_OF_SHAPE). Ledger 8 is the one era whose options really differ, because it takes the raw
+ * contract instance.
+ */
+export type EraRequest<L8, L9, L10 = L9> =
   | { readonly era: 'v8'; readonly options: L8 }
-  | { readonly era: 'v9'; readonly options: L9 };
+  | { readonly era: 'v9'; readonly options: L9 }
+  | { readonly era: 'v10'; readonly options: L10 };
 
 // Compile-time gate: a new ledger era must get a variant here, and through it a case in every router.
 type _EveryEraHasARequest = Assert<[LedgerEra] extends [EraRequest<unknown, unknown>['era']] ? true : false>;
@@ -704,6 +934,10 @@ export const resolveEraRequest = async <
     case 'v8':
     case 'v9':
       return isLedger8Request<L8>(options, era) ? { era: 'v8', options } : { era: 'v9', options };
+    case 'v10':
+      // The predicate is false for every era but v8; it is called here for the NEGATIVE narrowing,
+      // which is what rules `options` out of the ledger 8 shape without an assertion.
+      return isLedger8Request<L8>(options, era) ? { era: 'v8', options } : { era: 'v10', options };
     default:
       return assertNever(era, 'resolveEraRequest');
   }
@@ -712,7 +946,8 @@ export const resolveEraRequest = async <
 /** A governance router's contract, tagged with the era its artifacts declare. */
 export type ContractEraRequest<C> =
   | { readonly era: 'v8'; readonly compiledContract: Ledger8Contract }
-  | { readonly era: 'v9'; readonly compiledContract: C };
+  | { readonly era: 'v9'; readonly compiledContract: C }
+  | { readonly era: 'v10'; readonly compiledContract: C };
 
 // Compile-time gate: a new ledger era must get a variant here, and through it a case in every governance router.
 type _EveryEraHasAContractRequest = Assert<
@@ -737,6 +972,12 @@ export const resolveContractEraRequest = async <C extends object>(
     case 'v8':
     case 'v9':
       return isLedger8Contract(compiledContract, era) ? { era: 'v8', compiledContract } : { era: 'v9', compiledContract };
+    case 'v10':
+      // As in `resolveEraRequest`: called for the NEGATIVE narrowing, which rules the contract out
+      // of the ledger 8 shape without an assertion.
+      return isLedger8Contract(compiledContract, era)
+        ? { era: 'v8', compiledContract }
+        : { era: 'v10', compiledContract };
     default:
       return assertNever(era, 'resolveContractEraRequest');
   }
@@ -796,9 +1037,16 @@ const rulings = (byHead: EraRulings): EraRulings => withNullPrototype(byHead);
 const pairingTable = (byPipeline: EraPairingTable): EraPairingTable => withNullPrototype(byPipeline);
 
 // Exported only so a test can assert the construction; nothing outside reads it to dispatch.
+//
+// The shape is the same rule in every cell, not a list of special cases: an artifact runs fully on
+// its own era, runs calls only (as keep-state) on any LATER head, and runs nothing on an EARLIER
+// one. `v8`/`v10` is the first cell where an artifact is two forks behind its head; it is still
+// `'call-only'` because the ledger 8 pipeline binds its keep-state call onto whichever era the head
+// is on (`reexpressOperationsForLedger10` / `wrapKeepStateCallForLedger10`), not onto ledger 9.
 export const ERA_PAIRING: EraPairingTable = pairingTable({
-  v8: rulings({ v8: 'run', v9: 'call-only' }),
-  v9: rulings({ v8: 'artifact-newer-than-head', v9: 'run' })
+  v8: rulings({ v8: 'run', v9: 'call-only', v10: 'call-only' }),
+  v9: rulings({ v8: 'artifact-newer-than-head', v9: 'run', v10: 'call-only' }),
+  v10: rulings({ v8: 'artifact-newer-than-head', v9: 'artifact-newer-than-head', v10: 'run' })
 });
 
 // Rules every cell of ERA_PAIRING (see EraDispatch "Pairing the two"). Throws EraMismatchError
@@ -891,4 +1139,138 @@ export const resolveContractStateEra = async (
     throw new IndexerInconsistencyError(freshReading.head, stateEra);
   }
   throw new NetworkVersionStateMismatchError(head, stateEra);
+};
+
+const requireLedger10Companion = <T extends { readonly era: LedgerEra }>(
+  read: PublicStatesRead,
+  field: 'ledgerParameters' | 'zswapChainState',
+  own: (value: unknown) => T | undefined,
+  contractAddress: string
+): T => {
+  const served: unknown = read[field];
+  if (served === undefined || served === null) {
+    throw new PublicStatesEraMismatchError(contractAddress, field, 'v10', undefined);
+  }
+  const state = own(served);
+  if (state === undefined) {
+    throw new UnknownLedgerEraError(eraTagOf(served), 'queryZSwapAndContractState');
+  }
+  // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 10 path refuses every other era
+  if (state.era !== 'v10') {
+    throw new PublicStatesEraMismatchError(contractAddress, field, 'v10', state.era);
+  }
+  return state;
+};
+
+/**
+ * The public states of a contract, decoded by the framework's own runtime to build a transaction.
+ */
+export interface Ledger10PublicStates {
+  readonly contractState: ContractState10;
+  readonly ledgerParameters: LedgerParameters10;
+  readonly zswapChainState: ZswapChainState10;
+}
+
+/** {@link Ledger10PublicStates} together with the private state of the contract. */
+export interface Ledger10ContractStates<PS> extends Ledger10PublicStates {
+  readonly privateState: PS;
+}
+
+const decodeLedger10States = (
+  contractState: SerializedContractState,
+  ledgerParameters: SerializedLedgerParameters,
+  zswapChainState: SerializedZswapChainState,
+  operation: string
+): Ledger10PublicStates => {
+  const caller = `${CONTRACTS_PACKAGE}:${operation}`;
+  return {
+    contractState: contractState.deserialize({
+      v9: { deserialize: (bytes) => deserializeLedger10CompactContractState(bytes, { caller }) }
+    }),
+    ledgerParameters: ledgerParameters.deserialize({
+      v9: { deserialize: (bytes) => deserializeLedger10Parameters(bytes, { caller }) }
+    }),
+    zswapChainState: zswapChainState.deserialize({
+      v9: { deserialize: (bytes) => deserializeLedger10ZswapChainState(bytes, { caller }) }
+    })
+  };
+};
+
+/**
+ * Decodes the public states this package read on the caller's behalf, with the framework's own
+ * runtime. Only for building a transaction: a dApp decodes the states with its own runtime.
+ *
+ * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` if the v8 ledger wrote the contract state.
+ * @throws UnknownLedgerEraError if a state names no era this build knows, such as a state in the
+ *   shape of a pre-5.0.0 provider.
+ * @throws InvalidSerializedStateError if a state does not serialize to bytes of its kind and era.
+ * @throws PublicStatesEraMismatchError if the ledger parameters or the zswap chain state are missing
+ *   or were not written by the v10 ledger.
+ */
+export const decodeLedger10PublicStates = (
+  read: PublicStatesRead,
+  contractAddress: string,
+  operation: string
+): Ledger10PublicStates => {
+  const contractState = requireLedger10ContractStateRead(read, contractAddress, operation, 'queryZSwapAndContractState');
+  const ledgerParameters = requireLedger10Companion(read, 'ledgerParameters', ownLedgerParameters, contractAddress);
+  const zswapChainState = requireLedger10Companion(read, 'zswapChainState', ownZswapChainState, contractAddress);
+  return decodeLedger10States(contractState, ledgerParameters, zswapChainState, operation);
+};
+
+/** The states a caller hands to a ledger 10 call, as the options name them. */
+export interface Ledger10InitialStates {
+  readonly initialContractState: SerializedContractState;
+  readonly initialZswapChainState: SerializedZswapChainState;
+  readonly ledgerParameters: SerializedLedgerParameters;
+}/**
+ * Decodes the states a caller passed to a ledger 10 call, with the framework's own runtime. Every
+ * state is rebuilt from its bytes first, so one made by a second installed copy of the types package
+ * is accepted. The zswap chain state has the same tag in both eras, so its era is the one it names.
+ *
+ * @throws UnknownLedgerEraError if a state names an era this build does not know.
+ * @throws InvalidArgumentError if a state is not a serialized state, or the ledger parameters or the
+ *   zswap chain state were not written by the v10 ledger.
+ * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` if the v8 ledger wrote
+ *   the contract state.
+ * @throws InvalidSerializedStateError if a state's bytes are not of its kind and era.
+ * @throws SerializedStateDecodeFailedError, or the decoder's own coded error, if the bytes after the
+ *   tag do not decode.
+ */
+export const decodeLedger10InitialStates = (
+  states: Ledger10InitialStates,
+  contractAddress: string,
+  operation: string
+): Ledger10PublicStates => {
+  const contractState = requireStateOption(
+    states.initialContractState,
+    ownContractState,
+    'initialContractState',
+    'SerializedContractState'
+  );
+  switch (contractState.era) {
+    case 'v8':
+      throw new EraMismatchError('ledger8-contract-state-unsupported', {
+        detail: `Contract address: ${contractAddress}. Operation: ${operation}.`,
+        contractAddress
+      });
+    case 'v9':
+      throw new EraMismatchError('older-contract-state-unsupported', {
+        detail: `Contract address: ${contractAddress}. Operation: ${operation}. State era: 'v9'. Operation era: 'v10'.`,
+        contractAddress
+      });
+    case 'v10':
+      break;
+    default:
+      return assertNever(contractState.era, 'decodeLedger10InitialStates');
+  }
+  const zswapChainState = requireLedger10OptionEra(
+    requireStateOption(states.initialZswapChainState, ownZswapChainState, 'initialZswapChainState', 'SerializedZswapChainState'),
+    'initialZswapChainState'
+  );
+  const ledgerParameters = requireLedger10OptionEra(
+    requireStateOption(states.ledgerParameters, ownLedgerParameters, 'ledgerParameters', 'SerializedLedgerParameters'),
+    'ledgerParameters'
+  );
+  return decodeLedger10States(contractState, ledgerParameters, zswapChainState, operation);
 };

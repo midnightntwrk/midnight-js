@@ -20,20 +20,24 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { SucceedEntirely, type VerifierKey } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from '../contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
 import { TxFailedError } from '../errors';
 import { resolveContractEraRequest } from '../internal/era';
 import { submitLedger8MaintenanceTx } from '../internal/ledger8-entry';
-import { getExistingSigningKey, queryExistingContractState } from '../internal/required-reads';
+import {
+  getExistingSigningKey,
+  queryExistingContractState,
+  queryExistingLedger10ContractState
+} from '../internal/required-reads';
 import type {
   Ledger8CircuitId,
   Ledger8Contract,
   Ledger8ContractProviders,
   Ledger8FinalizedMaintenanceTxData
 } from '../ledger8-contract';
-import { submitLedger9Payload } from '../submit-tx';
-import type { Ledger9FinalizedMaintenanceTxData } from '../tx-model';
-import { createUnprovenInsertVerifierKeyTx } from './unproven-tx';
+import { submitLedger9Payload, submitLedger10Payload } from '../submit-tx';
+import type { Ledger9FinalizedMaintenanceTxData, Ledger10FinalizedMaintenanceTxData } from '../tx-model';
+import { createUnprovenInsertVerifierKeyTx, createUnprovenLedger10InsertVerifierKeyTx } from './unproven-tx';
 
 const ledger8InsertVerifierKeyFlow = async (
   providers: Ledger9ContractProviders,
@@ -111,6 +115,67 @@ const ledger9InsertVerifierKeyFlow = async <C extends Contract.Any>(
  *
  * TODO: rotate verifier keys automatically through the ZK config provider (store key versions).
  */
+const ledger10InsertVerifierKeyFlow = async <C extends Contract.Any>(
+  providers: Ledger10ContractProviders,
+  compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  contractAddress: ContractAddress,
+  circuitId: Contract.ProvableCircuitId<C> | string,
+  newVk: VerifierKey
+): Promise<Ledger10FinalizedMaintenanceTxData> => {
+  assertIsContractAddress(contractAddress);
+  const contractState = await queryExistingLedger10ContractState(providers.publicDataProvider, contractAddress);
+  const existingVerifierKey: Uint8Array | undefined = contractState.operation(circuitId)?.verifierKey;
+  if (existingVerifierKey !== undefined && existingVerifierKey !== null) {
+    throw new InvalidArgumentError(`Circuit '${circuitId}' is already defined for contract at address '${contractAddress}'`);
+  }
+  const signingKey = await getExistingSigningKey(providers.privateStateProvider, contractAddress);
+  const unprovenTx = await createUnprovenLedger10InsertVerifierKeyTx(
+    providers.zkConfigProvider,
+    compiledContract,
+    contractAddress,
+    circuitId,
+    newVk,
+    contractState,
+    signingKey,
+    providers.walletProvider.getCoinPublicKey(),
+    providers.config
+  );
+  const submitTxResult = await submitLedger10Payload(providers, { unprovenTx });
+  if (submitTxResult.status !== SucceedEntirely) {
+    throw new TxFailedError('insert-verifier-key', submitTxResult, { contractAddress, circuitId });
+  }
+  return { era: 'v10', public: submitTxResult };
+};
+
+/**
+ * Constructs and submits a transaction that adds a new verifier key to the
+ * blockchain for the given circuit ID at the given contract address.
+ *
+ * On any status but `SucceedEntirely` the update was not applied, unless the record holds another
+ * fallible segment (the message then says it may have landed); see
+ * `docs/guides/submitting-transactions-and-handling-failure.md`.
+ *
+ * @param providers The providers to use to manage the transaction lifecycle.
+ * @param compiledContract The contract the circuit belongs to.
+ * @param contractAddress The address of the contract containing the circuit for which
+ *                        the verifier key should be inserted.
+ * @param circuitId The circuit for which the verifier key should be inserted.
+ * @param newVk The new verifier key for the circuit.
+ *
+ * @returns A promise that resolves with the finalized transaction data under `public`, tagged
+ *          with the pipeline's `era`, or rejects if an error occurs along the way.
+ *
+ * @throws {TxFailedError} When the chain records the update with a non-success status; the update
+ *         was not applied. Raised by both eras; `record.era` tells which.
+ * @throws {EraMismatchError} with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
+ * @throws {Ledger8SigningKeyError} with reason `'unavailable'` When the ledger 8 overload finds no usable key.
+ * @throws {MaintenanceAuthorityMismatchError} When the ledger 8 overload holds a key that is not
+ *         the contract's maintenance authority. Raised before anything is proven.
+ * @throws {InvalidArgumentError} When the circuit's verifier key slot already holds a key, or the
+ *         ledger 8 artifact declares no such circuit. Raised before anything is composed.
+ *
+ * TODO: rotate verifier keys automatically through the ZK config provider (store key versions).
+ */
 export async function submitInsertVerifierKeyTx<C extends Ledger8Contract>(
   providers: Ledger8ContractProviders<C, Ledger8CircuitId<C>>,
   compiledContract: C,
@@ -131,7 +196,7 @@ export async function submitInsertVerifierKeyTx<C extends Contract.Any>(
   contractAddress: ContractAddress,
   circuitId: Contract.ProvableCircuitId<C> | string,
   newVk: VerifierKey
-): Promise<Ledger9FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData> {
+): Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData> {
   assertValidMidnightConfig(providers.config);
   const request = await resolveContractEraRequest(compiledContract, providers.zkConfigProvider);
   switch (request.era) {
@@ -139,6 +204,8 @@ export async function submitInsertVerifierKeyTx<C extends Contract.Any>(
       return ledger8InsertVerifierKeyFlow(providers, request.compiledContract, contractAddress, circuitId, newVk);
     case 'v9':
       return ledger9InsertVerifierKeyFlow(providers, request.compiledContract, contractAddress, circuitId, newVk);
+    case 'v10':
+      return ledger10InsertVerifierKeyFlow(providers, request.compiledContract, contractAddress, circuitId, newVk);
     default:
       return assertNever(request, 'submitInsertVerifierKeyTx');
   }

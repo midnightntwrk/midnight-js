@@ -19,6 +19,11 @@ import * as Configuration from '@midnightntwrk/midnight-js-protocol/platform-js/
 import { type CompiledContract, Contract, type ContractExecutable, ContractExecutableRuntime,
   ZKConfiguration, ZKConfigurationReadError } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect';
 import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import {
+  type ContractExecutable as ContractExecutable10,
+  ContractExecutableRuntime as ContractExecutableRuntime10
+} from '@midnightntwrk/midnight-js-protocol/v10/compact-js/effect';
+import type { SigningKey as SigningKey10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import { Cause, type ConfigError, ConfigProvider, Effect, Exit,Layer, Option } from 'effect';
 import { type ManagedRuntime } from 'effect/ManagedRuntime';
 
@@ -151,3 +156,42 @@ export const asEffectOption = <T>(obj: unknown): Option.Option<T> => {
  */
 export const asContractAddress = (address: string): ContractAddress.ContractAddress =>
   ContractAddress.ContractAddress(address);
+
+/**
+ * Options for use when constructing a ledger 10 Compact.js contract executable runtime.
+ *
+ * Separate from {@link Ledger9ContractExecutableRuntimeOptions} because `signingKey` is the
+ * `SigningKey` of the era's own compact-runtime, and the two runtimes' classes refuse each other.
+ */
+export type Ledger10ContractExecutableRuntimeOptions = {
+  /** The current user's ZSwap public key. */
+  readonly coinPublicKey: string;
+
+  /** The signing key to add as the to-be-deployed contract's maintenance authority. */
+  readonly signingKey?: SigningKey10;
+}
+
+/**
+ * Constructs an Effect managed runtime configured to execute ledger 10 contract executables.
+ *
+ * The ledger 10 twin of {@link makeLedger9ContractExecutableRuntime}. The configuration layer is
+ * shared between the two: `ZKConfiguration` and `Contract` are in compact-js's era-free surface, so
+ * only the executable runtime itself is era-bound.
+ *
+ * @param zkConfigProvider The {@link ZKConfigProvider} that is to be adapted.
+ * @param options Values that will be mapped into and made available within the constructed runtime.
+ * @returns An Effect {@link ManagedRuntime} that can be used to execute ledger 10
+ * {@link ContractExecutable} instances.
+ */
+export const makeLedger10ContractExecutableRuntime:
+  (zkConfigProvider: ZKConfigProvider<string>, options: Ledger10ContractExecutableRuntimeOptions) => ManagedRuntime<ContractExecutable10.ContractExecutable.Context, ConfigError.ConfigError> =
+  (zkConfigProvider, options) => {
+    let config: readonly [string, string][] = [['KEYS_COIN_PUBLIC', options.coinPublicKey]];
+    if (options.signingKey) {
+      config = config.concat([
+        ['KEYS_SIGNING', options.signingKey.value],
+        ['KEYS_SIGNING_KIND', options.signingKey.tag]
+      ])
+    }
+    return ContractExecutableRuntime10.make(makeAdaptedRuntimeLayer(zkConfigProvider, new Map(config)));
+  };

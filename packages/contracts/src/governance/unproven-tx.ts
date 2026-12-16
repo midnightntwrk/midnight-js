@@ -24,10 +24,18 @@ import type {
   ContractState,
   SigningKey
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { Intent as Intent10, type MaintenanceUpdate as MaintenanceUpdate10, Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
+import { type CompiledContract as CompiledContract10, ContractExecutable as ContractExecutable10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
+import { type Contract as Contract10, ProvableCircuitId as ProvableCircuitId10, VerifierKey as ContractVerifierKey10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-js/effect/Contract';
+import type {
+  ContractState as ContractState10,
+  SigningKey as SigningKey10
+} from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import {
   asContractAddress,
   LedgerTransaction,
   makeLedger9ContractExecutableRuntime,
+  makeLedger10ContractExecutableRuntime,
   type MidnightConfig,
   type UnprovenTx,
   type VerifierKey,
@@ -131,6 +139,108 @@ export const createUnprovenInsertVerifierKeyTx = <C extends Contract.Any>(
     return (await contractRuntime.runPromise(contractExec.addOrReplaceContractOperation(
       ProvableCircuitId(operation),
       ContractVerifierKey(newVk),
+      {
+        address: asContractAddress(contractAddress),
+        contractState
+      }
+    ))).public.maintenanceUpdate
+  }, config);
+};
+
+export const unprovenLedger10TxFromContractUpdates = async (
+  updateAndSignFn: () => Promise<MaintenanceUpdate10>,
+  config: MidnightConfig
+): Promise<UnprovenTx> => {
+  const ttl = intentTtl(config);
+  const { networkId } = config;
+  return LedgerTransaction.seal(
+    'v10',
+    'Unproven',
+    Transaction10.fromParts(networkId, undefined, undefined, Intent10.new(ttl).addMaintenanceUpdate(await updateAndSignFn()))
+  );
+};
+
+export const createUnprovenLedger10ReplaceAuthorityTx = <C extends Contract10.Any>(
+  zkConfigProvider: ZKConfigProvider<string>,
+  compiledContract: CompiledContract10.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  contractAddress: ContractAddress,
+  newAuthority: SigningKey10,
+  contractState: ContractState10,
+  currentAuthority: SigningKey10,
+  coinPublicKey: CoinPublicKey,
+  config: MidnightConfig
+): Promise<UnprovenTx> => {
+  const contractExec = ContractExecutable10.make(compiledContract);
+  const contractRuntime = makeLedger10ContractExecutableRuntime(zkConfigProvider, {
+    coinPublicKey,
+    signingKey: currentAuthority
+  });
+
+  return unprovenLedger10TxFromContractUpdates(async () => {
+    return (await contractRuntime.runPromise(contractExec.replaceContractMaintenanceAuthority(
+      Option.some({
+        tag: newAuthority.tag,
+        value: Option.getOrThrowWith(
+          PlatformSigningKey.Value.option(newAuthority.value),
+          () => new InvalidArgumentError('The new authority signing key value must be plain hex without a 0x prefix, 32 to 35 bytes long')
+        )
+      }),
+      {
+        address: asContractAddress(contractAddress),
+        contractState
+      }
+    ))).public.maintenanceUpdate
+  }, config);
+};
+
+export const createUnprovenLedger10RemoveVerifierKeyTx = <C extends Contract10.Any>(
+  zkConfigProvider: ZKConfigProvider<string>,
+  compiledContract: CompiledContract10.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  contractAddress: ContractAddress,
+  operation: string,
+  contractState: ContractState10,
+  currentAuthority: SigningKey10,
+  coinPublicKey: CoinPublicKey,
+  config: MidnightConfig
+): Promise<UnprovenTx> => {
+  const contractExec = ContractExecutable10.make(compiledContract);
+  const contractRuntime = makeLedger10ContractExecutableRuntime(zkConfigProvider, {
+    coinPublicKey,
+    signingKey: currentAuthority
+  });
+
+  return unprovenLedger10TxFromContractUpdates(async () => {
+    return (await contractRuntime.runPromise(contractExec.removeContractOperation(
+      ProvableCircuitId10(operation),
+      {
+        address: asContractAddress(contractAddress),
+        contractState
+      }
+    ))).public.maintenanceUpdate
+  }, config);
+};
+
+export const createUnprovenLedger10InsertVerifierKeyTx = <C extends Contract10.Any>(
+  zkConfigProvider: ZKConfigProvider<string>,
+  compiledContract: CompiledContract10.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  contractAddress: ContractAddress,
+  operation: string,
+  newVk: VerifierKey,
+  contractState: ContractState10,
+  currentAuthority: SigningKey10,
+  coinPublicKey: CoinPublicKey,
+  config: MidnightConfig
+): Promise<UnprovenTx> => {
+  const contractExec = ContractExecutable10.make(compiledContract);
+  const contractRuntime = makeLedger10ContractExecutableRuntime(zkConfigProvider, {
+    coinPublicKey,
+    signingKey: currentAuthority
+  });
+
+  return unprovenLedger10TxFromContractUpdates(async () => {
+    return (await contractRuntime.runPromise(contractExec.addOrReplaceContractOperation(
+      ProvableCircuitId10(operation),
+      ContractVerifierKey10(newVk),
       {
         address: asContractAddress(contractAddress),
         contractState

@@ -35,5 +35,12 @@ export const LEDGER_TRANSACTION_TAGS = Object.freeze({
     Unproven: 'midnight:transaction[v12](signature[v2],proof-preimage,embedded-fr[v1])',
     Unbound: 'midnight:transaction[v12](signature[v2],proof,embedded-fr[v1])',
     Finalized: 'midnight:transaction[v12](signature[v2],proof,pedersen-schnorr[v1])'
+  }),
+  // Ledger 10 versions the proof markers: `proof-preimage` and `proof` became
+  // `proof-preimage-marker[v1]` and `proof-marker[v1]` (upstream #877).
+  v10: Object.freeze({
+    Unproven: 'midnight:transaction[v13](signature[v2],proof-preimage-marker[v1],embedded-fr[v1])',
+    Unbound: 'midnight:transaction[v13](signature[v2],proof-marker[v1],embedded-fr[v1])',
+    Finalized: 'midnight:transaction[v13](signature[v2],proof-marker[v1],pedersen-schnorr[v1])'
   })
 } as const satisfies Record<LedgerEra, Record<TransactionStage, string>>);
