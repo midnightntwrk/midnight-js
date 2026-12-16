@@ -34,13 +34,13 @@
     "@midnightntwrk/midnight-js-protocol": "workspace:*",
     "@midnightntwrk/midnight-js-types": "workspace:*",
     "@midnightntwrk/wallet-sdk-address-format": "4.0.1",
-    "@noble/hashes": "^2.4.0",
+    "@noble/hashes": "^2.5.0",
     "buffer": "^6.0.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "rollup": "^4.69.3",
-    "vite": "^8.4.1",
+    "rollup": "^4.70.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "engines": {
