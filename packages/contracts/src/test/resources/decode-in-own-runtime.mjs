@@ -18,7 +18,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 const { era, bytes, contractModule } = workerData;
 
 if (era === 'v9') {
-  const { ContractState } = await import('@midnight-ntwrk/compact-runtime');
+  const { ContractState } = await import('@midnightntwrk/compact-runtime-v1');
   const { ledger } = await import(contractModule);
   ledger(ContractState.deserialize(bytes).data);
   parentPort.postMessage({ decodedBy: 'compact-runtime', ledgerAccepted: true });

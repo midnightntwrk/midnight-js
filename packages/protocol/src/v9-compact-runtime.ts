@@ -13,4 +13,7 @@
  * limitations under the License.
  */
 
-export * from '@midnight-ntwrk/compact-runtime';
+// The ledger 9 runtime by name. compactc 0.38 emits this import into ledger 9
+// contract code; `--feature-ledger-10` emits `compact-runtime-v2` instead. Both
+// are line 0.23, so the line alone no longer identifies an era.
+export * from '@midnightntwrk/compact-runtime-v1';

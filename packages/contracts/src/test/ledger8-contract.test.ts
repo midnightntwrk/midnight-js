@@ -87,7 +87,12 @@ const declaredCircuitIds = (declarations: string): string[] => {
 // An insufficient stub cannot pass silently — the module's top-level code would throw during
 // import and the whole suite would fail loudly — which is why a stub is safe here where
 // `packages/protocol` needs the real ledger 8 runtime injected instead.
-vi.mock('@midnight-ntwrk/compact-runtime', () => {
+// Shared by both specifiers below, so `vi.hoisted` rather than an inline factory: the generated
+// fixtures still emit the bare name while production code reaches the ledger 9 runtime by its own
+// (`compact-runtime-v1`, since upstream split the package). Both must land on the SAME stub, or the
+// current-era assertion at the foot of this file stops testing the stub it names and fails
+// somewhere else entirely.
+const compactRuntimeStub = vi.hoisted(() => () => {
   class CompactTypeStub {
     alignment(): unknown[] {
       return [];
@@ -115,6 +120,9 @@ vi.mock('@midnight-ntwrk/compact-runtime', () => {
     QueryContext: QueryContextStub
   };
 });
+
+vi.mock('@midnight-ntwrk/compact-runtime', compactRuntimeStub);
+vi.mock('@midnightntwrk/compact-runtime-v1', compactRuntimeStub);
 
 const loadCounter016 = async (): Promise<Counter016Module> => import(/* @vite-ignore */ COUNTER_016_MODULE);
 const loadCoinReceiver016 = async (): Promise<CoinReceiver016Module> =>
@@ -178,7 +186,7 @@ describe('the ledger 8 contract family matches the real compact-runtime@0.16 art
     //  - the declaration is there at all (it was deliberately not ported until #1312);
     //  - it names `compact-runtime-ledger8`, this repo's alias for the ledger 8
     //    `@midnight-ntwrk/compact-runtime@0.16.0`. `compactc` emits the bare specifier, which the
-    //    root `resolutions` pin to 0.22.0 — so left alone the ledger 8 fixture would be typed
+    //    ledger 9 `compact-runtime-v1` line (0.23.0) — so left alone the ledger 8 fixture would be typed
     //    against the CURRENT runtime's `CircuitContext`. That is loud rather than silent (the
     //    conformance assertions in `typecheck/overloads.test-d.ts` go red), but it fails somewhere
     //    that says nothing about a specifier, which is what this pins. The one-line rewrite is
@@ -322,7 +330,7 @@ describe('the ledger 8 contract family matches the real compact-runtime@0.16 art
       // which is how every real container is built. A literal `{ tag, pipe }` resembles only the
       // transient `make()` result and would keep passing if the check were widened.
       await expect(
-        resolveArtifactEra(createMockCompiledContract(), { getArtifactRuntimeVersion: async () => '0.22.0' })
+        resolveArtifactEra(createMockCompiledContract(), { getArtifactRuntimeVersion: async () => '0.23.0' })
       ).resolves.toBe('v9');
     });
 

@@ -3,7 +3,7 @@
   "inputHashes": {
     "note": "sha256 of the two compiled artifacts this fixture was captured from. They are inputs, not outputs: if either moves, every value below moves with it.",
     "files": {
-      "packages/contracts/src/test/resources/compiled/shielded-map/contract/index.js": "b458a8e8509f63ba653555cf8f86916b06a1f2746901236ef0f8787ae904d924",
+      "packages/contracts/src/test/resources/compiled/shielded-map/contract/index.js": "ceda9aa64fc222f7b2c5a53ad675a1d0eae564daa68a281fbd1e244ced50b0b4",
       "packages/contracts/src/test/resources/compiled/shielded-map/keys/deposit.verifier": "11f2403e2752ee49c8c6f3cdf02831fc3e1ec5a54107cff63bcb1c321ad082a2"
     }
   },

@@ -1908,19 +1908,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnight-ntwrk/compact-runtime@npm:0.22.0":
-  version: 0.22.0
-  resolution: "@midnight-ntwrk/compact-runtime@npm:0.22.0"
-  dependencies:
-    "@midnightntwrk/onchain-runtime-v4": "npm:^4.0.2"
-    "@noble/curves": "npm:^2.2.0"
-    "@noble/hashes": "npm:^2.0.1"
-    "@types/object-inspect": "npm:^1.8.1"
-    object-inspect: "npm:^1.12.3"
-  checksum: 10/cb0c901c78f77301cad5074720231076a9fec2ccd9fb1caf4b8e589053881169da01f0d0cb5d6217b586917a6beceffe56c41fd5e8817321d95ae6ebac4091ee
-  languageName: node
-  linkType: hard
-
 "@midnight-ntwrk/ledger-v8@npm:@midnightntwrk/ledger-v8@8.1.3, @midnightntwrk/ledger-v8@npm:8.1.3, @midnightntwrk/ledger-v8@npm:^8.1.3":
   version: 8.1.3
   resolution: "@midnightntwrk/ledger-v8@npm:8.1.3"
@@ -1935,21 +1922,51 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/compact-js@npm:6.1.0":
-  version: 6.1.0
-  resolution: "@midnightntwrk/compact-js@npm:6.1.0"
+"@midnightntwrk/compact-js@npm:6.2.0-rc.0":
+  version: 6.2.0-rc.0
+  resolution: "@midnightntwrk/compact-js@npm:6.2.0-rc.0"
   dependencies:
     "@effect/platform": "npm:^0.97.0"
-    "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
+    "@midnightntwrk/compact-runtime-v1": "npm:0.23.0"
+    "@midnightntwrk/compact-runtime-v2": "npm:0.23.0"
+    "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:^1.0.2"
     "@midnightntwrk/onchain-runtime-v4": "npm:^4.0.2"
+    "@midnightntwrk/onchain-runtime-v5": "npm:^5.0.0-rc.0"
     "@midnightntwrk/platform-js": "npm:4.0.0"
     "@noble/hashes": "npm:^2.4.0"
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
     effect: "npm:^3.22.1"
     tslib: "npm:^2.8.1"
-  checksum: 10/8b26c0d330176618ce8803b526ee95569bbbb3fdc7f0a6f6a3377b62d26fd6b416ea06e2061dd007532e2083ebddf635eae77ceb42ff916877775d5d0f8e2794
+  checksum: 10/b00e890244fe64654650365a10d5946c2a37298606cb46e6c99ad30e21e0d59e6b489c5fb3c381f51bc3c0ba529193545f4ba343ead0da7a2161d8b72b6474a1
+  languageName: node
+  linkType: hard
+
+"@midnightntwrk/compact-runtime-v1@npm:0.23.0":
+  version: 0.23.0
+  resolution: "@midnightntwrk/compact-runtime-v1@npm:0.23.0"
+  dependencies:
+    "@midnightntwrk/onchain-runtime-v4": "npm:^4.0.2"
+    "@noble/curves": "npm:^2.2.0"
+    "@noble/hashes": "npm:^2.0.1"
+    "@types/object-inspect": "npm:^1.8.1"
+    object-inspect: "npm:^1.12.3"
+  checksum: 10/f3c4d5c61ebe48fbe0020f7d415d9023d1a65ce5698e8cedde040f39ddef44d34008bff45f0cddf41290ccb458faeeb28340e550c3e62538686f1296877781eb
+  languageName: node
+  linkType: hard
+
+"@midnightntwrk/compact-runtime-v2@npm:0.23.0":
+  version: 0.23.0
+  resolution: "@midnightntwrk/compact-runtime-v2@npm:0.23.0"
+  dependencies:
+    "@midnightntwrk/onchain-runtime-v5": "npm:^5.0.0-rc.0"
+    "@midnightntwrk/zkir-v4": "npm:^4.0.0-rc.2"
+    "@noble/curves": "npm:^2.2.0"
+    "@noble/hashes": "npm:^2.0.1"
+    "@types/object-inspect": "npm:^1.8.1"
+    object-inspect: "npm:^1.12.3"
+  checksum: 10/f7a627b2eec44bf037ec8e085143286cc8495a4e720823d4cb06dcae834ee6639cd840d284502fe36a7ef045f96ca80fb0127aedb9527349cbb7a655530e60f9
   languageName: node
   linkType: hard
 
@@ -2185,10 +2202,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@midnightntwrk/midnight-js-protocol@workspace:packages/protocol"
   dependencies:
-    "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
     "@midnight-ntwrk/ledger-v8": "npm:@midnightntwrk/ledger-v8@8.1.3"
     "@midnight-ntwrk/onchain-runtime-v3": "npm:^3.0.0"
-    "@midnightntwrk/compact-js": "npm:6.1.0"
+    "@midnightntwrk/compact-js": "npm:6.2.0-rc.0"
+    "@midnightntwrk/compact-runtime-v1": "npm:0.23.0"
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
@@ -2262,6 +2279,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@midnightntwrk/onchain-runtime-v5@npm:^5.0.0-rc.0":
+  version: 5.0.0-rc.0
+  resolution: "@midnightntwrk/onchain-runtime-v5@npm:5.0.0-rc.0"
+  checksum: 10/c7f1b610cfbe1da696e80deaacb08b687c4ac27b812bb20fdf14a5baa1fc469182424e50bd1b28c8f88be581a7afb06c831a9590f886107e1a722f8e80bf2511
+  languageName: node
+  linkType: hard
+
 "@midnightntwrk/platform-js@npm:4.0.0":
   version: 4.0.0
   resolution: "@midnightntwrk/platform-js@npm:4.0.0"
@@ -2313,7 +2337,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@midnightntwrk/testkit-js@workspace:testkit-js/testkit-js"
   dependencies:
-    "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
+    "@midnightntwrk/compact-runtime-v1": "npm:0.23.0"
     "@midnightntwrk/dapp-connector-api": "npm:4.1.0"
     "@midnightntwrk/ledger-v8": "npm:8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
@@ -2596,6 +2620,13 @@ __metadata:
   version: 3.2.1
   resolution: "@midnightntwrk/zkir-v3@npm:3.2.1"
   checksum: 10/30f666d84bc8143e8dfd67746f0031a355f3c88b75f9fdf545572a4ded29cf99b4f97b0588bf9dcfe75c359960c96d44bee8a16bdf31b8d521eb66040fece248
+  languageName: node
+  linkType: hard
+
+"@midnightntwrk/zkir-v4@npm:^4.0.0-rc.2":
+  version: 4.0.0-rc.2
+  resolution: "@midnightntwrk/zkir-v4@npm:4.0.0-rc.2"
+  checksum: 10/32c6dceda5dc97cba54ebd2b2f530813701e23c43c300392747af7afef87b8d1f4aba7bfbf1833e66483086e6a10d459b43cc706265be7bda60c25737a290439
   languageName: node
   linkType: hard
 

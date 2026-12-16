@@ -10,7 +10,9 @@
   "instructions": [
     { "op": "constrain_bits", "val": "%nullifier.0", "bits": 8 },
     { "op": "constrain_bits", "val": "%nullifier.1", "bits": 248 },
-    { "op": "impact", "guard": "0x01", "inputs": ["0x10", "0x33", "0x01", "0x01", "0x04", "0x01", "0x01", "0x01", "0x01", "0x00", "0x01", "0x01", "0x20", "%nullifier.0", "%nullifier.1"] },
+    { "op": "bytes_from_natives", "output": "%part.2", "len": 32, "inputs": ["%nullifier.1", "%nullifier.0"] },
+    { "op": "bytes_into_natives", "outputs": ["%t.3", "%t.4"], "bytes": "%part.2" },
+    { "op": "impact", "guard": "0x01", "inputs": ["0x10", "0x33", "0x01", "0x01", "0x04", "0x01", "0x01", "0x01", "0x01", "0x00", "0x01", "0x01", "0x20", "%t.4", "%t.3"] },
     { "op": "impact", "guard": "0x01", "inputs": ["0x09"] }
   ]
 }

@@ -1,5 +1,5 @@
-import * as __compactRuntime from '@midnight-ntwrk/compact-runtime';
-__compactRuntime.checkRuntimeVersion('0.22.0');
+import * as __compactRuntime from '@midnightntwrk/compact-runtime-v1';
+__compactRuntime.checkRuntimeVersion('0.23.0');
 
 const _descriptor_0 = new __compactRuntime.CompactTypeBytes(32);
 
@@ -18,6 +18,16 @@ class _ZswapCoinPublicKey_0 {
   }
   toValue(value_0) {
     return _descriptor_0.toValue(value_0.bytes);
+  }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
   }
 }
 
@@ -39,6 +49,20 @@ class _ShieldedCoinInfo_0 {
   toValue(value_0) {
     return _descriptor_0.toValue(value_0.nonce).concat(_descriptor_0.toValue(value_0.color).concat(_descriptor_4.toValue(value_0.value)));
   }
+  get rawSerializedSize() {
+    return 80;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.nonce, buffer_0, offset_0);
+    _descriptor_0.serializeRaw(value_0.color, buffer_0, offset_0 + 32);
+    _descriptor_4.serializeRaw(value_0.value, buffer_0, offset_0 + 64);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_0.deserializeRaw(buffer_0, offset_0 + 32);
+    const val_2 = _descriptor_4.deserializeRaw(buffer_0, offset_0 + 64);
+    return { nonce: val_0, color: val_1, value: val_2 };
+  }
 }
 
 const _descriptor_5 = new _ShieldedCoinInfo_0();
@@ -54,6 +78,16 @@ class _ContractAddress_0 {
   }
   toValue(value_0) {
     return _descriptor_0.toValue(value_0.bytes);
+  }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
   }
 }
 
@@ -72,6 +106,20 @@ class _Either_0 {
   }
   toValue(value_0) {
     return _descriptor_2.toValue(value_0.is_left).concat(_descriptor_3.toValue(value_0.left).concat(_descriptor_6.toValue(value_0.right)));
+  }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_2.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_3.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_6.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_2.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_3.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_6.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
   }
 }
 
@@ -94,6 +142,22 @@ class _CoinPreimage_0 {
   toValue(value_0) {
     return _descriptor_8.toValue(value_0.domain_sep).concat(_descriptor_5.toValue(value_0.info).concat(_descriptor_2.toValue(value_0.dataType).concat(_descriptor_0.toValue(value_0.data))));
   }
+  get rawSerializedSize() {
+    return 134;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_8.serializeRaw(value_0.domain_sep, buffer_0, offset_0);
+    _descriptor_5.serializeRaw(value_0.info, buffer_0, offset_0 + 21);
+    _descriptor_2.serializeRaw(value_0.dataType, buffer_0, offset_0 + 101);
+    _descriptor_0.serializeRaw(value_0.data, buffer_0, offset_0 + 102);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_8.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 21);
+    const val_2 = _descriptor_2.deserializeRaw(buffer_0, offset_0 + 101);
+    const val_3 = _descriptor_0.deserializeRaw(buffer_0, offset_0 + 102);
+    return { domain_sep: val_0, info: val_1, dataType: val_2, data: val_3 };
+  }
 }
 
 const _descriptor_9 = new _CoinPreimage_0();
@@ -114,6 +178,20 @@ class _Either_1 {
   toValue(value_0) {
     return _descriptor_2.toValue(value_0.is_left).concat(_descriptor_0.toValue(value_0.left).concat(_descriptor_0.toValue(value_0.right)));
   }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_2.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_0.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_0.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_2.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_0.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_0.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
+  }
 }
 
 const _descriptor_11 = new _Either_1();
@@ -129,6 +207,16 @@ class _UserAddress_0 {
   }
   toValue(value_0) {
     return _descriptor_0.toValue(value_0.bytes);
+  }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
   }
 }
 
@@ -148,6 +236,20 @@ class _Either_2 {
   toValue(value_0) {
     return _descriptor_2.toValue(value_0.is_left).concat(_descriptor_6.toValue(value_0.left).concat(_descriptor_12.toValue(value_0.right)));
   }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_2.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_6.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_12.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_2.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_6.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_12.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
+  }
 }
 
 const _descriptor_13 = new _Either_2();
@@ -164,6 +266,18 @@ class _Maybe_0 {
   }
   toValue(value_0) {
     return _descriptor_2.toValue(value_0.is_some).concat(_descriptor_13.toValue(value_0.value));
+  }
+  get rawSerializedSize() {
+    return 66;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_2.serializeRaw(value_0.is_some, buffer_0, offset_0);
+    _descriptor_13.serializeRaw(value_0.value, buffer_0, offset_0 + 1);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_2.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_13.deserializeRaw(buffer_0, offset_0 + 1);
+    return { is_some: val_0, value: val_1 };
   }
 }
 

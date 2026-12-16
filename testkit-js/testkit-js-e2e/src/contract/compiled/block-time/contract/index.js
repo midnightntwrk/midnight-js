@@ -1,5 +1,5 @@
-import * as __compactRuntime from '@midnight-ntwrk/compact-runtime';
-__compactRuntime.checkRuntimeVersion('0.22.0');
+import * as __compactRuntime from '@midnightntwrk/compact-runtime-v1';
+__compactRuntime.checkRuntimeVersion('0.23.0');
 
 const _descriptor_0 = new __compactRuntime.CompactTypeUnsignedInteger(18446744073709551615n, 8);
 
@@ -21,6 +21,20 @@ class _Either_0 {
   toValue(value_0) {
     return _descriptor_1.toValue(value_0.is_left).concat(_descriptor_2.toValue(value_0.left).concat(_descriptor_2.toValue(value_0.right)));
   }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_2.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_2.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_2.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_2.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
+  }
 }
 
 const _descriptor_3 = new _Either_0();
@@ -39,6 +53,16 @@ class _ContractAddress_0 {
   toValue(value_0) {
     return _descriptor_2.toValue(value_0.bytes);
   }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_2.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_2.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
+  }
 }
 
 const _descriptor_5 = new _ContractAddress_0();
@@ -54,6 +78,16 @@ class _UserAddress_0 {
   }
   toValue(value_0) {
     return _descriptor_2.toValue(value_0.bytes);
+  }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_2.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_2.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
   }
 }
 
@@ -73,6 +107,20 @@ class _Either_1 {
   toValue(value_0) {
     return _descriptor_1.toValue(value_0.is_left).concat(_descriptor_5.toValue(value_0.left).concat(_descriptor_6.toValue(value_0.right)));
   }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_5.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_6.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_6.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
+  }
 }
 
 const _descriptor_7 = new _Either_1();
@@ -89,6 +137,18 @@ class _Maybe_0 {
   }
   toValue(value_0) {
     return _descriptor_1.toValue(value_0.is_some).concat(_descriptor_7.toValue(value_0.value));
+  }
+  get rawSerializedSize() {
+    return 66;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.is_some, buffer_0, offset_0);
+    _descriptor_7.serializeRaw(value_0.value, buffer_0, offset_0 + 1);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_7.deserializeRaw(buffer_0, offset_0 + 1);
+    return { is_some: val_0, value: val_1 };
   }
 }
 

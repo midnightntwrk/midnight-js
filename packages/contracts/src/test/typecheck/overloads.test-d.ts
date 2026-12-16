@@ -33,7 +33,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 // the same way, from the declarations `compactc` 0.31.1 emitted beside the module the runtime test
 // loads (see `../ledger8-fixture-types.ts`).
 //
-// The twin is a `0.18.0-rc.1` artifact while the installed runtime is `0.22.0` -- it was not
+// The twin is a `0.18.0-rc.1` artifact while the installed runtime is `0.23.0` -- it was not
 // regenerated when the repo bumped. That does not weaken these assertions: the generated
 // `Contract` class declaration is IDENTICAL across the two (same four members, same async
 // `initialState`), so the shape they discriminate on is the current era's. If the twin is ever
@@ -800,8 +800,9 @@ describe('both eras resolve a call to the SAME result structure', () => {
 
     // `zswapLocalState` is per call because each cross-contract callee keeps its own, but a ledger 8
     // contract makes no cross-contract calls, so its one call's state is the execution's
-    // `nextZswapLocalState`.
-    type CurrentEraOnlyCallPrivateMembers = 'zswapLocalState';
+    // `nextZswapLocalState`. `innerProofs` carries the proofs a circuit verifies in-circuit, which
+    // ledger 8 cannot do at all.
+    type CurrentEraOnlyCallPrivateMembers = 'zswapLocalState' | 'innerProofs';
 
     expectTypeOf<Exclude<keyof CurrentEraCall['private'], CurrentEraOnlyCallPrivateMembers>>().toEqualTypeOf<
       keyof Ledger8ContractCall['private']

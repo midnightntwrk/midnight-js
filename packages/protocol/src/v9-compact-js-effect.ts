@@ -13,4 +13,7 @@
  * limitations under the License.
  */
 
-export * from '@midnightntwrk/compact-js/effect';
+// The era-pinned entry, not the unsuffixed one: `Ledger`, `CompactRuntime` and
+// `ContractExecutable` resolve through compact-js's current-era binding there, so
+// a `./v9` caller would get ledger 10 the moment that binding moves. See issue #1832.
+export * from '@midnightntwrk/compact-js/v9/effect';

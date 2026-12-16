@@ -350,7 +350,7 @@ describe('v9-native call-tx composition: non-regression golden fixtures', () => 
               partitionedTranscript: partitioned,
               partitionInputs
             },
-            private: { input, output, privateTranscriptOutputs, zswapLocalState },
+            private: { innerProofs: [], input, output, privateTranscriptOutputs, zswapLocalState },
             communicationCommitment: boundCommitment
           }
         ],
@@ -442,7 +442,7 @@ describe('v9-native call-tx composition: non-regression golden fixtures', () => 
               partitionedTranscript: partitioned,
               partitionInputs
             },
-            private: { input, output, privateTranscriptOutputs, zswapLocalState },
+            private: { innerProofs: [], input, output, privateTranscriptOutputs, zswapLocalState },
             communicationCommitment: Option.none()
           }
         ],

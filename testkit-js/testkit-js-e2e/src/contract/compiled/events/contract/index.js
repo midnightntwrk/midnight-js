@@ -1,46 +1,9 @@
-import * as __compactRuntime from '@midnight-ntwrk/compact-runtime';
-__compactRuntime.checkRuntimeVersion('0.22.0');
+import * as __compactRuntime from '@midnightntwrk/compact-runtime-v1';
+__compactRuntime.checkRuntimeVersion('0.23.0');
 
-const _descriptor_0 = new __compactRuntime.CompactTypeBytes(113);
+const _descriptor_0 = __compactRuntime.CompactTypeBoolean;
 
 const _descriptor_1 = new __compactRuntime.CompactTypeBytes(32);
-
-const _descriptor_2 = new __compactRuntime.CompactTypeUnsignedInteger(340282366920938463463374607431768211455n, 16);
-
-const _descriptor_3 = new __compactRuntime.CompactTypeBytes(0);
-
-const _descriptor_4 = new __compactRuntime.CompactTypeBytes(145);
-
-const _descriptor_5 = new __compactRuntime.CompactTypeBytes(80);
-
-const _descriptor_6 = new __compactRuntime.CompactTypeBytes(49);
-
-const _descriptor_7 = new __compactRuntime.CompactTypeBytes(578);
-
-const _descriptor_8 = new __compactRuntime.CompactTypeBytes(81);
-
-const _descriptor_9 = new __compactRuntime.CompactTypeBytes(288);
-
-const _descriptor_10 = new __compactRuntime.CompactTypeBytes(256);
-
-const _descriptor_11 = __compactRuntime.CompactTypeBoolean;
-
-class _Maybe_0 {
-  alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_1.alignment());
-  }
-  fromValue(value_0) {
-    return {
-      is_some: _descriptor_11.fromValue(value_0),
-      value: _descriptor_1.fromValue(value_0)
-    }
-  }
-  toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_some).concat(_descriptor_1.toValue(value_0.value));
-  }
-}
-
-const _descriptor_12 = new _Maybe_0();
 
 class _ZswapCoinPublicKey_0 {
   alignment() {
@@ -54,9 +17,19 @@ class _ZswapCoinPublicKey_0 {
   toValue(value_0) {
     return _descriptor_1.toValue(value_0.bytes);
   }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
+  }
 }
 
-const _descriptor_13 = new _ZswapCoinPublicKey_0();
+const _descriptor_2 = new _ZswapCoinPublicKey_0();
 
 class _ContractAddress_0 {
   alignment() {
@@ -70,83 +43,522 @@ class _ContractAddress_0 {
   toValue(value_0) {
     return _descriptor_1.toValue(value_0.bytes);
   }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
+  }
 }
 
-const _descriptor_14 = new _ContractAddress_0();
+const _descriptor_3 = new _ContractAddress_0();
 
 class _Either_0 {
   alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_13.alignment().concat(_descriptor_14.alignment()));
+    return _descriptor_0.alignment().concat(_descriptor_2.alignment().concat(_descriptor_3.alignment()));
   }
   fromValue(value_0) {
     return {
-      is_left: _descriptor_11.fromValue(value_0),
-      left: _descriptor_13.fromValue(value_0),
-      right: _descriptor_14.fromValue(value_0)
+      is_left: _descriptor_0.fromValue(value_0),
+      left: _descriptor_2.fromValue(value_0),
+      right: _descriptor_3.fromValue(value_0)
     }
   }
   toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_left).concat(_descriptor_13.toValue(value_0.left).concat(_descriptor_14.toValue(value_0.right)));
+    return _descriptor_0.toValue(value_0.is_left).concat(_descriptor_2.toValue(value_0.left).concat(_descriptor_3.toValue(value_0.right)));
+  }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_2.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_3.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_2.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_3.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
   }
 }
 
-const _descriptor_15 = new _Either_0();
+const _descriptor_4 = new _Either_0();
+
+const _descriptor_5 = new __compactRuntime.CompactTypeUnsignedInteger(340282366920938463463374607431768211455n, 16);
+
+class _UnshieldedBurn_0 {
+  alignment() {
+    return _descriptor_4.alignment().concat(_descriptor_1.alignment().concat(_descriptor_5.alignment()));
+  }
+  fromValue(value_0) {
+    return {
+      sender: _descriptor_4.fromValue(value_0),
+      tokenType: _descriptor_1.fromValue(value_0),
+      amount: _descriptor_5.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_4.toValue(value_0.sender).concat(_descriptor_1.toValue(value_0.tokenType).concat(_descriptor_5.toValue(value_0.amount)));
+  }
+  get rawSerializedSize() {
+    return 113;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_4.serializeRaw(value_0.sender, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.tokenType, buffer_0, offset_0 + 65);
+    _descriptor_5.serializeRaw(value_0.amount, buffer_0, offset_0 + 97);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_4.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 65);
+    const val_2 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 97);
+    return { sender: val_0, tokenType: val_1, amount: val_2 };
+  }
+}
+
+const _descriptor_6 = new _UnshieldedBurn_0();
+
+const _descriptor_7 = new __compactRuntime.CompactTypeBytes(113);
+
+class _Paused_0 {
+  alignment() {
+    return [];
+  }
+  fromValue(value_0) {
+    return {
+    }
+  }
+  toValue(value_0) {
+    return [];
+  }
+  get rawSerializedSize() {
+    return 0;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    return { };
+  }
+}
+
+const _descriptor_8 = new _Paused_0();
+
+const _descriptor_9 = new __compactRuntime.CompactTypeBytes(0);
+
+class _Unpaused_0 {
+  alignment() {
+    return [];
+  }
+  fromValue(value_0) {
+    return {
+    }
+  }
+  toValue(value_0) {
+    return [];
+  }
+  get rawSerializedSize() {
+    return 0;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    return { };
+  }
+}
+
+const _descriptor_10 = new _Unpaused_0();
+
+class _UnshieldedReceive_0 {
+  alignment() {
+    return _descriptor_4.alignment().concat(_descriptor_1.alignment().concat(_descriptor_1.alignment().concat(_descriptor_5.alignment())));
+  }
+  fromValue(value_0) {
+    return {
+      recipient: _descriptor_4.fromValue(value_0),
+      domainSep: _descriptor_1.fromValue(value_0),
+      tokenType: _descriptor_1.fromValue(value_0),
+      amount: _descriptor_5.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_4.toValue(value_0.recipient).concat(_descriptor_1.toValue(value_0.domainSep).concat(_descriptor_1.toValue(value_0.tokenType).concat(_descriptor_5.toValue(value_0.amount))));
+  }
+  get rawSerializedSize() {
+    return 145;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_4.serializeRaw(value_0.recipient, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.domainSep, buffer_0, offset_0 + 65);
+    _descriptor_1.serializeRaw(value_0.tokenType, buffer_0, offset_0 + 97);
+    _descriptor_5.serializeRaw(value_0.amount, buffer_0, offset_0 + 129);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_4.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 65);
+    const val_2 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 97);
+    const val_3 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 129);
+    return { recipient: val_0, domainSep: val_1, tokenType: val_2, amount: val_3 };
+  }
+}
+
+const _descriptor_11 = new _UnshieldedReceive_0();
+
+const _descriptor_12 = new __compactRuntime.CompactTypeBytes(145);
+
+class _UnshieldedMint_0 {
+  alignment() {
+    return _descriptor_1.alignment().concat(_descriptor_1.alignment().concat(_descriptor_5.alignment()));
+  }
+  fromValue(value_0) {
+    return {
+      domainSep: _descriptor_1.fromValue(value_0),
+      tokenType: _descriptor_1.fromValue(value_0),
+      amount: _descriptor_5.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_1.toValue(value_0.domainSep).concat(_descriptor_1.toValue(value_0.tokenType).concat(_descriptor_5.toValue(value_0.amount)));
+  }
+  get rawSerializedSize() {
+    return 80;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.domainSep, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.tokenType, buffer_0, offset_0 + 32);
+    _descriptor_5.serializeRaw(value_0.amount, buffer_0, offset_0 + 64);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 32);
+    const val_2 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 64);
+    return { domainSep: val_0, tokenType: val_1, amount: val_2 };
+  }
+}
+
+const _descriptor_13 = new _UnshieldedMint_0();
+
+const _descriptor_14 = new __compactRuntime.CompactTypeBytes(80);
+
+class _Maybe_0 {
+  alignment() {
+    return _descriptor_0.alignment().concat(_descriptor_5.alignment());
+  }
+  fromValue(value_0) {
+    return {
+      is_some: _descriptor_0.fromValue(value_0),
+      value: _descriptor_5.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_0.toValue(value_0.is_some).concat(_descriptor_5.toValue(value_0.value));
+  }
+  get rawSerializedSize() {
+    return 17;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_some, buffer_0, offset_0);
+    _descriptor_5.serializeRaw(value_0.value, buffer_0, offset_0 + 1);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 1);
+    return { is_some: val_0, value: val_1 };
+  }
+}
+
+const _descriptor_15 = new _Maybe_0();
+
+class _ShieldedBurn_0 {
+  alignment() {
+    return _descriptor_1.alignment().concat(_descriptor_15.alignment());
+  }
+  fromValue(value_0) {
+    return {
+      nullifier: _descriptor_1.fromValue(value_0),
+      amount: _descriptor_15.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_1.toValue(value_0.nullifier).concat(_descriptor_15.toValue(value_0.amount));
+  }
+  get rawSerializedSize() {
+    return 49;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.nullifier, buffer_0, offset_0);
+    _descriptor_15.serializeRaw(value_0.amount, buffer_0, offset_0 + 32);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_15.deserializeRaw(buffer_0, offset_0 + 32);
+    return { nullifier: val_0, amount: val_1 };
+  }
+}
+
+const _descriptor_16 = new _ShieldedBurn_0();
+
+const _descriptor_17 = new __compactRuntime.CompactTypeBytes(49);
+
+class _UnshieldedSpend_0 {
+  alignment() {
+    return _descriptor_4.alignment().concat(_descriptor_1.alignment().concat(_descriptor_1.alignment().concat(_descriptor_5.alignment())));
+  }
+  fromValue(value_0) {
+    return {
+      sender: _descriptor_4.fromValue(value_0),
+      domainSep: _descriptor_1.fromValue(value_0),
+      tokenType: _descriptor_1.fromValue(value_0),
+      amount: _descriptor_5.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_4.toValue(value_0.sender).concat(_descriptor_1.toValue(value_0.domainSep).concat(_descriptor_1.toValue(value_0.tokenType).concat(_descriptor_5.toValue(value_0.amount))));
+  }
+  get rawSerializedSize() {
+    return 145;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_4.serializeRaw(value_0.sender, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.domainSep, buffer_0, offset_0 + 65);
+    _descriptor_1.serializeRaw(value_0.tokenType, buffer_0, offset_0 + 97);
+    _descriptor_5.serializeRaw(value_0.amount, buffer_0, offset_0 + 129);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_4.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 65);
+    const val_2 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 97);
+    const val_3 = _descriptor_5.deserializeRaw(buffer_0, offset_0 + 129);
+    return { sender: val_0, domainSep: val_1, tokenType: val_2, amount: val_3 };
+  }
+}
+
+const _descriptor_18 = new _UnshieldedSpend_0();
+
+const _descriptor_19 = new __compactRuntime.CompactTypeBytes(512);
 
 class _Maybe_1 {
   alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_2.alignment());
+    return _descriptor_0.alignment().concat(_descriptor_19.alignment());
   }
   fromValue(value_0) {
     return {
-      is_some: _descriptor_11.fromValue(value_0),
-      value: _descriptor_2.fromValue(value_0)
+      is_some: _descriptor_0.fromValue(value_0),
+      value: _descriptor_19.fromValue(value_0)
     }
   }
   toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_some).concat(_descriptor_2.toValue(value_0.value));
+    return _descriptor_0.toValue(value_0.is_some).concat(_descriptor_19.toValue(value_0.value));
+  }
+  get rawSerializedSize() {
+    return 513;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_some, buffer_0, offset_0);
+    _descriptor_19.serializeRaw(value_0.value, buffer_0, offset_0 + 1);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_19.deserializeRaw(buffer_0, offset_0 + 1);
+    return { is_some: val_0, value: val_1 };
   }
 }
 
-const _descriptor_16 = new _Maybe_1();
-
-const _descriptor_17 = new __compactRuntime.CompactTypeBytes(512);
+const _descriptor_20 = new _Maybe_1();
 
 class _Maybe_2 {
   alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_17.alignment());
+    return _descriptor_0.alignment().concat(_descriptor_1.alignment());
   }
   fromValue(value_0) {
     return {
-      is_some: _descriptor_11.fromValue(value_0),
-      value: _descriptor_17.fromValue(value_0)
+      is_some: _descriptor_0.fromValue(value_0),
+      value: _descriptor_1.fromValue(value_0)
     }
   }
   toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_some).concat(_descriptor_17.toValue(value_0.value));
+    return _descriptor_0.toValue(value_0.is_some).concat(_descriptor_1.toValue(value_0.value));
+  }
+  get rawSerializedSize() {
+    return 33;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_some, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.value, buffer_0, offset_0 + 1);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 1);
+    return { is_some: val_0, value: val_1 };
   }
 }
 
-const _descriptor_18 = new _Maybe_2();
+const _descriptor_21 = new _Maybe_2();
 
-const _descriptor_19 = new __compactRuntime.CompactTypeUnsignedInteger(18446744073709551615n, 8);
-
-class _Either_1 {
+class _ShieldedReceive_0 {
   alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_1.alignment().concat(_descriptor_1.alignment()));
+    return _descriptor_1.alignment().concat(_descriptor_20.alignment().concat(_descriptor_21.alignment()));
   }
   fromValue(value_0) {
     return {
-      is_left: _descriptor_11.fromValue(value_0),
+      commitment: _descriptor_1.fromValue(value_0),
+      ciphertext: _descriptor_20.fromValue(value_0),
+      contractAddress: _descriptor_21.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_1.toValue(value_0.commitment).concat(_descriptor_20.toValue(value_0.ciphertext).concat(_descriptor_21.toValue(value_0.contractAddress)));
+  }
+  get rawSerializedSize() {
+    return 578;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.commitment, buffer_0, offset_0);
+    _descriptor_20.serializeRaw(value_0.ciphertext, buffer_0, offset_0 + 32);
+    _descriptor_21.serializeRaw(value_0.contractAddress, buffer_0, offset_0 + 545);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_20.deserializeRaw(buffer_0, offset_0 + 32);
+    const val_2 = _descriptor_21.deserializeRaw(buffer_0, offset_0 + 545);
+    return { commitment: val_0, ciphertext: val_1, contractAddress: val_2 };
+  }
+}
+
+const _descriptor_22 = new _ShieldedReceive_0();
+
+const _descriptor_23 = new __compactRuntime.CompactTypeBytes(578);
+
+class _ShieldedMint_0 {
+  alignment() {
+    return _descriptor_1.alignment().concat(_descriptor_1.alignment().concat(_descriptor_15.alignment()));
+  }
+  fromValue(value_0) {
+    return {
+      commitment: _descriptor_1.fromValue(value_0),
+      domainSep: _descriptor_1.fromValue(value_0),
+      amount: _descriptor_15.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_1.toValue(value_0.commitment).concat(_descriptor_1.toValue(value_0.domainSep).concat(_descriptor_15.toValue(value_0.amount)));
+  }
+  get rawSerializedSize() {
+    return 81;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.commitment, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.domainSep, buffer_0, offset_0 + 32);
+    _descriptor_15.serializeRaw(value_0.amount, buffer_0, offset_0 + 64);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 32);
+    const val_2 = _descriptor_15.deserializeRaw(buffer_0, offset_0 + 64);
+    return { commitment: val_0, domainSep: val_1, amount: val_2 };
+  }
+}
+
+const _descriptor_24 = new _ShieldedMint_0();
+
+const _descriptor_25 = new __compactRuntime.CompactTypeBytes(81);
+
+const _descriptor_26 = new __compactRuntime.CompactTypeBytes(256);
+
+class _Misc_0 {
+  alignment() {
+    return _descriptor_1.alignment().concat(_descriptor_26.alignment());
+  }
+  fromValue(value_0) {
+    return {
+      name: _descriptor_1.fromValue(value_0),
+      payload: _descriptor_26.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_1.toValue(value_0.name).concat(_descriptor_26.toValue(value_0.payload));
+  }
+  get rawSerializedSize() {
+    return 288;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.name, buffer_0, offset_0);
+    _descriptor_26.serializeRaw(value_0.payload, buffer_0, offset_0 + 32);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_26.deserializeRaw(buffer_0, offset_0 + 32);
+    return { name: val_0, payload: val_1 };
+  }
+}
+
+const _descriptor_27 = new _Misc_0();
+
+const _descriptor_28 = new __compactRuntime.CompactTypeBytes(288);
+
+class _ShieldedSpend_0 {
+  alignment() {
+    return _descriptor_1.alignment();
+  }
+  fromValue(value_0) {
+    return {
+      nullifier: _descriptor_1.fromValue(value_0)
+    }
+  }
+  toValue(value_0) {
+    return _descriptor_1.toValue(value_0.nullifier);
+  }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.nullifier, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    return { nullifier: val_0 };
+  }
+}
+
+const _descriptor_29 = new _ShieldedSpend_0();
+
+const _descriptor_30 = new __compactRuntime.CompactTypeUnsignedInteger(18446744073709551615n, 8);
+
+class _Either_1 {
+  alignment() {
+    return _descriptor_0.alignment().concat(_descriptor_1.alignment().concat(_descriptor_1.alignment()));
+  }
+  fromValue(value_0) {
+    return {
+      is_left: _descriptor_0.fromValue(value_0),
       left: _descriptor_1.fromValue(value_0),
       right: _descriptor_1.fromValue(value_0)
     }
   }
   toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_left).concat(_descriptor_1.toValue(value_0.left).concat(_descriptor_1.toValue(value_0.right)));
+    return _descriptor_0.toValue(value_0.is_left).concat(_descriptor_1.toValue(value_0.left).concat(_descriptor_1.toValue(value_0.right)));
+  }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_1.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_1.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_1.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
   }
 }
 
-const _descriptor_20 = new _Either_1();
+const _descriptor_31 = new _Either_1();
 
 class _UserAddress_0 {
   alignment() {
@@ -160,48 +572,84 @@ class _UserAddress_0 {
   toValue(value_0) {
     return _descriptor_1.toValue(value_0.bytes);
   }
+  get rawSerializedSize() {
+    return 32;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_1.serializeRaw(value_0.bytes, buffer_0, offset_0);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_1.deserializeRaw(buffer_0, offset_0);
+    return { bytes: val_0 };
+  }
 }
 
-const _descriptor_21 = new _UserAddress_0();
+const _descriptor_32 = new _UserAddress_0();
 
 class _Either_2 {
   alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_14.alignment().concat(_descriptor_21.alignment()));
+    return _descriptor_0.alignment().concat(_descriptor_3.alignment().concat(_descriptor_32.alignment()));
   }
   fromValue(value_0) {
     return {
-      is_left: _descriptor_11.fromValue(value_0),
-      left: _descriptor_14.fromValue(value_0),
-      right: _descriptor_21.fromValue(value_0)
+      is_left: _descriptor_0.fromValue(value_0),
+      left: _descriptor_3.fromValue(value_0),
+      right: _descriptor_32.fromValue(value_0)
     }
   }
   toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_left).concat(_descriptor_14.toValue(value_0.left).concat(_descriptor_21.toValue(value_0.right)));
+    return _descriptor_0.toValue(value_0.is_left).concat(_descriptor_3.toValue(value_0.left).concat(_descriptor_32.toValue(value_0.right)));
+  }
+  get rawSerializedSize() {
+    return 65;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_left, buffer_0, offset_0);
+    _descriptor_3.serializeRaw(value_0.left, buffer_0, offset_0 + 1);
+    _descriptor_32.serializeRaw(value_0.right, buffer_0, offset_0 + 33);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_3.deserializeRaw(buffer_0, offset_0 + 1);
+    const val_2 = _descriptor_32.deserializeRaw(buffer_0, offset_0 + 33);
+    return { is_left: val_0, left: val_1, right: val_2 };
   }
 }
 
-const _descriptor_22 = new _Either_2();
+const _descriptor_33 = new _Either_2();
 
 class _Maybe_3 {
   alignment() {
-    return _descriptor_11.alignment().concat(_descriptor_22.alignment());
+    return _descriptor_0.alignment().concat(_descriptor_33.alignment());
   }
   fromValue(value_0) {
     return {
-      is_some: _descriptor_11.fromValue(value_0),
-      value: _descriptor_22.fromValue(value_0)
+      is_some: _descriptor_0.fromValue(value_0),
+      value: _descriptor_33.fromValue(value_0)
     }
   }
   toValue(value_0) {
-    return _descriptor_11.toValue(value_0.is_some).concat(_descriptor_22.toValue(value_0.value));
+    return _descriptor_0.toValue(value_0.is_some).concat(_descriptor_33.toValue(value_0.value));
+  }
+  get rawSerializedSize() {
+    return 66;
+  }
+  serializeRaw(value_0, buffer_0, offset_0) {
+    _descriptor_0.serializeRaw(value_0.is_some, buffer_0, offset_0);
+    _descriptor_33.serializeRaw(value_0.value, buffer_0, offset_0 + 1);
+  }
+  deserializeRaw(buffer_0, offset_0) {
+    const val_0 = _descriptor_0.deserializeRaw(buffer_0, offset_0);
+    const val_1 = _descriptor_33.deserializeRaw(buffer_0, offset_0 + 1);
+    return { is_some: val_0, value: val_1 };
   }
 }
 
-const _descriptor_23 = new _Maybe_3();
+const _descriptor_34 = new _Maybe_3();
 
-const _descriptor_24 = new __compactRuntime.CompactTypeUnsignedInteger(255n, 1);
+const _descriptor_35 = new __compactRuntime.CompactTypeUnsignedInteger(255n, 1);
 
-const _descriptor_25 = new __compactRuntime.CompactTypeUnsignedInteger(4294967295n, 4);
+const _descriptor_36 = new __compactRuntime.CompactTypeUnsignedInteger(4294967295n, 4);
 
 export class Contract {
   witnesses;
@@ -246,8 +694,8 @@ export class Contract {
         const context = __compactRuntime.copyCircuitContext(contextOrig_0);
         const partialProofData = {
           input: {
-            value: _descriptor_1.toValue(name_0).concat(_descriptor_10.toValue(payload_0)),
-            alignment: _descriptor_1.alignment().concat(_descriptor_10.alignment())
+            value: _descriptor_1.toValue(name_0).concat(_descriptor_26.toValue(payload_0)),
+            alignment: _descriptor_1.alignment().concat(_descriptor_26.alignment())
           },
           output: undefined,
           publicTranscript: [],
@@ -440,8 +888,8 @@ export class Contract {
         const context = __compactRuntime.copyCircuitContext(contextOrig_0);
         const partialProofData = {
           input: {
-            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_2.toValue(amount_0)),
-            alignment: _descriptor_1.alignment().concat(_descriptor_2.alignment())
+            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_5.toValue(amount_0)),
+            alignment: _descriptor_1.alignment().concat(_descriptor_5.alignment())
           },
           output: undefined,
           publicTranscript: [],
@@ -486,8 +934,8 @@ export class Contract {
         const context = __compactRuntime.copyCircuitContext(contextOrig_0);
         const partialProofData = {
           input: {
-            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_2.toValue(amount_0)),
-            alignment: _descriptor_1.alignment().concat(_descriptor_2.alignment())
+            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_5.toValue(amount_0)),
+            alignment: _descriptor_1.alignment().concat(_descriptor_5.alignment())
           },
           output: undefined,
           publicTranscript: [],
@@ -532,8 +980,8 @@ export class Contract {
         const context = __compactRuntime.copyCircuitContext(contextOrig_0);
         const partialProofData = {
           input: {
-            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_2.toValue(amount_0)),
-            alignment: _descriptor_1.alignment().concat(_descriptor_2.alignment())
+            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_5.toValue(amount_0)),
+            alignment: _descriptor_1.alignment().concat(_descriptor_5.alignment())
           },
           output: undefined,
           publicTranscript: [],
@@ -578,8 +1026,8 @@ export class Contract {
         const context = __compactRuntime.copyCircuitContext(contextOrig_0);
         const partialProofData = {
           input: {
-            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_2.toValue(amount_0)),
-            alignment: _descriptor_1.alignment().concat(_descriptor_2.alignment())
+            value: _descriptor_1.toValue(tokenType_0).concat(_descriptor_5.toValue(amount_0)),
+            alignment: _descriptor_1.alignment().concat(_descriptor_5.alignment())
           },
           output: undefined,
           publicTranscript: [],
@@ -691,24 +1139,19 @@ export class Contract {
     return { is_left: true, left: value_0, right: { bytes: new Uint8Array(32) } };
   }
   async _emitMisc_0(context, partialProofData, name_0, payload_0) {
-    let t_0;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(10n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_9.toValue((t_0 = { name:
-                                                                                                                                                                                                                                                                                                                                       name_0,
-                                                                                                                                                                                                                                                                                                                                     payload:
-                                                                                                                                                                                                                                                                                                                                       payload_0 },
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([...Array.from(t_0.name,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.payload,
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_9.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(10n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_28.toValue(__compactRuntime.serializeRaw(_descriptor_27,
+                                                                                                                                                                                                                                                                                                                                                           { name:
+                                                                                                                                                                                                                                                                                                                                                               name_0,
+                                                                                                                                                                                                                                                                                                                                                             payload:
+                                                                                                                                                                                                                                                                                                                                                               payload_0 })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_28.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
@@ -719,119 +1162,74 @@ export class Contract {
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(0n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_1.toValue({ nullifier:
-                                                                                                                                                                                                                                                                                                                                nullifier_0 }.nullifier),
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(0n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_1.toValue(__compactRuntime.serializeRaw(_descriptor_29,
+                                                                                                                                                                                                                                                                                                                                                          { nullifier:
+                                                                                                                                                                                                                                                                                                                                                              nullifier_0 })),
                                                                                                                                                                                                                                                                                                alignment: _descriptor_1.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
   }
   async _emitShieldedReceive_0(context, partialProofData, commitment_0) {
-    let t_4, t_5, t_2, t_3, t_0, t_1;
+    let t_1, t_2, t_0;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(1n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_7.toValue((t_4 = (t_3 = commitment_0,
-                                                                                                                                                                                                                                                                                                                                    (t_0 = this._none_1(),
-                                                                                                                                                                                                                                                                                                                                     (t_1 = this._none_0(),
-                                                                                                                                                                                                                                                                                                                                      { commitment:
-                                                                                                                                                                                                                                                                                                                                          t_3,
-                                                                                                                                                                                                                                                                                                                                        ciphertext:
-                                                                                                                                                                                                                                                                                                                                          t_1,
-                                                                                                                                                                                                                                                                                                                                        contractAddress:
-                                                                                                                                                                                                                                                                                                                                          t_0 }))),
-                                                                                                                                                                                                                                                                                                                             t_5 = t_4.ciphertext,
-                                                                                                                                                                                                                                                                                                                             t_2 = t_4.contractAddress,
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([...Array.from(t_4.commitment,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              t_5.is_some
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_5.value,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              t_2.is_some
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_2.value,
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_7.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(1n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_23.toValue(__compactRuntime.serializeRaw(_descriptor_22,
+                                                                                                                                                                                                                                                                                                                                                           (t_1 = commitment_0,
+                                                                                                                                                                                                                                                                                                                                                            (t_2 = this._none_1(),
+                                                                                                                                                                                                                                                                                                                                                             (t_0 = this._none_0(),
+                                                                                                                                                                                                                                                                                                                                                              { commitment:
+                                                                                                                                                                                                                                                                                                                                                                  t_1,
+                                                                                                                                                                                                                                                                                                                                                                ciphertext:
+                                                                                                                                                                                                                                                                                                                                                                  t_0,
+                                                                                                                                                                                                                                                                                                                                                                contractAddress:
+                                                                                                                                                                                                                                                                                                                                                                  t_2 }))))),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_23.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
   }
   async _emitShieldedMint_0(context, partialProofData, commitment_0) {
-    let t_0, t_1;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(2n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_8.toValue((t_0 = { commitment:
-                                                                                                                                                                                                                                                                                                                                       commitment_0,
-                                                                                                                                                                                                                                                                                                                                     domainSep:
-                                                                                                                                                                                                                                                                                                                                       new Uint8Array(32),
-                                                                                                                                                                                                                                                                                                                                     amount:
-                                                                                                                                                                                                                                                                                                                                       this._some_0(1n) },
-                                                                                                                                                                                                                                                                                                                             t_1 = t_0.amount,
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([...Array.from(t_0.commitment,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.domainSep,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              t_1.is_some
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(__compactRuntime.convertBigintToBytes(16,
-                                                                                                                                                                                                                                                                                                                                                                                                  t_1.value,
-                                                                                                                                                                                                                                                                                                                                                                                                  'events.compact line 20 char 3'),
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_8.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(2n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(__compactRuntime.serializeRaw(_descriptor_24,
+                                                                                                                                                                                                                                                                                                                                                           { commitment:
+                                                                                                                                                                                                                                                                                                                                                               commitment_0,
+                                                                                                                                                                                                                                                                                                                                                             domainSep:
+                                                                                                                                                                                                                                                                                                                                                               new Uint8Array(32),
+                                                                                                                                                                                                                                                                                                                                                             amount:
+                                                                                                                                                                                                                                                                                                                                                               this._some_0(1n) })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_25.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
   }
   async _emitShieldedBurn_0(context, partialProofData, nullifier_0) {
-    let t_0, t_1;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(3n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_6.toValue((t_0 = { nullifier:
-                                                                                                                                                                                                                                                                                                                                       nullifier_0,
-                                                                                                                                                                                                                                                                                                                                     amount:
-                                                                                                                                                                                                                                                                                                                                       this._some_0(1n) },
-                                                                                                                                                                                                                                                                                                                             t_1 = t_0.amount,
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([...Array.from(t_0.nullifier,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              t_1.is_some
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(__compactRuntime.convertBigintToBytes(16,
-                                                                                                                                                                                                                                                                                                                                                                                                  t_1.value,
-                                                                                                                                                                                                                                                                                                                                                                                                  'events.compact line 28 char 3'),
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_6.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(3n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_17.toValue(__compactRuntime.serializeRaw(_descriptor_16,
+                                                                                                                                                                                                                                                                                                                                                           { nullifier:
+                                                                                                                                                                                                                                                                                                                                                               nullifier_0,
+                                                                                                                                                                                                                                                                                                                                                             amount:
+                                                                                                                                                                                                                                                                                                                                                               this._some_0(1n) })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_17.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
@@ -839,42 +1237,23 @@ export class Contract {
   async _emitUnshieldedSpend_0(context, partialProofData, tokenType_0, amount_0)
   {
     const sender_0 = this._left_0({ bytes: new Uint8Array(32) });
-    let t_0, t_1;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(4n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_4.toValue((t_0 = { sender:
-                                                                                                                                                                                                                                                                                                                                       sender_0,
-                                                                                                                                                                                                                                                                                                                                     domainSep:
-                                                                                                                                                                                                                                                                                                                                       new Uint8Array(32),
-                                                                                                                                                                                                                                                                                                                                     tokenType:
-                                                                                                                                                                                                                                                                                                                                       tokenType_0,
-                                                                                                                                                                                                                                                                                                                                     amount:
-                                                                                                                                                                                                                                                                                                                                       amount_0 },
-                                                                                                                                                                                                                                                                                                                             t_1 = t_0.sender,
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([t_1.is_left
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_1.left.bytes,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_1.right.bytes,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.domainSep,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.tokenType,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(__compactRuntime.convertBigintToBytes(16,
-                                                                                                                                                                                                                                                                                                                                                                                                  t_0.amount,
-                                                                                                                                                                                                                                                                                                                                                                                                  'events.compact line 36 char 3'),
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_4.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(4n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_12.toValue(__compactRuntime.serializeRaw(_descriptor_18,
+                                                                                                                                                                                                                                                                                                                                                           { sender:
+                                                                                                                                                                                                                                                                                                                                                               sender_0,
+                                                                                                                                                                                                                                                                                                                                                             domainSep:
+                                                                                                                                                                                                                                                                                                                                                               new Uint8Array(32),
+                                                                                                                                                                                                                                                                                                                                                             tokenType:
+                                                                                                                                                                                                                                                                                                                                                               tokenType_0,
+                                                                                                                                                                                                                                                                                                                                                             amount:
+                                                                                                                                                                                                                                                                                                                                                               amount_0 })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_12.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
@@ -885,72 +1264,44 @@ export class Contract {
                                  amount_0)
   {
     const recipient_0 = this._left_0({ bytes: new Uint8Array(32) });
-    let t_0, t_1;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(5n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_4.toValue((t_0 = { recipient:
-                                                                                                                                                                                                                                                                                                                                       recipient_0,
-                                                                                                                                                                                                                                                                                                                                     domainSep:
-                                                                                                                                                                                                                                                                                                                                       new Uint8Array(32),
-                                                                                                                                                                                                                                                                                                                                     tokenType:
-                                                                                                                                                                                                                                                                                                                                       tokenType_0,
-                                                                                                                                                                                                                                                                                                                                     amount:
-                                                                                                                                                                                                                                                                                                                                       amount_0 },
-                                                                                                                                                                                                                                                                                                                             t_1 = t_0.recipient,
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([t_1.is_left
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_1.left.bytes,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_1.right.bytes,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.domainSep,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.tokenType,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(__compactRuntime.convertBigintToBytes(16,
-                                                                                                                                                                                                                                                                                                                                                                                                  t_0.amount,
-                                                                                                                                                                                                                                                                                                                                                                                                  'events.compact line 41 char 3'),
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_4.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(5n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_12.toValue(__compactRuntime.serializeRaw(_descriptor_11,
+                                                                                                                                                                                                                                                                                                                                                           { recipient:
+                                                                                                                                                                                                                                                                                                                                                               recipient_0,
+                                                                                                                                                                                                                                                                                                                                                             domainSep:
+                                                                                                                                                                                                                                                                                                                                                               new Uint8Array(32),
+                                                                                                                                                                                                                                                                                                                                                             tokenType:
+                                                                                                                                                                                                                                                                                                                                                               tokenType_0,
+                                                                                                                                                                                                                                                                                                                                                             amount:
+                                                                                                                                                                                                                                                                                                                                                               amount_0 })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_12.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
   }
   async _emitUnshieldedMint_0(context, partialProofData, tokenType_0, amount_0)
   {
-    let t_0;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(6n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_5.toValue((t_0 = { domainSep:
-                                                                                                                                                                                                                                                                                                                                       new Uint8Array(32),
-                                                                                                                                                                                                                                                                                                                                     tokenType:
-                                                                                                                                                                                                                                                                                                                                       tokenType_0,
-                                                                                                                                                                                                                                                                                                                                     amount:
-                                                                                                                                                                                                                                                                                                                                       amount_0 },
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([...Array.from(t_0.domainSep,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.tokenType,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(__compactRuntime.convertBigintToBytes(16,
-                                                                                                                                                                                                                                                                                                                                                                                                  t_0.amount,
-                                                                                                                                                                                                                                                                                                                                                                                                  'events.compact line 45 char 3'),
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_5.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(6n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_14.toValue(__compactRuntime.serializeRaw(_descriptor_13,
+                                                                                                                                                                                                                                                                                                                                                           { domainSep:
+                                                                                                                                                                                                                                                                                                                                                               new Uint8Array(32),
+                                                                                                                                                                                                                                                                                                                                                             tokenType:
+                                                                                                                                                                                                                                                                                                                                                               tokenType_0,
+                                                                                                                                                                                                                                                                                                                                                             amount:
+                                                                                                                                                                                                                                                                                                                                                               amount_0 })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_14.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
@@ -958,38 +1309,21 @@ export class Contract {
   async _emitUnshieldedBurn_0(context, partialProofData, tokenType_0, amount_0)
   {
     const sender_0 = this._left_0({ bytes: new Uint8Array(32) });
-    let t_0, t_1;
     __compactRuntime.queryLedgerState(context,
                                       partialProofData,
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(7n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_0.toValue((t_0 = { sender:
-                                                                                                                                                                                                                                                                                                                                       sender_0,
-                                                                                                                                                                                                                                                                                                                                     tokenType:
-                                                                                                                                                                                                                                                                                                                                       tokenType_0,
-                                                                                                                                                                                                                                                                                                                                     amount:
-                                                                                                                                                                                                                                                                                                                                       amount_0 },
-                                                                                                                                                                                                                                                                                                                             t_1 = t_0.sender,
-                                                                                                                                                                                                                                                                                                                             Uint8Array.from([t_1.is_left
-                                                                                                                                                                                                                                                                                                                                              ?
-                                                                                                                                                                                                                                                                                                                                              1n
-                                                                                                                                                                                                                                                                                                                                              :
-                                                                                                                                                                                                                                                                                                                                              0n,
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_1.left.bytes,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_1.right.bytes,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(t_0.tokenType,
-                                                                                                                                                                                                                                                                                                                                                            BigInt),
-                                                                                                                                                                                                                                                                                                                                              ...Array.from(__compactRuntime.convertBigintToBytes(16,
-                                                                                                                                                                                                                                                                                                                                                                                                  t_0.amount,
-                                                                                                                                                                                                                                                                                                                                                                                                  'events.compact line 50 char 3'),
-                                                                                                                                                                                                                                                                                                                                                            BigInt)],
-                                                                                                                                                                                                                                                                                                                                             Number))),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_0.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(7n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_7.toValue(__compactRuntime.serializeRaw(_descriptor_6,
+                                                                                                                                                                                                                                                                                                                                                          { sender:
+                                                                                                                                                                                                                                                                                                                                                              sender_0,
+                                                                                                                                                                                                                                                                                                                                                            tokenType:
+                                                                                                                                                                                                                                                                                                                                                              tokenType_0,
+                                                                                                                                                                                                                                                                                                                                                            amount:
+                                                                                                                                                                                                                                                                                                                                                              amount_0 })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_7.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
@@ -1000,10 +1334,11 @@ export class Contract {
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(8n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_3.toValue(new Uint8Array([])),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_3.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(8n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_9.toValue(__compactRuntime.serializeRaw(_descriptor_8,
+                                                                                                                                                                                                                                                                                                                                                          {  })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_9.alignment() }))
                                                           .encode() } },
                                        'log']);
     __compactRuntime.queryLedgerState(context,
@@ -1011,10 +1346,11 @@ export class Contract {
                                       [
                                        { push: { storage: false,
                                                  value: __compactRuntime.StateValue.newArray()
-                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_25.toValue(1n),
-                                                                                                           alignment: _descriptor_25.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_24.toValue(9n),
-                                                                                                                                                                                                     alignment: _descriptor_24.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_3.toValue(new Uint8Array([])),
-                                                                                                                                                                                                                                                                                               alignment: _descriptor_3.alignment() }))
+                                                          .arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_36.toValue(1n),
+                                                                                                           alignment: _descriptor_36.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_35.toValue(9n),
+                                                                                                                                                                                                     alignment: _descriptor_35.alignment() })).arrayPush(__compactRuntime.StateValue.newCell({ value: _descriptor_9.toValue(__compactRuntime.serializeRaw(_descriptor_10,
+                                                                                                                                                                                                                                                                                                                                                          {  })),
+                                                                                                                                                                                                                                                                                               alignment: _descriptor_9.alignment() }))
                                                           .encode() } },
                                        'log']);
     return [];
@@ -1043,15 +1379,15 @@ const _dummyContract = new Contract({ });
 export const pureCircuits = {};
 export const expectedVk = {
   'emitLifecycle': '6ed6607ece7eed40bf475a1c690c45c0484d1c83b6f537cc7f43a0335c27f500',
-  'emitMisc': '3bb3843c9ce7f9b1b2fbe737f8d30797d6847ce90bf709fd93523535aef4b0cf',
-  'emitShieldedBurn': 'f7a8131abb99b9fa6601d6ae5ef4a494ce1acf2eb3f0a9a3546e9e7a79df0d82',
-  'emitShieldedMint': '502def1731c0ad6263d143f9055fb3a3d1f7331b74901303e65ecbaa8acb107e',
-  'emitShieldedReceive': '0edb03c14b36b485dcc5d3866e239d201e09e78cec74d2b81d76b21fe8cbae79',
-  'emitShieldedSpend': 'c4361f1a3395ee63bc17fcadb73adafe10b80fa00238d3dcd3e69765d8563a8d',
-  'emitUnshieldedBurn': 'a70dfa749c519bb25de133d3e1512f32dd2de012f9d13aa7c9d4c73044a6ae87',
-  'emitUnshieldedMint': '09d22f5b543d26414dc90a09acfcff8c5edf94b83da61c39c930978212fd8f23',
-  'emitUnshieldedReceive': '25c191bc0f75ad0bc8f8c884a44f4b18754adedc9e28c2f408b6978853ad4ae2',
-  'emitUnshieldedSpend': 'ee09ea1e0c87ccf251ddb456124bb8c941ecbc4c594f786ea8f8c76fd077da97',
+  'emitMisc': '47180275e184ef7a7a5dbef6e5c96032112c7a6cc97d86ed447e42d6dbb4e37b',
+  'emitShieldedBurn': 'b4c1826d87ccf76d02f6702f921fc4836a108625dd0852111aa1eea729e3b773',
+  'emitShieldedMint': '44322b7d47f9bed1bb455d6ed63d48a036d7df9d03a53b7ca1b472fe54b0fb66',
+  'emitShieldedReceive': '6124a5d55b1cf2a858890bda3bd0775d823c81dfba7373c9ec19dbd24c49bf12',
+  'emitShieldedSpend': '40fffc840b7cf114cd781aed4582701c93a3b03d4df850b2b93c5a4857f17e7c',
+  'emitUnshieldedBurn': 'c5f739860b624f23446c6c139f66738e169e9a9dc66e748bdfa18e8187d67aa9',
+  'emitUnshieldedMint': 'd5da1c699c2aee0d50c2845c8515d4a9163ee2dd4c98b54740e1856be07b6d9d',
+  'emitUnshieldedReceive': '160eb0105737ff0e08bfa8a295be91b50bec6d79f66dedd78c5b85da73a360d4',
+  'emitUnshieldedSpend': '13f479aeef5531adefaf408b348ce6c26367c520511061ede503bc44c7e8d014',
 };
 
 export const circuitSignatures = {

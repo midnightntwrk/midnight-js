@@ -18,7 +18,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import type * as currentRuntimeModule from '@midnight-ntwrk/compact-runtime';
+import type * as currentRuntimeModule from '@midnightntwrk/compact-runtime-v1';
 import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-private-state-provider';
 import { type EncodedStateValue, loadLedger8Engine } from '@midnightntwrk/midnight-js-protocol';
 import type * as CompactContract from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
@@ -321,11 +321,11 @@ interface CompactRuntimeLike {
 }
 
 /**
- * The CURRENT runtime, by its own types — which are the right ones for it,
- * since this repo resolves `@midnight-ntwrk/compact-runtime` to 0.22.0.
- * The ledger 8 path cannot use them (its VALUE is the 0.16 glue while these
- * types are 0.22's), which is why {@link CompactRuntimeLike} above spells out
- * by hand the few members that exist, and agree, on both sides.
+ * The ledger 9 runtime, by its own types — named directly as
+ * `compact-runtime-v1` rather than through the bare specifier, which no longer
+ * names an era. The ledger 8 path cannot use these types (its VALUE is the 0.16
+ * glue), which is why {@link CompactRuntimeLike} above spells out by hand the
+ * few members that exist, and agree, on both sides.
  */
 type CurrentRuntime = typeof currentRuntimeModule;
 
@@ -350,20 +350,17 @@ describe('private state across the ledger v8 to v9 fork window', () => {
   /**
    * Both toolchains, resolved once, in this order and nowhere else.
    *
-   * The ledger 8 build's own bare `@midnight-ntwrk/compact-runtime` import has
-   * to reach a real 0.16 instance, which this repo does not resolve that
-   * specifier to — it pins 0.20.0, and the build's
-   * `checkRuntimeVersion('0.16.0')` guard refuses it. `compact-runtime-ledger8`
-   * IS that 0.16 instance, installed under an npm alias so the two can coexist;
-   * redirecting the specifier is the same move the retired `v8-execute.test.ts` made.
+   * Each era's runtime is imported by ITS OWN package name. The compiled
+   * fixtures cannot be: both are pinned compiler output that emits the bare
+   * `@midnight-ntwrk/compact-runtime` specifier, so each is loaded with that
+   * specifier redirected to its own era's runtime.
    *
-   * The redirect then has to be LIFTED, because the twin needs the very
-   * 0.20.0 the repo does resolve. `vi.doMock` rather than `vi.mock` so the
-   * redirect is not hoisted over the whole file, and both modules are pulled in
-   * here so no test has to care which redirect is in force when it runs.
-   *
-   * Both runtime handles are imported from the one bare specifier, so which era
-   * a handle carries is decided by the redirect in force when it is taken.
+   * Redirect-per-era, not mock-then-unmock: no era owns the un-redirected
+   * specifier any more. Upstream split the runtime into `compact-runtime-v1`
+   * (ledger 9) and `-v2` (ledger 10), so "whatever the bare name resolves to"
+   * stopped naming an era, and a third era has no second "unmocked" state to
+   * claim. `vi.doMock` rather than `vi.mock` so neither redirect is hoisted
+   * over the whole file.
    */
   beforeAll(async () => {
     dbName = await fs.mkdtemp(path.join(os.tmpdir(), 'midnight-cross-window-'));
@@ -374,14 +371,14 @@ describe('private state across the ledger v8 to v9 fork window', () => {
     // class-identity checks deep inside a call.
     await loadLedger8Engine();
     ledger8 = {
-      runtime: await import('@midnight-ntwrk/compact-runtime'),
+      runtime: await import('compact-runtime-ledger8'),
       module: (await import(/* @vite-ignore */ LEDGER8_COMPILED)) as Ledger8Module
     };
 
-    vi.doUnmock('@midnight-ntwrk/compact-runtime');
     vi.resetModules();
+    vi.doMock('@midnight-ntwrk/compact-runtime', async () => import('@midnightntwrk/compact-runtime-v1'));
     twin = {
-      runtime: await import('@midnight-ntwrk/compact-runtime'),
+      runtime: await import('@midnightntwrk/compact-runtime-v1'),
       module: (await import(/* @vite-ignore */ TWIN_COMPILED)) as TwinModule
     };
   });
