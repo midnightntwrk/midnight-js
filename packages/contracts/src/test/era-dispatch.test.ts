@@ -239,7 +239,12 @@ const ACCEPTED_CELLS: readonly (DispatchCell & { readonly route: string })[] = [
   { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'call', route: 'v8' },
   { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'deploy', route: 'v8' },
   { artifact: 'current-era (0.18)', pipeline: 'v9', head: 'v9', kind: 'maintenance', route: 'v9' },
-  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'maintenance', route: 'v8' }
+  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'maintenance', route: 'v8' },
+  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v10', kind: 'call', route: 'keep-state' },
+  { artifact: 'ledger 9 (0.18)', pipeline: 'v9', head: 'v10', kind: 'call', route: 'keep-state' },
+  { artifact: 'current-era (5.0)', pipeline: 'v10', head: 'v10', kind: 'call', route: 'v10' },
+  { artifact: 'current-era (5.0)', pipeline: 'v10', head: 'v10', kind: 'deploy', route: 'v10' },
+  { artifact: 'current-era (5.0)', pipeline: 'v10', head: 'v10', kind: 'maintenance', route: 'v10' }
 ];
 
 // Every cell it refuses, with the class and the registered code each refusal must carry.
@@ -283,6 +288,81 @@ const REFUSED_CELLS: readonly (DispatchCell & {
     head: 'v9',
     kind: 'maintenance',
     reason: 'ledger8-maintenance-on-ledger9-network'
+  },
+  // The `v10`-head rows. `assertEraCompatible` rules them from the SAME `'call-only'` and
+  // `'artifact-newer-than-head'` verdicts as the `v9`-head rows above, and so reuses their reasons
+  // verbatim -- which is why a ledger 9 artifact refused by a ledger 10 head is still reported as
+  // `ledger8-deploy-on-ledger9-network`. Recorded here as the behaviour that ships; naming these
+  // refusals for the pair that actually produced them is tracked separately.
+  {
+    artifact: 'ledger 8 (0.16)',
+    pipeline: 'v8',
+    head: 'v10',
+    kind: 'deploy',
+    reason: 'ledger8-deploy-on-ledger9-network'
+  },
+  {
+    artifact: 'ledger 8 (0.16)',
+    pipeline: 'v8',
+    head: 'v10',
+    kind: 'maintenance',
+    reason: 'ledger8-maintenance-on-ledger9-network'
+  },
+  {
+    artifact: 'ledger 9 (0.18)',
+    pipeline: 'v9',
+    head: 'v10',
+    kind: 'deploy',
+    reason: 'ledger8-deploy-on-ledger9-network'
+  },
+  {
+    artifact: 'ledger 9 (0.18)',
+    pipeline: 'v9',
+    head: 'v10',
+    kind: 'maintenance',
+    reason: 'ledger8-maintenance-on-ledger9-network'
+  },
+  {
+    artifact: 'current-era (5.0)',
+    pipeline: 'v10',
+    head: 'v8',
+    kind: 'call',
+    reason: 'ledger9-artifact-on-ledger8-network'
+  },
+  {
+    artifact: 'current-era (5.0)',
+    pipeline: 'v10',
+    head: 'v8',
+    kind: 'deploy',
+    reason: 'ledger9-artifact-on-ledger8-network'
+  },
+  {
+    artifact: 'current-era (5.0)',
+    pipeline: 'v10',
+    head: 'v8',
+    kind: 'maintenance',
+    reason: 'ledger9-artifact-on-ledger8-network'
+  },
+  {
+    artifact: 'current-era (5.0)',
+    pipeline: 'v10',
+    head: 'v9',
+    kind: 'call',
+    reason: 'ledger9-artifact-on-ledger8-network'
+  },
+  {
+    artifact: 'current-era (5.0)',
+    pipeline: 'v10',
+    head: 'v9',
+    kind: 'deploy',
+    reason: 'ledger9-artifact-on-ledger8-network'
+  },
+  {
+    artifact: 'current-era (5.0)',
+    pipeline: 'v10',
+    head: 'v9',
+    kind: 'maintenance',
+    reason: 'ledger9-artifact-on-ledger8-network'
   }
 ];
 
@@ -291,12 +371,14 @@ const REFUSED_CELLS: readonly (DispatchCell & {
 // compiling, which is what makes the completeness gate further down a real one.
 const ALL_PIPELINES: Record<LedgerEra, LedgerEra> = {
   v8: 'v8',
-  v9: 'v9'
+  v9: 'v9',
+  v10: 'v10'
 };
 
 const ALL_HEADS: Record<LedgerEra, LedgerEra> = {
   v8: 'v8',
-  v9: 'v9'
+  v9: 'v9',
+  v10: 'v10'
 };
 
 const ALL_KINDS: Record<OperationKind, OperationKind> = {

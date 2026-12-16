@@ -193,6 +193,9 @@ describe('the keep-state pipeline (previous-toolchain contract, post-fork head)'
   const postForkProviders = (envelope: Uint8Array): Ledger8Providers => {
     const zkConfigProvider: ZKConfigProvider<typeof CIRCUIT_ID> = {
       getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.16.0'),
+      // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+      // resolves: from `runtime-version` alone.
+      getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
       getVerifierKeys: vi.fn(),
       getZKIR: vi.fn(),
       getProverKey: vi.fn(),

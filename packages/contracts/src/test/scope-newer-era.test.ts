@@ -21,7 +21,10 @@ import { TypeId } from '../internal/transaction';
 import { withContractScopedTransaction, withLedger8ContractScopedTransaction, withLedger9ContractScopedTransaction } from '../transaction';
 import { createMockProviders } from './test-mocks';
 
-const NEWER_ERA = vi.hoisted(() => 'v10');
+// The first era past this build's vocabulary, appended to `LEDGER_ERAS` by the mock below so the
+// value reaches the `switch` as a member rather than being refused by the vocabulary first.
+// Was `v10` until that era landed; bump it again whenever the newest era becomes a real one.
+const NEWER_ERA = vi.hoisted(() => 'v11');
 
 vi.mock('@midnightntwrk/midnight-js-protocol/version', async (importOriginal) => {
   const actual = await importOriginal<typeof Version>();

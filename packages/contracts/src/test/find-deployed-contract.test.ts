@@ -23,7 +23,7 @@ import { CONTRACTS_ERROR_CODES, hasErrorCode } from '@midnightntwrk/midnight-js-
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContractNotFoundError, ContractTypeError, EraInvariantViolationError, EraMismatchError, PrivateStateNotFoundError } from '../errors';
-import { findDeployedContract, type Ledger9FoundContract } from '../find-deployed-contract';
+import { findDeployedContract, type Ledger9FoundContract, type Ledger10FoundContract } from '../find-deployed-contract';
 import { toStoredLedger8SigningKey } from '../internal/ledger8-signing-key';
 import {
   contractStateAndParametersReadStub,
@@ -85,8 +85,12 @@ describe('findDeployedContract', () => {
     vi.mocked(providers.zkConfigProvider.getVerifierKeys).mockResolvedValue(verifierKeys);
   };
 
-  const expectBasicResult = (result: Ledger9FoundContract<Contract.Any>) => {
+  const expectBasicResult = (result: Ledger9FoundContract<Contract.Any> | Ledger10FoundContract<Contract.Any>) => {
     expect(result).toBeDefined();
+    // `findDeployedContract` routes on the artifact's era, and this provider set serves ledger 9
+    // artifacts. Narrowed here rather than at each call site so the assertions below read as the
+    // ledger 9 ones they are.
+    assert(result.era === 'v9');
     // IDENTITY, not shape: the handle promises the artifact the caller passed
     // and the address it asked for. A key-set parity gate proves both members
     // exist and cannot tell either from a copy, or from the address the

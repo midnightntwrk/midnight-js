@@ -25,7 +25,7 @@ import {
   type UnprovenTx,
   type WalletProvider
 } from '@midnightntwrk/midnight-js-types';
-import { CONTRACTS_ERROR_CODES, hasErrorCode, PROVIDER_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
+import { assertNever, CONTRACTS_ERROR_CODES, hasErrorCode, PROVIDER_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EraInvariantViolationError, ProviderFailedError } from '../errors';
@@ -61,6 +61,10 @@ const recordingProviders = (): RecordingProviders => {
       v9: async () => {
         seen.proveTx.push('v9');
         return unboundOf('v9');
+      },
+      v10: async () => {
+        seen.proveTx.push('v10');
+        return unboundOf('v10');
       }
     }),
     walletProvider: createWalletProviderFromHandlers({
@@ -71,6 +75,10 @@ const recordingProviders = (): RecordingProviders => {
       v9: async () => {
         seen.balanceTx.push('v9');
         return finalizedOf('v9');
+      },
+      v10: async () => {
+        seen.balanceTx.push('v10');
+        return finalizedOf('v10');
       },
       getCoinPublicKey: createMockCoinPublicKey,
       getEncryptionPublicKey: createMockEncryptionPublicKey
@@ -83,17 +91,31 @@ const recordingProviders = (): RecordingProviders => {
       v9: () => {
         seen.submitTx.push('v9');
         return Promise.resolve('v9-tx-id');
+      },
+      v10: () => {
+        seen.submitTx.push('v10');
+        return Promise.resolve('v10-tx-id');
       }
     })
   };
   return { providers, seen };
 };
 
-const unprovenOf = (era: LedgerEra): Promise<UnprovenTx> =>
-  era === 'v9' ? Promise.resolve(handles.v9.Unproven()) : handles.v8.Unproven();
+const unprovenOf = (era: LedgerEra): Promise<UnprovenTx> => {
+  switch (era) {
+    case 'v10':
+      return Promise.resolve(handles.v10.Unproven());
+    case 'v9':
+      return Promise.resolve(handles.v9.Unproven());
+    case 'v8':
+      return handles.v8.Unproven();
+    default:
+      return assertNever(era, 'unprovenOf');
+  }
+};
 
 describe('proveBalanceSubmit', () => {
-  it.each(['v8', 'v9'] as const)('carries a %s handle through the handlers of its own era', async (era) => {
+  it.each(['v8', 'v9', 'v10'] as const)('carries a %s handle through the handlers of its own era', async (era) => {
     const { providers, seen } = recordingProviders();
     const unprovenTx = await unprovenOf(era);
 

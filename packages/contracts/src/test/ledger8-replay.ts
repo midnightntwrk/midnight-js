@@ -49,6 +49,10 @@ import { fileURLToPath } from 'node:url';
 import type { ComposeCallOptions, ContractBalance, LedgerEraFacade } from '@midnightntwrk/midnight-js-protocol';
 import { ContractOperation, ContractState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ZswapLocalState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import {
+  ContractOperation as ContractOperation10,
+  ContractState as ContractState10
+} from '@midnightntwrk/midnight-js-protocol/v10';
 import { expect } from 'vitest';
 
 import type {
@@ -464,6 +468,22 @@ export const createReplayEngine = (
         continue;
       }
       const operation = new ContractOperation();
+      operation.verifierKey = entryPoint.verifierKey;
+      state.setOperation(entryPoint.circuitId, operation);
+    }
+    return state.serialize();
+  },
+  // The ledger 10 twin, built the same way from the ledger 10 runtime: a ledger 8 artifact
+  // keeping state under a ledger 10 head needs its entry points re-expressed by the ledger the
+  // head is on, not by ledger 9.
+  reexpressOperationsForLedger10: (entryPoints): Uint8Array => {
+    log.push('engine.reexpressOperationsForLedger10');
+    const state = new ContractState10();
+    for (const entryPoint of entryPoints) {
+      if (entryPoint.verifierKey === undefined) {
+        continue;
+      }
+      const operation = new ContractOperation10();
       operation.verifierKey = entryPoint.verifierKey;
       state.setOperation(entryPoint.circuitId, operation);
     }

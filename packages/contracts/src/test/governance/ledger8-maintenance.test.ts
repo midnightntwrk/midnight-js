@@ -109,6 +109,9 @@ describe('contract maintenance through a ledger 8 artifact', () => {
   const providersOn = (state: Uint8Array, protocolVersion = PRE_FORK_PROTOCOL_VERSION): Providers => {
     const zkConfigProvider: ZKConfigProvider<typeof CIRCUIT_ID> = {
       getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.16.0'),
+      // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+      // resolves: from `runtime-version` alone.
+      getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
       getVerifierKeys: vi.fn(),
       getZKIR: vi.fn(),
       getProverKey: vi.fn(),

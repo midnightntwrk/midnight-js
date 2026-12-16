@@ -297,6 +297,9 @@ describe('the ledger 8 contract family matches the real compact-runtime@0.16 art
       getProverKey: vi.fn(),
       getVerifierKey: vi.fn(),
       getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.16.0'),
+      // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+      // resolves: from `runtime-version` alone.
+      getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
       getVerifierKeys: vi.fn(),
       get: vi.fn(),
       asKeyMaterialProvider: vi.fn()

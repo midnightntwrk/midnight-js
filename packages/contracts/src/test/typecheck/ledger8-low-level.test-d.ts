@@ -40,6 +40,9 @@ import {
   type Ledger9UnsubmittedDeployTxData,
   submitDeployTx
 } from '../../index';
+// Through the module, not the barrel: the ledger 10 result types are not re-exported from
+// `index` yet, while the unprefixed routers above already answer with them.
+import type { Ledger10UnsubmittedCallTxData, Ledger10UnsubmittedDeployTxData } from '../../tx-model';
 import type { CoinReceiver016Coin, CoinReceiver016Contract, Counter016Contract } from '../ledger8-fixture-types';
 
 declare const zkConfigProvider: Parameters<typeof createLedger8UnprovenCallTxFromInitialStates>[0];
@@ -99,7 +102,7 @@ describe('createLedger8UnprovenCallTxFromInitialStates', () => {
   it('requires the head era the transaction is built for', () => {
     expectTypeOf<Ledger8CallOptionsWithInitialStates<Counter016Contract, 'increment'>>().toHaveProperty('head');
     expectTypeOf<Ledger8CallOptionsWithInitialStates<Counter016Contract, 'increment'>['head']>().toEqualTypeOf<
-      'v8' | 'v9'
+      'v8' | 'v9' | 'v10'
     >();
   });
 
@@ -184,29 +187,36 @@ declare const deployOptions018: Ledger9DeployTxOptionsWithPrivateState<Twin018>;
 declare const submitProviders018: Ledger9ContractProviders<Twin018>;
 declare const submitOptions018: Ledger9DeployTxOptionsWithPrivateStateId<Twin018>;
 
-describe('the unprefixed routers still answer a ledger 9 contract with the ledger 9 result types', () => {
+// A ledger 9 CONTRACT TYPE no longer pins the result to ledger 9: the two post-fork pipelines
+// share one `Contract` shape, and which of them runs is decided at run time from the artifact's
+// declared on-chain runtime line, not from anything in the type. So the unprefixed routers answer
+// with the union, and a caller narrows on `era`. Call the `Ledger9`-prefixed function to get the
+// ledger 9 result type back as a static fact.
+describe('the unprefixed routers answer a post-fork contract with both post-fork result types', () => {
   it('createUnprovenCallTx', () => {
     expectTypeOf(createUnprovenCallTx(callProviders018, callOptions018)).resolves.toEqualTypeOf<
-      Ledger9UnsubmittedCallTxData<Twin018, 'increment'>
+      Ledger9UnsubmittedCallTxData<Twin018, 'increment'> | Ledger10UnsubmittedCallTxData<Twin018, 'increment'>
     >();
   });
 
   it('createUnprovenCallTxFromInitialStates', () => {
     expectTypeOf(
       createUnprovenCallTxFromInitialStates(zkConfigProvider, statesOptions018, encryptionPublicKey)
-    ).resolves.toEqualTypeOf<Ledger9UnsubmittedCallTxData<Twin018, 'increment'>>();
+    ).resolves.toEqualTypeOf<
+      Ledger9UnsubmittedCallTxData<Twin018, 'increment'> | Ledger10UnsubmittedCallTxData<Twin018, 'increment'>
+    >();
   });
 
   it('createUnprovenDeployTx', () => {
     expectTypeOf(createUnprovenDeployTx(deployProviders018, deployOptions018)).resolves.toEqualTypeOf<
-      Ledger9UnsubmittedDeployTxData<Twin018>
+      Ledger9UnsubmittedDeployTxData<Twin018> | Ledger10UnsubmittedDeployTxData<Twin018>
     >();
   });
 
   it('createUnprovenDeployTxFromVerifierKeys', () => {
     expectTypeOf(
       createUnprovenDeployTxFromVerifierKeys(zkConfigProvider, coinPublicKey, deployOptions018, encryptionPublicKey, config)
-    ).resolves.toEqualTypeOf<Ledger9UnsubmittedDeployTxData<Twin018>>();
+    ).resolves.toEqualTypeOf<Ledger9UnsubmittedDeployTxData<Twin018> | Ledger10UnsubmittedDeployTxData<Twin018>>();
   });
 
   it('submitDeployTx', () => {

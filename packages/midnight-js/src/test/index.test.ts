@@ -125,12 +125,12 @@ describe('barrel exports', () => {
 describe('ledger era vocabulary', () => {
   it('should export the closed set of ledger eras', () => {
     const eras: readonly LedgerEra[] = midnightJs.LEDGER_ERAS;
-    expect(eras).toEqual(['v8', 'v9']);
+    expect(eras).toEqual(['v8', 'v9', 'v10']);
   });
 
   it('should export the current era, the value a current-era result carries in `era`', () => {
     const current: CurrentLedgerEra = midnightJs.CURRENT_LEDGER_ERA;
-    expect(current).toBe('v9');
+    expect(current).toBe('v10');
   });
 
   it('should resolve the era a record was written under', () => {

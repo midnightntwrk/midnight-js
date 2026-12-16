@@ -16,12 +16,11 @@
 import { COMMON_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { type ZswapLocalState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { CURRENT_LEDGER_ERA } from '@midnightntwrk/midnight-js-protocol/version';
 import type { AnyPrivateState } from '@midnightntwrk/midnight-js-types';
-import { beforeEach, describe, expect, it, type MockedFunction, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, type MockedFunction, vi } from 'vitest';
 
 import { type Ledger9ContractProviders } from '../contract-providers';
-import { deployContract, type Ledger9DeployContractOptionsBase, type Ledger9DeployedContract } from '../deploy-contract';
+import { deployContract, type Ledger9DeployContractOptionsBase, type Ledger9DeployedContract, type Ledger10DeployedContract } from '../deploy-contract';
 import { IncompleteDeployContractPrivateStateConfig } from '../errors';
 import type { submitLedger9DeployTx } from '../submit-deploy-tx';
 import { type Ledger9FinalizedDeployTxData, type Ledger9UnsubmittedDeployTxData } from '../tx-model';
@@ -61,7 +60,7 @@ describe('deployContract', () => {
   let baseOptions: Ledger9DeployContractOptionsBase<Contract.Any>;
 
   const createMockDeployTxData = (initialPrivateState?: AnyPrivateState): Ledger9UnsubmittedDeployTxData<Contract.Any> => ({
-    era: CURRENT_LEDGER_ERA,
+    era: 'v9',
     public: {
       ...createMockFinalizedTxData(),
       contractAddress: 'mock-contract-address',
@@ -77,11 +76,15 @@ describe('deployContract', () => {
   });
 
   const assertDeployResult = (
-    result: Ledger9DeployedContract<Contract.Any>,
+    result: Ledger9DeployedContract<Contract.Any> | Ledger10DeployedContract<Contract.Any>,
     deployTxData: Ledger9UnsubmittedDeployTxData<Contract.Any>,
     options: Ledger9DeployContractOptionsBase<Contract.Any> = baseOptions
   ) => {
     expect(result).toBeDefined();
+    // `deployContract` routes on the artifact's era, and this provider set serves ledger 9
+    // artifacts. Narrowed here rather than at each call site so the assertions below read as the
+    // ledger 9 ones they are.
+    assert(result.era === 'v9');
     // IDENTITY, not shape: see the same pair in find-deployed-contract.test.ts.
     // `contractAddress` in particular is read off the deploy record, so a
     // shape assertion cannot tell it from any other address on that record.

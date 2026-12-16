@@ -63,8 +63,10 @@ describe('every transaction the contracts barrel publishes is a handle', () => {
       LedgerTransaction<'Finalized', 'v9'>
     >();
     expectTypeOf<FinalizedDeployTxData<Contract.Any>['public']['tx']>().toExtend<FinalizedTx>();
+    // One member per era the head can be on: a ledger 8 call is recorded by whichever ledger
+    // finalized it, so this union widens as the vocabulary does.
     expectTypeOf<Ledger8FinalizedCallTxData<Ledger8Contract, AnyLedger8CircuitId>['public']['tx']>().toEqualTypeOf<
-      LedgerTransaction<'Finalized', 'v8'> | LedgerTransaction<'Finalized', 'v9'>
+      LedgerTransaction<'Finalized', 'v8'> | LedgerTransaction<'Finalized', 'v9'> | LedgerTransaction<'Finalized', 'v10'>
     >();
   });
 });

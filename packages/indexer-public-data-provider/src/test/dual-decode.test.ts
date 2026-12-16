@@ -28,7 +28,7 @@ import {
   SucceedEntirely} from '@midnightntwrk/midnight-js-types';
 import { DeserializationError, hasErrorCode, PROVIDER_ERROR_CODES, toHex } from '@midnightntwrk/midnight-js-utils';
 import * as Rx from 'rxjs';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { decodeRecordTransaction } from '../codec';
 import { DecoderEraUnsupportedError, IndexerDataError, IndexerError,UnknownRecordEraError } from '../errors';
@@ -512,7 +512,10 @@ describe('a decode that fails is reported by the layer that diagnosed it', () =>
     const record = await toFinalizedTxData(TX_ID, transactionAt(LEDGER9_ERA_PROTOCOL_VERSION, raw));
 
     expect(record.era).toBe('v9');
-    expect(() => record.tx.deserialize({ v8: Transaction, v9: Transaction })).toThrow(
+    // Narrowed so the handle asks for the ledger 9 decoder alone: a handle of the open era union
+    // requires one decoder per era, and this record is a ledger 9 one.
+    assert(record.era === 'v9');
+    expect(() => record.tx.deserialize({ v9: Transaction })).toThrow(
       expect.objectContaining({ code: PROVIDER_ERROR_CODES.TRANSACTION_DECODE_FAILED })
     );
   });

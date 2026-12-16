@@ -131,7 +131,8 @@ const ALL_PROVENANCES: Record<HeadReadingProvenance, HeadReadingProvenance> = {
 
 const ALL_PIPELINES: Record<LedgerEra, LedgerEra> = {
   v8: 'v8',
-  v9: 'v9'
+  v9: 'v9',
+  v10: 'v10'
 };
 
 /** The same exhaustive-by-compilation shape, over why a stored signing-key entry was unusable. */

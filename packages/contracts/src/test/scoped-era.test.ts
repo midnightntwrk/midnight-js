@@ -462,7 +462,7 @@ describe('the era ordering the forward-only fork guard relies on', () => {
     // reads a MOVE DIRECTION off that index. Pinned here rather than assumed:
     // an era inserted out of order would silently invert the direction test and
     // make a backwards head move read as a forward fork crossing.
-    expect([...LEDGER_ERAS]).toEqual<readonly LedgerEra[]>(['v8', 'v9']);
+    expect([...LEDGER_ERAS]).toEqual<readonly LedgerEra[]>(['v8', 'v9', 'v10']);
   });
 });
 

@@ -357,14 +357,15 @@ describe('verifyContractState', () => {
 
     it('should refuse a state whose era this build does not know as an unknown ledger era', async () => {
       const state = stateWith([[CIRCUIT_ID, keyedOperation()]]);
-      const fromNewerTypesCopy = { era: 'v10', serialize: () => state.serialize() };
+      // `v11`: the first era past this build's vocabulary. Was `v10` until that era landed.
+      const fromNewerTypesCopy = { era: 'v11', serialize: () => state.serialize() };
 
       const error = await expectThrows(
         () => Reflect.apply(verifyContractState, undefined, [localKeys([CIRCUIT_ID, DEPLOYED_KEY]), fromNewerTypesCopy]),
         UnknownLedgerEraError
       );
 
-      expect(error.requestedVersion).toBe('v10');
+      expect(error.requestedVersion).toBe('v11');
     });
 
     it('should refuse ledger parameters in place of a contract state by their tag', async () => {

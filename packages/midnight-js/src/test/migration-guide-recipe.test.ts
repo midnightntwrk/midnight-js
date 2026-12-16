@@ -33,13 +33,16 @@ import { contracts, type ledger9Protocol, PROTOCOL_ERROR_CODES, types, utils } f
 // may reference in a type position but not import at runtime.
 
 // #region guide:narrowing-recipe
-declare const describeNative: (tx: types.LedgerTransaction<'Finalized', 'v9'>) => string;
+declare const describeNative: (tx: types.LedgerTransaction<'Finalized', 'v10'>) => string;
+declare const describeLedger9: (tx: types.LedgerTransaction<'Finalized', 'v9'>) => string;
 declare const describeRetained: (tx: types.LedgerTransaction<'Finalized', 'v8'>) => string;
 
 const summarize = (record: types.FinalizedTxRead): string => {
   switch (record.era) {
-    case 'v9':
+    case 'v10':
       return `native ${record.txId}: ${describeNative(record.tx)}`;
+    case 'v9':
+      return `ledger 9 ${record.txId}: ${describeLedger9(record.tx)}`;
     case 'v8':
       return `retained ${record.txId}: ${describeRetained(record.tx)}`;
     default:
@@ -90,11 +93,13 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 // #region guide:per-era-handlers
 declare const proveOnLedger8: (unproven: Uint8Array) => Promise<Uint8Array>;
 declare const proveOnLedger9: (unproven: Uint8Array) => Promise<Uint8Array>;
+declare const proveOnLedger10: (unproven: Uint8Array) => Promise<Uint8Array>;
 
 const buildProofProvider = (): types.ProofProvider =>
   types.createProofProviderFromHandlers({
     v8: (tx) => proveOnLedger8(tx.serialize()),
-    v9: (tx) => proveOnLedger9(tx.serialize())
+    v9: (tx) => proveOnLedger9(tx.serialize()),
+    v10: (tx) => proveOnLedger10(tx.serialize())
   });
 // #endregion guide:per-era-handlers
 

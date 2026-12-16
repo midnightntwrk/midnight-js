@@ -48,7 +48,7 @@ import {
   StateValue,
   type ZswapLocalState} from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
-import { CURRENT_LEDGER_ERA, LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
+import { LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type AnyPrivateState,
   type AnyProvableCircuitId,
@@ -338,6 +338,9 @@ export const createMockProviders = (): Ledger9ContractProviders<Contract.Any, An
     // The ledger 9 value, because this is the ledger 9 provider set: every contract operation reads
     // it, and a ledger 9 container served with a ledger 8 value is refused.
     getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.23.0'),
+    // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+    // resolves: from `runtime-version` alone.
+    getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
     getVerifierKeys: vi.fn(),
     getZKIR: vi.fn(),
     getProverKey: vi.fn(),
@@ -402,7 +405,7 @@ export const createMockSerializedContractState = (): SerializedContractState<'v9
   SerializedContractState.fromBytes('v9', tagOnly(LEDGER_STATE_TAGS.ContractState.v9));
 
 export const createMockUnprovenDeployTxData = (overrides: Partial<Ledger9UnsubmittedDeployTxData<Contract.Any>> = {}): Ledger9UnsubmittedDeployTxData<Contract.Any> => ({
-  era: CURRENT_LEDGER_ERA,
+  era: 'v9',
   public: {
     contractAddress: createMockContractAddress(),
     initialContractState: createMockSerializedContractState()
@@ -460,7 +463,7 @@ export const createMockContractCall = (
 });
 
 export const createMockUnprovenCallTxData = (overrides: Partial<Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>> = {}): Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId> => ({
-    era: CURRENT_LEDGER_ERA,
+    era: 'v9',
     public: {
       nextContractState: StateValue.newNull(),
       nextContractStateEncoded: StateValue.newNull().encode(),
@@ -505,7 +508,7 @@ export const createMockCallOptionsWithPrivateState = (overrides: Partial<Ledger9
 });
 
 export const createMockConstructorResult = (): Ledger9ContractConstructorResult<Contract.Any> => ({
-  era: CURRENT_LEDGER_ERA,
+  era: 'v9',
   nextContractState: createMockContractState(),
   nextPrivateState: { test: 'next-private-state' },
   nextZswapLocalState: createMockZswapLocalState(),

@@ -239,13 +239,15 @@ describe('decodeLedger9PublicStates', () => {
 
   it('refuses a look-alike state that names an era this build does not know', () => {
     const own = ledger9Read();
-    const read = { ...own, contractState: { ...fromAnotherTypesCopy(own.contractState), era: 'v10' } };
+    // `v11`: the first era past this build's vocabulary. Was `v10` until that era landed, which
+    // is the move to make again whenever the newest era becomes one this build does know.
+    const read = { ...own, contractState: { ...fromAnotherTypesCopy(own.contractState), era: 'v11' } };
 
     // @ts-expect-error the contract state names an era newer than this build
     const error = rejectionOf(() => decodeLedger9PublicStates(read, contractAddress, 'createUnprovenCallTx'));
 
     expect(error).toBeInstanceOf(UnknownLedgerEraError);
-    expect(error).toMatchObject({ requestedVersion: 'v10', category: 'ENVIRONMENT' });
+    expect(error).toMatchObject({ requestedVersion: 'v11', category: 'ENVIRONMENT' });
     expect(decode.deserializeLedger9CompactContractState).not.toHaveBeenCalled();
   });
 

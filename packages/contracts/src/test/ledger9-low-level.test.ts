@@ -159,7 +159,13 @@ describe('the Ledger9 low-level functions accept only a contract whose artifacts
     await run(providers).catch(() => undefined);
 
     const calledMocks = providerMocks(providers).filter((mock) => mock.mock.calls.length > 0);
-    expect(calledMocks).toEqual([providers.zkConfigProvider.getArtifactRuntimeVersion]);
+    // BOTH era reads: `runtime-version` no longer identifies an era on its own, so the
+    // on-chain runtime line is read beside it. Still the whole of what the provider set is
+    // asked for before the refusal.
+    expect(calledMocks).toEqual([
+      providers.zkConfigProvider.getArtifactRuntimeVersion,
+      providers.zkConfigProvider.getArtifactOnchainRuntimeVersion
+    ]);
   });
 });
 
@@ -174,7 +180,13 @@ describe('the Ledger9 low-level functions refuse a ledger 9 container served wit
       expect(rejection).toBeInstanceOf(EraMismatchError);
       expect(rejection).toMatchObject({ reason: 'ledger8-artifacts-in-ledger9-container' });
       const calledMocks = providerMocks(providers).filter((mock) => mock.mock.calls.length > 0);
-      expect(calledMocks).toEqual([providers.zkConfigProvider.getArtifactRuntimeVersion]);
+      // BOTH era reads: `runtime-version` no longer identifies an era on its own, so the
+      // on-chain runtime line is read beside it. Still the whole of what the provider set is
+      // asked for before the refusal.
+      expect(calledMocks).toEqual([
+        providers.zkConfigProvider.getArtifactRuntimeVersion,
+        providers.zkConfigProvider.getArtifactOnchainRuntimeVersion
+      ]);
     }
   );
 });

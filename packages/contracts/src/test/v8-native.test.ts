@@ -341,6 +341,9 @@ const ledger8Providers = (recording: CoinReceiverRecording, envelope: Uint8Array
   // narrower provider is built explicitly rather than widened.
 const zkConfigProvider: ZKConfigProvider<typeof CIRCUIT_ID> = {
     getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.16.0'),
+    // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+    // resolves: from `runtime-version` alone.
+    getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
     getVerifierKeys: vi.fn(),
     getZKIR: vi.fn(),
     getProverKey: vi.fn(),
