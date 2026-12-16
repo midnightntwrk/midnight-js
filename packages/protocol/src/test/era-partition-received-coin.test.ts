@@ -84,11 +84,19 @@ const runReceiveCoin = async (): Promise<TranscriptPojo> => {
   });
 };
 
+// The eras this file assembles against, and the only key space
+// `ASSEMBLE_PER_ERA` claims to cover. Deliberately narrower than `LedgerEra`:
+// each row is a thunk written against one era's own module, so coverage is
+// added by writing one. `satisfies` keeps the names real eras.
+const ERAS = ['v8', 'v9'] as const satisfies readonly LedgerEra[];
+
 // One assembly per era, each against its own module and its own contract
 // state. Written as a thunk per era rather than a shared options record: the
 // two `ContractState` types are distinct nominal WASM classes, so only the
 // call site can be shared, not the operands.
-const ASSEMBLE_PER_ERA: Readonly<Record<LedgerEra, (transcript: TranscriptPojo, partitionContext: PartitionContext) => unknown>> =
+const ASSEMBLE_PER_ERA: Readonly<
+  Record<(typeof ERAS)[number], (transcript: TranscriptPojo, partitionContext: PartitionContext) => unknown>
+> =
   {
     v8: (transcript, partitionContext) => {
       const contractState = new LedgerV8.ContractState();
@@ -139,8 +147,6 @@ const ASSEMBLE_PER_ERA: Readonly<Record<LedgerEra, (transcript: TranscriptPojo, 
       });
     }
   };
-
-const ERAS = ['v8', 'v9'] as const;
 
 // The one case `counter-016` cannot reach. A circuit that receives a shielded
 // coin in-contract writes it into a `QualifiedShieldedCoinInfo` cell, and

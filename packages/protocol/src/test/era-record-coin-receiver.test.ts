@@ -291,13 +291,20 @@ const mintLedger9Envelope = (execution: RealExecution): Uint8Array => {
   return contractState.serialize();
 };
 
-const ERAS = ['v8', 'v9'] as const;
+// The eras this file assembles against, and the only key space
+// `ASSEMBLE_PER_ERA` claims to cover. Deliberately narrower than `LedgerEra`:
+// each row is a thunk written against one era's own module, so coverage is
+// added by writing one. `satisfies` keeps the names real eras.
+const ERAS = ['v8', 'v9'] as const satisfies readonly LedgerEra[];
 
 // One assembly per era, each against its own module and its own state, because
 // the two `ContractState` types are distinct nominal WASM classes -- the same
 // reason `era-partition-received-coin.test.ts` writes a thunk per era.
 const ASSEMBLE_PER_ERA: Readonly<
-  Record<LedgerEra, (transcript: TranscriptPojo, partitionContext: PartitionContext, preState: ledgerV9.EncodedStateValue) => unknown>
+  Record<
+    (typeof ERAS)[number],
+    (transcript: TranscriptPojo, partitionContext: PartitionContext, preState: ledgerV9.EncodedStateValue) => unknown
+  >
 > = {
   v8: (transcript, partitionContext, preState) => {
     const contractState = LedgerV8.ContractState.deserialize(readHexFixture(STATE_V6_NAME));

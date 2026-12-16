@@ -15,6 +15,7 @@
 
 import type { ProvingProvider as Ledger8ProvingProvider } from '@midnightntwrk/midnight-js-protocol/v8';
 import type { ProvingProvider } from '@midnightntwrk/midnight-js-protocol/v9';
+import type { ProvingProvider as Ledger10ProvingProvider } from '@midnightntwrk/midnight-js-protocol/v10';
 import { describe, expectTypeOf, it } from 'vitest';
 
 import { createProofProviderFromProvingProviders, type ProofProvider } from '../proof-provider';
@@ -23,6 +24,12 @@ import { createProofProviderFromProvingProviders, type ProofProvider } from '../
 // and for the `@ts-expect-error` cases that it does NOT without the suppression.
 
 const ledger9ProvingProvider: ProvingProvider = {
+  check: async () => [],
+  prove: async () => new Uint8Array(),
+  lookupKey: async () => undefined
+};
+
+const ledger10ProvingProvider: Ledger10ProvingProvider = {
   check: async () => [],
   prove: async () => new Uint8Array(),
   lookupKey: async () => undefined
@@ -37,7 +44,11 @@ const ledger8ProvingProvider: Ledger8ProvingProvider = {
 describe('createProofProviderFromProvingProviders', () => {
   it('accepts a v8 proving provider, which declares no lookupKey', () => {
     expectTypeOf(
-      createProofProviderFromProvingProviders({ v8: ledger8ProvingProvider, v9: ledger9ProvingProvider })
+      createProofProviderFromProvingProviders({
+        v8: ledger8ProvingProvider,
+        v9: ledger9ProvingProvider,
+        v10: ledger10ProvingProvider
+      })
     ).toExtend<ProofProvider>();
   });
 
@@ -47,12 +58,15 @@ describe('createProofProviderFromProvingProviders', () => {
     createProofProviderFromProvingProviders({
       v8: undefined,
       // @ts-expect-error the v9 ProvingProvider also declares lookupKey
-      v9: ledger8ProvingProvider
+      v9: ledger8ProvingProvider,
+      v10: undefined
     });
   });
 
   it('requires a key for every era', () => {
+    // Every other key is supplied, so the v8 one is the only thing this can be
+    // failing on — otherwise the directive would pass on an unrelated error.
     // @ts-expect-error the v8 key is missing; an unserved era is written as undefined
-    createProofProviderFromProvingProviders({ v9: ledger9ProvingProvider });
+    createProofProviderFromProvingProviders({ v9: ledger9ProvingProvider, v10: ledger10ProvingProvider });
   });
 });

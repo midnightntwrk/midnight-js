@@ -138,25 +138,31 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
 
   describe('supportedEras', () => {
     it('declares only v9 when the v8 handler is undefined', () => {
-      const provider = build({ v8: undefined, v9: handlerFor('v9') });
+      const provider = build({ v8: undefined, v9: handlerFor('v9'), v10: undefined });
 
       expect(provider.supportedEras).toEqual(['v9']);
     });
 
     it('declares only v8 when the v9 handler is undefined', () => {
-      const provider = build({ v8: handlerFor('v8'), v9: undefined });
+      const provider = build({ v8: handlerFor('v8'), v9: undefined, v10: undefined });
 
       expect(provider.supportedEras).toEqual(['v8']);
     });
 
     it('declares both eras when both handlers are given', () => {
-      const provider = build({ v8: handlerFor('v8'), v9: handlerFor('v9') });
+      const provider = build({ v8: handlerFor('v8'), v9: handlerFor('v9'), v10: undefined });
 
       expect(provider.supportedEras).toEqual(['v8', 'v9']);
     });
 
+    it('declares every era when a handler is given for each', () => {
+      const provider = build({ v8: handlerFor('v8'), v9: handlerFor('v9'), v10: handlerFor('v10') });
+
+      expect(provider.supportedEras).toEqual(['v8', 'v9', 'v10']);
+    });
+
     it('freezes the declaration', () => {
-      const provider = build({ v8: undefined, v9: handlerFor('v9') });
+      const provider = build({ v8: undefined, v9: handlerFor('v9'), v10: undefined });
 
       expect(Object.isFrozen(provider.supportedEras)).toBe(true);
     });
@@ -165,22 +171,28 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
   describe('routing', () => {
     it.each<[LedgerEra, LedgerEra]>([
       ['v9', 'v8'],
-      ['v8', 'v9']
+      ['v8', 'v9'],
+      ['v10', 'v9'],
+      ['v9', 'v10']
     ])('hands a %s handle as it is to its own handler only, never to the %s one', async (era, otherEra) => {
-      const handlers = { [era]: handlerFor(era), [otherEra]: handlerFor(otherEra) };
-      const provider = build(handlers);
+      const own = handlerFor(era);
+      const other = handlerFor(otherEra);
+      // Every era named, so the eras this pair does not exercise are declared
+      // unserved rather than missing, which is a different refusal.
+      const provider = build({ v8: undefined, v9: undefined, v10: undefined, [era]: own, [otherEra]: other });
       const handle = await handleAt(era, inputStage);
 
       await provider.sendValue(handle);
 
-      expect(handlers[era]).toHaveBeenCalledTimes(1);
-      expect(handlers[era].mock.calls[0]?.[0]).toBe(handle);
-      expect(handlers[otherEra]).not.toHaveBeenCalled();
+      expect(own).toHaveBeenCalledTimes(1);
+      expect(own.mock.calls[0]?.[0]).toBe(handle);
+      expect(other).not.toHaveBeenCalled();
     });
 
-    it.each<LedgerEra>(['v9', 'v8'])('answers a %s request in the same era at the next stage', async (era) => {
+    it.each<LedgerEra>(['v9', 'v8', 'v10'])('answers a %s request in the same era at the next stage', async (era) => {
       const result = await answer(era);
-      const provider = build({ v8: () => Promise.resolve(result), v9: () => Promise.resolve(result) });
+      const respond = () => Promise.resolve(result);
+      const provider = build({ v8: respond, v9: respond, v10: respond });
 
       const answered = await provider.send(era);
 
@@ -196,7 +208,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
     });
 
     it('propagates a handler failure to the caller', async () => {
-      const provider = build({ v8: undefined, v9: () => Promise.reject(new Error('handler refused')) });
+      const provider = build({ v8: undefined, v9: () => Promise.reject(new Error('handler refused')), v10: undefined });
 
       await expect(provider.send('v9')).rejects.toThrow('handler refused');
     });
@@ -205,7 +217,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
   describe('refusals at the method', () => {
     it('refuses an era it has no handler for before calling any handler', async () => {
       const v9 = handlerFor('v9');
-      const provider = build({ v8: undefined, v9 });
+      const provider = build({ v8: undefined, v9, v10: undefined });
 
       const rejection = await rejectionOf(provider.send('v8'));
 
@@ -227,7 +239,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
     ])('refuses %s as not a handle, without calling a handler', async (_label, value, detail) => {
       const v8 = handlerFor('v8');
       const v9 = handlerFor('v9');
-      const provider = build({ v8, v9 });
+      const provider = build({ v8, v9, v10: undefined });
 
       const rejection = await rejectionOf(provider.sendValue(value()));
 
@@ -243,7 +255,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
 
     it('refuses a handle at another stage, without calling a handler', async () => {
       const v9 = handlerFor('v9');
-      const provider = build({ v8: undefined, v9 });
+      const provider = build({ v8: undefined, v9, v10: undefined });
 
       const rejection = await rejectionOf(provider.sendValue(await handleAt('v9', wrongStage)));
 
@@ -258,7 +270,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
     });
 
     it('checks the stage before the era, so a wrong-stage handle of an unserved era reports the stage', async () => {
-      const provider = build({ v8: undefined, v9: handlerFor('v9') });
+      const provider = build({ v8: undefined, v9: handlerFor('v9'), v10: undefined });
 
       const rejection = await rejectionOf(provider.sendValue(await handleAt('v8', wrongStage)));
 
@@ -278,6 +290,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
           receivers.push(this);
           return answer('v9');
         }
+        readonly v10 = undefined;
       }
       const handlers = Object.assign(new Handlers(), otherHandlers);
       const provider = create(handlers);
@@ -291,7 +304,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
 
     it('calls a handler that carries its own `call` property', async () => {
       const v9 = Object.assign(handlerFor('v9'), { call: () => Promise.reject(new Error('own call property used')) });
-      const provider = build({ v8: undefined, v9 });
+      const provider = build({ v8: undefined, v9, v10: undefined });
 
       await provider.send('v9');
 
@@ -300,7 +313,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
 
     it('keeps serving the handlers it was built with when the caller replaces them afterwards', async () => {
       const v9 = handlerFor('v9');
-      const handlers: { v8: unknown; v9: unknown } = { v8: undefined, v9 };
+      const handlers: { v8: unknown; v9: unknown; v10: unknown } = { v8: undefined, v9, v10: undefined };
       const provider = build(handlers);
 
       handlers.v8 = handlerFor('v8');
@@ -323,9 +336,9 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
       ['a revoked function proxy', revokedFunctionProxy(), 'a function that cannot be called'],
       ['a revoked proxy', revokedProxy(), 'an object']
     ])('refuses %s as an era handler', (_label, value, received) => {
-      const errors = (['v8', 'v9'] as const).map((era) => {
+      const errors = (['v8', 'v9', 'v10'] as const).map((era) => {
         try {
-          build({ v8: undefined, v9: undefined, [era]: value });
+          build({ v8: undefined, v9: undefined, v10: undefined, [era]: value });
         } catch (error: unknown) {
           return error;
         }
@@ -341,15 +354,17 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
           expected: 'handler',
           received
         }),
-        expect.objectContaining({ name: 'UnusableEraEntryError', method, era: 'v9', expected: 'handler', received })
+        expect.objectContaining({ name: 'UnusableEraEntryError', method, era: 'v9', expected: 'handler', received }),
+        expect.objectContaining({ name: 'UnusableEraEntryError', method, era: 'v10', expected: 'handler', received })
       ]);
     });
 
     it.each([
-      ['v8', () => ({ v9: handlerFor('v9') })],
-      ['v9', () => ({ v8: handlerFor('v8') })],
-      ['v8', () => ({ V8: handlerFor('v8'), v9: handlerFor('v9') })],
-      ['v8, v9', () => ({})]
+      ['v8', () => ({ v9: handlerFor('v9'), v10: handlerFor('v10') })],
+      ['v9', () => ({ v8: handlerFor('v8'), v10: handlerFor('v10') })],
+      ['v10', () => ({ v8: handlerFor('v8'), v9: handlerFor('v9') })],
+      ['v8', () => ({ V8: handlerFor('v8'), v9: handlerFor('v9'), v10: handlerFor('v10') })],
+      ['v8, v9, v10', () => ({})]
     ])('refuses handlers without a %s key', (missing, entries) => {
       const act = () => build(entries());
 
@@ -380,7 +395,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
     });
 
     it('refuses handlers that serve no era', () => {
-      const act = () => build({ v8: undefined, v9: undefined });
+      const act = () => build({ v8: undefined, v9: undefined, v10: undefined });
 
       expect(act).toThrow(
         expect.objectContaining({
@@ -400,7 +415,7 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
       });
       let refusal: unknown;
       try {
-        build({ v9: handlerFor('v9') });
+        build({ v9: handlerFor('v9'), v10: handlerFor('v10') });
       } catch (error: unknown) {
         refusal = error;
       } finally {
@@ -415,9 +430,20 @@ describe.each(factories)('$method built from per-era handlers', ({ method, input
 describe.each(factories.filter(({ answerStage }) => answerStage !== undefined))(
   '$method sealing the answer',
   ({ method, answerStage, answer, otherHandlers, create }) => {
-    it.each(['v8', 'v9'] as const)('seals the bytes a %s handler returns, in the era of the request', async (era) => {
+    // Every era named, with only `era` served. Writing the unserved eras out is
+    // what keeps these cases a statement about the SERVED era: an era simply
+    // left off the record is refused at construction instead, which is a
+    // different thing and would make each case below pass for the wrong reason.
+    const only = (era: LedgerEra, handler: unknown): Record<LedgerEra, unknown> => ({
+      v8: undefined,
+      v9: undefined,
+      v10: undefined,
+      [era]: handler
+    });
+
+    it.each(['v8', 'v9', 'v10'] as const)('seals the bytes a %s handler returns, in the era of the request', async (era) => {
       const bytes = ((await answer(era)) as { serialize(): Uint8Array }).serialize();
-      const handlers = era === 'v9' ? { v8: undefined, v9: () => Promise.resolve(bytes) } : { v8: () => Promise.resolve(bytes), v9: undefined };
+      const handlers = only(era, () => Promise.resolve(bytes));
       const provider = create({ ...otherHandlers, ...handlers });
 
       const answered = await provider.send(era);
@@ -429,11 +455,13 @@ describe.each(factories.filter(({ answerStage }) => answerStage !== undefined))(
     it.each([
       ['a v8 object from the v9 handler', 'v9', (): Promise<unknown> => answer('v8')],
       ['a v9 object from the v8 handler', 'v8', (): Promise<unknown> => answer('v9')],
+      ['a v10 object from the v9 handler', 'v9', (): Promise<unknown> => answer('v10')],
+      ['a v9 object from the v10 handler', 'v10', (): Promise<unknown> => answer('v9')],
       ['the bytes of a v8 answer from the v9 handler', 'v9', async (): Promise<unknown> => ((await answer('v8')) as { serialize(): Uint8Array }).serialize()],
       ['an object of any copy whose bytes are not a transaction', 'v9', (): Promise<unknown> => Promise.resolve({ serialize: () => new Uint8Array() })],
       ['bytes that are not a transaction', 'v9', (): Promise<unknown> => Promise.resolve(new Uint8Array([1, 2, 3]))]
     ] as const)('refuses %s through a direct provider call, naming the method', async (_label, era, returned) => {
-      const handlers = era === 'v9' ? { v8: undefined, v9: returned } : { v8: returned, v9: undefined };
+      const handlers = only(era, returned);
       const provider = create({ ...otherHandlers, ...handlers });
 
       const rejection = await rejectionOf(provider.send(era));
@@ -454,10 +482,10 @@ describe.each(factories.filter(({ answerStage }) => answerStage !== undefined))(
       ] as const;
     };
 
-    it.each(['v8', 'v9'] as const)('refuses a %s answer with the right header and a corrupt body at once', async (era) => {
+    it.each(['v8', 'v9', 'v10'] as const)('refuses a %s answer with the right header and a corrupt body at once', async (era) => {
       for (const [, corrupt] of corruptAnswers(era)) {
         const answerCorrupt = () => Promise.resolve(corrupt);
-        const handlers = era === 'v9' ? { v8: undefined, v9: answerCorrupt } : { v8: answerCorrupt, v9: undefined };
+        const handlers = only(era, answerCorrupt);
         const provider = create({ ...otherHandlers, ...handlers });
 
         const rejection = await rejectionOf(provider.send(era));
@@ -474,7 +502,7 @@ describe.each(factories.filter(({ answerStage }) => answerStage !== undefined))(
       const corrupt = new TextEncoder().encode(`${LEDGER_TRANSACTION_TAGS.v9[answerStage ?? 'Finalized']}:`);
       let reads = 0;
       const changingAnswer = { serialize: () => (reads++ === 0 ? corrupt : valid) };
-      const provider = create({ ...otherHandlers, v8: undefined, v9: () => Promise.resolve(changingAnswer) });
+      const provider = create({ ...otherHandlers, ...only('v9', () => Promise.resolve(changingAnswer)) });
 
       const rejection = await rejectionOf(provider.send('v9'));
 
@@ -482,7 +510,7 @@ describe.each(factories.filter(({ answerStage }) => answerStage !== undefined))(
     });
 
     it('refuses undefined returned by a handler as not a transaction, naming the method', async () => {
-      const provider = create({ ...otherHandlers, v8: undefined, v9: () => Promise.resolve(undefined) });
+      const provider = create({ ...otherHandlers, ...only('v9', () => Promise.resolve(undefined)) });
 
       const rejection = await rejectionOf(provider.send('v9'));
 
@@ -490,9 +518,9 @@ describe.each(factories.filter(({ answerStage }) => answerStage !== undefined))(
       expect(rejection).toMatchObject({ method, reason: 'not-a-transaction' });
     });
 
-    it.each(['v8', 'v9'] as const)('refuses a %s handler that returns its input unchanged, as the wrong stage', async (era) => {
+    it.each(['v8', 'v9', 'v10'] as const)('refuses a %s handler that returns its input unchanged, as the wrong stage', async (era) => {
       const returnInput = (tx: unknown) => Promise.resolve(tx);
-      const handlers = era === 'v9' ? { v8: undefined, v9: returnInput } : { v8: returnInput, v9: undefined };
+      const handlers = only(era, returnInput);
       const provider = create({ ...otherHandlers, ...handlers });
 
       const rejection = await rejectionOf(provider.send(era));
@@ -508,7 +536,7 @@ describe('createWalletProviderFromHandlers key readers', () => {
   const balance = () => ledgerTransactions.v9.Finalized();
 
   it('passes the key readers through unchanged', () => {
-    const provider = createWalletProviderFromHandlers({ v8: undefined, v9: balance, ...keyReaders });
+    const provider = createWalletProviderFromHandlers({ v8: undefined, v9: balance, v10: undefined, ...keyReaders });
 
     expect([provider.getCoinPublicKey(), provider.getEncryptionPublicKey()]).toEqual([coinPublicKey, encryptionPublicKey]);
   });
@@ -518,7 +546,7 @@ describe('createWalletProviderFromHandlers key readers', () => {
     ['getEncryptionPublicKey', { getCoinPublicKey: keyReaders.getCoinPublicKey }]
   ])('refuses handlers missing %s at construction', (missing, readers) => {
     // @ts-expect-error a key reader is missing
-    const act = () => createWalletProviderFromHandlers({ v8: undefined, v9: balance, ...readers });
+    const act = () => createWalletProviderFromHandlers({ v8: undefined, v9: balance, v10: undefined, ...readers });
 
     expect(act).toThrow(
       expect.objectContaining({
@@ -530,7 +558,7 @@ describe('createWalletProviderFromHandlers key readers', () => {
   });
 
   it('keeps the key readers it was built with when the caller replaces them afterwards', () => {
-    const handlers = { v8: undefined, v9: balance, ...keyReaders };
+    const handlers = { v8: undefined, v9: balance, v10: undefined, ...keyReaders };
     const provider = createWalletProviderFromHandlers(handlers);
 
     handlers.getCoinPublicKey = () => 'other-coin-pk';
@@ -544,6 +572,7 @@ describe('createWalletProviderFromHandlers key readers', () => {
       readonly coinPublicKey = coinPublicKey;
       readonly encryptionPublicKey = encryptionPublicKey;
       readonly v8 = undefined;
+      readonly v10 = undefined;
       v9(): ReturnType<typeof balance> {
         return balance();
       }

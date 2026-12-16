@@ -60,34 +60,44 @@ describe('per-era handlers', () => {
     expectTypeOf<NonNullable<ProofProviderHandlers['v8']>>().parameter(0).toEqualTypeOf<LedgerTransaction<'Unproven', 'v8'>>();
     expectTypeOf<NonNullable<WalletProviderHandlers['v9']>>().parameter(0).toEqualTypeOf<LedgerTransaction<'Unbound', 'v9'>>();
     expectTypeOf<NonNullable<MidnightProviderHandlers['v9']>>().parameter(0).toEqualTypeOf<LedgerTransaction<'Finalized', 'v9'>>();
+    expectTypeOf<NonNullable<ProofProviderHandlers['v10']>>().parameter(0).toEqualTypeOf<LedgerTransaction<'Unproven', 'v10'>>();
+    expectTypeOf<NonNullable<WalletProviderHandlers['v10']>>().parameter(0).toEqualTypeOf<LedgerTransaction<'Unbound', 'v10'>>();
+    expectTypeOf<NonNullable<MidnightProviderHandlers['v10']>>()
+      .parameter(0)
+      .toEqualTypeOf<LedgerTransaction<'Finalized', 'v10'>>();
   });
 
   it('let a handler answer with an object of any ledger copy or with bytes', () => {
     expectTypeOf<NonNullable<ProofProviderHandlers['v9']>>().returns.toEqualTypeOf<Promise<TransactionAnswer>>();
     expectTypeOf<NonNullable<WalletProviderHandlers['v8']>>().returns.toEqualTypeOf<Promise<TransactionAnswer>>();
-    createWalletProviderFromHandlers({ v8: undefined, v9: async (tx) => tx.serialize(), ...keyReaders });
+    createWalletProviderFromHandlers({ v8: undefined, v9: async (tx) => tx.serialize(), v10: undefined, ...keyReaders });
   });
 
   it('refuses a handler answering with something that is not a transaction', () => {
     createProofProviderFromHandlers({
       // @ts-expect-error a handler answers with a transaction or its bytes
       v8: async () => 'proven',
-      v9: async () => ledger9Unbound
+      v9: async () => ledger9Unbound,
+      v10: undefined
     });
   });
 
+  // Each row supplies every key but the named one, so the directive cannot be
+  // satisfied by a different missing era.
   it('requires a key for every era', () => {
     // @ts-expect-error the v8 key is missing; an unserved era is written as undefined
-    createProofProviderFromHandlers({ v9: async () => ledger9Unbound });
+    createProofProviderFromHandlers({ v9: async () => ledger9Unbound, v10: undefined });
     // @ts-expect-error the v8 key is missing
-    createWalletProviderFromHandlers({ v9: undefined, ...keyReaders });
+    createWalletProviderFromHandlers({ v9: undefined, v10: undefined, ...keyReaders });
     // @ts-expect-error the v9 key is missing
-    createMidnightProviderFromHandlers({ v8: async () => 'tx-id' });
+    createMidnightProviderFromHandlers({ v8: async () => 'tx-id', v10: undefined });
+    // @ts-expect-error the v10 key is missing
+    createMidnightProviderFromHandlers({ v8: async () => 'tx-id', v9: undefined });
   });
 
   it('accepts an era written as undefined', () => {
     expectTypeOf(
-      createProofProviderFromHandlers({ v8: async () => ledger8Unbound, v9: undefined })
+      createProofProviderFromHandlers({ v8: async () => ledger8Unbound, v9: undefined, v10: undefined })
     ).toEqualTypeOf<ProofProvider>();
   });
 });
