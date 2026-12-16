@@ -89,38 +89,18 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
 };
 
 /**
- * Constructs and submits a transaction that replaces the contract's maintenance authority, then
- * overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
- * stored key is unchanged and the update was not applied, unless the record holds another fallible
- * segment (the message then says it may have landed); see
- * `docs/guides/submitting-transactions-and-handling-failure.md`.
+ * The ledger 10 twin of {@link ledger9ReplaceAuthorityFlow}: replaces the contract's maintenance
+ * authority, then overwrites the stored signing key with the new one. See the ledger 9 flow for the
+ * full account of what is and is not stored on each failure.
  *
  * @param providers The providers to use to manage the transaction lifecycle.
  * @param compiledContract The contract whose maintenance authority should be replaced.
  * @param contractAddress The address of the contract whose authority should be replaced.
- *
- * @returns A function that takes the signing key of the new contract maintenance authority and
- *          resolves with the finalized transaction data under `public`, tagged with the pipeline's
- *          `era`, or rejects if an error occurs along the way.
- *
+ * @returns The finalized transaction data under `public`, tagged with the pipeline's `era`.
  * @throws {TxFailedError} When the chain records the update with a non-success status; the update
- *         was not applied. Raised by both eras; `record.era` tells which. The error carries the new key as `signingKey`.
- * @throws {EraMismatchError} with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
- * @throws {Ledger8SigningKeyError} with reason `'unusable'` When the ledger 8 overload is given a new key that era
- *         cannot sign with. Raised before anything is composed.
- * @throws {Ledger8SigningKeyError} with reason `'unavailable'` When the ledger 8 overload finds no usable current key.
- * @throws {MaintenanceAuthorityMismatchError} When the ledger 8 overload holds a key that is not
- *         the contract's maintenance authority. Raised before anything is proven.
- * @throws {Ledger8NotStoredError} with operation `'replace-authority'` When a ledger 8 replacement was confirmed and the
- *         store then refused the new key. It carries the key.
- * @throws {Ledger8UnconfirmedError} with operation `'replace-authority'` When a ledger 8 replacement was submitted but
- *         whether it landed could not be confirmed. It carries the new key, which was not stored.
- * @throws {Ledger9UnconfirmedError} with operation `'replace-authority'` When a ledger 9 replacement was submitted
- *         but whether it landed could not be confirmed. It carries the new key, which was not stored.
- * @throws {Ledger9NotStoredError} with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
- *         the store then refused the new key. It carries the key.
- *
- * TODO: support replacing the authority without keeping the key, and adding authorities.
+ *         was not applied. The error carries the new key as `signingKey`.
+ * @throws {Ledger9UnconfirmedError} When submitted but not confirmed; the new key was not stored.
+ * @throws {Ledger9NotStoredError} When confirmed and the store then refused the new key.
  */
 const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
   providers: Ledger10ContractProviders,

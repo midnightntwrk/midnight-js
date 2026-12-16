@@ -68,37 +68,19 @@ export async function submitLedger10DeployTx<C extends Contract.Any>(
   options: Ledger10DeployTxOptionsWithPrivateStateId<C>
 ): Promise<Ledger10FinalizedDeployTxData<C>>;
 /**
- * Creates and submits a deploy transaction for the given contract. On any status but
- * `SucceedEntirely` nothing is stored, the constructor's private state is on the error as
- * `privateState`, and the contract was not deployed, unless the message says it may have landed;
- * see `docs/guides/submitting-transactions-and-handling-failure.md`.
+ * The ledger 10 twin of {@link submitLedger9DeployTx}: creates and submits a deploy transaction for
+ * the given contract. See that function for the full account of the refusals and of what is and is
+ * not stored on each failure — the two differ only in the era they serve.
  *
  * @param providers The providers used to manage the deploy lifecycle.
  * @param options Configuration.
- *
- * @returns A `Promise` that resolves with the finalized deployment transaction data;
- *          or rejects with an error if the deployment fails.
- *
- * @throws {EraMismatchError} With reason `'contract-era-unsupported'` for a ledger 8 contract, and
- *         `'ledger8-artifacts-in-ledger9-container'` for a ledger 10 container whose artifacts declare
- *         ledger 8, before anything else.
- * @throws {EraMismatchError} With reason `'ledger9-artifact-on-ledger8-network'` when the network is
- *         still on ledger 8. Raised after one network version read, before the constructor runs and
- *         before anything is proven.
- * @throws {UnknownProtocolVersionError} When the network version cannot be placed on the era timeline.
- *         A rejection of the network version read propagates unchanged.
- * @throws {TxFailedError} When the chain records the deployment with a non-success status. It
- *         carries the record, the contract address and the signing key; nothing is stored.
- * @throws {Ledger9UnconfirmedError} When the deployment was submitted but could not be confirmed (the
- *         `submitTx` call failed, or the record could not be read). It carries the signing key and the constructor's
- *         private state; nothing is stored.
- * @throws {Ledger9NotStoredError} When the deployment was confirmed but the store refused a write. The
- *         signing key is written first; the error carries it and the private state.
- * @throws {IncompleteDeployContractPrivateStateConfig} When `privateStateId` is present without
- *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
- *         Raised before anything is built or submitted.
- * @throws {InvalidArgumentError} When `privateStateId` is present with an undefined value. Raised before anything
- *         is built or submitted, and ahead of the pairing refusal.
+ * @returns A `Promise` resolving with the finalized deployment transaction data.
+ * @throws {EraMismatchError} With reason `'contract-era-unsupported'` for a contract of another era,
+ *         or when the network head has not reached ledger 10. Raised before anything is proven.
+ * @throws {TxFailedError} When the chain records the deployment with a non-success status.
+ * @throws {Ledger9UnconfirmedError} When submitted but not confirmed; nothing is stored.
+ * @throws {Ledger9NotStoredError} When confirmed but the store refused a write.
+ * @throws {IncompleteDeployContractPrivateStateConfig} On a mismatched private-state pairing.
  *
  * @remarks
  * The returned {@link Ledger10FinalizedDeployTxData} is privacy-sensitive; see that type.

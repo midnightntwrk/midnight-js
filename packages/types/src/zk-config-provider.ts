@@ -78,17 +78,16 @@ export abstract class ZKConfigProvider<K extends string> {
    * them — it tracks the on-chain runtime package the artifact imports one-to-one
    * (`'4.0'` ↔ `compact-runtime-v1` ↔ ledger 9, `'5.0'` ↔ `compact-runtime-v2` ↔ ledger 10).
    *
-   * Separate from {@link ZKConfigProvider.getArtifactRuntimeVersion} rather than widening its
-   * return, so a provider written against an earlier version of this interface keeps compiling.
+   * OPTIONAL, and separate from {@link ZKConfigProvider.getArtifactRuntimeVersion} rather than
+   * widening its return: a provider written before ledger 10 keeps working unchanged, and an
+   * artifact set that cannot report this line resolves from its `runtime-version` exactly as it did
+   * before. Implement it to have ledger 10 artifacts recognised — without it, a `0.23` bundle reads
+   * as ledger 9, which is what that line has always meant.
    *
    * @returns The declared on-chain runtime line, verbatim, or `undefined` when the artifact set
-   * declares none — which is every bundle built before compactc 0.38, whose runtime version is
-   * unambiguous on its own. A provider that cannot read it returns `undefined` rather than
-   * guessing; the caller then refuses any artifact whose runtime line needs it.
+   * declares none — which is every bundle built before compactc 0.38.
    */
-  async getArtifactOnchainRuntimeVersion(): Promise<string | undefined> {
-    return undefined;
-  }
+  abstract getArtifactOnchainRuntimeVersion?(): Promise<string | undefined>;
 
   /**
    * Retrieves the verifier keys produced by `compactc` compiler for the given circuits.

@@ -144,12 +144,6 @@ export type EraMismatchReason =
   | 'provider-cannot-declare-era'
   /** An artifact set declaring a `compact-runtime` this framework places on no ledger era. */
   | 'unknown-artifact-runtime-version'
-  /**
-   * An artifact set on a `compact-runtime` line that more than one ledger era declares, whose
-   * on-chain runtime line — the field that still separates them — could not be read. `detail`
-   * carries the declared runtime version.
-   */
-  | 'ambiguous-artifact-runtime-version'
   /** A ledger 9 `CompiledContract` container whose artifacts declare the ledger 8 toolchain. `detail` carries the declared version. */
   | 'ledger8-artifacts-in-ledger9-container'
   /** A ledger 8 (pre-fork) contract submitted for deployment to a network that has crossed the fork. */
@@ -231,15 +225,6 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'These artifacts declare a compact-runtime this version of midnight-js places on no ledger era, so ' +
     'no pipeline can be chosen for them. Upgrade midnight-js to one that knows this toolchain, or ' +
     'rebuild the contract with a toolchain this version supports.',
-  'ambiguous-artifact-runtime-version':
-    'These artifacts declare a compact-runtime line that both ledger 9 and ledger 10 use, so the ' +
-    'runtime version alone cannot say which ledger they target. The field that separates them is ' +
-    'onchain-runtime-version in compiler/contract-manifest.json (4.0 for ledger 9, 5.0 for ledger ' +
-    '10), and it could not be read: either the artifact set has no manifest, or the ZK config ' +
-    'provider does not implement getArtifactOnchainRuntimeVersion(). Serve the full compiler ' +
-    'output directory that compactc emits beside the keys, manifest included. This is refused ' +
-    'rather than assumed, because running ledger 10 artifacts through the ledger 9 pipeline fails ' +
-    'later with an opaque runtime or proof error instead of this one.',
   'ledger8-artifacts-in-ledger9-container':
     'The contract is a ledger 9 CompiledContract container, but the ZK config provider serves ' +
     'artifacts that declare the ledger 8 (pre-fork) Compact toolchain, so these artifacts do not ' +

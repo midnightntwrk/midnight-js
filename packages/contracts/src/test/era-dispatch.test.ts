@@ -421,8 +421,8 @@ describe('the era dispatch table: artifact era x network head era x operation ki
     // The build-time gate on the pairing table cannot cover these: a head era arrives as an
     // integer resolved at run time, and an artifact era as whatever a JavaScript caller's artifact
     // turned out to be. Both reach this function before the table is extended for them.
-    expect(refusedEra(asArtifactEra('v10'), 'v9')).toBe('v10');
-    expect(refusedEra('v8', asHeadEra('v10'))).toBe('v10');
+    expect(refusedEra(asArtifactEra('v11'), 'v9')).toBe('v11');
+    expect(refusedEra('v8', asHeadEra('v11'))).toBe('v11');
   });
 
   it('refuses a key that merely COERCES to an era, on either axis', () => {

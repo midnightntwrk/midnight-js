@@ -604,14 +604,14 @@ describe('the keep-state pipeline (previous-toolchain contract, post-fork head)'
 
     it('refuses a state whose era this build does not know as an unknown ledger era', async () => {
       const providers = postForkProviders(v6Envelope);
-      const fromNewerTypesCopy = { era: 'v10', serialize: () => v6Envelope };
+      const fromNewerTypesCopy = { era: 'v11', serialize: () => v6Envelope };
 
       const rejection = await callFromStatesWith(providers, { initialContractState: fromNewerTypesCopy }).catch(
         (error: unknown) => error
       );
 
       expect(rejection).toBeInstanceOf(UnknownLedgerEraError);
-      expect(rejection).toMatchObject({ requestedVersion: 'v10' });
+      expect(rejection).toMatchObject({ requestedVersion: 'v11' });
       expect(providers.zkConfigProvider.getVerifierKey).not.toHaveBeenCalled();
     });
 

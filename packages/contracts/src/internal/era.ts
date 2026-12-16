@@ -607,13 +607,18 @@ const ASYNC_FUNCTION = 'AsyncFunction';
 // A toolchain version becomes an era here, keyed by `major.minor` (ADR 0012). The gate below must
 // be a CONSTRAINT: a bare conditional type is computed and discarded, so it never fails a build.
 //
-// Only the lines a single era declares. The `0.22` line is deliberately absent: its package
-// (`@midnight-ntwrk/compact-runtime`) is no longer installed, so an artifact declaring it could not
-// execute even if this table placed it -- it would fail at import rather than at this gate.
-// Line `0.23` is absent for the opposite reason: TWO eras declare it, so it is resolved through
-// ONCHAIN_RUNTIME_VERSION_TO_ERA instead. See AMBIGUOUS_RUNTIME_VERSIONS.
+// The `0.22` line is deliberately absent: its package (`@midnight-ntwrk/compact-runtime`) is no
+// longer installed, so an artifact declaring it could not execute even if this table placed it --
+// it would fail at import rather than at this gate.
+//
+// Line `0.23` is declared by ledger 9 AND by ledger 10, so it no longer identifies an era on its
+// own. It still maps to `v9` here because that is what it has always meant and what every ledger 9
+// artifact and provider already relies on; ledger 10 is recognised only on the POSITIVE evidence of
+// ONCHAIN_RUNTIME_VERSION_TO_ERA. Adding a ledger 10 era must not add a precondition to resolving a
+// ledger 9 one.
 const RUNTIME_VERSION_TO_ERA = Object.freeze({
-  '0.16': 'v8'
+  '0.16': 'v8',
+  '0.23': 'v9'
 } as const satisfies Readonly<Record<`${number}.${number}`, LedgerEra>>);
 
 // The discriminator that still works once `runtime-version` stops discriminating. compactc 0.38
@@ -626,11 +631,6 @@ const ONCHAIN_RUNTIME_VERSION_TO_ERA = Object.freeze({
   '4.0': 'v9',
   '5.0': 'v10'
 } as const satisfies Readonly<Record<`${number}.${number}`, LedgerEra>>);
-
-// Runtime lines more than one era declares, which therefore require the on-chain runtime line to be
-// read before an era can be named. A line listed here and absent from RUNTIME_VERSION_TO_ERA is
-// never resolved from the runtime version alone.
-const AMBIGUOUS_RUNTIME_VERSIONS = Object.freeze(['0.23'] as const);
 
 // Compile-time gate: every pipeline era must map from some declared version, in either table.
 type MappedEra =
@@ -682,48 +682,30 @@ const eraOfRuntimeVersion = (runtimeVersion: string): LedgerEra | undefined => {
   return majorMinor === undefined ? undefined : RUNTIME_VERSION_TO_ERA[majorMinor as keyof typeof RUNTIME_VERSION_TO_ERA];
 };
 
-/** Whether a declared runtime version is on a line that more than one era declares. */
-const isAmbiguousRuntimeVersion = (runtimeVersion: string): boolean => {
-  const majorMinor = RUNTIME_VERSION.exec(runtimeVersion)?.[1];
-
-  return majorMinor !== undefined && AMBIGUOUS_RUNTIME_VERSIONS.some((line) => line === majorMinor);
-};
-
 /**
- * Places an artifact set whose runtime line more than one era declares, using the on-chain runtime
- * line the manifest carries.
+ * The era the artifact's on-chain runtime line names, or `undefined` when it declares none.
  *
- * @param runtimeVersion The ambiguous runtime version, for the refusals' `detail`.
+ * This is ADDITIONAL evidence, never a precondition: a bundle that cannot report it resolves from
+ * its `runtime-version` exactly as it did before ledger 10 existed. Only a line this framework
+ * recognises moves the answer, which is what lets a ledger 10 artifact be told apart from a
+ * ledger 9 one on the shared `0.23` runtime line.
+ *
  * @param source The artifact version source, normally `zkConfigProvider`.
- * @returns The era the on-chain runtime line names.
- * @throws EraMismatchError `'ambiguous-artifact-runtime-version'` when the on-chain line cannot be
- * read at all, or `'unknown-artifact-runtime-version'` when it names a runtime this framework
- * places on no era. Never defaults to the older era: that is the silent misroute this exists to stop.
+ * @returns The era named by the on-chain runtime line, or `undefined` when it is absent or names a
+ * runtime this framework places on no era.
  */
-const eraOfOnchainRuntimeVersion = async (
-  runtimeVersion: string,
-  source: ArtifactRuntimeVersionSource
-): Promise<LedgerEra> => {
+const eraOfOnchainRuntimeVersion = async (source: ArtifactRuntimeVersionSource): Promise<LedgerEra | undefined> => {
   const declared = await source.getArtifactOnchainRuntimeVersion?.();
   if (declared === undefined) {
-    throw new EraMismatchError('ambiguous-artifact-runtime-version', {
-      detail: `The artifacts declare compact-runtime ${runtimeVersion}, which ledger 9 and ledger 10 share.`
-    });
+    return undefined;
   }
-
   const majorMinor = ONCHAIN_RUNTIME_VERSION.exec(declared)?.[1];
-  const era =
-    majorMinor === undefined
-      ? undefined
-      : ONCHAIN_RUNTIME_VERSION_TO_ERA[majorMinor as keyof typeof ONCHAIN_RUNTIME_VERSION_TO_ERA];
-  if (era === undefined) {
-    throw new EraMismatchError('unknown-artifact-runtime-version', {
-      detail: `The artifacts declare compact-runtime ${runtimeVersion} and onchain-runtime ${declared}.`
-    });
-  }
 
-  return era;
+  return majorMinor === undefined
+    ? undefined
+    : ONCHAIN_RUNTIME_VERSION_TO_ERA[majorMinor as keyof typeof ONCHAIN_RUNTIME_VERSION_TO_ERA];
 };
+
 
 // Structural, and never decides an era. Do not test the `CompiledContract` brand instead: the
 // container's own combinators drop it (era-dispatch.test.ts pins that; see EraDispatch).
@@ -790,18 +772,16 @@ export const resolveArtifactEra = async (
     throw error;
   }
 
-  let era: LedgerEra;
-  if (isAmbiguousRuntimeVersion(runtimeVersion)) {
-    era = await eraOfOnchainRuntimeVersion(runtimeVersion, source);
-  } else {
-    const fromLine = eraOfRuntimeVersion(runtimeVersion);
-    if (fromLine === undefined) {
-      throw new EraMismatchError('unknown-artifact-runtime-version', {
-        detail: `The artifacts declare compact-runtime ${runtimeVersion}.`
-      });
-    }
-    era = fromLine;
+  // The runtime line answers first, as it always has. The on-chain line can only REPLACE that
+  // answer, and only when it names an era -- so a bundle or provider that cannot report it behaves
+  // exactly as it did before ledger 10 existed.
+  const fromLine = eraOfRuntimeVersion(runtimeVersion);
+  if (fromLine === undefined) {
+    throw new EraMismatchError('unknown-artifact-runtime-version', {
+      detail: `The artifacts declare compact-runtime ${runtimeVersion}.`
+    });
   }
+  const era = (await eraOfOnchainRuntimeVersion(source)) ?? fromLine;
   if (!ERAS_OF_SHAPE[shape].some((admitted) => admitted === era)) {
     // A container whose artifacts declare ledger 8 is served another contract's artifacts. A
     // ledger 8 SHAPE whose artifacts declare ledger 9 is a ledger 9 contract passed raw, with its

@@ -4087,7 +4087,7 @@ describe('attaching to a ledger 8 contract already on chain', () => {
   // through `requireLedger9Record`'s own default branch.
   it.each([
     ['absent', undefined],
-    ['unrecognised', 'v10'],
+    ['unrecognised', 'v11'],
     ['mis-cased', 'V8']
   ])('refuses a deploy record whose era tag is %s', async (_label, version) => {
     const providers = attachProviders(v6Envelope);
@@ -4102,12 +4102,12 @@ describe('attaching to a ledger 8 contract already on chain', () => {
     const providers = attachProviders(v6Envelope);
     providers.publicDataProvider.watchForDeployTxData = vi
       .fn()
-      .mockResolvedValue({ ...createMockFinalizedTxData(), era: 'v10' });
+      .mockResolvedValue({ ...createMockFinalizedTxData(), era: 'v11' });
 
     const caught = await findDeployedContract(providers, attachOptions()).catch((error: unknown) => error);
 
     expect(caught).toBeInstanceOf(UnknownLedgerEraError);
-    expect((caught as UnknownLedgerEraError).requestedVersion).toBe('v10');
+    expect((caught as UnknownLedgerEraError).requestedVersion).toBe('v11');
   });
 
   it('still accepts BOTH legitimate tags, which is what makes the refusal above about the shape', async () => {
