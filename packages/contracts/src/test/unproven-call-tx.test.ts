@@ -25,6 +25,7 @@ import {
   finalizeCallProofData,
   StateValue
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import { LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type AnyProvableCircuitId,
@@ -111,6 +112,11 @@ describe('unproven-call-tx', () => {
         MOCK_CONFIG
       );
 
+      // The era-routing builder answers with the era the artifacts declare. This mock serves a
+      // ledger 9 bundle, so narrow to that variant rather than widening what the test holds.
+      if (deploy.era !== 'v9') {
+        throw new Error(`expected a ledger 9 deploy from the ledger 9 mock, got '${deploy.era}'`);
+      }
       return deploy.public.initialContractState;
     }
     return initialContractState || (initialContractState = _());
@@ -394,7 +400,7 @@ describe('unproven-call-tx', () => {
         contractState: await getInitialContractState()
       });
 
-    const fromAnotherTypesCopy = (state: { readonly era: 'v8' | 'v9'; serialize(): Uint8Array }) => ({
+    const fromAnotherTypesCopy = (state: { readonly era: LedgerEra; serialize(): Uint8Array }) => ({
       era: state.era,
       serialize: () => state.serialize()
     });

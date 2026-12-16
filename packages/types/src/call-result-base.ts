@@ -76,9 +76,13 @@ export interface ContractCallPrivateBase {
 
 /**
  * The private, ZK-confidential half of a circuit execution that every era carries, generic over
- * the circuit's return value and the private state. `nextZswapLocalState` is shared: the two
- * runtimes' types are mutually assignable, asserted by
- * `packages/protocol/src/test/v8-executable.test.ts` (see ADR 0009).
+ * the circuit's return value, the private state, and the era's Zswap local state.
+ *
+ * `nextZswapLocalState` was shared while ledger 8 and ledger 9 were the only eras -- their runtimes'
+ * types are mutually assignable, asserted by `packages/protocol/src/test/v8-executable.test.ts`
+ * (see ADR 0009). Ledger 10 broke that: `compact-runtime-v2` no longer records tree positions, so
+ * its state has no `currentIndex`. The parameter defaults to the shared ledger 8/9 type, so every
+ * existing use is unchanged and only ledger 10 names its own.
  *
  * @remarks **Privacy-sensitive.** Every member carries data the zero-knowledge
  * proofs were designed to keep confidential. Do not log, serialize or transmit
@@ -86,8 +90,9 @@ export interface ContractCallPrivateBase {
  *
  * @typeParam Result - What the circuit itself returned.
  * @typeParam PrivateState - The private state the execution produced.
+ * @typeParam ZswapState - The era's Zswap local state; defaults to the ledger 8/9 shape.
  */
-export interface CallResultPrivateBase<Result, PrivateState> extends ContractCallPrivateBase {
+export interface CallResultPrivateBase<Result, PrivateState, ZswapState = ZswapLocalState> extends ContractCallPrivateBase {
   /**
    * The JS representation of the value the circuit returned.
    */
@@ -97,9 +102,9 @@ export interface CallResultPrivateBase<Result, PrivateState> extends ContractCal
    */
   readonly nextPrivateState: PrivateState;
   /**
-   * The Zswap local state resulting from executing the circuit.
+   * The Zswap local state resulting from executing the circuit, as the era's own runtime types it.
    */
-  readonly nextZswapLocalState: ZswapLocalState;
+  readonly nextZswapLocalState: ZswapState;
 }
 
 /**

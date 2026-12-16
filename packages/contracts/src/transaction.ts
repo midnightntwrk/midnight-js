@@ -269,6 +269,10 @@ export async function withContractScopedTransaction<C extends Contract.Any, PCK 
       return Ledger8Scope.nestLedger8Scope(ledger8Body, Ledger8Scope.requireLedger8Scope(options, 'withContractScopedTransaction'));
     case 'v9':
       return Internal.scopedTransaction(providers, ledger9Body, options);
+    case 'v10':
+      // The scoped-transaction machinery is ledger 9 only; a ledger 10 scope context cannot be
+      // served here, and routing it into the ledger 9 scope would compose for the wrong era.
+      throw Internal.scopeEraMismatch('withContractScopedTransaction', 'v10');
     case 'unrecognised':
       throw Internal.unrecognisedScopeContext('withContractScopedTransaction');
     case undefined:
@@ -282,6 +286,9 @@ export async function withContractScopedTransaction<C extends Contract.Any, PCK 
       return Internal.scopedTransaction(providers, ledger9Body, options, { ...reading, head: reading.head });
     case 'v8':
       return Ledger8Scope.runLedger8Scope(providers, ledger8Body, options, reading);
+    case 'v10':
+      // Same reason as above, read off the network head rather than a supplied context.
+      throw Internal.scopeEraMismatch('withContractScopedTransaction', 'v10');
     default:
       return assertNever(reading.head, 'withContractScopedTransaction');
   }

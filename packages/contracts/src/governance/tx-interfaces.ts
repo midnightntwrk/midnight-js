@@ -20,7 +20,7 @@ import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-
 import { type VerifierKey } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from '../contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
 import { hasLedger8ContractShape } from '../internal/era';
 import type {
   Ledger8CircuitId,
@@ -125,12 +125,12 @@ export function createCircuitMaintenanceTxInterfaces<C extends Ledger8Contract>(
   contractAddress: ContractAddress
 ): Ledger8CircuitMaintenanceTxInterfaces<C>;
 export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: Ledger10ContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ): Ledger9CircuitMaintenanceTxInterfaces<C>;
 export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: Ledger10ContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ): Ledger9CircuitMaintenanceTxInterfaces<C> | Ledger8CircuitMaintenanceTxInterfaces<Ledger8Contract> {

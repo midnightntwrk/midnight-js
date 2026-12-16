@@ -24,6 +24,7 @@ import {
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { type EncodedStateValue as EncodedStateValue10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import type { ContractExecutable as ContractExecutable10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
+import type { ZswapLocalState as ZswapLocalState10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import {
   type LogEvent as LogEvent10,
   type StateValue as StateValue10
@@ -333,7 +334,7 @@ export type Ledger10CallOptions<C extends Contract.Any, PCK extends Contract.Pro
  * `docs/guides/privacy-sensitive-results.md`.
  */
 export type Ledger10CallResultPrivate<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> =
-  CallResultPrivateBase<Contract.CircuitReturnType<C, PCK>, Contract.PrivateState<C>>;
+  CallResultPrivateBase<Contract.CircuitReturnType<C, PCK>, Contract.PrivateState<C>, ZswapLocalState10>;
 
 /**
  * The public portions of the call result.

@@ -20,7 +20,7 @@ import { type PrivateStateId } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9CallResult, type Ledger10CallResult } from './call';
-import { type Ledger9ContractProviders } from './contract-providers';
+import { type Ledger10ContractProviders } from './contract-providers';
 import { hasLedger8ContractShape } from './internal/era';
 import { ledger8ScopeOf } from './internal/ledger8-scope';
 import * as Internal from './internal/transaction';
@@ -239,13 +239,13 @@ export function createCircuitCallTxInterface<C extends Ledger8Contract>(
   privateStateId: PrivateStateId | undefined
 ): Ledger8CircuitCallTxInterface<C>;
 export function createCircuitCallTxInterface<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: Ledger10ContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): Ledger9CircuitCallTxInterface<C>;
 export function createCircuitCallTxInterface<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: Ledger10ContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined

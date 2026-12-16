@@ -181,7 +181,7 @@ export const readScopeHead = async (pdp: HeadVersionSource, logger?: BreadcrumbS
  * @internal
  */
 export const scopeEraMismatch = (
-  entryPoint: 'withLedger8ContractScopedTransaction' | 'withLedger9ContractScopedTransaction',
+  entryPoint: 'withLedger8ContractScopedTransaction' | 'withLedger9ContractScopedTransaction' | 'withContractScopedTransaction',
   head: LedgerEra
 ): EraMismatchError =>
   new EraMismatchError('scope-era-mismatch', { detail: `Function: ${entryPoint}. Network version: '${head}'.` });
