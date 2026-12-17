@@ -169,8 +169,8 @@ export interface Ledger10ContractConstructorResult<C extends Contract.Any> {
    */
   readonly nextZswapLocalState: ZswapLocalState10;
   /**
-   * The pipeline that produced this result: always ledger 9 here. Read off the compiled artifact,
+   * The pipeline that produced this result: always ledger 10 here. Read off the compiled artifact,
    * not a transaction record (see ADR 0011).
    */
-  readonly era: 'v9';
+  readonly era: 'v10';
 }

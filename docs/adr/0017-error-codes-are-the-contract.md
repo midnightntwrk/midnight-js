@@ -135,6 +135,7 @@ in both directions. Every registered code appears here exactly once, with its ca
 | P | `UNKNOWN_PROTOCOL_VERSION_READ` | ENVIRONMENT | `UnknownProtocolVersionError` |
 | P | `UNKNOWN_PROTOCOL_VERSION_CONSTRUCT` | ENVIRONMENT | `UnknownProtocolVersionError` |
 | P | `LEDGER8_RUNTIME_MISSING` | ENVIRONMENT | `Ledger8RuntimeMissingError` |
+| P | `LEDGER9_RUNTIME_MISSING` | ENVIRONMENT | `Ledger9RuntimeMissingError` |
 | P | `STATE_CONVERSION_FAILED` | INTEGRITY | `StateConversionFailedError` |
 | P | `COMPOSE_FAILED` | USAGE | `ComposeFailedError` |
 | P | `COMPOSE_OPTION_INVALID` | USAGE | `ComposeOptionError` |

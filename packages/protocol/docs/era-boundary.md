@@ -61,7 +61,12 @@ fork-crossing work:
 | `executeConstructor` | Runs a pre-fork constructor. Asynchronous. |
 | `composeMaintenanceTx` | Composes an unproven v8 maintenance update, built and signed by compact-js's ledger 8 executable. Asynchronous. |
 | `wrapKeepStateCall` | Binds a pre-fork transcript natively onto v9. |
-| `reexpressOperationsForLedger9` | Re-expresses a ledger 8 contract's entry points as a ledger 9 state. |
+
+`reexpressOperationsForLedger9` and `reexpressOperationsForLedger10` were engine
+methods once and are not any more: both take era-neutral entry points and are
+named by the era they WRITE, so neither belongs to ledger 8. They sit on the
+package barrel beside the facade, and a ledger 9 artifact calling onto a ledger
+10 head reaches one without loading ledger 8 to do it.
 
 `Ledger8Engine` is the public surface `createLedger8Engine` builds: the
 ledger 8 EXECUTION capabilities. No method there takes a runtime or
@@ -112,28 +117,35 @@ convert a repairable environment problem into a process-lifetime one.
 
 `createLedger8Era` acquires ledger 8 through `loadLedger8Protocol` — the
 only sanctioned runtime path to it — and binds it into closure, so the era's
-own methods stay synchronous.
+own methods stay synchronous. `createLedger9Era` does exactly the same through
+`loadLedger9Protocol`.
 
 Hoisting the acquisition there, rather than deferring it into each method, is
-what makes the two eras symmetrical. It costs a v9-only consumer nothing:
-asking for the v8 era IS the observation of v8, and nothing reaches that
-function until someone does.
+what makes the eras symmetrical. It costs a consumer of one era nothing:
+asking for an era IS the observation of that era, and nothing reaches these
+functions until someone does.
 
 `Ledger8Engine` is not built this way. `createLedger8Engine` does not acquire
 the v8 ledger module (see above), and the members that run compact-js — `executeCircuit`,
 `executeConstructor` and `composeMaintenanceTx` — are asynchronous, because
 compact-js builds them on `Effect.tryPromise`, which `runSync` cannot discharge.
 No `Effect` reaches a caller: every value crossing the surface is plain data or
-an era handle. `wrapKeepStateCall` and `reexpressOperationsForLedger9` stay
-synchronous.
+an era handle. `wrapKeepStateCall` stays synchronous: the engine acquires
+ledger 9 up front and binds it in, for the same reason the era facades do.
 
-The v9 era needs no hoisting to reach the same shape. `createLedger9Era` is wholly
-synchronous: `@midnightntwrk/ledger-v9` is this package's current era and is
-already linked by the package root, so there is nothing to acquire and nothing
-that can fail there.
+`reexpressOperationsForLedger9` and `rebuildLedger9ExecutableState` are the two
+that could NOT stay synchronous. They are reached from the package barrel
+rather than from an already-acquired facade, so each acquires ledger 9 itself.
+`reexpressOperationsForLedger10` stays synchronous, because ledger 10 is the
+current era and is linked eagerly — which is the whole distinction.
 
-The result is that both era facades hand back an object whose methods are
-synchronous, for two eras whose acquisition costs are not remotely alike.
+Ledger 10 is the only era that needs no hoisting: `createLedger10Era` is wholly
+synchronous, because `@midnightntwrk/ledger-v10` is this package's CURRENT era
+and is already linked by the package root, so there is nothing to acquire and
+nothing that can fail there.
+
+The result is that every era facade hands back an object whose methods are
+synchronous, for eras whose acquisition costs are not remotely alike.
 
 ## `loadLedgerEra` is the entry point
 

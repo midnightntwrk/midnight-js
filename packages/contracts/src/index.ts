@@ -244,6 +244,7 @@ export {
   FoundDeployTxPublicData,
   type Ledger8FoundDeployTxPublicData,
   Ledger9FinalizedDeployTxDataBase,
+  Ledger9FoundDeployTxPublicData,
   Ledger9UnsubmittedCallTxPrivateData,
   Ledger9UnsubmittedDeployTxData,
   Ledger9UnsubmittedDeployTxDataBase,
@@ -255,17 +256,25 @@ export {
 export type {
   Ledger9CallTxOptions,
   Ledger9CallTxOptionsBase,
-  Ledger9CallTxOptionsWithPrivateStateId
+  Ledger9CallTxOptionsWithPrivateStateId,
+  Ledger10CallTxOptions,
+  Ledger10CallTxOptionsBase,
+  Ledger10CallTxOptionsWithPrivateStateId
 } from './unproven-call-tx';
 export {
   createLedger8UnprovenCallTx,
   createLedger8UnprovenCallTxFromInitialStates,
   createLedger9UnprovenCallTx,
   createLedger9UnprovenCallTxFromInitialStates,
+  createLedger10UnprovenCallTx,
+  createLedger10UnprovenCallTxFromInitialStates,
   createUnprovenCallTx,
   createUnprovenCallTxFromInitialStates,
   type Ledger9CrossContractConfig,
   Ledger9UnprovenCallTxProvidersWithPrivateState,
+  type Ledger10CrossContractConfig,
+  Ledger10UnprovenCallTxProvidersBase,
+  Ledger10UnprovenCallTxProvidersWithPrivateState,
   UnprovenCallTxProvidersBase} from './unproven-call-tx';
 export {
   createLedger8UnprovenDeployTx,

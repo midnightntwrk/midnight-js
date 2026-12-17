@@ -270,9 +270,9 @@ export async function withContractScopedTransaction<C extends Contract.Any, PCK 
     case 'v9':
       return Internal.scopedTransaction(providers, ledger9Body, options);
     case 'v10':
-      // The scoped-transaction machinery is ledger 9 only; a ledger 10 scope context cannot be
-      // served here, and routing it into the ledger 9 scope would compose for the wrong era.
-      throw Internal.scopeEraMismatch('withContractScopedTransaction', 'v10');
+      // A ledger 10 scope CONTEXT, not a ledger 10 head: no ledger 10 scope implementation exists
+      // to have produced one. The head case is below, and it runs.
+      throw Internal.ledger10ScopesUnsupported('withContractScopedTransaction');
     case 'unrecognised':
       throw Internal.unrecognisedScopeContext('withContractScopedTransaction');
     case undefined:
@@ -282,13 +282,14 @@ export async function withContractScopedTransaction<C extends Contract.Any, PCK 
   }
   const reading = await Internal.readScopeHead(providers.publicDataProvider, providers.loggerProvider);
   switch (reading.head) {
+    // Both post-fork heads run the ledger 9 scope: a ledger 9 contract's calls execute on ledger 9
+    // either way, and the head composes them, which is what keeps it working across the ledger 10
+    // fork (#1872).
     case 'v9':
+    case 'v10':
       return Internal.scopedTransaction(providers, ledger9Body, options, { ...reading, head: reading.head });
     case 'v8':
       return Ledger8Scope.runLedger8Scope(providers, ledger8Body, options, reading);
-    case 'v10':
-      // Same reason as above, read off the network head rather than a supplied context.
-      throw Internal.scopeEraMismatch('withContractScopedTransaction', 'v10');
     default:
       return assertNever(reading.head, 'withContractScopedTransaction');
   }
@@ -325,7 +326,7 @@ export async function withLedger8ContractScopedTransaction(
     case 'v9':
       throw Internal.scopeEraMismatch('withLedger8ContractScopedTransaction', 'v9');
     case 'v10':
-      throw Internal.scopeEraMismatch('withLedger8ContractScopedTransaction', 'v10');
+      throw Internal.ledger10ScopesUnsupported('withLedger8ContractScopedTransaction');
     case 'unrecognised':
       throw Internal.unrecognisedScopeContext('withLedger8ContractScopedTransaction');
     case undefined:
@@ -336,7 +337,7 @@ export async function withLedger8ContractScopedTransaction(
   const reading = await Internal.readScopeHead(providers.publicDataProvider, providers.loggerProvider);
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 8 path refuses every other era
   if (reading.head !== 'v8') {
-    throw Internal.scopeEraMismatch('withLedger8ContractScopedTransaction', reading.head);
+    throw Internal.scopeRefusal('withLedger8ContractScopedTransaction', reading.head);
   }
   return Ledger8Scope.runLedger8Scope(providers, fn, options, reading);
 }

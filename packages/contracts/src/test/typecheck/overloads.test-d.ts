@@ -116,6 +116,7 @@ import type {
   Ledger9FinalizedCallTxData,
   Ledger9FinalizedDeployTxPublicData,
   Ledger9FinalizedMaintenanceTxData,
+  Ledger9FoundDeployTxPublicData,
   Ledger9SubmittedCallTx
 } from '../../tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsBase, Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
@@ -1309,8 +1310,13 @@ describe('a found contract may have been deployed in either ledger era', () => {
 
   it('carries the deploy-time state as a serialized contract state on both variants', () => {
     expectTypeOf<FoundPublic['initialContractState']>().toExtend<SerializedContractState>();
-    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>>().toEqualTypeOf<Ledger9FinalizedDeployTxPublicData>();
-    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>['initialContractState']>().toEqualTypeOf<SerializedContractState<'v9'>>();
+    // A FOUND deploy's state is read back from chain, so its era follows the HEAD rather than the
+    // record: a contract deployed on v9 is served translated to v10 once the head crosses (#1872).
+    // That is why this is its own type and not the FINALIZED one, which is built here and is v9.
+    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>>().toEqualTypeOf<Ledger9FoundDeployTxPublicData>();
+    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>['initialContractState']>().toEqualTypeOf<
+      SerializedContractState<'v9' | 'v10'>
+    >();
     expectTypeOf<Extract<FoundPublic, { era: 'v8' }>>().toEqualTypeOf<Ledger8FoundDeployTxPublicData>();
     expectTypeOf<Ledger8FoundDeployTxPublicData['initialContractState']>().toEqualTypeOf<SerializedContractState>();
   });

@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import * as ocrt3 from '@midnight-ntwrk/onchain-runtime-v3';
+import * as ledgerV9 from '@midnightntwrk/ledger-v9';
 import {
   ContractCall,
   ContractCallPrototype,
@@ -29,6 +30,8 @@ import { describe, expect, it } from 'vitest';
 
 import { ComposeFailedError, PROTOCOL_ERROR_CODES } from '../errors';
 import type { TranscriptPojo } from '../lib/v8/executable';
+// `ledgerV9` is passed in on every call below: the module is INJECTED in production, because its
+// WASM is lazily loaded, and a test imports it directly.
 import { wrapKeepStateCall } from '../lib/v9/wrap';
 import { emptyPartitionContext, emptyZswapLocalState } from './fixtures';
 
@@ -78,7 +81,7 @@ describe('wrapKeepStateCall', () => {
     const address = sampleContractAddress();
     const contractState = buildContractStateWithOperation('increment');
 
-    const prototype = wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState, ledgerParametersBytes: 'initial' });
+    const prototype = wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState, ledgerParametersBytes: 'initial' }, ledgerV9);
 
     expect(prototype).toBeInstanceOf(ContractCallPrototype);
   });
@@ -86,7 +89,7 @@ describe('wrapKeepStateCall', () => {
   it('produces a ContractCallPrototype (carrying the real registered operation) accepted by Intent.new(ttl).addCall(...)', () => {
     const address = sampleContractAddress();
     const contractState = buildContractStateWithOperation('increment');
-    const prototype = wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState, ledgerParametersBytes: 'initial' });
+    const prototype = wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState, ledgerParametersBytes: 'initial' }, ledgerV9);
     const ttl = new Date(Date.now() + 3_600_000);
 
     expect(() => Intent.new(ttl).addCall(prototype)).not.toThrow();
@@ -118,7 +121,7 @@ describe('wrapKeepStateCall', () => {
       contractAddress: address,
       contractState: buildContractStateWithOperation('increment'),
       ledgerParametersBytes: 'initial'
-    });
+    }, ledgerV9);
 
     const intent = Intent.new(new Date(Date.now() + 3_600_000)).addCall(prototype);
     const calls = intent.actions.filter((action) => action instanceof ContractCall);
@@ -132,7 +135,7 @@ describe('wrapKeepStateCall', () => {
 
     let caught: unknown;
     try {
-      wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState: blankContractState, ledgerParametersBytes: 'initial' });
+      wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState: blankContractState, ledgerParametersBytes: 'initial' }, ledgerV9);
     } catch (error) {
       caught = error;
     }
@@ -153,7 +156,7 @@ describe('wrapKeepStateCall', () => {
 
     let caught: unknown;
     try {
-      wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState, ledgerParametersBytes: 'initial' });
+      wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: address, contractState, ledgerParametersBytes: 'initial' }, ledgerV9);
     } catch (error) {
       caught = error;
     }

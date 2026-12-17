@@ -13,11 +13,12 @@
  * limitations under the License.
  */
 
-import * as ledgerV9 from '@midnightntwrk/ledger-v9';
+import type * as LedgerV9 from '@midnightntwrk/ledger-v9';
 
 import { assembleCallPrototype } from '../shared/assemble-call';
 import type { LedgerParametersOption } from '../shared/compose-types';
 import type { TranscriptPojo } from '../v8/executable';
+import type { Ledger9Protocol } from './load';
 
 /**
  * Everything `wrapKeepStateCall` needs. `contractState` is the migrated v9
@@ -26,7 +27,7 @@ import type { TranscriptPojo } from '../v8/executable';
 export interface WrapKeepStateCallOptions {
   readonly transcript: TranscriptPojo;
   readonly contractAddress: string;
-  readonly contractState: ledgerV9.ContractState;
+  readonly contractState: LedgerV9.ContractState;
   /**
    * The ledger parameters of the block this call is built against, or
    * {@link INITIAL_LEDGER_PARAMETERS}. The transcript is partitioned against them.
@@ -35,9 +36,12 @@ export interface WrapKeepStateCallOptions {
 }
 
 // Refuses rather than falling back to a blank, unverifiable operation; see Ledger8Execution.
-export const wrapKeepStateCall = (options: WrapKeepStateCallOptions): ledgerV9.ContractCallPrototype => {
+export const wrapKeepStateCall = (
+  options: WrapKeepStateCallOptions,
+  v9: Ledger9Protocol
+): LedgerV9.ContractCallPrototype => {
   const { transcript, contractAddress, contractState, ledgerParametersBytes } = options;
-  const { prototype } = assembleCallPrototype(ledgerV9, {
+  const { prototype } = assembleCallPrototype(v9, {
     circuitId: transcript.circuitId,
     contractAddress,
     // The ledger 8 execution leg partitions nothing: it always submits the raw

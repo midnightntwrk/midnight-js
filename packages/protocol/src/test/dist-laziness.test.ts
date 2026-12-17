@@ -33,18 +33,13 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\
 
 type LazyLedgerEra = Exclude<LedgerEra, CurrentLedgerEra>;
 
-// The eras whose ledger this build really does load lazily. A SUBSET of the
-// non-current eras, not all of them: v9 stopped being current when v10 was
-// bound, but `lib/era/load-era.ts` still imports `@midnightntwrk/ledger-v9`
-// statically, so v9's WASM is in the eager bundle today. Listing it here would
-// assert a laziness it does not have and fail at run time instead of
-// compile time. Making v9 lazy -- a `lib/v9/load.ts`, its own chunk, a lazy
-// slot in `load-era.ts` -- is tracked as midnightntwrk/midnight-js#1873; this
-// row goes in with that change, not before it.
+// The eras whose ledger this build loads lazily: EVERY non-current era. Each reaches its ledger
+// only through the dynamic import inside its own loader (`lib/v8/load.ts`, `lib/v9/load.ts`), so a
+// consumer that touches only the current era pays for neither.
 //
 // `satisfies` keeps the list honest in the other direction: an era named here
 // that becomes current no longer compiles.
-const LAZY_LEDGER_ERAS = ['v8'] as const satisfies readonly LazyLedgerEra[];
+const LAZY_LEDGER_ERAS = ['v8', 'v9'] as const satisfies readonly LazyLedgerEra[];
 
 // What each lazily loaded era ships: the entry chunk its loader imports lazily, and
 // the packages that carry its runtime. Keyed by `LAZY_LEDGER_ERAS`, so an era
@@ -53,7 +48,8 @@ const LAZY_LEDGER_ERAS = ['v8'] as const satisfies readonly LazyLedgerEra[];
 // multi-megabyte WASM, so a static link to it costs a v9-only consumer as much
 // as one to ledger-v8.
 const LAZY_ERA_ARTIFACTS = {
-  v8: { chunk: 'v8', packages: ['ledger-v8', 'onchain-runtime-v3'] }
+  v8: { chunk: 'v8', packages: ['ledger-v8', 'onchain-runtime-v3'] },
+  v9: { chunk: 'v9', packages: ['ledger-v9', 'onchain-runtime-v4'] }
 } as const satisfies Record<(typeof LAZY_LEDGER_ERAS)[number], { readonly chunk: string; readonly packages: readonly string[] }>;
 
 // An entry chunk as rollup writes it into whichever eagerly-loaded chunk

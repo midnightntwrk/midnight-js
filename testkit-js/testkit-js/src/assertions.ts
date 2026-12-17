@@ -19,15 +19,15 @@ import type {
   Ledger9DeployTxOptions,
   Ledger9FinalizedCallTxData,
   Ledger9FinalizedDeployTxData,
-  Ledger9FinalizedDeployTxPublicData,
-  Ledger9FoundDeployTxData
-} from '@midnightntwrk/midnight-js-contracts';
+  Ledger9FoundDeployTxData,
+  Ledger9FoundDeployTxPublicData} from '@midnightntwrk/midnight-js-contracts';
 import { type Bindingish, type Proofish, type Signaturish, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { ContractState, type StateValue } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type Ledger9FinalizedTxData,
+  type Ledger10FinalizedTxData,
   type MidnightProviders,
   type PrivateStateId,
   SucceedEntirely
@@ -42,9 +42,12 @@ export const txsEqual = <S extends Signaturish, P extends Proofish, B extends Bi
   return a.toString(false) === b.toString(false);
 };
 
+// Narrowed to the FOUND shape, not the finalized one: a found deploy's state is read back from
+// chain, so its era follows the head and widens to v10 once the head crosses the ledger 10 fork,
+// while the deploy RECORD this narrows on stays v9 (#1872).
 const ledger9DeployPublicData = <C extends Contract.Any>(
   foundDeployTxData: Ledger9FoundDeployTxData<C>
-): Ledger9FinalizedDeployTxPublicData => {
+): Ledger9FoundDeployTxPublicData => {
   const found = foundDeployTxData.public;
   if (found.era !== 'v9') {
     throw new Error(`expected a contract deployed in ledger 9, found one recorded in '${found.era}'`);
@@ -113,7 +116,9 @@ export const expectFoundAndDeployedStatesEqual = async <C extends Contract.Any>(
   }
 };
 
-export const expectSuccessfulTxData = (finalizedTxData: Ledger9FinalizedTxData): void => {
+// Takes a record of EITHER post-fork era: every field it reads is on the shared base, and a ledger
+// 9 contract's call is recorded by whichever ledger the head was on (#1872).
+export const expectSuccessfulTxData = (finalizedTxData: Ledger9FinalizedTxData | Ledger10FinalizedTxData): void => {
   expect(finalizedTxData.status).toEqual(SucceedEntirely);
   expect(finalizedTxData.tx).toBeTruthy();
   expect(finalizedTxData.txId).toBeTruthy();

@@ -28,6 +28,7 @@ export const PROTOCOL_ERROR_CODES = Object.freeze({
   UNKNOWN_PROTOCOL_VERSION_READ: 'MIDNIGHT_JS_P_UNKNOWN_PROTOCOL_VERSION_READ',
   UNKNOWN_PROTOCOL_VERSION_CONSTRUCT: 'MIDNIGHT_JS_P_UNKNOWN_PROTOCOL_VERSION_CONSTRUCT',
   LEDGER8_RUNTIME_MISSING: 'MIDNIGHT_JS_P_LEDGER8_RUNTIME_MISSING',
+  LEDGER9_RUNTIME_MISSING: 'MIDNIGHT_JS_P_LEDGER9_RUNTIME_MISSING',
   STATE_CONVERSION_FAILED: 'MIDNIGHT_JS_P_STATE_CONVERSION_FAILED',
   COMPOSE_FAILED: 'MIDNIGHT_JS_P_COMPOSE_FAILED',
   COMPOSE_OPTION_INVALID: 'MIDNIGHT_JS_P_COMPOSE_OPTION_INVALID',
@@ -79,6 +80,7 @@ export const PROTOCOL_ERROR_CATEGORIES: Readonly<Record<ProtocolErrorCode, Midni
   [PROTOCOL_ERROR_CODES.UNKNOWN_PROTOCOL_VERSION_READ]: ENVIRONMENT,
   [PROTOCOL_ERROR_CODES.UNKNOWN_PROTOCOL_VERSION_CONSTRUCT]: ENVIRONMENT,
   [PROTOCOL_ERROR_CODES.LEDGER8_RUNTIME_MISSING]: ENVIRONMENT,
+  [PROTOCOL_ERROR_CODES.LEDGER9_RUNTIME_MISSING]: ENVIRONMENT,
   [PROTOCOL_ERROR_CODES.STATE_CONVERSION_FAILED]: INTEGRITY,
   [PROTOCOL_ERROR_CODES.COMPOSE_FAILED]: USAGE,
   [PROTOCOL_ERROR_CODES.COMPOSE_OPTION_INVALID]: USAGE,
@@ -253,6 +255,33 @@ export class Ledger8RuntimeMissingError extends MidnightJsError {
       { cause }
     );
     this.name = 'Ledger8RuntimeMissingError';
+  }
+}
+
+/**
+ * Thrown when the lazily-loaded subpath export carrying the ledger 9 runtime could not be acquired
+ * at all. Raised by `loadLedger9Protocol` and surfaced through `loadLedgerEra('v9')`.
+ *
+ * A failed acquisition is not memoised: the next call retries the import.
+ *
+ * @param cause The underlying module-resolution or initialisation failure, preserved unchanged.
+ * @see {@link ModuleGraphAndLazyLoading}
+ */
+export class Ledger9RuntimeMissingError extends MidnightJsError {
+  readonly code = PROTOCOL_ERROR_CODES.LEDGER9_RUNTIME_MISSING;
+  readonly category = PROTOCOL_ERROR_CATEGORIES[PROTOCOL_ERROR_CODES.LEDGER9_RUNTIME_MISSING];
+
+  /** The chunk that failed, so this reads the same way `Ledger8RuntimeMissingError.subpath` does. */
+  readonly subpath = '/v9';
+
+  constructor(cause: unknown) {
+    super(
+      'Failed to load the ledger 9 runtime via the midnight-js-protocol/v9 subpath export. ' +
+        'Read the wrapped cause for which module actually failed to resolve or initialise. This usually means ' +
+        'a broken or partial install of the protocol package — reinstall dependencies and retry.',
+      { cause }
+    );
+    this.name = 'Ledger9RuntimeMissingError';
   }
 }
 

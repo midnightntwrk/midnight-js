@@ -177,10 +177,16 @@ through is erased and links nothing, which leaves the lazy acquisition path
 the caller owns untouched. `lib/era/envelope.ts` sits inside the eager closure
 `dist-laziness.test.ts` scans, and that suite is what proves the erasure.
 
-The same distinction is stated again where the envelope is used: whether
-`ledger8ContractState` is required for every era is a statement about the call
-graph, not about bundling, and the reason the pre-fork types are imported with
-`import type` is unaffected either way.
+`Ledger9ContractState` beside it is the same case, arrived at later: ledger 9
+stopped being the current era when ledger 10 was bound, so its runtime is
+lazily loaded too and the envelope must not import it as a value either. The
+two injections are collected as `RetainedContractStates` — one member per
+RETAINED era, which is exactly the set of eras that are not linked eagerly.
+
+Each era's injection is now guarded by that era's own decoder rather than by
+the dispatcher, so a decode never depends on another era's runtime being
+usable: a v10 read does not require ledger 8's `ContractState` to be present,
+which it did when ledger 8 was the only injected runtime.
 
 ## Injected vendor slices
 

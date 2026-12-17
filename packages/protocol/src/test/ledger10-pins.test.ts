@@ -19,6 +19,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { PayloadNotATransactionError, StateConversionFailedError } from '../errors';
 import { extractLedger9EncodedStateValue, extractLedger10EncodedStateValue } from '../lib/era/envelope';
+
+// Injected rather than imported by the module under test: ledger 9 is lazily loaded in the build.
+const LEDGER9_CONTRACT_STATE = ledger9.ContractState;
 import { deserializeTransactionAtStage, transactionStageOf } from '../transaction';
 import {
   LEDGER_ERAS,
@@ -161,7 +164,7 @@ describe('ledger 10, the era this build binds', () => {
     it('is refused when a contract state is read as ledger 9', () => {
       const bytes = ledger10StateBytes.ContractState();
 
-      expect(() => extractLedger9EncodedStateValue(bytes)).toThrow(StateConversionFailedError);
+      expect(() => extractLedger9EncodedStateValue(bytes, LEDGER9_CONTRACT_STATE)).toThrow(StateConversionFailedError);
     });
 
     // The mirror of the above: neither standalone reader adopts the other era's state. Each names
