@@ -367,11 +367,41 @@ type OwnerActivity = {
 };
 
 /**
+ * An input as ledger 10 states it, whichever era's execution produced it.
+ *
+ * A ledger 8 or ledger 9 execution records a tree position on every input (`mt_index`, making it a
+ * `QualifiedShieldedCoinInfo`); a ledger 10 one does not. This builder is reached from BOTH, because
+ * the keep-state pipeline composes a PRE-FORK execution onto a ledger 10 head -- so the position is
+ * dropped here, once, where inputs enter. Without this, `serializeCoinInfo`'s `checkKeys` refuses the
+ * coin outright and a keep-state call that spends a transient cannot be composed at all.
+ *
+ * Dropping it is sound rather than lossy, for two reasons that have to hold together:
+ *
+ * - Every input reaching this builder is a TRANSIENT, created and spent inside the same call.
+ *   `spendsHeldCoin` refuses a keep-state call that spends a coin already settled on chain, which is
+ *   the only kind that HAS a meaningful tree position.
+ * - So collapsing two inputs that differ only by `mt_index` cannot merge two distinct spends: a
+ *   transient has no position on the tree yet, and its `nonce` already makes the coin unique.
+ *
+ * Ledger 10 resolves the position it needs from the rehashed chain state instead -- see the
+ * `ZswapInput.newContractOwned` call below, which omits the trailing `mtIndex` argument for the
+ * same reason.
+ */
+const asLedger10Input = (input: ShieldedInput): ShieldedInput => {
+  if (!('mt_index' in input)) {
+    return input;
+  }
+  const { mt_index: _treePosition, ...coinInfo } = input as ShieldedInput & { readonly mt_index: bigint };
+
+  return coinInfo;
+};
+
+/**
  * Identity of an input: the coin alone.
  *
- * Ledger 10's `ZswapLocalState` records no tree position -- `inputs` are plain `ShieldedCoinInfo`
- * and there is no `currentIndex` -- so, unlike ledger 9, there is no `mt_index` to key on. The coin
- * is still unique: its `nonce` exists precisely to stop it colliding with another coin.
+ * Ledger 10's `ZswapLocalState` records no tree position, so unlike ledger 9 there is no `mt_index`
+ * to key on. The coin is still unique: its `nonce` exists precisely to stop it colliding with
+ * another coin.
  */
 const inputKey = (coinInfo: ShieldedInput): string => serializeCoinInfo(coinInfo);
 
@@ -411,7 +441,13 @@ const groupByOwner = (
       const resolved = resolveOutput(output, resolver);
       draft.outputs.set(resolved.commitment, resolved);
     }
-    for (const input of zswapLocalState.inputs) draft.inputs.set(inputKey(input), input);
+    // Normalised ONCE, here, rather than at each serialization site: the stored input reaches the
+    // dedup key, the transient pairing in `soleCommitmentFor` and `ZswapInput.newContractOwned`
+    // alike, and every one of them wants the coin as ledger 10 states it.
+    for (const input of zswapLocalState.inputs) {
+      const coinInfo = asLedger10Input(input);
+      draft.inputs.set(inputKey(coinInfo), coinInfo);
+    }
   }
   return Array.from(drafts.values(), ({ owner, outputs, inputs, transcripts }) => ({
     owner,
