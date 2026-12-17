@@ -94,24 +94,24 @@ describe('httpClientProvingProvider', () => {
 
   describe('factory function', () => {
     it('should throw InvalidProtocolSchemeError for non-http(s) protocols', () => {
-      expect(() => httpClientProvingProvider('ws://localhost', mockZkConfigProvider)).toThrow(
+      expect(() => httpClientProvingProvider('v9', 'ws://localhost', mockZkConfigProvider)).toThrow(
         InvalidProtocolSchemeError
       );
-      expect(() => httpClientProvingProvider('ftp://localhost', mockZkConfigProvider)).toThrow(
+      expect(() => httpClientProvingProvider('v9', 'ftp://localhost', mockZkConfigProvider)).toThrow(
         InvalidProtocolSchemeError
       );
     });
 
     it('should accept http protocol', () => {
-      expect(() => httpClientProvingProvider('http://localhost', mockZkConfigProvider)).not.toThrow();
+      expect(() => httpClientProvingProvider('v9', 'http://localhost', mockZkConfigProvider)).not.toThrow();
     });
 
     it('should accept https protocol', () => {
-      expect(() => httpClientProvingProvider('https://localhost', mockZkConfigProvider)).not.toThrow();
+      expect(() => httpClientProvingProvider('v9', 'https://localhost', mockZkConfigProvider)).not.toThrow();
     });
 
     it('should use default timeout when config not provided', () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       expect(provider).toBeDefined();
       expect(provider.check).toBeDefined();
       expect(provider.prove).toBeDefined();
@@ -119,14 +119,14 @@ describe('httpClientProvingProvider', () => {
 
     it('should use custom timeout when config provided', () => {
       const customTimeout = 60000;
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: customTimeout });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: customTimeout });
       expect(provider).toBeDefined();
     });
   });
 
   describe('check method', () => {
     it('should call zkConfigProvider.get with keyLocation', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
       const keyLocation = 'test-circuit';
 
@@ -139,7 +139,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should create check payload with zkir from zkConfig', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -155,7 +155,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should handle zkConfig not found and use undefined keyMaterial', async () => {
       mockZkConfigProvider.get = vi.fn().mockRejectedValue(new Error('Not found'));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -170,7 +170,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should make POST request to check endpoint', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
       const payload = new Uint8Array([20, 21, 22]);
 
@@ -190,7 +190,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should use configured timeout for check request', async () => {
       const customTimeout = 60000;
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: customTimeout });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: customTimeout });
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -207,7 +207,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should parse and return check result', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
       const expectedResult = [undefined, undefined];
 
@@ -230,7 +230,7 @@ describe('httpClientProvingProvider', () => {
       });
       vi.useFakeTimers();
 
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -245,7 +245,7 @@ describe('httpClientProvingProvider', () => {
 
   describe('prove method', () => {
     it('should call zkConfigProvider.get with keyLocation', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
       const keyLocation = 'test-circuit';
 
@@ -257,7 +257,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should create proving payload with key material', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -277,7 +277,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should handle zkConfig not found and use undefined keyMaterial', async () => {
       mockZkConfigProvider.get = vi.fn().mockRejectedValue(new Error('Not found'));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -292,7 +292,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should pass overwriteBindingInput when provided', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
       const overwriteBindingInput = 42n;
 
@@ -308,7 +308,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should make POST request to prove endpoint', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
       const payload = new Uint8Array([30, 31, 32]);
 
@@ -335,7 +335,7 @@ describe('httpClientProvingProvider', () => {
         arrayBuffer: vi.fn().mockResolvedValue(expectedProof.buffer)
       });
 
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -355,7 +355,7 @@ describe('httpClientProvingProvider', () => {
       });
       vi.useFakeTimers();
 
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -375,7 +375,7 @@ describe('httpClientProvingProvider', () => {
     ])('maps a %i answer to %s', async (status, statusText, code) => {
       mockFetch.mockResolvedValue({ ok: false, status, statusText, url: mockUrl });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
 
@@ -397,7 +397,7 @@ describe('httpClientProvingProvider', () => {
         arrayBuffer: vi.fn().mockRejectedValue(bodyFailure)
       });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       // Act
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
@@ -422,7 +422,7 @@ describe('httpClientProvingProvider', () => {
         arrayBuffer: vi.fn().mockRejectedValue(bodyFailure)
       });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       // Act
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
@@ -440,7 +440,7 @@ describe('httpClientProvingProvider', () => {
       // Arrange
       const unavailable = new ZkArtifactFetchError('ZK artifact request failed', 503);
       mockZkConfigProvider.get = vi.fn().mockRejectedValue(unavailable);
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       // Act
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
@@ -459,7 +459,7 @@ describe('httpClientProvingProvider', () => {
         cause: new ZkArtifactFetchError('Failed to fetch ZK artifact: 403 Forbidden', 403)
       });
       mockZkConfigProvider.get = vi.fn().mockRejectedValue(refusedManifest);
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       // Act
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
@@ -473,7 +473,7 @@ describe('httpClientProvingProvider', () => {
       // Arrange
       mockZkConfigProvider.get = vi.fn().mockRejectedValue(new ZkArtifactFetchError('not found', 404));
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       // Act
       await provider.prove(new Uint8Array([1]), 'test-circuit');
@@ -487,7 +487,7 @@ describe('httpClientProvingProvider', () => {
       mockFetch.mockRejectedValue(networkFailure);
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20]));
       vi.useFakeTimers();
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       const pending = provider.check(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
       await vi.runAllTimersAsync();
@@ -505,7 +505,7 @@ describe('httpClientProvingProvider', () => {
   describe('custom headers', () => {
     it('should include custom headers in check requests', async () => {
       const customHeaders = { 'X-API-Key': 'my-secret-key', 'Authorization': 'Bearer token123' };
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { headers: customHeaders });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { headers: customHeaders });
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -527,7 +527,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should include custom headers in prove requests', async () => {
       const customHeaders = { 'X-API-Key': 'my-secret-key' };
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { headers: customHeaders });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { headers: customHeaders });
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -546,7 +546,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('should send Content-Type header even without custom headers', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -565,7 +565,7 @@ describe('httpClientProvingProvider', () => {
 
   describe('timeout configuration', () => {
     it('should use default timeout when not specified', async () => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -583,7 +583,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should use custom timeout when specified', async () => {
       const customTimeout = 10000;
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: customTimeout });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: customTimeout });
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -602,7 +602,7 @@ describe('httpClientProvingProvider', () => {
   describe('per-request timeout override', () => {
     it('should use overrideTimeout over the configured timeout for check requests', async () => {
       const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: 60000 });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: 60000 });
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
       vi.mocked(ledger.parseCheckResult).mockReturnValue([undefined]);
@@ -615,7 +615,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should use overrideTimeout over the configured timeout for prove requests', async () => {
       const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: 60000 });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: 60000 });
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
 
@@ -627,7 +627,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should fall back to the configured timeout when overrideTimeout is undefined', async () => {
       const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: 60000 });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: 60000 });
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
 
@@ -653,7 +653,7 @@ describe('httpClientProvingProvider', () => {
     const timedOut = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError');
 
     const startProve = (timeout = TIMEOUT) => {
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout });
       return provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
     };
 
@@ -868,7 +868,7 @@ describe('httpClientProvingProvider', () => {
   describe('URL configuration', () => {
     it('should preserve path prefix in URL', async () => {
       const urlWithPath = 'http://localhost:8080/api/v1';
-      const provider = httpClientProvingProvider(urlWithPath, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', urlWithPath, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -882,7 +882,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should preserve query parameters in URL', async () => {
       const urlWithQuery = 'http://localhost:8080?token=secret123';
-      const provider = httpClientProvingProvider(urlWithQuery, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', urlWithQuery, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -896,7 +896,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should preserve both path and query parameters', async () => {
       const urlWithPathAndQuery = 'http://localhost:8080/api/v1?token=secret&env=test';
-      const provider = httpClientProvingProvider(urlWithPathAndQuery, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', urlWithPathAndQuery, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
@@ -910,7 +910,7 @@ describe('httpClientProvingProvider', () => {
 
     it('should handle trailing slash in base URL', async () => {
       const urlWithTrailingSlash = 'http://localhost:8080/api/v1/';
-      const provider = httpClientProvingProvider(urlWithTrailingSlash, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', urlWithTrailingSlash, mockZkConfigProvider);
       const serializedPreimage = new Uint8Array([1, 2, 3]);
 
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
@@ -934,7 +934,7 @@ describe('httpClientProvingProvider', () => {
         text: vi.fn().mockResolvedValue("bad input: `couldn't find built-in key increment`")
       });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
 
@@ -958,7 +958,7 @@ describe('httpClientProvingProvider', () => {
         text: vi.fn().mockResolvedValue('x'.repeat(5000))
       });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
 
@@ -979,7 +979,7 @@ describe('httpClientProvingProvider', () => {
         text: vi.fn().mockRejectedValue(bodyFailure)
       });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
 
@@ -1001,7 +1001,7 @@ describe('httpClientProvingProvider', () => {
         text: vi.fn().mockRejectedValue(new Error('stream failed'))
       });
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider);
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider);
 
       const error = await provider.prove(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
 
@@ -1019,7 +1019,7 @@ describe('httpClientProvingProvider', () => {
       vi.useFakeTimers();
       mockFetch.mockRejectedValue(failure);
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20]));
-      const provider = httpClientProvingProvider(mockUrl, mockZkConfigProvider, { timeout: 1234 });
+      const provider = httpClientProvingProvider('v9', mockUrl, mockZkConfigProvider, { timeout: 1234 });
 
       const result = provider.check(new Uint8Array([1]), 'test-circuit').catch((e: unknown) => e);
       await vi.advanceTimersByTimeAsync(10_000);
@@ -1048,7 +1048,7 @@ describe('httpClientProvingProvider', () => {
       encodeContractKeyLocation({ contractAddress, circuitId: 'transfer', verifierKeyHash: hashVerifierKey(vk) });
 
     it('resolves a canonical key location through the registry and supplies its key material', async () => {
-      const provider = httpClientProvingProvider(mockUrl, new ZKConfigRegistry([registrySource()]));
+      const provider = httpClientProvingProvider('v9', mockUrl, new ZKConfigRegistry([registrySource()]));
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
 
       await provider.prove(new Uint8Array([1, 2, 3]), locationFor(verifierKey));
@@ -1065,7 +1065,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('propagates ZKArtifactNotFoundError from prove() when the deployed verifier key has drifted', async () => {
-      const provider = httpClientProvingProvider(mockUrl, new ZKConfigRegistry([registrySource()]));
+      const provider = httpClientProvingProvider('v9', mockUrl, new ZKConfigRegistry([registrySource()]));
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
 
       // A canonical location whose embedded verifier-key hash matches no source.
@@ -1075,7 +1075,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('propagates ZKArtifactNotFoundError from check() when the deployed verifier key has drifted', async () => {
-      const provider = httpClientProvingProvider(mockUrl, new ZKConfigRegistry([registrySource()]));
+      const provider = httpClientProvingProvider('v9', mockUrl, new ZKConfigRegistry([registrySource()]));
       vi.mocked(ledger.createCheckPayload).mockReturnValue(new Uint8Array([20, 21, 22]));
 
       await expect(
@@ -1084,7 +1084,7 @@ describe('httpClientProvingProvider', () => {
     });
 
     it('returns undefined key material for a non-contract location when only a registry is given', async () => {
-      const provider = httpClientProvingProvider(mockUrl, new ZKConfigRegistry([registrySource()]));
+      const provider = httpClientProvingProvider('v9', mockUrl, new ZKConfigRegistry([registrySource()]));
       vi.mocked(ledger.createProvingPayload).mockReturnValue(new Uint8Array([30, 31, 32]));
 
       // A protocol builtin: not a contract key location, and there is no flat provider to fall back to.

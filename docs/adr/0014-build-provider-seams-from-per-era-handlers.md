@@ -105,11 +105,21 @@ different (upgrade, or check the indexer), so the two codes stay apart (ADR 0017
   `v8.CostModel.initialCostModel()` from the same `loadLedger8Protocol()` result. It is not a
   caller parameter. Ledger 8 checks the cost model's class across the WASM boundary and
   rejects the current era's.
-- The proof-server envelope is shared across eras. `httpClientProvingProvider` builds every
-  `/check` and `/prove` payload with the current era's builders for both eras.
-  `packages/protocol/src/test/era-proving-payload-parity.test.ts` pins that both eras' builders
-  produce byte-identical payloads for captured real preimages, so a vendor bump that changes either
-  framing fails a test instead of failing at the proof server.
+- The proof-server wire format is per era, not shared. `httpClientProvingProvider` takes the era
+  as its first argument and selects that era's `createCheckPayload` / `createProvingPayload` /
+  `parseCheckResult`; `httpClientProofProvider` binds one codec per handler over a single
+  connection, so URL validation and the insecure-URL warning still fire once.
+- Ledger 8 and ledger 9 DO share one framing, and ledger 8 therefore reuses ledger 9's builders
+  rather than forcing a lazy v8 load to reach identical bytes.
+  `packages/protocol/src/test/era-proving-payload-parity.test.ts` pins that sharing byte-for-byte
+  on captured real preimages, so a vendor bump that breaks it fails a test instead of failing at
+  the proof server.
+- Ledger 10 broke the sharing: it frames a preimage `midnight:proof-preimage[v2]:` against ledger
+  9's `midnight:proof-preimage:`, and each era's builders refuse the other's bytes outright. The
+  eras' `ProvingProvider` and preimage types are structurally identical, so the wrong codec
+  type-checks and fails only at the proof server — the era has to be named, not inferred.
+  `packages/http-client-proof-provider/src/test/proving-provider-era-framing.test.ts` pins both
+  refusals.
 
 ## Consequences
 

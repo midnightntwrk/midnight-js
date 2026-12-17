@@ -76,6 +76,7 @@ Use `httpClientProvingProvider` for advanced scenarios requiring fine-grained co
 import { httpClientProvingProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
 
 const provingProvider = httpClientProvingProvider(
+  'v10',
   'http://localhost:6300',
   zkConfigProvider
 );
@@ -83,6 +84,15 @@ const provingProvider = httpClientProvingProvider(
 const checkResult = await provingProvider.check(serializedPreimage, circuitId);
 const proof = await provingProvider.prove(serializedPreimage, circuitId);
 ```
+
+The first argument is the ledger era of the preimages you will hand this provider. It selects the
+proof-server wire format, which ledger 10 changed: a ledger 10 preimage is framed
+`midnight:proof-preimage[v2]:` and each era's builders refuse the other's bytes. The eras'
+preimages are structurally identical types, so naming the wrong era compiles and fails at the proof
+server — pass the era your runtime produced. `'v8'` and `'v9'` share one framing and are
+interchangeable here.
+
+`httpClientProofProvider` needs no era: it reads each handle's own era and frames accordingly.
 
 ## API
 

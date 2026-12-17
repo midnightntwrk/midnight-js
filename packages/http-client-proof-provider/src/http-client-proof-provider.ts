@@ -18,6 +18,7 @@ import { ConfigurationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { proveLedger8Transaction } from '@midnightntwrk/midnight-js-protocol/prove';
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import { CostModel as CostModel10, Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
+import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   createProofProviderFromHandlers,
   type ProofProvider,
@@ -26,7 +27,11 @@ import {
   type ZKConfigRegistry
 } from '@midnightntwrk/midnight-js-types';
 
-import { DEFAULT_TIMEOUT, httpClientProvingProvider, type ProvingProviderConfig } from './http-client-proving-provider';
+import {
+  DEFAULT_TIMEOUT,
+  proofServerTransport,
+  type ProvingProviderConfig,
+  provingProviderOver} from './http-client-proving-provider';
 
 /** Default proving configuration: `timeout` is {@link DEFAULT_TIMEOUT}. */
 export const DEFAULT_CONFIG = {
@@ -55,10 +60,11 @@ export interface HttpClientProofProviderOptions<K extends string> extends Provin
  * Creates a {@link ProofProvider} that proves a whole transaction circuit by circuit through the
  * proof server's `/check` and `/prove` endpoints (`/prove-tx` is not used).
  *
- * It serves both ledger eras (`supportedEras` is `['v8', 'v9']`): a handle comes back proven in
- * its own era. Its own refusals carry a midnight-js `code`; a failure inside proof generation is
- * raised by the ledger runtime and carries none. Only `proveTx` is covered: a hand-wired v8 flow
- * also needs wallet and midnight providers that serve v8 (see `packages/types/docs/provider-era-declarations.md`).
+ * It serves every ledger era (`supportedEras` is `['v8', 'v9', 'v10']`): a handle comes back proven
+ * in its own era, framed in that era's proof-server wire format. Its own refusals carry a
+ * midnight-js `code`; a failure inside proof generation is raised by the ledger runtime and carries
+ * none. Only `proveTx` is covered: a hand-wired v8 flow also needs wallet and midnight providers
+ * that serve v8 (see `packages/types/docs/provider-era-declarations.md`).
  *
  * @param options Connection and proving configuration — see {@link HttpClientProofProviderOptions}
  * @returns A ProofProvider backed by {@link httpClientProvingProvider}
@@ -109,27 +115,28 @@ export function httpClientProofProvider<K extends string>(
   }
 
   // Built once, so URL validation and the insecure-URL warning fire at wiring time, not per proveTx.
-  const baseProvingProvider = httpClientProvingProvider(url, resolvedZkConfigProvider, resolvedConfig);
+  const transport = proofServerTransport(url, resolvedZkConfigProvider, resolvedConfig);
 
-  // Applies one proveTx call's timeout to every check/prove; shared by both eras because the
-  // proof-server envelope is era-independent (see ADR 0014).
-  const provingProviderFor = (proveTxConfig: ProveTxConfig | undefined): ProvingProvider => {
+  // Per era, NOT shared: the proof-server wire format is era-dependent (ADR 0014). Each wrapper
+  // also applies one proveTx call's timeout to every check/prove underneath it.
+  const provingProviderFor = (era: LedgerEra, proveTxConfig: ProveTxConfig | undefined): ProvingProvider => {
+    const eraProvingProvider = provingProviderOver(transport, era);
     const perCallTimeout = resolveTimeout(resolvedConfig, proveTxConfig);
     return {
       check: (serializedPreimage, keyLocation) =>
-        baseProvingProvider.check(serializedPreimage, keyLocation, perCallTimeout),
+        eraProvingProvider.check(serializedPreimage, keyLocation, perCallTimeout),
       prove: (serializedPreimage, keyLocation, overwriteBindingInput) =>
-        baseProvingProvider.prove(serializedPreimage, keyLocation, overwriteBindingInput, perCallTimeout),
-      lookupKey: (keyLocation) => baseProvingProvider.lookupKey(keyLocation)
+        eraProvingProvider.prove(serializedPreimage, keyLocation, overwriteBindingInput, perCallTimeout),
+      lookupKey: (keyLocation) => eraProvingProvider.lookupKey(keyLocation)
     };
   };
 
   return createProofProviderFromHandlers({
     v8: async (tx, proveTxConfig) =>
-      proveLedger8Transaction(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction }), provingProviderFor(proveTxConfig)),
+      proveLedger8Transaction(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction }), provingProviderFor('v8', proveTxConfig)),
     v9: (tx, proveTxConfig) =>
-      tx.deserialize({ v9: Transaction }).prove(provingProviderFor(proveTxConfig), CostModel.initialCostModel()),
+      tx.deserialize({ v9: Transaction }).prove(provingProviderFor('v9', proveTxConfig), CostModel.initialCostModel()),
     v10: (tx, proveTxConfig) =>
-      tx.deserialize({ v10: Transaction10 }).prove(provingProviderFor(proveTxConfig), CostModel10.initialCostModel())
+      tx.deserialize({ v10: Transaction10 }).prove(provingProviderFor('v10', proveTxConfig), CostModel10.initialCostModel())
   });
 };
