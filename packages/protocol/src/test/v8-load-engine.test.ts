@@ -80,8 +80,6 @@ describe('createLedger8Engine', () => {
         'composeMaintenanceTx',
         'executeCircuit',
         'executeConstructor',
-        'reexpressOperationsForLedger9',
-        'reexpressOperationsForLedger10',
         'wrapKeepStateCall'
       ].sort()
     );

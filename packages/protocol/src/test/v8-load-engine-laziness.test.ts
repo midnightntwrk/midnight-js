@@ -13,11 +13,7 @@
  * limitations under the License.
  */
 
-import { readFileSync } from 'node:fs';
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { fixturePath } from './fixtures';
 
 // Lives in its own file — a single doMock'd `'../lib/v8/load'`, reached only
 // through a dynamic re-import of `../lib/v8/engine` — so this poisoned module
@@ -63,27 +59,30 @@ describe('createLedger8Engine — v8 ledger module acquisition', () => {
 
     // Constructed but never used is a weaker claim than constructed and usable:
     // a method that reached for this package's v8 loader lazily would pass the
-    // assertion above and fail here. `reexpressOperationsForLedger9` is the
-    // cheapest real work on the surface and targets the CURRENT era, so it has
-    // no business touching ledger 8 at all. It refuses an empty
-    // entry-point list, so a real registered key is supplied.
-    expect(
-      engine.reexpressOperationsForLedger9([
-        {
-          circuitId: 'increment',
-          verifierKey: new Uint8Array(readFileSync(fixturePath('twin-contract', 'compiled', 'keys', 'increment.verifier'))),
-          verifierKeyHash: undefined
-        }
-      ])
-    ).toBeDefined();
-    expect(loadLedger8Protocol).not.toHaveBeenCalled();
-
-    // The three methods that could PLAUSIBLY reach the loader lazily, which the
-    // call above cannot speak for: it targets the current era, so it has no
-    // business touching ledger 8 either way. Each is driven far
-    // enough to run their own body -- each refuses its arguments before any
+    // assertion above and fail here. So every method on the surface is driven far
+    // enough to run its own body -- each refuses its arguments before any
     // execution -- which is all this gate needs: an `await loadLedger8Protocol()` added
     // inside any one fires before the refusal does.
+    //
+    // All four are driven, not a chosen subset. The two `reexpressOperationsForLedger*`
+    // methods that used to stand in for "targets the current era, so it has no business
+    // touching ledger 8" no longer live on this engine -- they are plain exports now, and
+    // nothing about them was ever v8's (see protocol/src/index.ts).
+    try {
+      // Reaches `transcript.preContractState.encode()` in the method's own body and throws
+      // there, which is past the point any lazy `await loadLedger8Protocol()` would sit.
+      // Cast because the refusal IS the shape being wrong; a well-formed call would need
+      // chain fixtures this gate has no use for (v8-load-engine.test.ts drives that path).
+      engine.wrapKeepStateCall({
+        transcript: { circuitId: 'increment', privateTranscriptOutputs: [], publicTranscript: [] },
+        contractAddress: '00'.repeat(32),
+        ledgerParametersBytes: 'initial'
+      } as never);
+    } catch {
+      // The refusal is expected; whether the loader fired is the assertion.
+    }
+    expect(loadLedger8Protocol).not.toHaveBeenCalled();
+
     await engine
       .executeCircuit({
         contract: { provableCircuits: {}, initialState: () => undefined },
@@ -140,8 +139,6 @@ describe('createLedger8Engine — v8 ledger module acquisition', () => {
         'composeMaintenanceTx',
         'executeCircuit',
         'executeConstructor',
-        'reexpressOperationsForLedger9',
-        'reexpressOperationsForLedger10',
         'wrapKeepStateCall'
       ].sort()
     );

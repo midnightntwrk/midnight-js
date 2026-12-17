@@ -88,8 +88,6 @@ describe('dist engine error gate', () => {
         'composeMaintenanceTx',
         'executeCircuit',
         'executeConstructor',
-        'reexpressOperationsForLedger9',
-        'reexpressOperationsForLedger10',
         'wrapKeepStateCall'
       ].sort()
     );

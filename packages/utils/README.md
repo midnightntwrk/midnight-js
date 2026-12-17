@@ -184,7 +184,7 @@ Grouped as in `src/index.ts`:
   `MidnightJsErrorCategory`
 - Hex and Bech32m: `toHex`, `fromHex`, `isHex`, `assertIsHex`, `parseHex`, `ParsedHexString`,
   `parseCoinPublicKeyToHex`, `parseEncPublicKeyToHex`
-- Ledger parameters version: `ledgerVersionOfLedgerParameters`
+- Ledger parameters version: `ledgerVersionOfLedgerParameters`, `ledgerErasOfLedgerParameters`
 - Config: `assertValidMidnightConfig`, `intentTtl`
 - Providers: `createMidnightProviders`
 - Networks: `networks`, `MidnightNetwork`

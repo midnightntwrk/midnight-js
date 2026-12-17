@@ -18,6 +18,19 @@ import * as ledgerV10 from '@midnightntwrk/ledger-v10';
 import { ComposeOptionError } from '../../errors';
 import type { ContractEntryPointPojo } from '../shared/contract-state';
 
+/**
+ * Re-expresses entry points as a ledger 10 contract state, so a keep-state call has an operation
+ * registry the ledger 10 composer can read.
+ *
+ * Named by the era it WRITES. The entry points are era-neutral `ContractEntryPointPojo`s, so any
+ * older artifact's registry can cross onto a ledger 10 head through this — ledger 8's and ledger
+ * 9's alike.
+ *
+ * @param entryPoints The entry points the contract declares, as the serving era's facade decoded them.
+ * @returns The serialized ledger 10 contract state carrying the registry, and nothing else.
+ * @throws ComposeOptionError Naming `'contractStateBytes'` when no entry point carries a key.
+ * @see {@link CrossEraOperationRegistry}
+ */
 // The operation registry crosses the fork, not the state; see CrossEraOperationRegistry.
 export const reexpressOperationsForLedger10 = (entryPoints: readonly ContractEntryPointPojo[]): Uint8Array => {
   const state = new ledgerV10.ContractState();

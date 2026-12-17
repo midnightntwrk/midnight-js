@@ -59,12 +59,17 @@ export const ledgerErasOfLedgerParameters = (raw: Uint8Array): readonly LedgerEr
  * front of the body — without deserializing the body.
  *
  * @remarks
- * The tag does not always decide: ledger 9 and ledger 10 both write `ledger-parameters[v8]`, and
- * for those bytes this answers `'v9'`, the oldest era that writes the tag. A caller that has the
- * serving block's `protocolVersion` must NOT use this to date the parameters — it would read every
- * ledger 10 block's parameters as ledger 9's. Use {@link ledgerErasOfLedgerParameters} and take the
- * era from the block. This function remains exact for telling ledger 8's parameters from the rest,
- * and for refusing a payload that is not a parameter set at all.
+ * Answers the OLDEST era whose runtime writes the tag, which is what every caller written before
+ * ledger 10 existed already relied on: ledger 8's parameters are told from ledger 9's exactly, and
+ * a payload that is not a parameter set at all is refused. That behaviour is unchanged and stays
+ * supported.
+ *
+ * It does not extend to ledger 10, because it cannot: ledger 9 and ledger 10 both write
+ * `ledger-parameters[v8]` ([#1865](https://github.com/midnightntwrk/midnight-js/issues/1865)), so
+ * for those bytes the tag bounds the era without deciding it and this answers `'v9'`. A caller
+ * holding the serving block's era should take the era from the block and use
+ * {@link ledgerErasOfLedgerParameters} to check the tag admits it, the way the indexer provider
+ * dates a block's parameters.
  *
  * @param raw The serialized ledger parameters, as the network returned it.
  * @returns The oldest ledger era whose runtime writes the tag `raw` carries.

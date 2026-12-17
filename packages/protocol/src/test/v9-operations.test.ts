@@ -27,12 +27,19 @@ import { readFileSync } from 'node:fs';
 
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
+import * as LedgerV10 from '@midnightntwrk/ledger-v10';
 import { describe, expect, it } from 'vitest';
 
-import { ComposeOptionError } from '../errors';
+import { ComposeOptionError, StateConversionFailedError } from '../errors';
 import { decodeContractStateWith } from '../lib/shared/contract-state';
-import { reexpressOperationsForLedger9 } from '../lib/v9/operations';
+import { rebuildLedger9ExecutableState, reexpressOperationsForLedger9 } from '../lib/v9/operations';
 import { fixturePath } from './fixtures';
+
+/** One field element, the smallest primary state a contract can meaningfully carry. */
+const FIELD_VALUE: LedgerV10.AlignedValue = {
+  value: [new Uint8Array(32).fill(0x01)],
+  alignment: [{ tag: 'atom', value: { tag: 'field' } }]
+};
 
 /**
  * A real ledger 8 verifier key — the one a pre-fork contract has registered on chain and keeps
@@ -169,5 +176,154 @@ describe('reexpressOperationsForLedger9', () => {
     // Assert.
     expect(entryPoints.map(({ circuitId }) => circuitId)).toEqual(['\uFFFD', '\uFFFD']);
     expect([...state.operations()].map(String)).toEqual(['\uFFFD']);
+  });
+});
+
+/**
+ * Rebuilding the state a ledger 9 circuit EXECUTES against, from state ledger 10 wrote.
+ *
+ * The companion problem to re-expressing a registry, and the one that makes a ledger 9 artifact
+ * callable on a ledger 10 head at all (#1872). After the 9 -> 10 fork the indexer serves a
+ * `contract-state[v9]` envelope, and ledger 9 cannot read those bytes: unlike ledger parameters and
+ * the zswap chain state, whose tags the two eras SHARE, the contract-state tag is distinct per era.
+ * So the state has to be rebuilt in ledger 9's own serialization before the v9 runtime can run a
+ * circuit against it.
+ */
+describe('rebuildLedger9ExecutableState', () => {
+  const COLOUR = { tag: 'unshielded', raw: 'ab'.repeat(32) } as const;
+
+  const ledger10Operation = (): LedgerV10.ContractOperation => {
+    const operation = new LedgerV10.ContractOperation();
+    operation.verifierKey = LEDGER8_VERIFIER_KEY;
+    return operation;
+  };
+
+  /** A state ledger 10 wrote itself: data, a balance, and one registered entry point. */
+  const ledger10State = (options?: { readonly balance?: boolean; readonly keyed?: boolean }): LedgerV10.ContractState => {
+    const state = new LedgerV10.ContractState();
+    state.data = new LedgerV10.ChargedState(LedgerV10.StateValue.newCell(FIELD_VALUE));
+    if (options?.balance !== false) {
+      state.balance = new Map([[COLOUR, 1_000n]]);
+    }
+    state.setOperation('increment', options?.keyed === false ? new LedgerV10.ContractOperation() : ledger10Operation());
+    return state;
+  };
+
+  const rebuiltFrom = (state: LedgerV10.ContractState): LedgerV9.ContractState =>
+    LedgerV9.ContractState.deserialize(
+      rebuildLedger9ExecutableState(decodeContractStateWith(state.serialize(), 'v10', LedgerV10))
+    );
+
+  it('is handed a genuinely ledger 10 state, which is the premise of the rest', () => {
+    // Arrange / Act / Assert: if this stopped carrying the v10 envelope the suite would pass
+    // while proving nothing about crossing the second fork.
+    expect(tagOf(ledger10State().serialize())).toContain('midnight:contract-state[v9]:');
+  });
+
+  it('emits a LEDGER 9 state, which a ledger 9 runtime can read and a ledger 10 one cannot', () => {
+    // Act.
+    const serialized = rebuildLedger9ExecutableState(
+      decodeContractStateWith(ledger10State().serialize(), 'v10', LedgerV10)
+    );
+
+    // Assert both directions: the point is not merely that ledger 9 accepts it, but that the
+    // envelope genuinely changed era. One-directional assertions miss a passthrough.
+    expect(tagOf(serialized)).toContain(LEDGER9_STATE_TAG);
+    expect(() => LedgerV9.ContractState.deserialize(serialized)).not.toThrow();
+    expect(() => LedgerV10.ContractState.deserialize(serialized)).toThrow();
+  });
+
+  it('carries the DATA across byte for byte, which is what the circuit actually runs against', () => {
+    // Arrange.
+    const source = ledger10State();
+
+    // Act.
+    const rebuilt = rebuiltFrom(source);
+
+    // Assert: encoded-value equality, not "some data is present". A circuit executed against a
+    // re-encoded state would compute from values the chain does not hold.
+    expect(rebuilt.data.state.encode()).toEqual(source.data.state.encode());
+  });
+
+  it('carries the balances across, which are not part of the primary state', () => {
+    // Act.
+    const rebuilt = rebuiltFrom(ledger10State());
+
+    // Assert: a dropped balance reads back as zero rather than as an error, so this is pinned
+    // rather than left to the data assertion above.
+    expect([...rebuilt.balance]).toEqual([[COLOUR, 1_000n]]);
+  });
+
+  it('carries the registry across with the key bytes unchanged', () => {
+    // Act.
+    const rebuilt = rebuiltFrom(ledger10State());
+
+    // Assert: byte equality. The key the chain holds is what a prover resolves artifacts by.
+    expect([...rebuilt.operations()].map(String)).toEqual(['increment']);
+    expect(rebuilt.operation('increment')?.verifierKey).toEqual(LEDGER8_VERIFIER_KEY);
+  });
+
+  it('does NOT refuse an all-blank registry, unlike reexpressOperationsForLedger9', () => {
+    // Arrange: a declared entry point the chain holds no key for. For a REGISTRY that is nothing to
+    // answer with and is refused; for a state to EXECUTE against it is simply a state.
+    const source = ledger10State({ keyed: false });
+
+    // Act.
+    const rebuilt = rebuiltFrom(source);
+
+    // Assert: the difference between the two builders, stated outright so it cannot be "unified"
+    // back into one by someone reading only the happy path.
+    expect(rebuilt.data.state.encode()).toEqual(source.data.state.encode());
+    expect([...rebuilt.operations()]).toEqual([]);
+  });
+
+  it('refuses a state carrying no usable balance rather than executing against zero', () => {
+    // Arrange: the pojo shape a caller could assemble by hand, with the balance missing entirely.
+    const pojo = decodeContractStateWith(ledger10State().serialize(), 'v10', LedgerV10);
+
+    // Act / Assert: fail-closed. A defaulted empty map would read as a contract holding nothing,
+    // which is a wrong answer rather than a refused one.
+    expect(() => rebuildLedger9ExecutableState({ ...pojo, balance: undefined as never })).toThrow(
+      StateConversionFailedError
+    );
+  });
+
+  it('wraps a runtime refusal as a coded error rather than leaking a bare WASM throw', () => {
+    // Arrange: well-formed bytes of the wrong kind in a key slot. The ledger's own setter
+    // validates the tag, and it raises an uncoded error.
+    const pojo = decodeContractStateWith(ledger10State().serialize(), 'v10', LedgerV10);
+    const withBadKey = {
+      ...pojo,
+      entryPoints: [{ circuitId: 'increment', verifierKey: Uint8Array.of(1, 2, 3, 4), verifierKeyHash: undefined }]
+    };
+
+    // Act.
+    let caught: unknown;
+    try {
+      rebuildLedger9ExecutableState(withBadKey);
+    } catch (error: unknown) {
+      caught = error;
+    }
+
+    // Assert: coded, and the runtime's own diagnosis preserved on `cause` — which is what tells a
+    // bad tag apart from truncated or empty input.
+    expect(caught).toBeInstanceOf(StateConversionFailedError);
+    expect((caught as StateConversionFailedError).stage).toBe('state conversion');
+    expect((caught as StateConversionFailedError).cause).toBeDefined();
+  });
+
+  it('does not carry the maintenance authority, because the pojo never recorded one', () => {
+    // Arrange: an authority the rebuild could NOT produce by accident. A default-vs-default
+    // comparison would pass whether or not the authority crossed, and prove nothing.
+    const source = ledger10State();
+    source.maintenanceAuthority = new LedgerV10.ContractMaintenanceAuthority([], 0, 7n);
+    expect(source.maintenanceAuthority.counter).toBe(7n);
+
+    // Act.
+    const rebuilt = rebuiltFrom(source);
+
+    // Assert: pinned as a documented limit rather than discovered later by a maintenance path
+    // picking this state up. It is for EXECUTING a circuit, never for signing an update.
+    expect(rebuilt.maintenanceAuthority.counter).toBe(0n);
   });
 });

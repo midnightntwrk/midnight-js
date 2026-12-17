@@ -25,7 +25,12 @@ import type {
   LedgerEraFacade,
   TranscriptPojo
 } from '@midnightntwrk/midnight-js-protocol';
-import { ComposeFailedError, UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol';
+import {
+  ComposeFailedError,
+  reexpressOperationsForLedger9,
+  reexpressOperationsForLedger10,
+  UnknownLedgerEraError
+} from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError, InvariantViolationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { deserializeTransactionAtStage } from '@midnightntwrk/midnight-js-protocol/transaction';
 import type { PartitionedTranscript, ShieldedCoinInfo } from '@midnightntwrk/midnight-js-protocol/v9';
@@ -163,16 +168,6 @@ export interface Ledger8ExecutionEngine<TState> {
   // Async: compact-js builds a circuit call on `Effect.tryPromise`.
   executeCircuit(options: Ledger8ExecuteRequest): Promise<Ledger8Transcript<TState>>;
   executeConstructor(options: Ledger8ConstructRequest): Promise<Ledger8ConstructedState>;
-  /**
-   * Re-expresses the entry points a ledger 8 state declared as a ledger 9 contract state.
-   *
-   * Needed only when the artifact's era and the head's differ, i.e. keep-state. See the call below
-   * for why the chain's own bytes cannot be passed through in that case. One method per head era,
-   * because the state has to be built by the ledger the head is actually on.
-   */
-  reexpressOperationsForLedger9(entryPoints: ContractStatePojo['entryPoints']): Uint8Array;
-  /** The ledger 10 twin of {@link Ledger8Engine.reexpressOperationsForLedger9}. */
-  reexpressOperationsForLedger10(entryPoints: ContractStatePojo['entryPoints']): Uint8Array;
   /**
    * Builds and signs one maintenance update against the full serialized contract state, and
    * composes the UNPROVEN transaction carrying it.
@@ -570,10 +565,14 @@ export const composeLedger8Call = async <TState>(
 
   // An operation registry only. Post-fork it is re-expressed in the current era, because a pinned
   // read or an older indexer still serves a ledger 8 envelope (packages/protocol/docs/cross-era-operation-registry.md).
+  //
+  // Imported, not taken off `engine`: these are named by the era they WRITE and read era-neutral
+  // entry points, so neither is ledger 8's to own. Reaching them through the v8 engine would also
+  // make a ledger 9 artifact load ledger 8 to call one (#1872).
   const registeredOperationsByHead: Record<LedgerEra, () => Uint8Array> = {
     v8: () => snapshot.state.raw,
-    v9: () => engine.reexpressOperationsForLedger9(snapshot.decoded.entryPoints),
-    v10: () => engine.reexpressOperationsForLedger10(snapshot.decoded.entryPoints)
+    v9: () => reexpressOperationsForLedger9(snapshot.decoded.entryPoints),
+    v10: () => reexpressOperationsForLedger10(snapshot.decoded.entryPoints)
   };
   const registeredOperations = registeredOperationsByHead[head]();
 

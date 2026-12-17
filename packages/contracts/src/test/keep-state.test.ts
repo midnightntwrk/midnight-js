@@ -315,7 +315,9 @@ describe('the keep-state pipeline (previous-toolchain contract, post-fork head)'
       'era.v8.extractState',
       'era.v8.decodeContractState',
       'engine.executeCircuit',
-      'engine.reexpressOperationsForLedger9',
+      // The re-expression step sits between these two and is NOT logged: it is a plain import,
+      // not an engine method, so the replay double cannot see it. The assertions below pin it
+      // by deserializing the registry the composer was handed, which names its era outright.
       'era.v9.composeCallTx',
       // The CURRENT era's, inside its own composition: the split is drawn by the
       // era that composes, so the offer is routed against the same pair the
@@ -378,9 +380,6 @@ describe('the keep-state pipeline (previous-toolchain contract, post-fork head)'
         providers.walletProvider.getEncryptionPublicKey()
       )
     });
-
-    expect(log).toContain('engine.reexpressOperationsForLedger10');
-    expect(log).not.toContain('engine.reexpressOperationsForLedger9');
 
     // The registry the composer was handed is a LEDGER 10 contract state: re-expressed for the head
     // that will read it, not for the era one fork back.

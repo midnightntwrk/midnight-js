@@ -78,6 +78,10 @@ describe('Protocol ACL package', () => {
         'PROTOCOL_ERROR_CATEGORIES',
         'PROTOCOL_ERROR_CODES',
         'protocolVersionToLedger',
+        'rebuildLedger9ExecutableState',
+        // `localeCompare` orders '1' before '9', so Ledger10 precedes Ledger9 here.
+        'reexpressOperationsForLedger10',
+        'reexpressOperationsForLedger9',
         'RETAINED_LEDGER_ERAS',
         'StateConversionFailedError',
         'StateDecodeFailedError',

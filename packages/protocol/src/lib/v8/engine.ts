@@ -17,9 +17,7 @@ import type { ContractCallPrototype } from '@midnightntwrk/ledger-v9';
 
 import type { EncodedStateValue } from '../era/envelope';
 import type { ContractBalance, ContractEntryPointPojo, ContractStatePojo } from '../shared/contract-state';
-import { reexpressOperationsForLedger9 } from '../v9/operations';
 import { wrapKeepStateCall, type WrapKeepStateCallOptions } from '../v9/wrap';
-import { reexpressOperationsForLedger10 } from '../v10/operations';
 import {
   type ConstructorResultPojo,
   type Ledger8CircuitOptions,
@@ -114,22 +112,6 @@ export interface Ledger8Engine {
    * @throws InvalidArgumentError When an untyped caller names an unknown update kind.
    */
   composeMaintenanceTx(request: Ledger8MaintenanceRequest): Promise<Uint8Array>;
-  /**
-   * Re-expresses a ledger 8 contract's entry points as a ledger 9 contract state, so a
-   * keep-state call has an operation registry the ledger 9 composer can read.
-   *
-   * @throws ComposeOptionError Naming `'contractStateBytes'` when no entry point carries a key.
-   * @see {@link CrossEraOperationRegistry}
-   */
-  reexpressOperationsForLedger9(entryPoints: readonly ContractEntryPointPojo[]): Uint8Array;
-  /**
-   * Re-expresses a ledger 8 contract's entry points as a ledger 10 contract state, so a
-   * keep-state call has an operation registry the ledger 10 composer can read.
-   *
-   * @throws ComposeOptionError Naming `'contractStateBytes'` when no entry point carries a key.
-   * @see {@link CrossEraOperationRegistry}
-   */
-  reexpressOperationsForLedger10(entryPoints: readonly ContractEntryPointPojo[]): Uint8Array;
 }
 
 /**
@@ -145,7 +127,5 @@ export const createLedger8Engine = async (): Promise<Ledger8Engine> =>
     executeCircuit: runLedger8Circuit,
     executeConstructor: runLedger8Constructor,
     composeMaintenanceTx: composeLedger8MaintenanceTx,
-    wrapKeepStateCall,
-    reexpressOperationsForLedger9,
-    reexpressOperationsForLedger10
+    wrapKeepStateCall
   });

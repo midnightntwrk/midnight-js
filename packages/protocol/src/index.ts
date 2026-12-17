@@ -17,5 +17,10 @@ export * from './errors';
 export * from './lib/era/load-era';
 export { type Ledger8Protocol, loadLedger8Protocol } from './lib/v8/load';
 export * from './lib/v8/load-engine';
+// Beside the facade rather than on an era's engine: both take era-neutral entry points and are
+// named by the era they WRITE, so neither belongs to the era of the artifact that calls it. Adds no
+// eager graph — `load-era` above already links both ledgers (see ModuleGraphAndLazyLoading).
+export { rebuildLedger9ExecutableState, reexpressOperationsForLedger9 } from './lib/v9/operations';
+export { reexpressOperationsForLedger10 } from './lib/v10/operations';
 export * from './version';
 export * as platform from '@midnightntwrk/platform-js';
