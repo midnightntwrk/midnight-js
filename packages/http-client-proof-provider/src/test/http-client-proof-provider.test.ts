@@ -16,6 +16,8 @@
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { ConfigurationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
+import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   InvalidTransactionHandleError,
   type Ledger9UnboundTransaction,
@@ -30,23 +32,26 @@ import {
 import { hasErrorCode, PROVIDER_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { ProvingProviderConfig } from '../http-client-proving-provider';
+import type { ProofServerTransport, ProvingProviderConfig } from '../http-client-proving-provider';
 
-// Mock the low-level proving-provider module so we can observe the timeout wired in at construction
-// time and the per-request timeout override threaded through each check/prove during a proveTx —
-// without a live proof server. The real DEFAULT_TIMEOUT is preserved so tests assert the real value.
+// Mock the low-level proving-provider module so we can observe the connection wired in at
+// construction time, the era each handler binds its codec to, and the per-request timeout override
+// threaded through each check/prove during a proveTx — without a live proof server. The real
+// DEFAULT_TIMEOUT is preserved so tests assert the real value.
 vi.mock(import('../http-client-proving-provider'), async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    httpClientProvingProvider: vi.fn()
+    proofServerTransport: vi.fn(),
+    provingProviderOver: vi.fn()
   };
 });
 
 import { httpClientProofProvider } from '../http-client-proof-provider';
-import { DEFAULT_TIMEOUT, httpClientProvingProvider } from '../http-client-proving-provider';
+import { DEFAULT_TIMEOUT, proofServerTransport, provingProviderOver } from '../http-client-proving-provider';
 
-const mockedHttpClientProvingProvider = vi.mocked(httpClientProvingProvider);
+const mockedProofServerTransport = vi.mocked(proofServerTransport);
+const mockedProvingProviderOver = vi.mocked(provingProviderOver);
 
 /**
  * The `namespace:type-descriptor:` tag a serialized transaction opens with,
@@ -77,29 +82,45 @@ class MockZKConfigProvider extends ZKConfigProvider<'test-circuit'> {
   }
 }
 
+const stubTransport: ProofServerTransport = {
+  checkUrl: new URL('http://localhost:8080/check'),
+  proveUrl: new URL('http://localhost:8080/prove'),
+  timeout: DEFAULT_TIMEOUT,
+  headers: {},
+  getKeyMaterial: async (_keyLocation) => undefined
+};
+
 /**
- * Wires the mocked factory to return a stub provider whose check/prove capture the per-request
+ * Wires the mocked factories to return a stub provider whose check/prove capture the per-request
  * timeout override each call receives, so tests can assert:
- *   - `constructionConfigs`: the config each construction call receives (expected: exactly one)
+ *   - `constructionConfigs`: the config each connection receives (expected: exactly one)
+ *   - `codecEras`: the era each handler binds its wire codec to, in call order
  *   - `proveTimeouts` / `checkTimeouts`: the override threaded through each prove/check call
  */
 function wireMocks(): {
   urls: unknown[];
   zkConfigProviders: unknown[];
   constructionConfigs: ProvingProviderConfig[];
+  codecEras: LedgerEra[];
   proveTimeouts: (number | undefined)[];
   checkTimeouts: (number | undefined)[];
 } {
   const urls: unknown[] = [];
   const zkConfigProviders: unknown[] = [];
   const constructionConfigs: ProvingProviderConfig[] = [];
+  const codecEras: LedgerEra[] = [];
   const proveTimeouts: (number | undefined)[] = [];
   const checkTimeouts: (number | undefined)[] = [];
 
-  mockedHttpClientProvingProvider.mockImplementation((url, zkConfigProvider, config) => {
+  mockedProofServerTransport.mockImplementation((url, zkConfigProvider, config) => {
     urls.push(url);
     zkConfigProviders.push(zkConfigProvider);
     constructionConfigs.push(config ?? {});
+    return stubTransport;
+  });
+
+  mockedProvingProviderOver.mockImplementation((_transport, era) => {
+    codecEras.push(era);
     return {
       check: async (_preimage, _keyLocation, overrideTimeout) => {
         checkTimeouts.push(overrideTimeout);
@@ -113,7 +134,7 @@ function wireMocks(): {
     };
   });
 
-  return { urls, zkConfigProviders, constructionConfigs, proveTimeouts, checkTimeouts };
+  return { urls, zkConfigProviders, constructionConfigs, codecEras, proveTimeouts, checkTimeouts };
 }
 
 const inertProvingProvider: ProvingProvider = {
@@ -123,6 +144,12 @@ const inertProvingProvider: ProvingProvider = {
 };
 
 const unprovenLedger9Handle = (): UnprovenTx => LedgerTransaction.seal('v9', 'Unproven', Transaction.fromParts('undeployed'));
+
+const unprovenLedger10Handle = (): UnprovenTx =>
+  LedgerTransaction.seal('v10', 'Unproven', Transaction10.fromParts('undeployed'));
+
+const unprovenLedger8Handle = async (): Promise<UnprovenTx> =>
+  LedgerTransaction.seal('v8', 'Unproven', (await loadLedger8Protocol()).Transaction.fromParts('undeployed'));
 
 /**
  * Makes every v9 `prove` drive the proving provider it is handed once, as a
@@ -151,7 +178,8 @@ describe('httpClientProofProvider', () => {
   });
 
   beforeEach(() => {
-    mockedHttpClientProvingProvider.mockReset();
+    mockedProofServerTransport.mockReset();
+    mockedProvingProviderOver.mockReset();
     proveThroughProvider(provenLedger9Tx);
   });
 
@@ -174,7 +202,7 @@ describe('httpClientProofProvider', () => {
     expect([...provider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
   });
 
-  test('builds the underlying ProvingProvider exactly once at construction', () => {
+  test('builds the underlying proof-server connection exactly once at construction', () => {
     const { constructionConfigs } = wireMocks();
     httpClientProofProvider('http://localhost:8080', new MockZKConfigProvider());
     expect(constructionConfigs).toHaveLength(1);
@@ -190,12 +218,10 @@ describe('httpClientProofProvider', () => {
   });
 
   describe('v8 handle', () => {
-    let unprovenLedger8Handle: () => Promise<UnprovenTx>;
     let circuitDrivingLedger8Handle: () => Promise<UnprovenTx>;
 
     beforeAll(async () => {
       const v8 = await loadLedger8Protocol();
-      unprovenLedger8Handle = async () => LedgerTransaction.seal('v8', 'Unproven', v8.Transaction.fromParts('undeployed'));
 
       // Carries one Zswap output, so proving it actually drives the proving
       // provider. The empty transaction above does not: it has nothing to
@@ -284,6 +310,52 @@ describe('httpClientProofProvider', () => {
       const result = await provider.proveTx(unprovenLedger9Handle());
 
       expect(result.serialize()).toEqual(provenLedger9Tx.serialize());
+    });
+  });
+
+  // The gate the v9-only import slipped past. The proof-server wire format is era-dependent --
+  // ledger 10 frames a preimage `midnight:proof-preimage[v2]:` and the eras' builders refuse each
+  // other's bytes -- but `ProvingProvider` is structurally identical across eras, so handing a
+  // handler the wrong era's codec type-checks and fails only at the proof server.
+  describe('binds each era handler to its own proof-server wire codec', () => {
+    test('a v9 handle is proved through the v9 codec', async () => {
+      const { codecEras } = wireMocks();
+      const provider = httpClientProofProvider('http://localhost:8080', new MockZKConfigProvider());
+
+      await provider.proveTx(unprovenLedger9Handle());
+
+      expect(codecEras).toEqual(['v9']);
+    });
+
+    test('a v10 handle is proved through the v10 codec', async () => {
+      const { codecEras } = wireMocks();
+      const provider = httpClientProofProvider('http://localhost:8080', new MockZKConfigProvider());
+
+      await provider.proveTx(unprovenLedger10Handle());
+
+      expect(codecEras).toEqual(['v10']);
+    });
+
+    test('a v8 handle is proved through the v8 codec', async () => {
+      const { codecEras } = wireMocks();
+      const provider = httpClientProofProvider('http://localhost:8080', new MockZKConfigProvider());
+
+      await provider.proveTx(await unprovenLedger8Handle());
+
+      expect(codecEras).toEqual(['v8']);
+    });
+
+    // One connection, three codecs: binding per era must not cost a second round of URL validation
+    // or a second insecure-URL warning, which is what building a whole provider per era would do.
+    test('rebinds the codec per proveTx without rebuilding the connection', async () => {
+      const { constructionConfigs, codecEras } = wireMocks();
+      const provider = httpClientProofProvider('http://localhost:8080', new MockZKConfigProvider());
+
+      await provider.proveTx(unprovenLedger9Handle());
+      await provider.proveTx(unprovenLedger10Handle());
+
+      expect(constructionConfigs).toHaveLength(1);
+      expect(codecEras).toEqual(['v9', 'v10']);
     });
   });
 

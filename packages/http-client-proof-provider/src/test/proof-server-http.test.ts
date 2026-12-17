@@ -86,9 +86,9 @@ describe('proof server redirects', () => {
 
   const calls = {
     check: (url: string) =>
-      httpClientProvingProvider(url, zkConfigProvider, { headers: { 'x-api-key': 'secret' } }).check(new Uint8Array([1]), 'circuit'),
+      httpClientProvingProvider('v9', url, zkConfigProvider, { headers: { 'x-api-key': 'secret' } }).check(new Uint8Array([1]), 'circuit'),
     prove: (url: string) =>
-      httpClientProvingProvider(url, zkConfigProvider, { headers: { 'x-api-key': 'secret' } }).prove(new Uint8Array([1]), 'circuit')
+      httpClientProvingProvider('v9', url, zkConfigProvider, { headers: { 'x-api-key': 'secret' } }).prove(new Uint8Array([1]), 'circuit')
   };
 
   describe.each(Object.entries(calls))('%s', (_name, call) => {
@@ -128,7 +128,7 @@ describe('proof server timeout', () => {
     const timeout = 300;
     const started = Date.now();
 
-    const result = httpClientProvingProvider(proofServer.url, zkConfigProvider, { timeout }).prove(
+    const result = httpClientProvingProvider('v9', proofServer.url, zkConfigProvider, { timeout }).prove(
       new Uint8Array([1]),
       'circuit'
     );
