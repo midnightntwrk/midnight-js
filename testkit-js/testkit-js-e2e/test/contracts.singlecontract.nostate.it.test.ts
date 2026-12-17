@@ -36,6 +36,7 @@ import {
 import { SerializedLedgerParameters, SerializedZswapChainState } from '@midnightntwrk/midnight-js-types';
 import { parseCoinPublicKeyToHex } from '@midnightntwrk/midnight-js-utils';
 import {
+  atLedger9,
   createLogger,
   type EnvironmentConfiguration,
   expectFoundAndDeployedStatesEqual,
@@ -76,7 +77,7 @@ const expectSimpleContractCallTxData = (
   round: bigint,
   unprovenCallTxData: UnsubmittedCallTxData<SimpleContract, 'noop'>
 ): void => {
-  expectSimpleContractCallResult(coinPublicKey, round, unprovenCallTxData);
+  expectSimpleContractCallResult(coinPublicKey, round, atLedger9(unprovenCallTxData));
   expect(unprovenCallTxData.private.newCoins).toEqual([]);
   expect(unprovenCallTxData.private.unprovenTx).toBeTruthy();
   expect(unprovenCallTxData.private.input).toBeTruthy();
@@ -169,21 +170,21 @@ describe('Contracts API', () => {
     const deployedSimpleContract = await deployContract(providers, {
       compiledContract: api.CompiledSimpleContract
     });
-    await expectSuccessfulDeployTx(providers, deployedSimpleContract.deployTxData);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedSimpleContract.deployTxData));
 
     const foundSimpleContract = await findDeployedContract(providers, {
       compiledContract: api.CompiledSimpleContract,
       contractAddress: deployedSimpleContract.deployTxData.public.contractAddress
     });
-    expectFoundAndDeployedTxDataEqual(deployedSimpleContract.deployTxData, foundSimpleContract.deployTxData);
+    expectFoundAndDeployedTxDataEqual(atLedger9(deployedSimpleContract.deployTxData), atLedger9(foundSimpleContract.deployTxData));
     await expectFoundAndDeployedStatesEqual(
       providers,
-      deployedSimpleContract.deployTxData,
-      foundSimpleContract.deployTxData
+      atLedger9(deployedSimpleContract.deployTxData),
+      atLedger9(foundSimpleContract.deployTxData)
     );
 
     const finalizedCallTxData = await foundSimpleContract.callTx.noop();
-    await expectSuccessfulCallTx(providers, finalizedCallTxData);
+    await expectSuccessfulCallTx(providers, atLedger9(finalizedCallTxData));
     expectSimpleContractCallTxData(
       parseCoinPublicKeyToHex(providers.walletProvider.getCoinPublicKey(), providers.config.networkId),
       1n,
@@ -219,7 +220,7 @@ describe('Contracts API', () => {
       compiledContract: api.CompiledSimpleContract,
       signingKey
     });
-    expectSimpleContractDeployTxData(signingKey, coinPublicKey, 0n, unprovenDeployTxResult);
+    expectSimpleContractDeployTxData(signingKey, coinPublicKey, 0n, atLedger9(unprovenDeployTxResult));
 
     const unprovenCallTxData0 = await createUnprovenCallTxFromInitialStates(
       providers.zkConfigProvider,
@@ -242,7 +243,7 @@ describe('Contracts API', () => {
     const deployedSimpleContract = await deployContract(providers, {
       compiledContract: api.CompiledSimpleContract
     });
-    await expectSuccessfulDeployTx(providers, deployedSimpleContract.deployTxData);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedSimpleContract.deployTxData));
 
     // If there is no private state ID, we should be able to leave out the private state provider
 

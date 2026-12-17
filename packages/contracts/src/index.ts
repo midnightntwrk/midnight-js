@@ -154,13 +154,19 @@ export type {
 } from './ledger8-contract';
 // The flat names pick between the eras by contract type. The ledger 9 variants are flat `Ledger9*`
 // names, like the ledger 8 ones above.
-export type { Ledger9CallResultPrivate, Ledger9CallResultPublic } from './call';
+export type {
+  Ledger9CallResultPrivate,
+  Ledger9CallResultPublic,
+  Ledger10CallResultPrivate,
+  Ledger10CallResultPublic
+} from './call';
 export type { Ledger9ContractProviders } from './contract-providers';
 export type {
   Ledger9DeployContractOptions,
   Ledger9DeployContractOptionsBase,
   Ledger9DeployContractOptionsWithPrivateState,
-  Ledger9DeployedContract
+  Ledger9DeployedContract,
+  Ledger10DeployedContract
 } from './deploy-contract';
 export type {
   AnyContract,
@@ -190,7 +196,11 @@ export type {
   SubmitTxProviders,
   UnsubmittedCallTxData
 } from './era-aliases';
-export type { Ledger9FindDeployedContractOptions, Ledger9FoundContract } from './find-deployed-contract';
+export type {
+  Ledger9FindDeployedContractOptions,
+  Ledger9FoundContract,
+  Ledger10FoundContract
+} from './find-deployed-contract';
 export type {
   Ledger9CircuitMaintenanceTxInterface,
   Ledger9CircuitMaintenanceTxInterfaces,
@@ -210,7 +220,7 @@ export {
   withLedger8ContractScopedTransaction,
   withLedger9ContractScopedTransaction
 } from './transaction';
-export type { Ledger9CircuitCallTxInterface } from './tx-interfaces';
+export type { Ledger9CircuitCallTxInterface, Ledger10CircuitCallTxInterface } from './tx-interfaces';
 export { createCallTxOptions, createCircuitCallTxInterface } from './tx-interfaces';
 export type {
   Ledger9FinalizedCallTxData,
@@ -220,7 +230,15 @@ export type {
   Ledger9FinalizedMaintenanceTxData,
   Ledger9FoundDeployTxData,
   Ledger9SubmittedCallTx,
-  Ledger9UnsubmittedCallTxData
+  Ledger9UnsubmittedCallTxData,
+  Ledger10FinalizedCallTxData,
+  Ledger10FinalizedCallTxPublicData,
+  Ledger10FinalizedDeployTxData,
+  Ledger10FinalizedDeployTxPublicData,
+  Ledger10FinalizedMaintenanceTxData,
+  Ledger10FoundDeployTxData,
+  Ledger10SubmittedCallTx,
+  Ledger10UnsubmittedCallTxData
 } from './tx-model';
 export {
   FoundDeployTxPublicData,

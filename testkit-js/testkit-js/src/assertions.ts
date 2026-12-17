@@ -25,6 +25,7 @@ import type {
 import { type Bindingish, type Proofish, type Signaturish, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { ContractState, type StateValue } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type Ledger9FinalizedTxData,
   type MidnightProviders,
@@ -119,6 +120,32 @@ export const expectSuccessfulTxData = (finalizedTxData: Ledger9FinalizedTxData):
   expect(finalizedTxData.txHash).toBeTruthy();
   expect(finalizedTxData.blockHeight).toBeTruthy();
   expect(finalizedTxData.blockHash).toBeTruthy();
+};
+
+/**
+ * Narrows a result of this framework to its ledger 9 variant, refusing any other era.
+ *
+ * `deployContract`, `findDeployedContract` and the call interfaces answer with the variant of the
+ * era the NETWORK HEAD was on, which no type can predict — a ledger 9 and a ledger 10 contract are
+ * the same TypeScript shape, so the era is settled at runtime. This testkit's assertions, and the
+ * wallet provider behind them, serve ledger 9, so a result of another era is a mistake worth
+ * naming here rather than a cast worth hiding.
+ *
+ * @param value Any result carrying the `era` it was produced in.
+ * @returns The same value, typed as its ledger 9 variant.
+ * @throws Error naming the era received, if it is not `v9`.
+ */
+export const atLedger9 = <T extends { readonly era: LedgerEra }>(value: T): Extract<T, { readonly era: 'v9' }> => {
+  // A type predicate rather than a cast, so the narrowing is the compiler's and not an assertion
+  // this function makes about bytes it never looked at.
+  const isLedger9 = (candidate: T): candidate is Extract<T, { readonly era: 'v9' }> => candidate.era === 'v9';
+  if (!isLedger9(value)) {
+    throw new Error(
+      `this testkit asserts against a ledger 9 network, but the result it was handed was produced in the '${value.era}' era. ` +
+        'Run these assertions against a ledger 9 head, or use the assertions of the era the head is on.'
+    );
+  }
+  return value;
 };
 
 export const expectSuccessfulDeployTx = async <C extends Contract.Any>(

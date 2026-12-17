@@ -35,8 +35,9 @@ type AnyLedger8CircuitId = Ledger8CircuitId<Ledger8Contract>;
 describe('every transaction the contracts barrel publishes is a handle', () => {
   it('carries the unproven transaction of a v9 build as a v9 handle', () => {
     expectTypeOf<Ledger9UnsubmittedTxData['unprovenTx']>().toEqualTypeOf<LedgerTransaction<'Unproven', 'v9'>>();
+    // The flat name spans both post-fork eras, so its handle does too.
     expectTypeOf<UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>['private']['unprovenTx']>().toEqualTypeOf<
-      LedgerTransaction<'Unproven', 'v9'>
+      LedgerTransaction<'Unproven', 'v9'> | LedgerTransaction<'Unproven', 'v10'>
     >();
     expectTypeOf<Ledger9UnsubmittedDeployTxData<Contract.Any>['private']['unprovenTx']>().toEqualTypeOf<
       LedgerTransaction<'Unproven', 'v9'>
@@ -60,7 +61,7 @@ describe('every transaction the contracts barrel publishes is a handle', () => {
 
   it('carries the finalized record as a FinalizedTx of the record era', () => {
     expectTypeOf<FinalizedCallTxData<Contract.Any, AnyProvableCircuitId>['public']['tx']>().toEqualTypeOf<
-      LedgerTransaction<'Finalized', 'v9'>
+      LedgerTransaction<'Finalized', 'v9'> | LedgerTransaction<'Finalized', 'v10'>
     >();
     expectTypeOf<FinalizedDeployTxData<Contract.Any>['public']['tx']>().toExtend<FinalizedTx>();
     // One member per era the head can be on: a ledger 8 call is recorded by whichever ledger

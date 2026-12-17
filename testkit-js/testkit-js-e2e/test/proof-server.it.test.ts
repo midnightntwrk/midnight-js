@@ -42,6 +42,7 @@ import {
   SerializedZswapChainState
 } from '@midnightntwrk/midnight-js-types';
 import {
+  atLedger9,
   createLogger,
   DynamicProofServerContainer,
   type ProofServerContainer
@@ -89,32 +90,36 @@ describe('Proof server integration', () => {
     const coinPublicKey = sampleCoinPublicKey();
     const encryptionPublicKey = sampleEncryptionPublicKey();
     const signingKey = sampleSigningKey();
-    const unprovenDeployTxResult = await createUnprovenDeployTxFromVerifierKeys(
-      zkConfigProvider,
-      coinPublicKey,
-      {
-        compiledContract: api.CompiledCounterContract,
-        initialPrivateState: privateStateZero,
-        signingKey
-      },
-      encryptionPublicKey,
-      MIDNIGHT_CONFIG
+    const unprovenDeployTxResult = atLedger9(
+      await createUnprovenDeployTxFromVerifierKeys(
+        zkConfigProvider,
+        coinPublicKey,
+        {
+          compiledContract: api.CompiledCounterContract,
+          initialPrivateState: privateStateZero,
+          signingKey
+        },
+        encryptionPublicKey,
+        MIDNIGHT_CONFIG
+      )
     );
     unprovenDeployTx = unprovenDeployTxResult.private.unprovenTx.deserialize({ v9: Transaction });
-    const unprovenCallTxResult = await createUnprovenCallTxFromInitialStates(
-      zkConfigProvider,
-      {
-        compiledContract: api.CompiledCounterContract,
-        circuitId,
-        contractAddress: unprovenDeployTxResult.public.contractAddress,
-        coinPublicKey,
-        initialContractState: unprovenDeployTxResult.public.initialContractState,
-        initialZswapChainState: SerializedZswapChainState.fromBytes('v9', new ZswapChainState().serialize()),
-        initialPrivateState: unprovenDeployTxResult.private.initialPrivateState,
-        ledgerParameters: SerializedLedgerParameters.fromBytes('v9', LedgerParameters.initialParameters().serialize()),
-        config: MIDNIGHT_CONFIG
-      },
-      encryptionPublicKey
+    const unprovenCallTxResult = atLedger9(
+      await createUnprovenCallTxFromInitialStates(
+        zkConfigProvider,
+        {
+          compiledContract: api.CompiledCounterContract,
+          circuitId,
+          contractAddress: unprovenDeployTxResult.public.contractAddress,
+          coinPublicKey,
+          initialContractState: unprovenDeployTxResult.public.initialContractState,
+          initialZswapChainState: SerializedZswapChainState.fromBytes('v9', new ZswapChainState().serialize()),
+          initialPrivateState: unprovenDeployTxResult.private.initialPrivateState,
+          ledgerParameters: SerializedLedgerParameters.fromBytes('v9', LedgerParameters.initialParameters().serialize()),
+          config: MIDNIGHT_CONFIG
+        },
+        encryptionPublicKey
+      )
     );
     unprovenCallTx = unprovenCallTxResult.private.unprovenTx.deserialize({ v9: Transaction });
   });

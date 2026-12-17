@@ -24,6 +24,7 @@ import { NodeZkConfigProvider } from '@midnightntwrk/midnight-js-node-zk-config-
 import { CostModel } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type MidnightProvider, type PrivateStateId, type WalletProvider } from '@midnightntwrk/midnight-js-types';
 import {
+  atLedger9,
   createLogger,
   DAppConnectorWalletAdapter,
   type EnvironmentConfiguration,
@@ -95,10 +96,10 @@ describe('DApp Connector Proving', () => {
     const deployedContract = await deployContract(providers, {
       compiledContract: api.CompiledSimpleContract,
     });
-    await expectSuccessfulDeployTx(providers, deployedContract.deployTxData);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData));
 
     const callTxData = await deployedContract.callTx.noop();
-    await expectSuccessfulCallTx(providers, callTxData);
+    await expectSuccessfulCallTx(providers, atLedger9(callTxData));
   };
 
   /**
@@ -112,7 +113,7 @@ describe('DApp Connector Proving', () => {
    */
   test('should deploy and call contract using dapp-connector-proof-provider with wallet-delegated proving [@slow]', async () => {
     await deployAndCall(async (zkConfigProvider) => ({
-      proofProvider: await dappConnectorProofProvider(walletAdapter, zkConfigProvider, CostModel.initialCostModel()),
+      proofProvider: await dappConnectorProofProvider(walletAdapter, zkConfigProvider, { v9: CostModel.initialCostModel() }),
       walletProvider: wallet,
       midnightProvider: wallet,
     }));
@@ -127,7 +128,7 @@ describe('DApp Connector Proving', () => {
    */
   test('should deploy and call contract with every transaction provider built from the DApp Connector [@slow]', async () => {
     await deployAndCall(async (zkConfigProvider) => ({
-      proofProvider: await dappConnectorProofProvider(walletAdapter, zkConfigProvider, CostModel.initialCostModel()),
+      proofProvider: await dappConnectorProofProvider(walletAdapter, zkConfigProvider, { v9: CostModel.initialCostModel() }),
       ...(await dappConnectorWalletProviders(walletAdapter)),
     }));
   });

@@ -52,7 +52,8 @@ const EXPECTED_MANIFEST: Record<HfFixtureName, HfFixtureEntry> = {
   'state-tampered-keyset-v9to8.hex': { protocolVersion: 1000000, status: 'tampered' },
   'state-tampered-bytes.hex': { protocolVersion: 2000000, status: 'tampered' },
   'state-both-keys.hex': { protocolVersion: null, status: 'tampered' },
-  'state-co-v2-only-foreign.hex': { protocolVersion: 2000000, status: 'foreign-key' }
+  'state-co-v2-only-foreign.hex': { protocolVersion: 2000000, status: 'foreign-key' },
+  'state-reexpressed-v10.hex': { protocolVersion: 3000000, status: 'synthetic' }
 };
 
 describe('[Unit tests] hard-fork fixture accessors', () => {

@@ -18,7 +18,7 @@ import * as ledger10 from '@midnightntwrk/ledger-v10';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { PayloadNotATransactionError, StateConversionFailedError } from '../errors';
-import { extractLedger9EncodedStateValue } from '../lib/era/envelope';
+import { extractLedger9EncodedStateValue, extractLedger10EncodedStateValue } from '../lib/era/envelope';
 import { deserializeTransactionAtStage, transactionStageOf } from '../transaction';
 import {
   LEDGER_ERAS,
@@ -162,6 +162,17 @@ describe('ledger 10, the era this build binds', () => {
       const bytes = ledger10StateBytes.ContractState();
 
       expect(() => extractLedger9EncodedStateValue(bytes)).toThrow(StateConversionFailedError);
+    });
+
+    // The mirror of the above: neither standalone reader adopts the other era's state. Each names
+    // its own era on the refusal, so a caller learns which read was attempted rather than only that
+    // one failed.
+    it('refuses a ledger 9 contract state when read as ledger 10, naming its own era', () => {
+      const bytes = new ledger9.ContractState().serialize();
+
+      expect(() => extractLedger10EncodedStateValue(bytes)).toThrow(
+        expect.objectContaining({ stage: 'v10 state read' })
+      );
     });
 
     it('refuses a ledger 9 contract state', () => {

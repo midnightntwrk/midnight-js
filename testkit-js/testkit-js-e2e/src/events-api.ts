@@ -14,8 +14,8 @@
  */
 
 import { deployContract } from '@midnightntwrk/midnight-js-contracts';
-import type { Ledger9FinalizedTxData } from '@midnightntwrk/midnight-js-types';
-import { type ContractConfiguration } from '@midnightntwrk/testkit-js';
+import type { Ledger9FinalizedTxData, Ledger10FinalizedTxData } from '@midnightntwrk/midnight-js-types';
+import { atLedger9, type ContractConfiguration } from '@midnightntwrk/testkit-js';
 import path from 'path';
 import type { Logger } from 'pino';
 import { WebSocket } from 'ws';
@@ -52,11 +52,16 @@ export const deploy = async (providers: EventsProviders): Promise<DeployedEvents
   return eventsContract;
 };
 
-const submit = async (label: string, call: Promise<{ public: Ledger9FinalizedTxData }>): Promise<Ledger9FinalizedTxData> => {
+// The call interfaces answer with the variant of the era the head was on, so the record is narrowed
+// to ledger 9 here, once, rather than at each of the emitters below.
+const submit = async (
+  label: string,
+  call: Promise<{ public: Ledger9FinalizedTxData | Ledger10FinalizedTxData }>
+): Promise<Ledger9FinalizedTxData> => {
   logger.info(`Emitting ${label}...`);
   const { public: finalizedTxData } = await call;
   logger.info(`Transaction ${finalizedTxData.txId} added in block ${finalizedTxData.blockHeight}`);
-  return finalizedTxData;
+  return atLedger9(finalizedTxData);
 };
 
 export const emitMisc = (

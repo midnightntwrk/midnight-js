@@ -17,6 +17,7 @@ import { deployContract, ProviderFailedError, submitCallTx } from '@midnightntwr
 import { type ContractAddress, sampleSigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import {
+  atLedger9,
   type ContractConfiguration,
   createLogger,
   type EnvironmentConfiguration,
@@ -86,7 +87,7 @@ describe('Unshielded tokens', () => {
     };
 
     const deployedContract = await deployContract(providers, deployTxOptions);
-    await expectSuccessfulDeployTx(providers, deployedContract.deployTxData, deployTxOptions);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData), deployTxOptions);
     contractAddress = deployedContract.deployTxData.public.contractAddress;
 
     logger.info(`Deployed unshielded contract at address: ${contractAddress}`);

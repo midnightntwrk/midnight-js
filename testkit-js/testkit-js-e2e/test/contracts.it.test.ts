@@ -37,6 +37,7 @@ import type {
   MidnightWalletProvider,
   TestEnvironment} from '@midnightntwrk/testkit-js';
 import {
+  atLedger9,
   createLogger,
   expectFoundAndDeployedStatesEqual,
   expectFoundAndDeployedTxDataEqual,
@@ -111,7 +112,9 @@ describe('Contracts API', () => {
 
     providers = initializeMidnightProviders(wallet, environmentConfiguration, contractConfiguration);
     deployedContract = await api.deploy(providers, privateStateZero);
-    finalizedDeployTxData = deployedContract.deployTxData;
+    // Narrowed once, here: the deploy answers with the variant of the era the head was on, and
+    // every assertion below is a ledger 9 one.
+    finalizedDeployTxData = atLedger9(deployedContract.deployTxData);
     contractAddress = finalizedDeployTxData.public.contractAddress;
   });
 
@@ -131,11 +134,13 @@ describe('Contracts API', () => {
    */
   test('should create unproven call and deploy transactions for contract with private state', async () => {
     const signingKey = sampleSigningKey();
-    const unprovenDeployTxResult = await createUnprovenDeployTx(providers, {
-      compiledContract: CompiledCounterContract,
-      signingKey,
-      initialPrivateState: privateStateZero
-    });
+    const unprovenDeployTxResult = atLedger9(
+      await createUnprovenDeployTx(providers, {
+        compiledContract: CompiledCounterContract,
+        signingKey,
+        initialPrivateState: privateStateZero
+      })
+    );
 
     expect(ledger(unprovenDeployTxResult.public.initialContractState.deserialize({ v9: ContractState }).data).round).toEqual(0n);
     expect(unprovenDeployTxResult.private.initialPrivateState).toEqual(privateStateZero);
@@ -189,7 +194,7 @@ describe('Contracts API', () => {
       initialPrivateState: privateStateZero
     };
     const deployedContractLocal = await deployContract(providers, deployTxOptions);
-    await expectSuccessfulDeployTx(providers, deployedContractLocal.deployTxData, deployTxOptions);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedContractLocal.deployTxData), deployTxOptions);
   });
 
   /**
@@ -208,11 +213,11 @@ describe('Contracts API', () => {
       privateStateId: CounterPrivateStateId,
       initialPrivateState: privateStateZero
     });
-    expectFoundAndDeployedTxDataEqual(finalizedDeployTxData, foundContract.deployTxData);
+    expectFoundAndDeployedTxDataEqual(atLedger9(finalizedDeployTxData), atLedger9(foundContract.deployTxData));
     await expectFoundAndDeployedStatesEqual(
       providers,
-      finalizedDeployTxData,
-      foundContract.deployTxData,
+      atLedger9(finalizedDeployTxData),
+      atLedger9(foundContract.deployTxData),
       CounterPrivateStateId,
       privateStateZero
     );
@@ -233,11 +238,11 @@ describe('Contracts API', () => {
       contractAddress,
       privateStateId: CounterPrivateStateId
     });
-    expectFoundAndDeployedTxDataEqual(finalizedDeployTxData, foundContract.deployTxData);
+    expectFoundAndDeployedTxDataEqual(atLedger9(finalizedDeployTxData), atLedger9(foundContract.deployTxData));
     await expectFoundAndDeployedStatesEqual(
       providers,
-      finalizedDeployTxData,
-      foundContract.deployTxData,
+      atLedger9(finalizedDeployTxData),
+      atLedger9(foundContract.deployTxData),
       CounterPrivateStateId
     );
   });
@@ -282,11 +287,11 @@ describe('Contracts API', () => {
       privateStateId: CounterPrivateStateId,
       initialPrivateState: privateStateZero
     });
-    expectFoundAndDeployedTxDataEqual(finalizedDeployTxData, foundContract.deployTxData);
+    expectFoundAndDeployedTxDataEqual(atLedger9(finalizedDeployTxData), atLedger9(foundContract.deployTxData));
     await expectFoundAndDeployedStatesEqual(
       providers,
-      finalizedDeployTxData,
-      foundContract.deployTxData,
+      atLedger9(finalizedDeployTxData),
+      atLedger9(foundContract.deployTxData),
       CounterPrivateStateId,
       privateStateZero
     );
@@ -309,12 +314,12 @@ describe('Contracts API', () => {
       privateStateId: CounterPrivateStateId,
       initialPrivateState: privateStateLocal
     });
-    expectFoundAndDeployedTxPublicDataEqual(finalizedDeployTxData, foundContract.deployTxData);
+    expectFoundAndDeployedTxPublicDataEqual(atLedger9(finalizedDeployTxData), atLedger9(foundContract.deployTxData));
     expect(foundContract.deployTxData.private.initialPrivateState).toEqual(privateStateLocal);
     await expectFoundAndDeployedStatesEqual(
       providers,
-      finalizedDeployTxData,
-      foundContract.deployTxData,
+      atLedger9(finalizedDeployTxData),
+      atLedger9(foundContract.deployTxData),
       CounterPrivateStateId,
       privateStateLocal
     );

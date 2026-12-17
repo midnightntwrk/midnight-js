@@ -74,16 +74,20 @@ export class MidnightWalletProvider implements MidnightProvider, WalletProvider 
     this.balancer = createWalletProviderFromHandlers({
       v8: (tx, ttl) => this.balance('v8', tx, ttl),
       v9: (tx, ttl) => this.balance('v9', tx, ttl),
-      // Routed like the others: the refusal lives in `walletDecoders`, which has no ledger 10
-      // module to decode with until the wallet SDK ships one.
-      v10: (tx, ttl) => this.balance('v10', tx, ttl),
+      // Declared UNSERVED, not routed: the installed wallet SDK ships './ledger/v8' and
+      // './ledger/v9' only, so `walletDecoders.v10` can do nothing but reject. Routing it here
+      // would put v10 in `supportedEras`, which is checked BEFORE an operation starts -- so a v10
+      // call would be admitted, proved at full cost, and only then fail at balancing. Restore the
+      // handler once the SDK ships a ledger 10 subpath; `walletDecoders` keeps the explanation.
+      v10: undefined,
       getCoinPublicKey: () => this.getCoinPublicKey(),
       getEncryptionPublicKey: () => this.getEncryptionPublicKey()
     });
     this.submitter = createMidnightProviderFromHandlers({
       v8: (tx) => this.submit('v8', tx),
       v9: (tx) => this.submit('v9', tx),
-      v10: (tx) => this.submit('v10', tx)
+      // Unserved for the same reason as the balancer above.
+      v10: undefined
     });
     this.supportedEras = this.balancer.supportedEras;
   }

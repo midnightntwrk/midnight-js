@@ -86,7 +86,7 @@ const firstIdentifier = (identifiers: string[]): string => {
  * connector's `code`; it keeps only this framework's own codes.
  *
  * @param api - The DApp Connector's `ConnectedAPI`, or any object with the methods in {@link DAppConnectorWalletAPI}.
- * @returns The wallet provider and the midnight provider, both serving `v8` and `v9`.
+ * @returns The wallet provider and the midnight provider, both serving `v8`, `v9` and `v10`.
  * @throws InvalidArgumentError raised by `balanceTx` if the wallet answer is not even-length hex without a `0x`
  * prefix, and by `submitTx`, before anything is submitted, if the transaction has no identifier.
  * @throws PayloadNotATransactionError raised by `balanceTx` if the wallet answer is not a balanced transaction of

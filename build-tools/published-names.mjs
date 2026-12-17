@@ -105,7 +105,9 @@ export const namingViolations = (names) =>
     return RULES.filter(([, breaks]) => breaks(own)).map(([rule]) => `${name} ${rule}`);
   });
 
-const LEDGER_PREFIX = /^Ledger[89]/;
+// Any era's prefix, not a character class over the eras that existed when this was written:
+// `[89]` could not match `Ledger10`, so every ledger 10 type read as unprefixed and was flagged.
+const LEDGER_PREFIX = /^Ledger\d+/;
 const CONSTRAINED_TO_LEDGER9_CONTRACT = /\b(Contract\.Any|Ledger9Contract)\b/;
 
 const isTypeBoundToContractAny = (declaration) =>
@@ -117,7 +119,8 @@ const isTypeBoundToContractAny = (declaration) =>
 /**
  * The exported types (aliases and interfaces) with a type parameter constrained to `Contract.Any` or
  * `Ledger9Contract` whose name carries no ledger prefix, outside the files that hold the era-picking
- * aliases. Such a type is bound to ledger 9 and must say so.
+ * aliases. Such a type is bound to one post-fork ledger and must say which -- `Ledger9Foo` or
+ * `Ledger10Foo`, both of which satisfy the prefix, since the two eras share this constraint.
  *
  * The constraint is matched by its source text, so a type bound to ledger 9 only through a member or
  * through another spelling of the constraint is not seen; the strict published-names lists pin those.

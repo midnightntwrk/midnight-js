@@ -47,6 +47,10 @@ import {
   loadLedgerEra} from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError, PROTOCOL_ERROR_CODES, UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { ContractState, LedgerParameters } from '@midnightntwrk/midnight-js-protocol/v9';
+import {
+  ContractState as ContractState10,
+  LedgerParameters as LedgerParameters10
+} from '@midnightntwrk/midnight-js-protocol/v10';
 import { LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type ContractStateAndParametersRead,
@@ -132,6 +136,9 @@ const NETWORK_ID = 'undeployed';
 const PRE_FORK_PROTOCOL_VERSION = 1_000_000;
 const POST_FORK_PROTOCOL_VERSION = 2_000_000;
 
+/** A node 3.x protocol version, which the resolver maps to ledger 10. */
+const LEDGER10_PROTOCOL_VERSION = 3_000_000;
+
 // THE STAND-IN KEY -- see `./v8-native.test.ts` for the full note. The
 // byte-match below passes ONLY because both sides use the same stand-in:
 // `coin-receiver-016` has no verifier key of its own in this repo.
@@ -158,6 +165,30 @@ type Ledger8Providers = Ledger8ContractProviders<CoinReceiver016Contract, typeof
 // numbers -- but they are the CURRENT era's bytes, which is what dates them to this block.
 const rawState = (raw: Uint8Array, protocolVersion: number): ContractStateAndParametersRead =>
   contractStateAndParametersRead(raw, protocolVersion, LedgerParameters.initialParameters().serialize());
+
+/**
+ * The post-SECOND-fork record: a ledger 8 envelope still served, on a block ledger 10 dates. Built
+ * through the same helper as every other read here — v9 and v10 share a `ledger-parameters` tag, so
+ * the block is what dates these parameters, and the helper now does that for both eras.
+ */
+const rawLedger10State = (raw: Uint8Array): ContractStateAndParametersRead =>
+  contractStateAndParametersRead(raw, LEDGER10_PROTOCOL_VERSION, LedgerParameters10.initialParameters().serialize());
+
+/**
+ * A record whose parameters are dated to an era the block cannot have served. No honest provider
+ * builds one — `contractStateAndParametersRead` dates parameters by the block, as the indexer
+ * provider does — so the era is named here explicitly, which is what makes this the mismatch the
+ * pipeline's own guard is asked about rather than one the record builder would have caught.
+ */
+const parametersOfAnotherEra = (
+  raw: Uint8Array,
+  protocolVersion: number,
+  ledgerParameters: Uint8Array,
+  parametersEra: 'v8' | 'v9' | 'v10'
+): ContractStateAndParametersRead => ({
+  ...contractStateRead(raw, protocolVersion),
+  ledgerParameters: SerializedLedgerParameters.fromBytes(parametersEra, ledgerParameters)
+});
 
 /**
  * The same record with the block's parameters missing, which is what a `PublicDataProvider` written
@@ -314,6 +345,51 @@ describe('the keep-state pipeline (previous-toolchain contract, post-fork head)'
     expect(result.unprovenTx.era).toBe('v9');
     expect(txTagPrefix(result.unprovenTx.serialize(), LEDGER9_TX_TAG)).toBe(LEDGER9_TX_TAG);
     expect(txTagPrefix(result.unprovenTx.serialize(), LEDGER8_TX_TAG)).not.toBe(LEDGER8_TX_TAG);
+  });
+
+  it('re-expresses the registry for the LEDGER 10 era when the head has crossed the second fork', async () => {
+    const log: OrchestrationLog = [];
+    let composed: ComposeCallOptions | undefined;
+    const providers = postForkProviders(v6Envelope);
+    providers.publicDataProvider.queryLatestProtocolVersion = vi.fn().mockResolvedValue(LEDGER10_PROTOCOL_VERSION);
+    providers.publicDataProvider.queryContractState = vi.fn().mockResolvedValue(rawLedger10State(v6Envelope));
+    const ledger10Era = await loadLedgerEra('v10');
+
+    const result = await runLedger8CallPipeline<ReplayState>({
+      era: recordEraCalls(ledger10Era, log, (options) => {
+        composed = options;
+      }),
+      ledger8Era: recordEraCalls(ledger8Era, log),
+      engine: createReplayEngine(recording, log),
+      publicDataProvider: providers.publicDataProvider,
+      head: 'v10',
+      contract,
+      contractAddress: recording.contractAddress,
+      circuitId: CIRCUIT_ID,
+      args: [recording.receivedCoin],
+      coinPublicKey: recording.coinPublicKey,
+      privateState: {},
+      localVerifierKey: STAND_IN_VERIFIER_KEY,
+      networkId: NETWORK_ID,
+      ttl: new Date(Date.now() + 3_600_000),
+      encryptionPublicKey: createEncryptionPublicKeyResolver(
+        NETWORK_ID,
+        recording.coinPublicKey,
+        providers.walletProvider.getEncryptionPublicKey()
+      )
+    });
+
+    expect(log).toContain('engine.reexpressOperationsForLedger10');
+    expect(log).not.toContain('engine.reexpressOperationsForLedger9');
+
+    // The registry the composer was handed is a LEDGER 10 contract state: re-expressed for the head
+    // that will read it, not for the era one fork back.
+    const registry = composed?.calls[0]?.contractStateBytes;
+    expect(registry).toBeDefined();
+    expect(() => ContractState10.deserialize(registry!)).not.toThrow();
+    expect(() => ContractState.deserialize(registry!)).toThrow();
+
+    expect(result.unprovenTx.era).toBe('v10');
   });
 
   it('carries the recorded coin movement in the GUARANTEED segment here too', async () => {
@@ -792,7 +868,7 @@ describe('the keep-state pipeline (previous-toolchain contract, post-fork head)'
     const ledger8Parameters = (await loadLedger8Protocol()).LedgerParameters.initialParameters().serialize();
     providers.publicDataProvider.queryContractState = vi
       .fn()
-      .mockResolvedValue(contractStateAndParametersRead(v6Envelope, POST_FORK_PROTOCOL_VERSION, ledger8Parameters));
+      .mockResolvedValue(parametersOfAnotherEra(v6Envelope, POST_FORK_PROTOCOL_VERSION, ledger8Parameters, 'v8'));
 
     const log: OrchestrationLog = [];
     let caught: unknown;

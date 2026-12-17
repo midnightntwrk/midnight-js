@@ -17,10 +17,12 @@ import type { ProvingProvider } from '@midnightntwrk/dapp-connector-api';
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { COMMON_ERROR_CODES, InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { CostModel, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel10, Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import {
   InvalidTransactionHandleError,
   type KeyMaterialProvider,
   type Ledger9UnboundTransaction,
+  type Ledger10UnboundTransaction,
   LedgerTransaction,
   type UnprovenTx,
   type ZKConfigProvider
@@ -50,7 +52,12 @@ const txTag = (bytes: Uint8Array): string => {
 
 const unprovenLedger9Handle = (): UnprovenTx => LedgerTransaction.seal('v9', 'Unproven', Transaction.fromParts('undeployed'));
 
+const unprovenLedger10Handle = (): UnprovenTx =>
+  LedgerTransaction.seal('v10', 'Unproven', Transaction10.fromParts('undeployed'));
+
 const spyOnLedger9Prove = () => vi.spyOn(Transaction.prototype, 'prove');
+
+const spyOnLedger10Prove = () => vi.spyOn(Transaction10.prototype, 'prove');
 
 const rejectionOf = (promise: Promise<unknown>): Promise<unknown> =>
   promise.then(
@@ -60,12 +67,16 @@ const rejectionOf = (promise: Promise<unknown>): Promise<unknown> =>
 
 describe('dappConnectorProofProvider', () => {
   let provenLedger9Tx: Ledger9UnboundTransaction;
+  let provenLedger10Tx: Ledger10UnboundTransaction;
 
   beforeAll(async () => {
-    provenLedger9Tx = await Transaction.fromParts('undeployed').prove(
-      { check: () => Promise.resolve([]), prove: () => Promise.resolve(new Uint8Array()), lookupKey: () => Promise.resolve(undefined) },
-      CostModel.initialCostModel()
-    );
+    const noCircuitsProver = {
+      check: () => Promise.resolve([]),
+      prove: () => Promise.resolve(new Uint8Array()),
+      lookupKey: () => Promise.resolve(undefined)
+    };
+    provenLedger9Tx = await Transaction.fromParts('undeployed').prove(noCircuitsProver, CostModel.initialCostModel());
+    provenLedger10Tx = await Transaction10.fromParts('undeployed').prove(noCircuitsProver, CostModel10.initialCostModel());
   });
 
   const mockProvingProvider: ProvingProvider = {
@@ -86,10 +97,12 @@ describe('dappConnectorProofProvider', () => {
   // quietly proved with its own initial model instead of this one. The era in
   // the key is what makes that a type error now.
   const costModels = { v9: costModel };
+  const costModel10 = CostModel10.initialCostModel();
 
   let mockApi: DAppConnectorProvingAPI;
   let mockZkConfigProvider: ZKConfigProvider<string>;
   let ledger9Prove: ReturnType<typeof spyOnLedger9Prove>;
+  let ledger10Prove: ReturnType<typeof spyOnLedger10Prove>;
 
   beforeEach(() => {
     // `mockProvingProvider` is a file-level const that individual tests replace
@@ -110,6 +123,8 @@ describe('dappConnectorProofProvider', () => {
 
     ledger9Prove = spyOnLedger9Prove();
     ledger9Prove.mockResolvedValue(provenLedger9Tx);
+    ledger10Prove = spyOnLedger10Prove();
+    ledger10Prove.mockResolvedValue(provenLedger10Tx);
   });
 
   afterEach(() => {
@@ -147,6 +162,48 @@ describe('dappConnectorProofProvider', () => {
     );
     expect([result.era, result.stage]).toEqual(['v9', 'Unbound']);
     expect(result.serialize()).toEqual(provenLedger9Tx.serialize());
+  });
+
+  it('proves a v10 handle with the injected cost model and answers the proven transaction as an unbound v10 handle', async () => {
+    const proofProvider = await dappConnectorProofProvider(mockApi, mockZkConfigProvider, { ...costModels, v10: costModel10 });
+
+    const result = await proofProvider.proveTx(unprovenLedger10Handle());
+
+    expect(ledger10Prove).toHaveBeenCalledWith(
+      expect.objectContaining({
+        check: expect.any(Function),
+        prove: expect.any(Function),
+        lookupKey: expect.any(Function)
+      }),
+      costModel10
+    );
+    expect(ledger9Prove).not.toHaveBeenCalled();
+    expect([result.era, result.stage]).toEqual(['v10', 'Unbound']);
+    expect(result.serialize()).toEqual(provenLedger10Tx.serialize());
+  });
+
+  // The fallback each era takes when the caller names no model for it. `expect.any` is an
+  // `instanceof` check, which is what tells the two apart: the eras' `CostModel` classes are
+  // structurally identical, so an era falling back to the other one's initial model would otherwise
+  // read as correct here (see D5/D6).
+  describe('an era left out of costModels', () => {
+    it('proves a v10 handle with ledger 10s own initial cost model', async () => {
+      const proofProvider = await dappConnectorProofProvider(mockApi, mockZkConfigProvider, costModels);
+
+      await proofProvider.proveTx(unprovenLedger10Handle());
+
+      expect(ledger10Prove).toHaveBeenCalledWith(expect.anything(), expect.any(CostModel10));
+      expect(ledger10Prove.mock.calls[0]?.[1]).not.toBe(costModel);
+    });
+
+    it('proves a v9 handle with ledger 9s own initial cost model', async () => {
+      const proofProvider = await dappConnectorProofProvider(mockApi, mockZkConfigProvider, {});
+
+      await proofProvider.proveTx(unprovenLedger9Handle());
+
+      expect(ledger9Prove).toHaveBeenCalledWith(expect.anything(), expect.any(CostModel));
+      expect(ledger9Prove.mock.calls[0]?.[1]).not.toBe(costModel);
+    });
   });
 
   describe('proveTxConfig.timeout', () => {
