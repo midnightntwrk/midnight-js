@@ -25,15 +25,20 @@ describe('protocolVersionToLedger', () => {
     [1_999_999, 'v8'], // last of node 1.x
     [2_000_000, 'v9'],
     [2_001_000, 'v9'],
-    [2_999_999, 'v9'] // last of node 2.x — unseen-minor regression guard
+    [2_999_999, 'v9'], // last of node 2.x — unseen-minor regression guard
+    [3_000_000, 'v10'],
+    [3_001_000, 'v10'],
+    [3_999_999, 'v10'] // last of node 3.x — unseen-minor regression guard
   ])('maps %i to %s', (int, expected) => {
     expect(protocolVersionToLedger(int)).toBe(expected);
   });
 
   // Node majors below 1 are not mapped at all: midnight-js ships against
-  // node 1.x and 2.x only, so a 0.x protocolVersion is an unknown version
-  // rather than a supported era.
-  it.each([[22_000], [22_500], [22_999], [0], [999_999], [3_000_000], [4_000_000]])(
+  // node 1.x, 2.x and 3.x only, so a 0.x protocolVersion is an unknown version
+  // rather than a supported era. 4_000_000 is the first major ABOVE the mapped
+  // range; it replaced 3_000_000 here when node 3.x became ledger 10, and the
+  // next era to be bound has to move it on again.
+  it.each([[22_000], [22_500], [22_999], [0], [999_999], [4_000_000], [5_000_000]])(
     'fails fast on unknown %i',
     (int) => {
       expect(() => protocolVersionToLedger(int)).toThrow(UnknownProtocolVersionError);
@@ -41,21 +46,28 @@ describe('protocolVersionToLedger', () => {
   );
 
   it('defaults to the construct path and code when called without an explicit path', () => {
-    expect(() => protocolVersionToLedger(3_000_000)).toThrowError(
+    expect(() => protocolVersionToLedger(4_000_000)).toThrowError(
       expect.objectContaining({ code: PROTOCOL_ERROR_CODES.UNKNOWN_PROTOCOL_VERSION_CONSTRUCT })
     );
   });
 
   it('names the int in the message for an unknown version', () => {
-    expect(() => protocolVersionToLedger(3_000_000)).toThrow(/3000000/);
+    expect(() => protocolVersionToLedger(4_000_000)).toThrow(/4000000/);
   });
 
+  // One per era rather than one assertion over the set: the message exists to
+  // tell a caller which eras this build does serve, so a dropped era has to
+  // fail on its own line.
   it('mentions v8 in the message for an unknown version', () => {
-    expect(() => protocolVersionToLedger(3_000_000)).toThrow(/v8/);
+    expect(() => protocolVersionToLedger(4_000_000)).toThrow(/v8/);
   });
 
   it('mentions v9 in the message for an unknown version', () => {
-    expect(() => protocolVersionToLedger(3_000_000)).toThrow(/v9/);
+    expect(() => protocolVersionToLedger(4_000_000)).toThrow(/v9/);
+  });
+
+  it('mentions v10 in the message for an unknown version', () => {
+    expect(() => protocolVersionToLedger(4_000_000)).toThrow(/v10/);
   });
 
   describe('malformed input', () => {
@@ -78,7 +90,7 @@ describe('protocolVersionToLedger', () => {
 
     it('reports reason "unknown" for a well-formed but unsupported version', () => {
       try {
-        protocolVersionToLedger(3_000_000);
+        protocolVersionToLedger(4_000_000);
         expect.fail('expected protocolVersionToLedger to throw UnknownProtocolVersionError');
       } catch (e) {
         expect(e).toBeInstanceOf(UnknownProtocolVersionError);
@@ -137,7 +149,7 @@ describe('sourcing helpers', () => {
 });
 
 describe('LEDGER_ERAS', () => {
-  it('is exactly the closed two-version set', () => {
-    expect([...LEDGER_ERAS].sort()).toEqual(['v8', 'v9']);
+  it('is exactly the closed three-version set', () => {
+    expect([...LEDGER_ERAS].sort()).toEqual(['v10', 'v8', 'v9']);
   });
 });

@@ -165,13 +165,13 @@ describe('httpClientProofProvider', () => {
     expect(typeof provider.proveTx).toBe('function');
   });
 
-  // Set equality rather than `toContain`: this provider serves both eras, and
-  // an era silently dropped from the declaration would have a ledger 8
-  // operation refused before it started -- which `toContain` would not catch.
-  test('declares both eras, matching the two handlers it is built from', () => {
+  // Set equality rather than `toContain`: this provider serves every era, and
+  // an era silently dropped from the declaration would have an operation of
+  // that era refused before it started -- which `toContain` would not catch.
+  test('declares every era, matching the three handlers it is built from', () => {
     wireMocks();
     const provider = httpClientProofProvider('http://localhost:8080', new MockZKConfigProvider());
-    expect([...provider.supportedEras].sort()).toEqual(['v8', 'v9']);
+    expect([...provider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
   });
 
   test('builds the underlying ProvingProvider exactly once at construction', () => {

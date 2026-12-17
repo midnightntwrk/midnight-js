@@ -289,80 +289,79 @@ const REFUSED_CELLS: readonly (DispatchCell & {
     kind: 'maintenance',
     reason: 'ledger8-maintenance-on-ledger9-network'
   },
-  // The `v10`-head rows. `assertEraCompatible` rules them from the SAME `'call-only'` and
-  // `'artifact-newer-than-head'` verdicts as the `v9`-head rows above, and so reuses their reasons
-  // verbatim -- which is why a ledger 9 artifact refused by a ledger 10 head is still reported as
-  // `ledger8-deploy-on-ledger9-network`. Recorded here as the behaviour that ships; naming these
-  // refusals for the pair that actually produced them is tracked separately.
+  // The `v10`-head rows. `assertEraCompatible` rules them from the same `'call-only'` and
+  // `'artifact-newer-than-head'` verdicts as the `v9`-head rows above, but names each refusal for
+  // the PAIR that produced it: the verdict alone no longer identifies the pair once a third era
+  // exists, and `reason` is what a caller branches on (ADR 0017).
   {
     artifact: 'ledger 8 (0.16)',
     pipeline: 'v8',
     head: 'v10',
     kind: 'deploy',
-    reason: 'ledger8-deploy-on-ledger9-network'
+    reason: 'ledger8-deploy-on-ledger10-network'
   },
   {
     artifact: 'ledger 8 (0.16)',
     pipeline: 'v8',
     head: 'v10',
     kind: 'maintenance',
-    reason: 'ledger8-maintenance-on-ledger9-network'
+    reason: 'ledger8-maintenance-on-ledger10-network'
   },
   {
     artifact: 'ledger 9 (0.18)',
     pipeline: 'v9',
     head: 'v10',
     kind: 'deploy',
-    reason: 'ledger8-deploy-on-ledger9-network'
+    reason: 'ledger9-deploy-on-ledger10-network'
   },
   {
     artifact: 'ledger 9 (0.18)',
     pipeline: 'v9',
     head: 'v10',
     kind: 'maintenance',
-    reason: 'ledger8-maintenance-on-ledger9-network'
+    reason: 'ledger9-maintenance-on-ledger10-network'
   },
   {
     artifact: 'current-era (5.0)',
     pipeline: 'v10',
     head: 'v8',
     kind: 'call',
-    reason: 'ledger9-artifact-on-ledger8-network'
+    reason: 'ledger10-artifact-on-ledger8-network'
   },
   {
     artifact: 'current-era (5.0)',
     pipeline: 'v10',
     head: 'v8',
     kind: 'deploy',
-    reason: 'ledger9-artifact-on-ledger8-network'
+    reason: 'ledger10-artifact-on-ledger8-network'
   },
   {
     artifact: 'current-era (5.0)',
     pipeline: 'v10',
     head: 'v8',
     kind: 'maintenance',
-    reason: 'ledger9-artifact-on-ledger8-network'
+    reason: 'ledger10-artifact-on-ledger8-network'
   },
   {
     artifact: 'current-era (5.0)',
     pipeline: 'v10',
     head: 'v9',
     kind: 'call',
-    reason: 'ledger9-artifact-on-ledger8-network'
+    reason: 'ledger10-artifact-on-ledger9-network'
   },
   {
     artifact: 'current-era (5.0)',
     pipeline: 'v10',
     head: 'v9',
     kind: 'deploy',
-    reason: 'ledger9-artifact-on-ledger8-network'
+    reason: 'ledger10-artifact-on-ledger9-network'
   },
   {
     artifact: 'current-era (5.0)',
     pipeline: 'v10',
     head: 'v9',
     kind: 'maintenance',
-    reason: 'ledger9-artifact-on-ledger8-network'
+    reason: 'ledger10-artifact-on-ledger9-network'
   }
 ];
 
@@ -410,7 +409,28 @@ describe('the era dispatch table: artifact era x network head era x operation ki
       expect(error).toBeInstanceOf(EraMismatchError);
       expect((error as EraMismatchError).reason).toBe(reason);
       expect(hasErrorCode(error, CONTRACTS_ERROR_CODES.ERA_MISMATCH)).toBe(true);
+      // Both eras on every refusal, not just the ones whose reason spells them out: a consumer that
+      // only logs the message still learns which pair failed.
+      expect((error as EraMismatchError).detail).toBe(
+        `Artifact era: '${pipeline}'. Network head era: '${head}'.`
+      );
     }
+  });
+
+  it('names a refused pair by that pair, so no two pairs share one reason', () => {
+    // The gate the `v10` rows above would otherwise lack. Before ledger 10 the reason could be
+    // derived from the verdict alone, and every `'call-only'` deploy reported itself as a ledger 8
+    // deploy on a ledger 9 head. A duplicate here means a reason has gone back to naming a verdict.
+    const pairsPerReason = new Map<EraMismatchReason, Set<string>>();
+    for (const { pipeline, head, reason } of REFUSED_CELLS) {
+      pairsPerReason.set(reason, (pairsPerReason.get(reason) ?? new Set()).add(`${pipeline}-on-${head}`));
+    }
+
+    const shared = [...pairsPerReason]
+      .filter(([, pairs]) => pairs.size > 1)
+      .map(([reason, pairs]) => `${reason} is reported for ${[...pairs].join(' and ')}`);
+
+    expect(shared).toEqual([]);
   });
 
   it('covers every artifact-era x head-era x kind cell, so no cell is silently unruled', () => {

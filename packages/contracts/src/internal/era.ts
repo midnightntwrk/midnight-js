@@ -20,7 +20,7 @@ import {
   protocolVersionToLedger,
   UnknownLedgerEraError
 } from '@midnightntwrk/midnight-js-protocol';
-import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
+import { InvalidArgumentError, InvariantViolationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import type { LedgerParameters, ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type { LedgerParameters as LedgerParameters10, ZswapChainState as ZswapChainState10 } from '@midnightntwrk/midnight-js-protocol/v10';
@@ -63,6 +63,7 @@ import {
 import {
   EraInvariantViolationError,
   EraMismatchError,
+  type EraMismatchReason,
   IndexerInconsistencyError,
   NetworkVersionReadFailedError,
   NetworkVersionStateMismatchError,
@@ -1022,12 +1023,54 @@ const pairingTable = (byPipeline: EraPairingTable): EraPairingTable => withNullP
 // its own era, runs calls only (as keep-state) on any LATER head, and runs nothing on an EARLIER
 // one. `v8`/`v10` is the first cell where an artifact is two forks behind its head; it is still
 // `'call-only'` because the ledger 8 pipeline binds its keep-state call onto whichever era the head
-// is on (`reexpressOperationsForLedger10` / `wrapKeepStateCallForLedger10`), not onto ledger 9.
+// is on (`reexpressOperationsForLedger10`, then `composeLedger10CallTx`), not onto ledger 9.
 export const ERA_PAIRING: EraPairingTable = pairingTable({
   v8: rulings({ v8: 'run', v9: 'call-only', v10: 'call-only' }),
   v9: rulings({ v8: 'artifact-newer-than-head', v9: 'run', v10: 'call-only' }),
   v10: rulings({ v8: 'artifact-newer-than-head', v9: 'artifact-newer-than-head', v10: 'run' })
 });
+
+// One reason per refused pair, not one per verdict. With three eras a verdict no longer says which
+// pair produced it, and `reason` is what a caller branches on (ADR 0017), so a ledger 9 deploy on a
+// ledger 10 head must not report itself as a ledger 8 deploy on a ledger 9 head.
+//
+// `Partial` because only the refused cells of ERA_PAIRING have a reason; `refusalFor` turns a
+// missing row into an InvariantViolationError rather than another pair's mistake.
+type RefusedPair = `${LedgerEra}-on-${LedgerEra}`;
+
+const DEPLOY_REFUSAL: Readonly<Partial<Record<RefusedPair, EraMismatchReason>>> = {
+  'v8-on-v9': 'ledger8-deploy-on-ledger9-network',
+  'v8-on-v10': 'ledger8-deploy-on-ledger10-network',
+  'v9-on-v10': 'ledger9-deploy-on-ledger10-network'
+};
+
+const MAINTENANCE_REFUSAL: Readonly<Partial<Record<RefusedPair, EraMismatchReason>>> = {
+  'v8-on-v9': 'ledger8-maintenance-on-ledger9-network',
+  'v8-on-v10': 'ledger8-maintenance-on-ledger10-network',
+  'v9-on-v10': 'ledger9-maintenance-on-ledger10-network'
+};
+
+const ARTIFACT_NEWER_REFUSAL: Readonly<Partial<Record<RefusedPair, EraMismatchReason>>> = {
+  'v9-on-v8': 'ledger9-artifact-on-ledger8-network',
+  'v10-on-v8': 'ledger10-artifact-on-ledger8-network',
+  'v10-on-v9': 'ledger10-artifact-on-ledger9-network'
+};
+
+// Both eras ride on `detail` as well as in the reason: a consumer that only logs the message still
+// learns which pair failed.
+const refusalFor = (
+  table: Readonly<Partial<Record<RefusedPair, EraMismatchReason>>>,
+  pipeline: LedgerEra,
+  head: LedgerEra
+): EraMismatchError => {
+  const reason = table[`${pipeline}-on-${head}`];
+  if (reason === undefined) {
+    throw new InvariantViolationError(
+      `ERA_PAIRING refuses a '${pipeline}' artifact on a '${head}' head, but no reason names that pair.`
+    );
+  }
+  return new EraMismatchError(reason, { detail: `Artifact era: '${pipeline}'. Network head era: '${head}'.` });
+};
 
 // Rules every cell of ERA_PAIRING (see EraDispatch "Pairing the two"). Throws EraMismatchError
 // for a refused pair, UnknownLedgerEraError for a value with no cell.
@@ -1062,12 +1105,9 @@ export const assertEraCompatible = (
       if (kind === 'call') {
         return;
       }
-      if (kind === 'maintenance') {
-        throw new EraMismatchError('ledger8-maintenance-on-ledger9-network');
-      }
-      throw new EraMismatchError('ledger8-deploy-on-ledger9-network');
+      throw refusalFor(kind === 'maintenance' ? MAINTENANCE_REFUSAL : DEPLOY_REFUSAL, pipeline, head);
     case 'artifact-newer-than-head':
-      throw new EraMismatchError('ledger9-artifact-on-ledger8-network');
+      throw refusalFor(ARTIFACT_NEWER_REFUSAL, pipeline, head);
     default: {
       const unhandled: never = verdict;
       throw new UnknownLedgerEraError(unhandled);

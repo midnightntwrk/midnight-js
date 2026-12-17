@@ -39,8 +39,8 @@ type LazyLedgerEra = Exclude<LedgerEra, CurrentLedgerEra>;
 // statically, so v9's WASM is in the eager bundle today. Listing it here would
 // assert a laziness it does not have and fail at run time instead of
 // compile time. Making v9 lazy -- a `lib/v9/load.ts`, its own chunk, a lazy
-// slot in `load-era.ts` -- is Phase 3 of docs/architecture/ledger-10-adoption-plan.md;
-// this row goes in with that change, not before it.
+// slot in `load-era.ts` -- is tracked as midnightntwrk/midnight-js#1873; this
+// row goes in with that change, not before it.
 //
 // `satisfies` keeps the list honest in the other direction: an era named here
 // that becomes current no longer compiles.

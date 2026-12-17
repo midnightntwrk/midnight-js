@@ -125,7 +125,7 @@ describe('createLedger8Engine — v8 ledger module acquisition', () => {
   });
 
   // The assertion above is only as good as its premise: it covers the surface
-  // that exists. A sixth method added later — one that DOES need the v8 module —
+  // that exists. A further method added later — one that DOES need the v8 module —
   // would leave the claim above true and the contract broken, so the surface
   // this file reasons about is pinned here rather than assumed.
   it('reasons about the whole engine surface', async () => {
@@ -135,12 +135,15 @@ describe('createLedger8Engine — v8 ledger module acquisition', () => {
 
     const engine = await createLedger8Engine();
 
-    expect(Object.keys(engine).sort()).toEqual([
-      'composeMaintenanceTx',
-      'executeCircuit',
-      'executeConstructor',
-      'reexpressOperationsForLedger9',
-      'wrapKeepStateCall'
-    ]);
+    expect(Object.keys(engine).sort()).toEqual(
+      [
+        'composeMaintenanceTx',
+        'executeCircuit',
+        'executeConstructor',
+        'reexpressOperationsForLedger9',
+        'reexpressOperationsForLedger10',
+        'wrapKeepStateCall'
+      ].sort()
+    );
   });
 });

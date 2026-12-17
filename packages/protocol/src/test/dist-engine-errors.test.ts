@@ -84,7 +84,14 @@ describe('dist engine error gate', () => {
     const engine = await loadLedger8Engine();
 
     expect(Object.keys(engine).sort()).toEqual(
-      ['composeMaintenanceTx', 'executeCircuit', 'executeConstructor', 'reexpressOperationsForLedger9', 'wrapKeepStateCall'].sort()
+      [
+        'composeMaintenanceTx',
+        'executeCircuit',
+        'executeConstructor',
+        'reexpressOperationsForLedger9',
+        'reexpressOperationsForLedger10',
+        'wrapKeepStateCall'
+      ].sort()
     );
   });
 

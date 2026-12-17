@@ -14,14 +14,12 @@
  */
 
 import type { ContractCallPrototype } from '@midnightntwrk/ledger-v9';
-import type { ContractCallPrototype as Ledger10ContractCallPrototype } from '@midnightntwrk/ledger-v10';
 
 import type { EncodedStateValue } from '../era/envelope';
 import type { ContractBalance, ContractEntryPointPojo, ContractStatePojo } from '../shared/contract-state';
 import { reexpressOperationsForLedger9 } from '../v9/operations';
 import { wrapKeepStateCall, type WrapKeepStateCallOptions } from '../v9/wrap';
 import { reexpressOperationsForLedger10 } from '../v10/operations';
-import { wrapKeepStateCallForLedger10, type WrapKeepStateCallForLedger10Options } from '../v10/wrap';
 import {
   type ConstructorResultPojo,
   type Ledger8CircuitOptions,
@@ -101,19 +99,6 @@ export interface Ledger8Engine {
    */
   wrapKeepStateCall(options: WrapKeepStateCallOptions): ContractCallPrototype;
   /**
-   * Wraps a ledger 8 transcript into a v10 call prototype against the migrated
-   * v10 contract state, which must already register the circuit's operation.
-   *
-   * The v10 twin of {@link Ledger8Engine.wrapKeepStateCall}: a ledger 8 artifact
-   * is two forks behind a ledger 10 head, so the keep-state call it produces has
-   * to be bound onto whichever era the head is actually on.
-   *
-   * @throws ComposeFailedError At stage `'wrap-call'` when the state registers
-   *   no operation for the circuit, or `'call-verifier-key'` when that
-   *   operation has no verifier key.
-   */
-  wrapKeepStateCallForLedger10(options: WrapKeepStateCallForLedger10Options): Ledger10ContractCallPrototype;
-  /**
    * Composes an UNPROVEN v8 transaction carrying one maintenance update
    * (insert a verifier key, remove one, or replace the authority). Does not
    * check whether the targeted key slot is occupied.
@@ -161,7 +146,6 @@ export const createLedger8Engine = async (): Promise<Ledger8Engine> =>
     executeConstructor: runLedger8Constructor,
     composeMaintenanceTx: composeLedger8MaintenanceTx,
     wrapKeepStateCall,
-    wrapKeepStateCallForLedger10,
     reexpressOperationsForLedger9,
     reexpressOperationsForLedger10
   });

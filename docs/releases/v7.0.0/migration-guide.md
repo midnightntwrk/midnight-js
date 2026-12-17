@@ -1,0 +1,232 @@
+# Migration Guide: v6.0.0 → v7.0.0
+
+## Overview
+
+v7.0.0 binds **ledger 10** as the current era. `LEDGER_ERAS` becomes `['v8', 'v9', 'v10']` and
+`CURRENT_LEDGER_ERA` becomes `'v10'`.
+
+Most dApps need two changes: handle the new `'v10'` case wherever they switch on an era, and add a
+`v10` entry wherever they build a provider from per-era handlers. Both are compile errors, so the
+compiler finds them for you. The one change the compiler does **not** find is step 4.
+
+**Estimated effort:** under an hour for a dApp that already handles two eras.
+
+## Step 1: Update dependencies
+
+```bash
+yarn up @midnightntwrk/midnight-js@7.0.0
+```
+
+If you depend on single packages (`@midnightntwrk/midnight-js-contracts`, ...), move all of them to
+7.0.0 together.
+
+## Step 2: Handle `'v10'` wherever you switch on an era
+
+`LedgerEra` gained a member, so an exhaustive `switch` that closes with `assertNever` stops
+compiling until it has a `'v10'` arm. That is the intended signal: an era switch that silently fell
+through would route a ledger 10 record into a ledger 9 path.
+
+```ts
+import { types, utils } from '@midnightntwrk/midnight-js';
+
+declare const describeNative: (tx: types.LedgerTransaction<'Finalized', 'v10'>) => string;
+declare const describeLedger9: (tx: types.LedgerTransaction<'Finalized', 'v9'>) => string;
+declare const describeRetained: (tx: types.LedgerTransaction<'Finalized', 'v8'>) => string;
+
+const summarize = (record: types.FinalizedTxRead): string => {
+  switch (record.era) {
+    case 'v10':
+      return `native ${record.txId}: ${describeNative(record.tx)}`;
+    case 'v9':
+      return `ledger 9 ${record.txId}: ${describeLedger9(record.tx)}`;
+    case 'v8':
+      return `retained ${record.txId}: ${describeRetained(record.tx)}`;
+    default:
+      return utils.assertNever(record, 'summarize');
+  }
+};
+```
+
+The same applies to any `switch` over `record.era`, `handle.era` or a transaction handle's era.
+
+## Step 3: Add a `v10` handler wherever you build a provider
+
+The per-era handler tables gained a **required** `v10` key: `createProofProviderFromHandlers`,
+`createWalletProviderFromHandlers` and `createMidnightProviderFromHandlers`.
+
+```ts
+import { types } from '@midnightntwrk/midnight-js';
+
+declare const proveOnLedger8: (unproven: Uint8Array) => Promise<Uint8Array>;
+declare const proveOnLedger9: (unproven: Uint8Array) => Promise<Uint8Array>;
+declare const proveOnLedger10: (unproven: Uint8Array) => Promise<Uint8Array>;
+
+const buildProofProvider = (): types.ProofProvider =>
+  types.createProofProviderFromHandlers({
+    v8: (tx) => proveOnLedger8(tx.serialize()),
+    v9: (tx) => proveOnLedger9(tx.serialize()),
+    v10: (tx) => proveOnLedger10(tx.serialize())
+  });
+```
+
+Pass `v10: undefined` to declare that your provider does **not** serve ledger 10. That is a
+deliberate, checked refusal: `supportedEras` then omits `'v10'`, and a ledger 10 operation is
+refused before it starts rather than failing part-way through.
+
+```ts
+import { types } from '@midnightntwrk/midnight-js';
+
+declare const proveOnLedger8: (unproven: Uint8Array) => Promise<Uint8Array>;
+declare const proveOnLedger9: (unproven: Uint8Array) => Promise<Uint8Array>;
+
+const ledger10UnsupportedProofProvider = (): types.ProofProvider =>
+  types.createProofProviderFromHandlers({
+    v8: (tx) => proveOnLedger8(tx.serialize()),
+    v9: (tx) => proveOnLedger9(tx.serialize()),
+    v10: undefined
+  });
+```
+
+## Step 4: `dappConnectorProofProvider` takes a cost model per era
+
+**The only step the compiler cannot find for you on an existing call** — see
+[Why this is keyed by era](#why-this-is-keyed-by-era) for the reason the old call still type-checked.
+
+### Before
+
+```ts
+import { CostModel } from '@midnightntwrk/midnight-js-protocol/v9';
+
+const proofProvider = await dappConnectorProofProvider(
+  walletConnectedAPI,
+  zkConfigProvider,
+  CostModel.initialCostModel()
+);
+```
+
+### After
+
+```ts
+import { CostModel as CostModel9 } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel10 } from '@midnightntwrk/midnight-js-protocol/v10';
+
+const proofProvider = await dappConnectorProofProvider(
+  walletConnectedAPI,
+  zkConfigProvider,
+  { v9: CostModel9.initialCostModel(), v10: CostModel10.initialCostModel() }
+);
+```
+
+Both keys are optional. An era you leave out proves with that ledger's own initial cost model, the
+same default `createLedger9ProofProvider` and `createLedger10ProofProvider` apply. Ledger 8 has no
+key: it proves without a cost model.
+
+### Why this is keyed by era
+
+Each ledger publishes its own `CostModel` class, and they are **structurally identical**. A single
+parameter therefore accepted the wrong era's model with no compile error, and the mistake surfaced
+only inside WASM at proving time:
+
+```text
+expected instance of CostModel
+```
+
+Naming the era at the call site is what turns that into a type error. A bare `CostModel` now fails
+to compile:
+
+```text
+error TS2559: Type 'CostModel' has no properties in common with type 'DAppConnectorCostModels'.
+```
+
+## Step 5: Era-pair refusals now name the pair that produced them
+
+`EraMismatchError.reason` gained six members, so a refusal names the artifact era **and** the head
+era that refused it, instead of reporting every mismatch as a ledger 8 / ledger 9 one:
+
+| artifact → head | deploy | maintenance |
+|---|---|---|
+| v8 → v9 | `ledger8-deploy-on-ledger9-network` | `ledger8-maintenance-on-ledger9-network` |
+| v8 → v10 | `ledger8-deploy-on-ledger10-network` | `ledger8-maintenance-on-ledger10-network` |
+| v9 → v10 | `ledger9-deploy-on-ledger10-network` | `ledger9-maintenance-on-ledger10-network` |
+
+An artifact newer than the head reports `ledger9-artifact-on-ledger8-network`,
+`ledger10-artifact-on-ledger8-network` or `ledger10-artifact-on-ledger9-network`.
+
+Every one of these also carries both eras on `detail`, so code that only logs the message still
+learns which pair failed:
+
+```text
+Artifact era: 'v9'. Network head era: 'v10'.
+```
+
+If you match on `reason`, the three pre-existing members still mean exactly the pairs they name, so
+a handler for them keeps working. Add arms for the new members where you want ledger 10 covered.
+
+## Reading records of the retained eras
+
+Ledger 9 is now a retained era. Reading one of its records is unchanged: narrow on `era` first, then
+decode with your own copy of that ledger.
+
+```ts
+import { types } from '@midnightntwrk/midnight-js';
+import { Transaction } from '@midnightntwrk/ledger-v9';
+
+declare const publicDataProvider: types.PublicDataProvider;
+
+const readIdentifiers = async (txId: string): Promise<string[]> => {
+  const record = await publicDataProvider.watchForTxData(txId);
+  if (record.era !== 'v9') {
+    throw new Error(`Expected a ledger 9 record, got ${record.era}`);
+  }
+  return record.tx.deserialize({ v9: Transaction }).identifiers();
+};
+```
+
+Submitting a transaction you built yourself is likewise unchanged:
+
+```ts
+import { contracts, types } from '@midnightntwrk/midnight-js';
+
+declare const providers: types.MidnightProviders;
+declare const ledgerUnprovenTx: types.LedgerTransactionTypes['v9']['Unproven'];
+
+const submitBuiltTransaction = async (): Promise<types.FinalizedTxRead> => {
+  const unprovenTx = types.LedgerTransaction.seal('v9', 'Unproven', ledgerUnprovenTx);
+  return contracts.submitTx(providers, { unprovenTx });
+};
+```
+
+So is reaching the unproven transaction inside a call result:
+
+```ts
+import { contracts, type ledger9Protocol, types } from '@midnightntwrk/midnight-js';
+import { Transaction, type UnprovenTransaction } from '@midnightntwrk/ledger-v9';
+
+declare const callTx: contracts.UnsubmittedCallTxData<
+  contracts.Ledger9Contract,
+  ledger9Protocol.Contract.ProvableCircuitId<contracts.Ledger9Contract>
+>;
+declare const proofProvider: types.ProofProvider;
+declare const inspect: (tx: UnprovenTransaction) => void;
+
+const proveCall = async (): Promise<types.UnboundTx> => {
+  const { unprovenTx } = callTx.private;
+  if (unprovenTx.era === 'v9') {
+    inspect(unprovenTx.deserialize({ v9: Transaction }));
+  }
+  return proofProvider.proveTx(unprovenTx);
+};
+```
+
+## Verification Checklist
+
+- [ ] `yarn build` and TypeScript compilation pass — every era `switch` and handler table is complete
+- [ ] `dappConnectorProofProvider` is passed `{ v9, v10 }` rather than a bare `CostModel`
+- [ ] Every provider you build either serves `v10` or declares `v10: undefined` deliberately
+- [ ] Unit and integration tests pass
+- [ ] `findDeployedContract` attaches to every contract already on chain
+
+## Troubleshooting
+
+See the `MIDNIGHT_JS_C_ERA_MISMATCH` row of [TROUBLESHOOTING.md](../../../TROUBLESHOOTING.md) for
+every `reason` and its remedy.

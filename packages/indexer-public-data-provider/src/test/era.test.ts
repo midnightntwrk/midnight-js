@@ -59,7 +59,7 @@ describe('resolveReadEra', () => {
   describe('a protocolVersion that maps to no era at all', () => {
     it.each([
       ['a 0.x network', 22_001],
-      ['a major beyond the mapped range', 3_000_000],
+      ['a major beyond the mapped range', 4_000_000],
       ['a negative value', -1],
       ['a non-integer', 1.5],
       // The one malformed case a real network actually produces: schema drift

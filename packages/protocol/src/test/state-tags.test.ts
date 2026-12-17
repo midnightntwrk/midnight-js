@@ -15,9 +15,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { UnknownLedgerEraError } from '../errors';
 import { loadLedger8Protocol } from '../lib/v8/load';
 import * as ledger9 from '../v9';
 import * as compactRuntime from '../v9-compact-runtime';
+import * as ledger10 from '../v10';
 import { LEDGER_ERAS, LEDGER_STATE_KINDS, LEDGER_STATE_TAGS, type LedgerEra, type StateKind } from '../version';
 
 type Serializable = { serialize(): Uint8Array };
@@ -33,7 +35,23 @@ const mint: Readonly<Record<StateKind, (runtime: Runtime) => Serializable>> = {
   ZswapChainState: (runtime) => new runtime.ZswapChainState()
 };
 
-const runtimeOf = async (era: LedgerEra): Promise<Runtime> => (era === 'v9' ? ledger9 : loadLedger8Protocol());
+// Each era's own runtime mints the state, so the table is checked against what
+// that ledger really writes rather than against another era's bytes. An era
+// added to LEDGER_ERAS without a row here reads as ledger 8 and fails loudly.
+const runtimeOf = async (era: LedgerEra): Promise<Runtime> => {
+  switch (era) {
+    case 'v10':
+      return ledger10;
+    case 'v9':
+      return ledger9;
+    case 'v8':
+      return loadLedger8Protocol();
+    default: {
+      const unhandled: never = era;
+      throw new UnknownLedgerEraError(unhandled);
+    }
+  }
+};
 
 const leadingTag = (bytes: Uint8Array, tag: string): string =>
   new TextDecoder().decode(bytes.subarray(0, tag.length + 1));
@@ -62,13 +80,26 @@ describe('LEDGER_STATE_TAGS', () => {
     expect(leadingTag(bytes, LEDGER_STATE_TAGS.ContractState[era])).toBe(`${LEDGER_STATE_TAGS.ContractState[era]}:`);
   });
 
-  it('tells the eras apart by tag for a contract state and for ledger parameters', () => {
+  it('tells the eras apart by tag for a contract state', () => {
     expect(LEDGER_STATE_TAGS.ContractState.v8).not.toBe(LEDGER_STATE_TAGS.ContractState.v9);
-    expect(LEDGER_STATE_TAGS.LedgerParameters.v8).not.toBe(LEDGER_STATE_TAGS.LedgerParameters.v9);
+    expect(LEDGER_STATE_TAGS.ContractState.v9).not.toBe(LEDGER_STATE_TAGS.ContractState.v10);
+    expect(LEDGER_STATE_TAGS.ContractState.v8).not.toBe(LEDGER_STATE_TAGS.ContractState.v10);
   });
 
-  it('gives a zswap chain state the same tag in v8 and v9, because both runtimes write the same format', () => {
+  // Asserted as EQUAL, not merely left untested: ledger 10 writes the same
+  // `ledger-parameters[v8]` tag as ledger 9, so for this kind the tag cannot say
+  // which era wrote the bytes. Nothing downstream may date ledger parameters by
+  // their tag alone — see #1865. A build that ever made these differ should fail
+  // here and have the collision removed from the places that work around it,
+  // rather than silently gaining a discriminator nothing reads.
+  it('gives ledger parameters the same tag in v9 and v10, which is why the tag cannot date them', () => {
+    expect(LEDGER_STATE_TAGS.LedgerParameters.v8).not.toBe(LEDGER_STATE_TAGS.LedgerParameters.v9);
+    expect(LEDGER_STATE_TAGS.LedgerParameters.v9).toBe(LEDGER_STATE_TAGS.LedgerParameters.v10);
+  });
+
+  it('gives a zswap chain state one tag across every era, because all three runtimes write the same format', () => {
     expect(LEDGER_STATE_TAGS.ZswapChainState.v8).toBe(LEDGER_STATE_TAGS.ZswapChainState.v9);
+    expect(LEDGER_STATE_TAGS.ZswapChainState.v9).toBe(LEDGER_STATE_TAGS.ZswapChainState.v10);
   });
 
   it('is frozen at every level', () => {

@@ -91,13 +91,13 @@ describe('UnknownProtocolVersionError', () => {
     expect(error.message).toContain('read');
   });
 
-  it('carries the construct-path code and mentions both supported eras for an unknown version', () => {
-    const error = new UnknownProtocolVersionError(3_000_000, 'construct', 'unknown');
+  it('carries the construct-path code and mentions every supported era for an unknown version', () => {
+    const error = new UnknownProtocolVersionError(4_000_000, 'construct', 'unknown');
 
     expect(error.path).toBe('construct');
     expect(error.reason).toBe('unknown');
     expect(error.code).toBe(PROTOCOL_ERROR_CODES.UNKNOWN_PROTOCOL_VERSION_CONSTRUCT);
-    expect(error.message).toContain('Supported eras: v8 (node 1.x) and v9 (node 2.x). ');
+    expect(error.message).toContain('Supported eras: v8 (node 1.x), v9 (node 2.x) and v10 (node 3.x). ');
   });
 
   it('describes a malformed input without the misleading upgrade text', () => {
@@ -230,8 +230,8 @@ describe('supported-era lists in error messages', () => {
   });
 
   it.each([
-    ['UnknownProtocolVersionError', new UnknownProtocolVersionError(3_000_000, 'construct', 'unknown')],
-    ['UnknownLedgerEraError', new UnknownLedgerEraError('v10')]
+    ['UnknownProtocolVersionError', new UnknownProtocolVersionError(4_000_000, 'construct', 'unknown')],
+    ['UnknownLedgerEraError', new UnknownLedgerEraError('v11')]
   ])('%s names exactly the supported eras with their node majors', (_, error) => {
     const named = [...error.message.matchAll(/v\d+ \(node \d+\.x\)/g)].map(([entry]) => entry);
 
@@ -241,12 +241,15 @@ describe('supported-era lists in error messages', () => {
 
 describe('UnknownLedgerEraError', () => {
   it('carries the UNKNOWN_LEDGER_ERA code and names the supported eras', () => {
-    const error = new UnknownLedgerEraError('v10');
+    // 'v11': the first era AFTER the ones this build binds. It was 'v10' until
+    // ledger 10 was bound, and the next era to be bound has to move it on again
+    // — an era named here that this build DOES serve makes the test vacuous.
+    const error = new UnknownLedgerEraError('v11');
 
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe('UnknownLedgerEraError');
     expect(error.code).toBe(PROTOCOL_ERROR_CODES.UNKNOWN_LEDGER_ERA);
-    expect(error.message).toContain('Supported eras are v8 (node 1.x) and v9 (node 2.x); ');
+    expect(error.message).toContain('Supported eras are v8 (node 1.x), v9 (node 2.x) and v10 (node 3.x); ');
   });
 
   // The requested value reaches this class from an untyped JS caller, so it is

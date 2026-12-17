@@ -105,10 +105,16 @@ const buildProofProvider = (): types.ProofProvider =>
 
 const PACKAGE_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 const REPOSITORY_ROOT = path.resolve(PACKAGE_ROOT, '..', '..');
-const GUIDE_PATH = path.join(REPOSITORY_ROOT, 'docs', 'releases', 'v5.0.0', 'migration-guide.md');
+// The guide of the release being PREPARED, never a released one. This test
+// compiles its recipes against the current source, so pointing it at a shipped
+// guide forces that guide to be edited whenever the source moves -- which
+// silently breaks its snippets for the users on that version. v5.0.0 and v6.0.0
+// are both published; their guides are frozen as released and are not checked
+// here.
+const GUIDE_PATH = path.join(REPOSITORY_ROOT, 'docs', 'releases', 'v7.0.0', 'migration-guide.md');
 
-/** The released v5.0.0 guide imports this package by the scope 5.0.0 shipped under. */
-const GUIDE_PACKAGE_NAME = '@midnight-ntwrk/midnight-js';
+/** The scope this package currently ships under. v5.0.0 shipped under `@midnight-ntwrk`. */
+const GUIDE_PACKAGE_NAME = '@midnightntwrk/midnight-js';
 
 /**
  * Lifts a `#region <name>` .. `#endregion <name>` block out of this file's own

@@ -20,12 +20,13 @@ yarn add @midnightntwrk/midnight-js-dapp-connector-proof-provider \
 ```typescript
 import { dappConnectorProofProvider } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
 import { LedgerTransaction } from '@midnightntwrk/midnight-js-types';
-import { CostModel, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel9, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel10 } from '@midnightntwrk/midnight-js-protocol/v10';
 
 const proofProvider = await dappConnectorProofProvider(
   walletConnectedAPI,
   zkConfigProvider,
-  CostModel.initialCostModel()
+  { v9: CostModel9.initialCostModel(), v10: CostModel10.initialCostModel() }
 );
 
 // A transaction is passed to a provider as a handle that carries its era.
@@ -73,7 +74,7 @@ const network = await dappConnectorNetwork(walletConnectedAPI);
 | ------------------ | -------- | ------------------------------------------------------------------- |
 | `api`              | ✓        | DApp Connector wallet API with proving capabilities                 |
 | `zkConfigProvider` | ✓        | `ZKConfigProvider`, or `ZKConfigRegistry` for cross-contract calls  |
-| `costModel`        | ✓        | Cost model for proving ledger 9 transactions; ledger 8 uses its own |
+| `costModels`       | ✓        | Cost model per era, `{ v9?, v10? }`. An era omitted uses that ledger's initial cost model; ledger 8 proves without one |
 
 ## Architecture
 
@@ -93,12 +94,13 @@ Use `dappConnectorProofProvider` for most use cases. It wraps the wallet's provi
 
 ```typescript
 import { dappConnectorProofProvider } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
-import { CostModel } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel9 } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel10 } from '@midnightntwrk/midnight-js-protocol/v10';
 
 const proofProvider = await dappConnectorProofProvider(
   walletConnectedAPI,
   zkConfigProvider,
-  CostModel.initialCostModel()
+  { v9: CostModel9.initialCostModel(), v10: CostModel10.initialCostModel() }
 );
 
 const provenTx = await proofProvider.proveTx(unprovenTx);
@@ -125,11 +127,18 @@ const provingProvider = await dappConnectorProvingProvider(
 dappConnectorProofProvider<K extends string>(
   api: DAppConnectorProvingAPI,
   zkConfigProvider: ZKConfigProvider<K> | ZKConfigRegistry,
-  costModel: CostModel
+  costModels: DAppConnectorCostModels
 ): Promise<ProofProvider>
 ```
 
-Creates a `ProofProvider` that delegates proving to the wallet. The cost model applies to ledger 9 transactions only; ledger 8 transactions are proved with their own era's cost model. The wallet's proving provider is obtained once during initialization and reused for all subsequent `proveTx` calls.
+```typescript
+interface DAppConnectorCostModels {
+  readonly v9?: CostModel9;
+  readonly v10?: CostModel10;
+}
+```
+
+Creates a `ProofProvider` that delegates proving to the wallet. Cost models are keyed by era because each ledger publishes its own `CostModel` class and the two are structurally identical: a single shared parameter accepted the wrong era's model with no compile error, and the mistake surfaced only inside WASM at proving time. An era omitted proves with that ledger's own initial cost model; ledger 8 has no entry and proves without one. The wallet's proving provider is obtained once during initialization and reused for all subsequent `proveTx` calls.
 
 Pass a `ZKConfigRegistry` to prove transactions that make cross-contract calls. `proveTx` throws `InvalidArgumentError` when `proveTxConfig.timeout` is set (including `0`).
 

@@ -82,11 +82,11 @@ describe('dappConnectorWalletProviders', () => {
     expect(api.getShieldedAddresses).toHaveBeenCalledTimes(1);
   });
 
-  it('serves ledger 8 and ledger 9 on both providers', async () => {
+  it('serves every era on both providers', async () => {
     const { walletProvider, midnightProvider } = await dappConnectorWalletProviders(createApi());
 
-    expect([...walletProvider.supportedEras].sort()).toEqual(['v8', 'v9']);
-    expect([...midnightProvider.supportedEras].sort()).toEqual(['v8', 'v9']);
+    expect([...walletProvider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
+    expect([...midnightProvider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
   });
 
   describe('balanceTx', () => {
