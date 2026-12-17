@@ -1205,13 +1205,13 @@ const decodeLedger10States = (
   const caller = `${CONTRACTS_PACKAGE}:${operation}`;
   return {
     contractState: contractState.deserialize({
-      v9: { deserialize: (bytes) => deserializeLedger10CompactContractState(bytes, { caller }) }
+      v10: { deserialize: (bytes) => deserializeLedger10CompactContractState(bytes, { caller }) }
     }),
     ledgerParameters: ledgerParameters.deserialize({
-      v9: { deserialize: (bytes) => deserializeLedger10Parameters(bytes, { caller }) }
+      v10: { deserialize: (bytes) => deserializeLedger10Parameters(bytes, { caller }) }
     }),
     zswapChainState: zswapChainState.deserialize({
-      v9: { deserialize: (bytes) => deserializeLedger10ZswapChainState(bytes, { caller }) }
+      v10: { deserialize: (bytes) => deserializeLedger10ZswapChainState(bytes, { caller }) }
     })
   };
 };

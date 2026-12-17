@@ -26,13 +26,16 @@ import type * as MidnightJsUtils from '@midnightntwrk/midnight-js-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EraMismatchError, PublicStatesEraMismatchError } from '../errors';
-import { decodeLedger9PublicStates } from '../internal/era';
+import { decodeLedger9PublicStates, decodeLedger10PublicStates } from '../internal/era';
 import { createMockContractAddress, publicStatesReadStub } from './test-mocks';
 
 const decode = vi.hoisted(() => ({
   deserializeLedger9CompactContractState: vi.fn(),
   deserializeLedger9ZswapChainState: vi.fn(),
-  deserializeLedger9Parameters: vi.fn()
+  deserializeLedger9Parameters: vi.fn(),
+  deserializeLedger10CompactContractState: vi.fn(),
+  deserializeLedger10ZswapChainState: vi.fn(),
+  deserializeLedger10Parameters: vi.fn()
 }));
 
 vi.mock('@midnightntwrk/midnight-js-utils', async (importOriginal) => ({
@@ -51,6 +54,13 @@ const ledger9Read = (): PublicStatesRead => ({
   contractState: SerializedContractState.fromBytes('v9', tagged('v9', 'ContractState', 'state')),
   ledgerParameters: SerializedLedgerParameters.fromBytes('v9', tagged('v9', 'LedgerParameters', 'parameters')),
   zswapChainState: SerializedZswapChainState.fromBytes('v9', tagged('v9', 'ZswapChainState', 'zswap'))
+});
+
+const ledger10Read = (): PublicStatesRead => ({
+  protocolVersion: 3_000_000,
+  contractState: SerializedContractState.fromBytes('v10', tagged('v10', 'ContractState', 'state')),
+  ledgerParameters: SerializedLedgerParameters.fromBytes('v10', tagged('v10', 'LedgerParameters', 'parameters')),
+  zswapChainState: SerializedZswapChainState.fromBytes('v10', tagged('v10', 'ZswapChainState', 'zswap'))
 });
 
 const rejectionOf = (act: () => unknown): unknown => {
@@ -262,4 +272,87 @@ describe('decodeLedger9PublicStates', () => {
     expect(error).toMatchObject({ kind: 'ContractState', era: 'v9', reason: 'not-bytes' });
     expect(decode.deserializeLedger9CompactContractState).not.toHaveBeenCalled();
   });
+});
+
+describe('decodeLedger10PublicStates', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    decode.deserializeLedger10CompactContractState.mockReturnValue('contract state');
+    decode.deserializeLedger10Parameters.mockReturnValue('ledger parameters');
+    decode.deserializeLedger10ZswapChainState.mockReturnValue('zswap chain state');
+  });
+
+  // The decoders are selected by the era each state names, so a map keyed by any other era leaves a
+  // v10 state with no decoder and every v10 call path refused.
+  it('decodes each state with the v10 decoder of its kind and names the operation as the caller', () => {
+    const read = ledger10Read();
+
+    const states = decodeLedger10PublicStates(read, contractAddress, 'createUnprovenCallTx');
+
+    expect(states).toEqual({
+      contractState: 'contract state',
+      ledgerParameters: 'ledger parameters',
+      zswapChainState: 'zswap chain state'
+    });
+    expect(decode.deserializeLedger10CompactContractState).toHaveBeenCalledWith(read.contractState.serialize(), CALLER);
+    expect(decode.deserializeLedger10Parameters).toHaveBeenCalledWith(read.ledgerParameters.serialize(), CALLER);
+    expect(decode.deserializeLedger10ZswapChainState).toHaveBeenCalledWith(read.zswapChainState.serialize(), CALLER);
+    expect(decode.deserializeLedger9CompactContractState).not.toHaveBeenCalled();
+  });
+
+  it('refuses a contract state written by the v9 ledger', () => {
+    const error = rejectionOf(() => decodeLedger10PublicStates(ledger9Read(), contractAddress, 'createUnprovenCallTx'));
+
+    expect(error).toBeInstanceOf(EraMismatchError);
+    expect(error).toMatchObject({ reason: 'older-contract-state-unsupported', code: 'MIDNIGHT_JS_C_ERA_MISMATCH' });
+    expect((error as EraMismatchError).message).toContain(contractAddress);
+    expect(decode.deserializeLedger10CompactContractState).not.toHaveBeenCalled();
+  });
+
+  it.each(['ledgerParameters', 'zswapChainState'] as const)(
+    'refuses %s written by another era than the contract state, before decoding anything',
+    (field) => {
+      const ledger9Field = {
+        ledgerParameters: SerializedLedgerParameters.fromBytes('v9', tagged('v9', 'LedgerParameters', 'parameters')),
+        zswapChainState: SerializedZswapChainState.fromBytes('v9', tagged('v9', 'ZswapChainState', 'zswap'))
+      }[field];
+      const read = { ...ledger10Read(), [field]: ledger9Field };
+
+      const error = rejectionOf(() => decodeLedger10PublicStates(read, contractAddress, 'createUnprovenCallTx'));
+
+      expect(error).toBeInstanceOf(PublicStatesEraMismatchError);
+      expect(error).toMatchObject({
+        code: 'MIDNIGHT_JS_C_PUBLIC_STATES_ERA_MISMATCH',
+        contractAddress,
+        field,
+        expected: 'v10',
+        received: 'v9'
+      });
+      expect(decode.deserializeLedger10CompactContractState).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['ledgerParameters', 'zswapChainState'] as const)('refuses a record served without its %s', (field) => {
+    const { [field]: _omitted, ...withoutField } = ledger10Read();
+
+    // @ts-expect-error a provider written in JavaScript can still leave the field out
+    const error = rejectionOf(() => decodeLedger10PublicStates(withoutField, contractAddress, 'createUnprovenCallTx'));
+
+    expect(error).toBeInstanceOf(PublicStatesEraMismatchError);
+    expect(error).toMatchObject({ field, expected: 'v10' });
+    expect(error).toHaveProperty('received', undefined);
+  });
+
+  it.each(['ledgerParameters', 'zswapChainState'] as const)(
+    'refuses %s served in a shape that is not a serialized state as unrecognised, not as missing',
+    (field) => {
+      const read = { ...ledger10Read(), [field]: { version: 'v10', state: new Uint8Array() } };
+
+      const error = rejectionOf(() => decodeLedger10PublicStates(read, contractAddress, 'createUnprovenCallTx'));
+
+      expect(error).toBeInstanceOf(UnknownLedgerEraError);
+      expect(error).toMatchObject({ context: 'queryZSwapAndContractState', requestedVersion: undefined });
+      expect(decode.deserializeLedger10CompactContractState).not.toHaveBeenCalled();
+    }
+  );
 });
