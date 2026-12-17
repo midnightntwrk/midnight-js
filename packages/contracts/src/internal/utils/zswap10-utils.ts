@@ -369,23 +369,10 @@ type OwnerActivity = {
 /**
  * An input as ledger 10 states it, whichever era's execution produced it.
  *
- * A ledger 8 or ledger 9 execution records a tree position on every input (`mt_index`, making it a
- * `QualifiedShieldedCoinInfo`); a ledger 10 one does not. This builder is reached from BOTH, because
- * the keep-state pipeline composes a PRE-FORK execution onto a ledger 10 head -- so the position is
- * dropped here, once, where inputs enter. Without this, `serializeCoinInfo`'s `checkKeys` refuses the
- * coin outright and a keep-state call that spends a transient cannot be composed at all.
- *
- * Dropping it is sound rather than lossy, for two reasons that have to hold together:
- *
- * - Every input reaching this builder is a TRANSIENT, created and spent inside the same call.
- *   `spendsHeldCoin` refuses a keep-state call that spends a coin already settled on chain, which is
- *   the only kind that HAS a meaningful tree position.
- * - So collapsing two inputs that differ only by `mt_index` cannot merge two distinct spends: a
- *   transient has no position on the tree yet, and its `nonce` already makes the coin unique.
- *
- * Ledger 10 resolves the position it needs from the rehashed chain state instead -- see the
- * `ZswapInput.newContractOwned` call below, which omits the trailing `mtIndex` argument for the
- * same reason.
+ * A pre-fork execution records a tree position on every input (`mt_index`); a ledger 10 one does
+ * not, and `serializeCoinInfo`'s `checkKeys` refuses the coin outright if it is left on. Dropped
+ * here, once, where inputs enter — see {@link KeepStatePipeline} "Inputs from a pre-fork execution"
+ * for why dropping it is sound rather than lossy.
  */
 const asLedger10Input = (input: ShieldedInput): ShieldedInput => {
   if (!('mt_index' in input)) {

@@ -144,6 +144,7 @@ const EXPECTED_PUBLISHED_NAMES = [
   'ProviderEraUnsupportedError',
   'ProviderErrorCode',
   'ProviderMethod',
+  'ProvingCostModelsByEra',
   'ProvingProvidersByEra',
   'PublicDataProvider',
   'PublicStatesRead',
