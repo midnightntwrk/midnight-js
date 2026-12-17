@@ -30,6 +30,7 @@ import {
   MaintenanceAuthorityMismatchError
 } from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError, UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol/errors';
+import { LedgerParameters } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import {
   type ContractStateAndParametersRead,
@@ -103,8 +104,15 @@ describe('contract maintenance through a ledger 8 artifact', () => {
   let composeMaintenanceTx: ReturnType<typeof vi.fn>;
   let composed: Uint8Array;
 
+  // The parameters are the ones the DATING BLOCK's ledger writes, as a chain serves them: a block
+  // carries its own era's parameters whatever era wrote the contract state it also carries. Only
+  // the state is a ledger 8 envelope here, which is the fork crossing these tests are about.
   const rawState = (raw: Uint8Array, protocolVersion = PRE_FORK_PROTOCOL_VERSION): ContractStateAndParametersRead =>
-    contractStateAndParametersRead(raw, protocolVersion, ledger8LedgerParameters);
+    contractStateAndParametersRead(
+      raw,
+      protocolVersion,
+      protocolVersion === PRE_FORK_PROTOCOL_VERSION ? ledger8LedgerParameters : LedgerParameters.initialParameters().serialize()
+    );
 
   const providersOn = (state: Uint8Array, protocolVersion = PRE_FORK_PROTOCOL_VERSION): Providers => {
     const zkConfigProvider: ZKConfigProvider<typeof CIRCUIT_ID> = {

@@ -45,10 +45,11 @@ import {
   type UnshieldedUtxos
 } from '@midnightntwrk/midnight-js-types';
 import {
+  assertDefined,
   deserializeLedgerTransaction,
   isHex,
+  ledgerErasOfLedgerParameters,
   ledgerVersionOfContractState,
-  ledgerVersionOfLedgerParameters,
   parseHex
 } from '@midnightntwrk/midnight-js-utils';
 import { Buffer } from 'buffer';
@@ -88,15 +89,15 @@ export const parseHexTransaction = <E extends LedgerEra>(
 ): Promise<LedgerTransaction<'Finalized', E>> =>
   deserializeLedgerTransaction(era, toByteArray(s), { caller: `${PKG}:parseHexTransaction`, details });
 
-const parametersBytesAndLedgerVersion = (
+const parametersBytesAndAdmissibleEras = (
   hexParameters: string
-): { readonly raw: Uint8Array; readonly ledgerVersion: LedgerEra } => {
+): { readonly raw: Uint8Array; readonly admissibleEras: readonly LedgerEra[] } => {
   // Hex first, as in `stateBytesAndLedgerVersion`.
   if (!isHex(hexParameters)) {
     throw IndexerDataError.malformedParametersEncoding();
   }
   const raw = new Uint8Array(toByteArray(hexParameters));
-  return { raw, ledgerVersion: ledgerVersionOfLedgerParameters(raw) };
+  return { raw, admissibleEras: ledgerErasOfLedgerParameters(raw) };
 };
 
 /**
@@ -273,16 +274,30 @@ const datedContractState = (
   return SerializedContractState.fromBytes(ledgerVersion, raw);
 };
 
+/**
+ * Dates a block's ledger parameters by the BLOCK, checking only that the tag admits that era.
+ *
+ * The tag cannot date these bytes on its own: ledger 9 and ledger 10 both write
+ * `ledger-parameters[v8]` (#1865, enumerated in `protocol/src/lib/shared/state-tags.ts`). Deriving
+ * the era from the tag reads every ledger 10 block's parameters as ledger 9's, which refused each
+ * one of them here. So the block's `protocolVersion` decides, as it already does for the zswap
+ * chain state, and the tag only bounds — which keeps a parameter set from an era the block cannot
+ * have served fail-closed, including a collision this build does not know about yet.
+ */
 const blockLedgerParameters = (
   hexParameters: string,
   protocolVersion: number,
   blockVersion: LedgerEra
 ): SerializedLedgerParameters => {
-  const { raw, ledgerVersion } = parametersBytesAndLedgerVersion(hexParameters);
-  if (blockVersion !== ledgerVersion) {
-    throw IndexerDataError.parametersEraDisagreement(protocolVersion, blockVersion, ledgerVersion);
+  const { raw, admissibleEras } = parametersBytesAndAdmissibleEras(hexParameters);
+  if (!admissibleEras.includes(blockVersion)) {
+    // Names the oldest era the tag admits: `ledgerErasOfLedgerParameters` answers oldest first and
+    // never empty, so this is the era the bytes most plausibly came from.
+    const [tagEra] = admissibleEras;
+    assertDefined(tagEra, 'A ledger-parameters tag was admitted while matching no era.');
+    throw IndexerDataError.parametersEraDisagreement(protocolVersion, blockVersion, tagEra);
   }
-  return SerializedLedgerParameters.fromBytes(ledgerVersion, raw);
+  return SerializedLedgerParameters.fromBytes(blockVersion, raw);
 };
 
 const zswapChainState = (hexZswapState: string, era: LedgerEra): SerializedZswapChainState => {

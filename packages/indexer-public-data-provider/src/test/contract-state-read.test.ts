@@ -35,10 +35,13 @@ import { type ApolloRequest, stubApolloHandle } from './apollo-stub';
 import {
   LEDGER8_ERA_PROTOCOL_VERSION,
   LEDGER9_ERA_PROTOCOL_VERSION,
+  LEDGER10_ERA_PROTOCOL_VERSION,
   mintLedger8ContractStateHex,
   mintLedger8LedgerParametersHex,
   mintLedger9ContractStateHex,
   mintLedger9LedgerParametersHex,
+  mintLedger10ContractStateHex,
+  mintLedger10LedgerParametersHex,
   UNRESOLVABLE_PROTOCOL_VERSION
 } from './state-fixtures';
 
@@ -225,6 +228,29 @@ describe('queryContractState', () => {
       );
 
       expect(record?.ledgerParameters?.era).toBe('v8');
+    });
+
+    // #1865: v9 and v10 write the SAME `ledger-parameters[v8]` tag. Dating these bytes by their tag
+    // read every ledger 10 block's parameters as ledger 9's and then refused the disagreement, so
+    // `queryContractState` threw on every v10 block. The block dates them now.
+    test('serves a v10 block ledger parameters tagged v10, though the tag is v9s as well', async () => {
+      const parametersHex = mintLedger10LedgerParametersHex();
+
+      const record = await providerServing(
+        mintLedger10ContractStateHex(),
+        LEDGER10_ERA_PROTOCOL_VERSION,
+        parametersHex
+      ).queryContractState(ADDRESS);
+
+      expect(record?.ledgerParameters?.era).toBe('v10');
+      expect(record?.ledgerParameters?.serialize()).toEqual(new Uint8Array(fromHex(parametersHex)));
+    });
+
+    // The premise of the test above: the two eras' bytes really are indistinguishable, so dating by
+    // the block is a necessity rather than a preference. Without this, a vendor that gave ledger 10
+    // its own tag would leave that test passing while proving nothing.
+    test('cannot tell a v9 parameter set from a v10 one by its bytes', () => {
+      expect(mintLedger10LedgerParametersHex()).toBe(mintLedger9LedgerParametersHex());
     });
 
     test('refuses a block that carries no ledger parameters', async () => {

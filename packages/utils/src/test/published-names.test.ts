@@ -64,6 +64,7 @@ const EXPECTED_PUBLISHED_NAMES = [
   'isHex',
   'isMidnightJsError',
   'isValidSigningKey',
+  'ledgerErasOfLedgerParameters',
   'ledgerVersionOfContractState',
   'ledgerVersionOfLedgerParameters',
   'MAX_CONSECUTIVE_REPEATED',
