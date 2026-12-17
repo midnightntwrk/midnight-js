@@ -15,7 +15,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Ledger8RuntimeMissingError, PROTOCOL_ERROR_CODES } from '../errors';
+import { Ledger8RuntimeMissingError, Ledger9RuntimeMissingError, PROTOCOL_ERROR_CODES } from '../errors';
 
 // Lives in its own file so the mocked, poisoned module registry cannot leak
 // into the happy-path era suite (vitest isolates module state per test file) —
@@ -98,5 +98,71 @@ describe('loadLedgerEra v8 failure path', () => {
     expect(rejection).toBe(missing);
     expect(rejection).toMatchObject({ code: PROTOCOL_ERROR_CODES.LEDGER8_RUNTIME_MISSING, subpath: '/v8' });
     expect((rejection as Ledger8RuntimeMissingError).cause).toBe(cause);
+  });
+});
+
+// Ledger 9 became a RETAINED era when ledger 10 was bound, so it loads lazily and fails the same
+// way ledger 8 does. Its own file-level describe, mocking its own loader: a shared one would have to
+// poison both registries at once and could not tell which era's slot was de-memoised.
+describe('loadLedgerEra v9 failure path', () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.doUnmock('../lib/v9/load');
+  });
+
+  it('does not memoise a failed v9 acquisition, and retries on the next call', async () => {
+    const loadLedger9Protocol = vi.fn(() =>
+      Promise.reject(new Ledger9RuntimeMissingError(new Error('simulated v9 load failure')))
+    );
+    vi.doMock('../lib/v9/load', () => ({ loadLedger9Protocol }));
+    const { loadLedgerEra } = await import('../lib/era/load-era');
+
+    const first = loadLedgerEra('v9');
+    await expect(first).rejects.toBeInstanceOf(Ledger9RuntimeMissingError);
+
+    const second = loadLedgerEra('v9');
+    expect(second).not.toBe(first);
+    await expect(second).rejects.toBeInstanceOf(Ledger9RuntimeMissingError);
+    expect(loadLedger9Protocol).toHaveBeenCalledTimes(2);
+  });
+
+  it('memoises the era a repaired install finally produces', async () => {
+    const repairedModule = { ContractState: class {} };
+    const loadLedger9Protocol = vi
+      .fn()
+      .mockRejectedValueOnce(new Ledger9RuntimeMissingError(new Error('simulated v9 load failure')))
+      .mockResolvedValue(repairedModule);
+    vi.doMock('../lib/v9/load', () => ({ loadLedger9Protocol }));
+    const { loadLedgerEra } = await import('../lib/era/load-era');
+
+    await expect(loadLedgerEra('v9')).rejects.toBeInstanceOf(Ledger9RuntimeMissingError);
+
+    const repaired = await loadLedgerEra('v9');
+    expect(repaired.version).toBe('v9');
+    expect(await loadLedgerEra('v9')).toBe(repaired);
+    expect(loadLedger9Protocol).toHaveBeenCalledTimes(2);
+  });
+
+  // The acquisition failure already carries a protocol code and its own wrapped cause; re-wrapping
+  // would bury both and break `instanceof` narrowing for every caller.
+  it('lets a coded acquisition failure through unwrapped', async () => {
+    const cause = new Error('ERR_MODULE_NOT_FOUND');
+    const missing = new Ledger9RuntimeMissingError(cause);
+    vi.doMock('../lib/v9/load', () => ({ loadLedger9Protocol: () => Promise.reject(missing) }));
+    const { loadLedgerEra } = await import('../lib/era/load-era');
+
+    const rejection = await loadLedgerEra('v9').then(
+      () => {
+        throw new Error('expected loadLedgerEra to reject');
+      },
+      (error: unknown) => error
+    );
+
+    expect(rejection).toBe(missing);
+    expect(rejection).toMatchObject({ code: PROTOCOL_ERROR_CODES.LEDGER9_RUNTIME_MISSING, subpath: '/v9' });
+    expect((rejection as Ledger9RuntimeMissingError).cause).toBe(cause);
   });
 });

@@ -17,6 +17,7 @@ import type { ContractCallPrototype } from '@midnightntwrk/ledger-v9';
 
 import type { EncodedStateValue } from '../era/envelope';
 import type { ContractBalance, ContractEntryPointPojo, ContractStatePojo } from '../shared/contract-state';
+import { loadLedger9Protocol } from '../v9/load';
 import { wrapKeepStateCall, type WrapKeepStateCallOptions } from '../v9/wrap';
 import {
   type ConstructorResultPojo,
@@ -122,10 +123,16 @@ export interface Ledger8Engine {
  * @see {@link EraBoundary}
  * @see {@link ModuleGraphAndLazyLoading}
  */
-export const createLedger8Engine = async (): Promise<Ledger8Engine> =>
-  Promise.resolve({
+export const createLedger8Engine = async (): Promise<Ledger8Engine> => {
+  // Acquired up front so `wrapKeepStateCall` stays SYNCHRONOUS, exactly as ledger 8's own module is
+  // acquired for the era facade (see EraBoundary). A keep-state call needs both eras by definition,
+  // so loading ledger 9 here costs an engine user nothing it was not going to pay for.
+  const v9 = await loadLedger9Protocol();
+
+  return {
     executeCircuit: runLedger8Circuit,
     executeConstructor: runLedger8Constructor,
     composeMaintenanceTx: composeLedger8MaintenanceTx,
-    wrapKeepStateCall
-  });
+    wrapKeepStateCall: (options) => wrapKeepStateCall(options, v9)
+  };
+};

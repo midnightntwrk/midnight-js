@@ -55,8 +55,8 @@ import {
   ownContractState,
   refuseUnknownEra,
   requireContractStateRead,
-  requireLedger9ContractStateRead,
   requireLedger10ContractStateRead,
+  requirePostForkContractStateRead,
   requireTaggedRecord,
   resolveEraRequest
 } from './internal/era';
@@ -118,14 +118,17 @@ const queryFoundDeployTxPublicData = async (
       };
     case 'v9': {
       const stateEra: unknown = deployState?.contractState?.era;
-      // eslint-disable-next-line no-restricted-syntax -- names v8 only to throw EraInvariantViolationError for it; requireLedger9ContractStateRead below refuses every other era
+      // eslint-disable-next-line no-restricted-syntax -- names v8 only to throw EraInvariantViolationError for it; the read below refuses every other era
       if (stateEra === 'v8') {
         throw new EraInvariantViolationError('queryDeployContractState', undefined, 'v9', 'v8', contractAddress);
       }
       return {
         ...deployRecord,
         contractAddress,
-        initialContractState: requireLedger9ContractStateRead(
+        // NOT pinned to v9: once the head crosses the ledger 10 fork the indexer serves this
+        // contract's deploy state translated to v10, and refusing it would make every contract
+        // deployed before the fork unfindable (#1872). The deploy RECORD stays v9 either way.
+        initialContractState: requirePostForkContractStateRead(
           deployState,
           contractAddress,
           'findDeployedContract',
@@ -571,7 +574,9 @@ const ledger9FindFlow = async <C extends Contract.Any>(
     contractAddress
   );
 
-  const currentContractState = requireLedger9ContractStateRead(
+  // Same reason as the deploy state above: a ledger 9 contract is still findable on a ledger 10
+  // head. `verifyContractState` below decodes whichever era this is with that era's own runtime.
+  const currentContractState = requirePostForkContractStateRead(
     requireDeployedContract(await providers.publicDataProvider.queryContractState(contractAddress), contractAddress),
     contractAddress,
     'findDeployedContract',

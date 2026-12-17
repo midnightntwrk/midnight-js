@@ -44,7 +44,7 @@ An era-named subpath always means the same ledger. At the next fork, a new
 | `./version` | (own) | `LEDGER_ERAS`, `CURRENT_LEDGER_ERA`, `RETAINED_LEDGER_ERAS`, `isNewerEra`, `protocolVersionToLedger`, `versionOfRecord`, `latestNetworkLedgerVersion`, the tag tables `LEDGER_STATE_KINDS`, `LEDGER_STATE_TAGS`, `LEDGER_TRANSACTION_TAGS`, `TRANSACTION_STAGES`, and the types `LedgerEra`, `CurrentLedgerEra`, `RetainedLedgerEra`, `StateKind`, `TransactionStage`, `ProtocolVersionSource`, `VersionedRecord` — same lightweight guarantee as `./errors` |
 | `./prove` | (own) | `proveLedger8Transaction`, the ledger 8 half of proving. Importing it does not load the v8 WASM |
 | `./transaction` | (own) | `deserializeTransactionAtStage`, `isFrameworkLedgerTransaction`, `transactionStageOf` and the types `LedgerTransactionTypes`, `FrameworkInstanceCheck`, `TransactionStage`. Importing it does not load the v8 WASM |
-| `./v9` | `@midnightntwrk/ledger-v9` | Ledger 9 types and transaction primitives |
+| `./v9` | `@midnightntwrk/ledger-v9` | Ledger 9 — do not import at runtime; use `loadLedger9Protocol()` |
 | `./v8` | `@midnightntwrk/ledger-v8` | Ledger 8 — do not import at runtime; use `loadLedger8Protocol()` |
 | `./v8/engine` | (own) | Ledger 8 execution engine — do not import at runtime; use `loadLedger8Engine()` |
 | `./v9/compact-runtime` | `@midnight-ntwrk/compact-runtime` | Compact contract runtime utilities for ledger 9 |
@@ -118,6 +118,17 @@ import type { Transaction } from '@midnightntwrk/midnight-js-protocol/v8';
 ```
 
 If the v8 module cannot be loaded (usually a broken or partial install), `loadLedger8Protocol()` rejects with `Ledger8RuntimeMissingError` (code `MIDNIGHT_JS_P_LEDGER8_RUNTIME_MISSING`) carrying the original error as `cause`. Its `subpath` field is `'/v8'`, naming which chunk failed. The failed load is not memoised — the next call retries.
+
+**Ledger 9 works the same way.** It stopped being the current era when ledger 10 was bound, so it is a RETAINED era and its WASM is lazily loaded too:
+
+```typescript
+import { loadLedger9Protocol } from '@midnightntwrk/midnight-js-protocol';
+
+const v9 = await loadLedger9Protocol();
+const transaction = v9.Transaction.deserialize(rawTransaction);
+```
+
+The failure mode mirrors ledger 8's: `Ledger9RuntimeMissingError` (code `MIDNIGHT_JS_P_LEDGER9_RUNTIME_MISSING`), `subpath` `'/v9'`, not memoised. Type-only imports of `./v9` stay allowed, and only the CURRENT era (ledger 10) is linked eagerly — `dist-laziness.test.ts` holds that for every retained era.
 
 ## Running Contracts on the Ledger 8 Engine
 

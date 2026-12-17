@@ -48,6 +48,7 @@ import { Option } from 'effect';
 import {
   BlankVerifierKeySlotError,
   EraMismatchError,
+  type EraMismatchReason,
   LEDGER8_CONSTRUCTOR_ENTRY_POINT,
   Ledger8AmbiguousEntryPointError,
   Ledger8CallUnsupportedError,
@@ -331,8 +332,18 @@ const snapshotEntryPoint = (
   return matches[0];
 };
 
+// Which refusal a verifier-key mismatch is, by the era that wrote the state. Ledger 8 has no row on
+// purpose: on its own era's state a mismatch says nothing about eras, only that the artifacts are
+// the wrong ones, so the original cause is what the caller needs. A post-fork state is the opposite
+// -- the keys in it were put there by a later toolchain, and no retry with these artifacts helps.
+const SNAPSHOT_KEY_REFUSAL: Readonly<Partial<Record<LedgerEra, EraMismatchReason>>> = {
+  v9: 'ledger8-artifact-on-ledger9-contract',
+  v10: 'ledger8-artifact-on-ledger10-contract'
+};
+
 // The local verifier key against the chain's slot, before proving (see VerificationPath). A
-// mismatch on a ledger 9 envelope is `'ledger8-artifact-on-ledger9-contract'`, cause on `cause`.
+// mismatch on a post-fork envelope is the `SNAPSHOT_KEY_REFUSAL` row for the state's era, cause on
+// `cause`.
 export const assertSnapshotVerifierKey = (
   snapshot: Ledger8Snapshot,
   circuitId: string,
@@ -343,11 +354,10 @@ export const assertSnapshotVerifierKey = (
   try {
     assertVerifierKeyMatches(localVerifierKey, entryPoint?.verifierKey, circuitId);
   } catch (cause) {
-    // On a ledger 9 state a mismatch means ledger 9 artifacts deployed it, so no retry helps. A
-    // blank slot is not an era statement and is left alone.
-    // eslint-disable-next-line no-restricted-syntax -- names one known mismatch; every other case rethrows the original cause
-    if (snapshot.stateEra === 'v9' && cause instanceof VerifierKeyMismatchError) {
-      throw new EraMismatchError('ledger8-artifact-on-ledger9-contract', {
+    // A blank slot is not an era statement and is left alone: it raises another error entirely.
+    const reason = SNAPSHOT_KEY_REFUSAL[snapshot.stateEra];
+    if (reason !== undefined && cause instanceof VerifierKeyMismatchError) {
+      throw new EraMismatchError(reason, {
         detail: `Contract address: ${contractAddress}.`,
         contractAddress,
         cause
@@ -569,12 +579,16 @@ export const composeLedger8Call = async <TState>(
   // Imported, not taken off `engine`: these are named by the era they WRITE and read era-neutral
   // entry points, so neither is ledger 8's to own. Reaching them through the v8 engine would also
   // make a ledger 9 artifact load ledger 8 to call one (#1872).
-  const registeredOperationsByHead: Record<LedgerEra, () => Uint8Array> = {
-    v8: () => snapshot.state.raw,
+  //
+  // `Promise<Uint8Array>` for every row, not only the ones that await: ledger 9 loads its runtime on
+  // first use, so its builder is async, and a `Record` mixing sync and async rows would let a future
+  // era be added without the caller awaiting it.
+  const registeredOperationsByHead: Record<LedgerEra, () => Promise<Uint8Array>> = {
+    v8: () => Promise.resolve(snapshot.state.raw),
     v9: () => reexpressOperationsForLedger9(snapshot.decoded.entryPoints),
-    v10: () => reexpressOperationsForLedger10(snapshot.decoded.entryPoints)
+    v10: () => Promise.resolve(reexpressOperationsForLedger10(snapshot.decoded.entryPoints))
   };
-  const registeredOperations = registeredOperationsByHead[head]();
+  const registeredOperations = await registeredOperationsByHead[head]();
 
   // Routed by head for the same reason the registry above is: the offer must be written by the
   // ledger that will read it. Ledger 10 renamed the preimage marker (`proof-preimage[v2]`), so an

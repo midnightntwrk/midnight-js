@@ -36,6 +36,7 @@ import {
   type ComposeCallOptions,
   ComposeFailedError,
   ComposeOptionError,
+  type LedgerEra,
   type LedgerEraFacade,
   loadLedger8Protocol,
   loadLedgerEra
@@ -985,6 +986,46 @@ describe('the ledger 8 native pipeline (previous-toolchain contract, pre-fork he
       expect((caught as Ledger8AmbiguousEntryPointError).circuitId).toBe(CIRCUIT_ID);
       expect((caught as Ledger8AmbiguousEntryPointError).matchCount).toBe(2);
       expect((caught as Ledger8AmbiguousEntryPointError).contractAddress).toBe(recording.contractAddress);
+    });
+
+    // The state era is what says whose artifacts deployed the contract, so the refusal has to be
+    // keyed on it. Derived from the real snapshot with the one field overridden, the same idiom the
+    // ambiguity case above uses -- there is no committed ledger 10 envelope for this contract.
+    const snapshotOfStateEra = async (stateEra: LedgerEra): Promise<Ledger8Snapshot> => ({
+      ...(await snapshotFor(v6Envelope)),
+      stateEra
+    });
+    const WRONG_LOCAL_KEY = Uint8Array.from([0x01, 0x02, 0x03]);
+
+    it.each([
+      ['v9', 'ledger8-artifact-on-ledger9-contract'],
+      ['v10', 'ledger8-artifact-on-ledger10-contract']
+    ] as const)(
+      'names the state era when a %s state holds a key these ledger 8 artifacts do not carry',
+      async (stateEra, reason) => {
+        const snapshot = await snapshotOfStateEra(stateEra);
+
+        let caught: unknown;
+        try {
+          assertSnapshotVerifierKey(snapshot, CIRCUIT_ID, WRONG_LOCAL_KEY, recording.contractAddress);
+        } catch (error) {
+          caught = error;
+        }
+
+        expect(caught).toBeInstanceOf(EraMismatchError);
+        expect((caught as EraMismatchError).reason).toBe(reason);
+        expect((caught as EraMismatchError).contractAddress).toBe(recording.contractAddress);
+        // The key mismatch stays reachable underneath, which is what tells a caller WHICH key failed.
+        expect((caught as EraMismatchError).cause).toBeInstanceOf(VerifierKeyMismatchError);
+      }
+    );
+
+    it('leaves a mismatch on a ledger 8 state as the bare key mismatch, because that says nothing about eras', async () => {
+      const snapshot = await snapshotOfStateEra('v8');
+
+      expect(() => assertSnapshotVerifierKey(snapshot, CIRCUIT_ID, WRONG_LOCAL_KEY, recording.contractAddress)).toThrow(
+        VerifierKeyMismatchError
+      );
     });
   });
 

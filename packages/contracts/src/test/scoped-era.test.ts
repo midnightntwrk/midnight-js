@@ -38,7 +38,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EraMismatchError, NetworkVersionReadFailedError } from '../errors';
 import { resolveArtifactEra } from '../internal/era';
-import { assertScopeAdmitsLedger8Call, scopedTransaction, TransactionContextImpl } from '../internal/transaction';
+import {
+  assertScopeAdmitsLedger8Call,
+  scopedTransaction,
+  ScopeEra,
+  TransactionContextImpl,
+  TypeId
+} from '../internal/transaction';
 import { submitCallTx } from '../submit-call-tx';
 import { submitLedger9Payload } from '../submit-tx';
 import { withContractScopedTransaction, withLedger9ContractScopedTransaction } from '../transaction';
@@ -283,6 +289,61 @@ describe('per-scope era resolution', () => {
     expect(body).not.toHaveBeenCalled();
     expect(createLedger9UnprovenCallTx).not.toHaveBeenCalled();
     expect(submitLedger9Payload).not.toHaveBeenCalled();
+  });
+
+  // A ledger 9 scope RUNS on a ledger 10 head: its calls execute on ledger 9 and are composed by
+  // the head, which is what keeps a ledger 9 contract working across the fork (#1872). What is
+  // still refused is a ledger 10 scope CONTEXT, which no scope produces.
+  describe('a scope on a LEDGER 10 head', () => {
+    const LEDGER10_PROTOCOL_VERSION = 3_000_000;
+
+    const onLedger10Head = (): void => {
+      providers.publicDataProvider.queryLatestProtocolVersion = vi.fn().mockResolvedValue(LEDGER10_PROTOCOL_VERSION);
+    };
+
+    it.each([
+      ['withContractScopedTransaction', (body: () => Promise<void>) => withContractScopedTransaction(providers, body)],
+      [
+        'withLedger9ContractScopedTransaction',
+        (body: () => Promise<void>) => withLedger9ContractScopedTransaction(providers, body)
+      ]
+    ])('runs %s rather than refusing it', async (_name, act) => {
+      onLedger10Head();
+      const body = vi.fn(async () => undefined);
+
+      // The scope runs the body and then refuses for the ORDINARY reason -- no calls were made --
+      // which is the pre-fork behaviour. An era refusal would never have reached the body.
+      const error = await act(body).catch((e: unknown) => e);
+
+      expect(body).toHaveBeenCalledTimes(1);
+      expect(error).toBeInstanceOf(InvalidArgumentError);
+      expect(error).toHaveProperty('message', 'No calls were submitted.');
+    });
+
+    it('acquires the ledger 10 era for the scope, not ledger 9', async () => {
+      onLedger10Head();
+
+      await withContractScopedTransaction(providers, async () => undefined).catch(() => undefined);
+
+      expect(eraLoadSlot.acquired).toEqual(['v10']);
+    });
+
+    it('still refuses a ledger 10 scope CONTEXT, which no scope produces', async () => {
+      onLedger10Head();
+      // Carries the context BRAND as well as the era: `readScopeEra` answers `undefined` for a
+      // plain object, which would read as options rather than as a context.
+      const ledger10Context = { [TypeId]: TypeId, [ScopeEra]: 'v10' } as unknown as Parameters<
+        typeof withContractScopedTransaction
+      >[2];
+
+      const caught = await withContractScopedTransaction(providers, async () => undefined, ledger10Context).catch(
+        (error: unknown) => error
+      );
+
+      expect(caught).toBeInstanceOf(EraMismatchError);
+      expect((caught as EraMismatchError).reason).toBe('ledger10-scopes-unsupported');
+      expect(hasErrorCode(caught, CONTRACTS_ERROR_CODES.ERA_MISMATCH)).toBe(true);
+    });
   });
 
   it('refuses a ledger 9 scope on a PRE-FORK head WITHOUT acquiring that era, and still refuses when the acquisition would fail', async () => {

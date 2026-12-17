@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import * as ledgerV9 from '@midnightntwrk/ledger-v9';
+import type * as LedgerV9 from '@midnightntwrk/ledger-v9';
 
 import { ComposeFailedError, ComposeOptionError, NO_CIRCUIT } from '../../errors';
 import { assembleCallPrototype } from '../shared/assemble-call';
@@ -27,11 +27,12 @@ import type {
 } from '../shared/compose-types';
 import { aggregateUnshieldedOffers } from '../shared/unshielded';
 import { entryPointName, resolveVerifierKeyRegistrations } from '../shared/verifier-keys';
+import type { Ledger9Protocol } from './load';
 
 // A rejected state is an option error; see ComposeRefusalOrder.
-const readContractState = (raw: Uint8Array): ledgerV9.ContractState => {
+const readContractState = (raw: Uint8Array, v9: Ledger9Protocol): LedgerV9.ContractState => {
   try {
-    return ledgerV9.ContractState.deserialize(raw);
+    return v9.ContractState.deserialize(raw);
   } catch (cause) {
     throw new ComposeOptionError('v9', 'contractStateBytes', cause);
   }
@@ -40,30 +41,31 @@ const readContractState = (raw: Uint8Array): ledgerV9.ContractState => {
 // An absent offer stays absent; unreadable bytes are an option error.
 const readZswapOffer = (
   raw: Uint8Array | undefined,
-  option: 'zswapOffer' | 'guaranteedZswapOfferBytes'
-): ledgerV9.UnprovenOffer | undefined => {
+  option: 'zswapOffer' | 'guaranteedZswapOfferBytes',
+  v9: Ledger9Protocol
+): LedgerV9.UnprovenOffer | undefined => {
   if (raw === undefined) {
     return undefined;
   }
   try {
-    return ledgerV9.ZswapOffer.deserialize('pre-proof', raw);
+    return v9.ZswapOffer.deserialize('pre-proof', raw);
   } catch (cause) {
     throw new ComposeOptionError('v9', option, cause);
   }
 };
 
 // Never proves: returns the UNPROVEN serialization. Refusals: see ComposeRefusalOrder.
-export const composeLedger9CallTx = (options: ComposeCallOptions): ComposeCallResultPojo => {
+export const composeLedger9CallTx = (options: ComposeCallOptions, v9: Ledger9Protocol): ComposeCallResultPojo => {
   const { calls, networkId, ttl, zswapOffer } = options;
   assertComposeEnvelope(options, 'v9');
   if (calls.length === 0) {
     throw new ComposeFailedError('v9', 'call-empty', NO_CIRCUIT);
   }
 
-  let intent = ledgerV9.Intent.new(ttl);
+  let intent = v9.Intent.new(ttl);
   const partitions: PartitionedCallTranscript[] = [];
   for (const call of calls) {
-    const { prototype, partition } = assembleCallPrototype(ledgerV9, {
+    const { prototype, partition } = assembleCallPrototype(v9, {
       circuitId: call.circuitId,
       contractAddress: call.contractAddress,
       transcript: call.transcript,
@@ -72,7 +74,7 @@ export const composeLedger9CallTx = (options: ComposeCallOptions): ComposeCallRe
       output: call.output,
       communicationCommitmentRandomness: call.communicationCommitmentRandomness,
       ledgerParametersBytes: call.ledgerParametersBytes,
-      operations: readContractState(call.contractStateBytes),
+      operations: readContractState(call.contractStateBytes, v9),
       stage: 'call-operation',
       version: 'v9'
     });
@@ -84,13 +86,13 @@ export const composeLedger9CallTx = (options: ComposeCallOptions): ComposeCallRe
   // them -- see ComposeRefusalOrder.
   const unshielded = aggregateUnshieldedOffers(
     intent.actions
-      .filter((action) => action instanceof ledgerV9.ContractCall)
+      .filter((action) => action instanceof v9.ContractCall)
       .map((call) => ({
         circuitId: entryPointName(call.entryPoint),
         guaranteed: call.guaranteedTranscript,
         fallible: call.fallibleTranscript
       })),
-    ledgerV9,
+    v9,
     'v9'
   );
   if (unshielded.guaranteed !== undefined) {
@@ -102,26 +104,27 @@ export const composeLedger9CallTx = (options: ComposeCallOptions): ComposeCallRe
 
   // Last, after the payout, so both eras refuse in one order; see ComposeRefusalOrder.
   const offers = zswapOffer?.(partitions);
-  const guaranteedOffer = readZswapOffer(offers?.guaranteedBytes, 'zswapOffer');
-  const fallibleOffer = readZswapOffer(offers?.fallibleBytes, 'zswapOffer');
+  const guaranteedOffer = readZswapOffer(offers?.guaranteedBytes, 'zswapOffer', v9);
+  const fallibleOffer = readZswapOffer(offers?.fallibleBytes, 'zswapOffer', v9);
 
   return {
-    txBytes: ledgerV9.Transaction.fromPartsRandomized(networkId, guaranteedOffer, fallibleOffer, intent).serialize(),
+    txBytes: v9.Transaction.fromPartsRandomized(networkId, guaranteedOffer, fallibleOffer, intent).serialize(),
     partitions
   };
 };
 
 // Registers against the map resolveVerifierKeyRegistrations validated; see VerifierKeys.
 const registerVerifierKeys = (
-  contractState: ledgerV9.ContractState,
-  verifierKeys: ReadonlyMap<string, Uint8Array>
+  contractState: LedgerV9.ContractState,
+  verifierKeys: ReadonlyMap<string, Uint8Array>,
+  v9: Ledger9Protocol
 ): void => {
   for (const { entryPoint, circuitId, verifierKey } of resolveVerifierKeyRegistrations(
     contractState.operations(),
     verifierKeys,
     'v9'
   )) {
-    const operation = new ledgerV9.ContractOperation();
+    const operation = new v9.ContractOperation();
     try {
       operation.verifierKey = verifierKey;
     } catch (cause) {
@@ -132,7 +135,7 @@ const registerVerifierKeys = (
 };
 
 // Refuses a blank-keyed entry point when no key map was supplied; see VerifierKeys.
-const assertStateCarriesKeys = (contractState: ledgerV9.ContractState): void => {
+const assertStateCarriesKeys = (contractState: LedgerV9.ContractState): void => {
   for (const entryPoint of contractState.operations()) {
     // `?.` is deliberate here, unlike in `../shared/contract-state.ts`, and so
     // is raising the OPTION error rather than the `'deploy-verifier-key'` stage
@@ -145,23 +148,23 @@ const assertStateCarriesKeys = (contractState: ledgerV9.ContractState): void => 
 
 // Never proves. Without `verifierKeys` the state is deployed as given, which assertStateCarriesKeys
 // checks. See VerifierKeys.
-export const composeLedger9DeployTx = (options: ComposeDeployOptions): DeployResultPojo => {
+export const composeLedger9DeployTx = (options: ComposeDeployOptions, v9: Ledger9Protocol): DeployResultPojo => {
   const { contractStateBytes, verifierKeys, networkId, ttl, guaranteedZswapOfferBytes } = options;
   assertComposeEnvelope(options, 'v9');
 
-  const guaranteedOffer = readZswapOffer(guaranteedZswapOfferBytes, 'guaranteedZswapOfferBytes');
-  const state = readContractState(contractStateBytes);
+  const guaranteedOffer = readZswapOffer(guaranteedZswapOfferBytes, 'guaranteedZswapOfferBytes', v9);
+  const state = readContractState(contractStateBytes, v9);
   if (verifierKeys === undefined) {
     assertStateCarriesKeys(state);
   } else {
-    registerVerifierKeys(state, verifierKeys);
+    registerVerifierKeys(state, verifierKeys, v9);
   }
 
-  const deploy = new ledgerV9.ContractDeploy(state);
-  const intent = ledgerV9.Intent.new(ttl).addDeploy(deploy);
+  const deploy = new v9.ContractDeploy(state);
+  const intent = v9.Intent.new(ttl).addDeploy(deploy);
 
   return {
-    txBytes: ledgerV9.Transaction.fromParts(networkId, guaranteedOffer, undefined, intent).serialize(),
+    txBytes: v9.Transaction.fromParts(networkId, guaranteedOffer, undefined, intent).serialize(),
     contractAddress: deploy.address,
     initialContractStateBytes: deploy.initialState.serialize()
   };

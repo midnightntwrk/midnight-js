@@ -73,7 +73,9 @@ export const makeCalleeStateResolver = (
       if (resolved === null) {
         return undefined;
       }
-      const { zswapChainState, contractState } = decodeLedger9PublicStates(resolved, address, 'makeCalleeStateResolver');
+      const {
+        states: { zswapChainState, contractState }
+      } = await decodeLedger9PublicStates(resolved, address, 'makeCalleeStateResolver');
       resolvedStates.set(key, { contractState, zswapChainState });
       return contractState;
     }

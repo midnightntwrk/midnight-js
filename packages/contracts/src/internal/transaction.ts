@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
+import { InvalidArgumentError, InvariantViolationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import {
   type CoinPublicKey,
   type ContractAddress,
@@ -22,16 +22,19 @@ import {
 } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
 import { ChargedState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { Transaction as Ledger10Transaction } from '@midnightntwrk/midnight-js-protocol/v10';
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type AnyProvableCircuitId,
+  type Ledger9FinalizedTxData,
+  type Ledger10FinalizedTxData,
   LedgerTransaction,
   type LoggerProvider,
   type PrivateStateId,
   type PublicStatesRead,
   SerializedContractState,
-  SucceedEntirely
-} from '@midnightntwrk/midnight-js-types';
+  SucceedEntirely,
+  type UnprovenTx} from '@midnightntwrk/midnight-js-types';
 import { assertNever } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9CallResult } from '../call';
@@ -41,7 +44,7 @@ import {
   ScopedTransactionIdentityMismatchError,
   TxFailedError
 } from '../errors';
-import { type Ledger9PayloadSubmitOptions, submitLedger9Payload } from '../submit-tx';
+import { type Ledger9PayloadSubmitOptions, submitLedger9Payload, submitLedger10Payload } from '../submit-tx';
 import type * as Transaction from '../transaction';
 import { type Ledger9FinalizedCallTxData, type Ledger9UnsubmittedCallTxData } from '../tx-model';
 import { type BreadcrumbSink, emitHeadResolution } from './breadcrumbs';
@@ -49,6 +52,7 @@ import {
   acquireHeadEra,
   type HeadEraReading,
   type HeadVersionSource,
+  type Ledger9ComposeTarget,
   type Ledger9ContractStates,
   type Ledger9PublicStates,
   readHeadEra,
@@ -76,6 +80,8 @@ export interface CachedStateIdentity {
 export interface CachedStatesWithIdentity<PS> {
   readonly identity: CachedStateIdentity;
   readonly states: Ledger9ContractStates<PS> | Ledger9PublicStates;
+  /** Cached WITH the states: a hit that lost it would compose the call for the wrong era. */
+  readonly composeTarget: Ledger9ComposeTarget;
   /** The public states as read, as bytes. Its contract state is the one the scope started from. */
   readonly read: PublicStatesRead;
   // The block the first read pinned; every later call in the scope reuses it, so the whole scope is
@@ -86,6 +92,7 @@ export interface CachedStatesWithIdentity<PS> {
 /** @internal The states pinned to a block within a scoped transaction. */
 export interface PinnedContractStates<PS> {
   readonly states: Ledger9ContractStates<PS> | Ledger9PublicStates;
+  readonly composeTarget: Ledger9ComposeTarget;
   readonly blockHash: string;
 }
 
@@ -108,6 +115,7 @@ export const ScopeEra = Symbol.for('@midnight-ntwrk/midnight-js#Transaction/Scop
 export interface ScopeStateCache<C extends Contract.Any> {
   readonly [CacheStates]: (
     states: Ledger9ContractStates<Contract.PrivateState<C>> | Ledger9PublicStates,
+    composeTarget: Ledger9ComposeTarget,
     read: PublicStatesRead,
     identity: CachedStateIdentity,
     blockHash: string
@@ -139,6 +147,84 @@ export const scopeStateCacheOf = <C extends Contract.Any, PCK extends Contract.P
   return context;
 };
 
+// Merged in the era the HEAD is on, which is the era both handles already carry: a ledger 9 scope
+// on a ledger 10 head composes each of its calls as a v10 transaction (#1872), and v9's merger
+// cannot read those. `mergeUnprovenTransactions` is structural, so only the decode and the re-seal
+// are era-specific. Two handles of DIFFERENT eras are a bug in the scope, not a case to merge
+// across: one scope reads one head.
+const mergeUnprovenHandles = <PCK extends AnyProvableCircuitId>(
+  left: UnprovenTx,
+  right: UnprovenTx,
+  circuitId: PCK[]
+): Ledger9PayloadSubmitOptions<PCK> => {
+  if (left.era !== right.era) {
+    throw new InvariantViolationError(
+      `A contract-scoped transaction merged a '${left.era}' call with a '${right.era}' one. Every call in ` +
+        'one scope composes against the head the scope read once, so these cannot both be right.'
+    );
+  }
+  switch (left.era) {
+    case 'v9':
+      return {
+        unprovenTx: LedgerTransaction.seal(
+          'v9',
+          'Unproven',
+          mergeUnprovenTransactions(
+            left.deserialize({ v9: Ledger9Transaction }),
+            right.deserialize({ v9: Ledger9Transaction })
+          )
+        ),
+        circuitId
+      };
+    case 'v10':
+      return {
+        unprovenTx: LedgerTransaction.seal(
+          'v10',
+          'Unproven',
+          mergeUnprovenTransactions(
+            left.deserialize({ v10: Ledger10Transaction }),
+            right.deserialize({ v10: Ledger10Transaction })
+          )
+        ),
+        circuitId
+      };
+    case 'v8':
+      // Unreachable for the reason `submitScopedPayload` gives.
+      throw new InvariantViolationError(
+        'A contract-scoped transaction merged a v8 transaction, which no scope composes.'
+      );
+    default:
+      return assertNever(left.era, 'mergeUnprovenHandles');
+  }
+};
+
+/**
+ * Submits a scope's merged transaction through the submitter of the era it was composed in, and
+ * waits for its record.
+ *
+ * @internal
+ */
+const submitScopedPayload = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
+  providers: Ledger9ContractProviders<C, PCK>,
+  options: Ledger9PayloadSubmitOptions<PCK>
+): Promise<Ledger9FinalizedTxData | Ledger10FinalizedTxData> => {
+  const unprovenTx = options.unprovenTx;
+  switch (unprovenTx.era) {
+    case 'v9':
+      return submitLedger9Payload(providers, { ...options, unprovenTx });
+    case 'v10':
+      return submitLedger10Payload(providers, { ...options, unprovenTx });
+    case 'v8':
+      // Unreachable: a ledger 8 call is refused at the door with `ledger8-call-in-scope`, so a v8
+      // handle here means the scope accepted one. Reported as the internal fault it is.
+      throw new InvariantViolationError(
+        'A contract-scoped transaction holds a v8 transaction, which no scope composes.'
+      );
+    default:
+      return assertNever(unprovenTx.era, 'submitScopedPayload');
+  }
+};
+
 const mergeSubmitTxOptions = <PCK extends AnyProvableCircuitId>(
   current: Ledger9PayloadSubmitOptions<PCK> | undefined,
   next: Ledger9PayloadSubmitOptions<PCK>
@@ -151,17 +237,7 @@ const mergeSubmitTxOptions = <PCK extends AnyProvableCircuitId>(
       ...(Array.isArray(next.circuitId) ? next.circuitId! : [next.circuitId!])
     ]);
 
-  return {
-    unprovenTx: LedgerTransaction.seal(
-      'v9',
-      'Unproven',
-      mergeUnprovenTransactions(
-        current.unprovenTx.deserialize({ v9: Ledger9Transaction }),
-        next.unprovenTx.deserialize({ v9: Ledger9Transaction })
-      )
-    ),
-    circuitId: Array.from(circuitIds)
-  };
+  return mergeUnprovenHandles(current.unprovenTx, next.unprovenTx, Array.from(circuitIds));
 };
 
 /**
@@ -175,28 +251,59 @@ export const readScopeHead = async (pdp: HeadVersionSource, logger?: BreadcrumbS
   return reading;
 };
 
+/** @internal The scope FUNCTIONS, a narrower set than `ScopeEntryPoint`: only these take a head. */
+export type ScopeFunction =
+  | 'withLedger8ContractScopedTransaction'
+  | 'withLedger9ContractScopedTransaction'
+  | 'withContractScopedTransaction';
+
 /**
  * The refusal of a scope function bound to one ledger era, run on a head of another.
  *
  * @internal
  */
-export const scopeEraMismatch = (
-  entryPoint: 'withLedger8ContractScopedTransaction' | 'withLedger9ContractScopedTransaction' | 'withContractScopedTransaction',
-  head: LedgerEra
-): EraMismatchError =>
+export const scopeEraMismatch = (entryPoint: ScopeFunction, head: LedgerEra): EraMismatchError =>
   new EraMismatchError('scope-era-mismatch', { detail: `Function: ${entryPoint}. Network version: '${head}'.` });
+
+/**
+ * The refusal of any scope on a ledger 10 head or context.
+ *
+ * @internal
+ */
+export const ledger10ScopesUnsupported = (entryPoint: ScopeFunction): EraMismatchError =>
+  new EraMismatchError('ledger10-scopes-unsupported', { detail: `Function: ${entryPoint}.` });
+
+/**
+ * The refusal a scope function owes an era it cannot serve.
+ *
+ * Ledger 10 is told apart because the two remediations differ: for ledger 8 and ledger 9 ANOTHER
+ * scope function serves the era and the caller is pointed at it, while no scope function serves
+ * ledger 10 yet, so the same advice there would name the function that just refused.
+ *
+ * @internal
+ */
+export const scopeRefusal = (entryPoint: ScopeFunction, era: LedgerEra): EraMismatchError =>
+  // eslint-disable-next-line no-restricted-syntax -- names the one era no scope serves; every other era is pointed at the scope function that does
+  era === 'v10' ? ledger10ScopesUnsupported(entryPoint) : scopeEraMismatch(entryPoint, era);
 
 // The scope's ONE head read. KEEP THE REFUSAL HERE: before the body runs and before any era load,
 // and after the breadcrumb (ADR 0025; ForkCrossedRemediation "Why a scope function of one era is refused").
+//
+// A ledger 9 scope runs on a ledger 9 head AND on a ledger 10 one: its calls still execute on
+// ledger 9 and are composed by the head, exactly as a single call is (#1872). Only a ledger 8 head
+// is refused, and that refusal points at the ledger 8 scope function.
 export const resolveScopeEra = async (pdp: HeadVersionSource, logger?: BreadcrumbSink): Promise<ResolvedOperationEra> => {
   const reading = await readScopeHead(pdp, logger);
   // Refused from the reading alone, before any era is acquired.
-  // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 9 path refuses every other era
-  if (reading.head !== 'v9') {
-    throw scopeEraMismatch('withLedger9ContractScopedTransaction', reading.head);
+  switch (reading.head) {
+    case 'v9':
+    case 'v10':
+      return acquireHeadEra(reading);
+    case 'v8':
+      throw scopeRefusal('withLedger9ContractScopedTransaction', reading.head);
+    default:
+      return assertNever(reading.head, 'resolveScopeEra');
   }
-
-  return acquireHeadEra(reading);
 };
 
 /** @internal */
@@ -243,8 +350,13 @@ export class TransactionContextImpl<
     if (!this.cachedStates) {
       return undefined;
     }
-    const { read, states } = this.cachedStates;
-    return { ...read, contractState: SerializedContractState.fromBytes('v9', states.contractState.serialize()) };
+    const { read, states, composeTarget } = this.cachedStates;
+    // Dated by the COMPOSE target, not pinned to `'v9'`: the in-scope state is a ledger 9 object
+    // whichever era wrote the block (#1872), so its own class cannot say which era this read is of.
+    return {
+      ...read,
+      contractState: SerializedContractState.fromBytes(composeTarget.era, states.contractState.serialize())
+    };
   }
 
   [GetCurrentStatesForIdentity](
@@ -260,7 +372,11 @@ export class TransactionContextImpl<
         { contractAddress: identity.contractAddress, privateStateId: identity.privateStateId }
       );
     }
-    return { states: this.cachedStates.states, blockHash: this.cachedStates.blockHash };
+    return {
+      states: this.cachedStates.states,
+      composeTarget: this.cachedStates.composeTarget,
+      blockHash: this.cachedStates.blockHash
+    };
   }
 
   getLastUnsubmittedCallTxDataToTransact(): [Ledger9UnsubmittedCallTxData<C, PCK>, PrivateStateId?] | undefined {
@@ -275,7 +391,9 @@ export class TransactionContextImpl<
       throw new InvalidArgumentError('No calls were submitted.');
     }
     const { callTxData: unprovenCallTxData, privateStateTarget, circuitId } = current;
-    const finalizedTxData = await submitLedger9Payload(this.providers, this.submitTxOptions!);
+    // Routed by the merged handle's era, for the reason `mergeUnprovenHandles` gives: on a ledger
+    // 10 head the scope's transaction IS a v10 one, and the ledger 9 submitter refuses it by design.
+    const finalizedTxData = await submitScopedPayload(this.providers, this.submitTxOptions!);
     if (finalizedTxData.status !== SucceedEntirely) {
       throw new TxFailedError('call', finalizedTxData, {
         circuitId: this.submitTxOptions!.circuitId ?? circuitId,
@@ -301,11 +419,12 @@ export class TransactionContextImpl<
 
   [CacheStates](
     states: Ledger9ContractStates<Contract.PrivateState<C>> | Ledger9PublicStates,
+    composeTarget: Ledger9ComposeTarget,
     read: PublicStatesRead,
     identity: CachedStateIdentity,
     blockHash: string
   ): void {
-    this.cachedStates = { states, read, identity, blockHash };
+    this.cachedStates = { states, composeTarget, read, identity, blockHash };
   }
 
   [MergeUnsubmittedCallTxData](circuitId: PCK, callData: Ledger9UnsubmittedCallTxData<C, PCK>, privateStateTarget?: PrivateStateTarget): void {
@@ -335,6 +454,7 @@ export class TransactionContextImpl<
     // stays pinned to the block its states were first read at.
     this[CacheStates](
       { contractState, zswapChainState, ledgerParameters, privateState },
+      this.cachedStates.composeTarget,
       this.cachedStates.read,
       this.cachedStates.identity,
       this.cachedStates.blockHash
@@ -617,7 +737,7 @@ export const scopedTransaction = async <
   providers: Ledger9ContractProviders<C, PCK>,
   fn: (txCtx: Transaction.Ledger9TransactionContext<C, PCK>) => Promise<void>,
   txCtxOrOptions?: Transaction.Ledger9TransactionContext<C, PCK> | Transaction.ScopedTransactionOptions,
-  ledger9Reading?: HeadEraReading & { readonly head: 'v9' }
+  ledger9Reading?: HeadEraReading & { readonly head: 'v9' | 'v10' }
 ): Promise<Ledger9FinalizedCallTxData<C, PCK>> => {
   // DISCRIMINATED, not assumed to be options: a JavaScript caller may still pass a scope context
   // here (see ForkCrossedRemediation "Why a ledger 8 call cannot join a ledger 9 scope").
@@ -626,7 +746,10 @@ export const scopedTransaction = async <
     case 'v8':
       throw scopeEraMismatch('withLedger9ContractScopedTransaction', 'v8');
     case 'v10':
-      throw scopeEraMismatch('withLedger9ContractScopedTransaction', 'v10');
+      // A ledger 10 scope CONTEXT, not a ledger 10 head: there is no ledger 10 scope implementation
+      // to have produced one, and a ledger 9 scope cannot adopt it. The head case is admitted by
+      // `resolveScopeEra` above.
+      throw ledger10ScopesUnsupported('withLedger9ContractScopedTransaction');
     case 'unrecognised':
       throw unrecognisedScopeContext('withLedger9ContractScopedTransaction');
     case 'v9':

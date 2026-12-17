@@ -48,6 +48,9 @@ describe('TransactionContextImpl identity validation', () => {
   const MOCK_BLOCK_HASH = '00'.repeat(32);
 
   const MOCK_READ = publicStatesReadStub('v9');
+  // Every cached read here is a pre-fork one: states and head are both v9, which is the pairing
+  // these identity tests are about. The v9-on-v10 pairing is covered by the e2e fork lane.
+  const MOCK_COMPOSE_TARGET = { era: 'v9', ledgerParametersBytes: new Uint8Array([1, 2, 3]) } as const;
 
   const createMockStates = (): Ledger9ContractStates<AnyPrivateState> => ({
     contractState: createMockContractState(),
@@ -85,7 +88,7 @@ describe('TransactionContextImpl identity validation', () => {
       const identity: CachedStateIdentity = { contractAddress, privateStateId };
       const mockStates = createMockStates();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       const result = txCtx[GetCurrentStatesForIdentity](identity);
 
       expect(result?.states).toBe(mockStates);
@@ -100,7 +103,7 @@ describe('TransactionContextImpl identity validation', () => {
       const requestedIdentity: CachedStateIdentity = { contractAddress: contractAddress2, privateStateId };
       const mockStates = createMockStates();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
 
       expect(() => txCtx[GetCurrentStatesForIdentity](requestedIdentity)).toThrow(
         ScopedTransactionIdentityMismatchError
@@ -115,7 +118,7 @@ describe('TransactionContextImpl identity validation', () => {
       const requestedIdentity: CachedStateIdentity = { contractAddress, privateStateId: privateStateId2 };
       const mockStates = createMockStates();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
 
       expect(() => txCtx[GetCurrentStatesForIdentity](requestedIdentity)).toThrow(
         ScopedTransactionIdentityMismatchError
@@ -129,7 +132,7 @@ describe('TransactionContextImpl identity validation', () => {
       const requestedIdentity: CachedStateIdentity = { contractAddress };
       const mockStates = createMockStates();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
 
       expect(() => txCtx[GetCurrentStatesForIdentity](requestedIdentity)).toThrow(
         ScopedTransactionIdentityMismatchError
@@ -145,7 +148,7 @@ describe('TransactionContextImpl identity validation', () => {
       const requestedIdentity: CachedStateIdentity = { contractAddress: contractAddress2, privateStateId: privateStateId2 };
       const mockStates = createMockStates();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
 
       try {
         txCtx[GetCurrentStatesForIdentity](requestedIdentity);
@@ -166,7 +169,7 @@ describe('TransactionContextImpl identity validation', () => {
       const identity: CachedStateIdentity = { contractAddress, privateStateId };
       const mockStates = createMockStates();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
 
       const result1 = txCtx[GetCurrentStatesForIdentity](identity);
       const result2 = txCtx[GetCurrentStatesForIdentity](identity);
@@ -180,7 +183,7 @@ describe('TransactionContextImpl identity validation', () => {
       const identity: CachedStateIdentity = { contractAddress };
       const mockStates = createMockPublicStates();
 
-      txCtx[CacheStates]({ ...mockStates, privateState: undefined }, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates]({ ...mockStates, privateState: undefined }, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       const result = txCtx[GetCurrentStatesForIdentity](identity);
 
       expect(result?.states).toEqual({ ...mockStates, privateState: undefined });
@@ -192,7 +195,7 @@ describe('TransactionContextImpl identity validation', () => {
       const requestedIdentity: CachedStateIdentity = { contractAddress, privateStateId: 'some-id' as PrivateStateId };
       const mockStates = createMockPublicStates();
 
-      txCtx[CacheStates]({ ...mockStates, privateState: undefined }, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates]({ ...mockStates, privateState: undefined }, MOCK_COMPOSE_TARGET, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
 
       expect(() => txCtx[GetCurrentStatesForIdentity](requestedIdentity)).toThrow(
         ScopedTransactionIdentityMismatchError
@@ -214,7 +217,7 @@ describe('TransactionContextImpl identity validation', () => {
 
     it('returns the cached public states as bytes, without the private state', () => {
       const contractState = new ContractState();
-      txCtx[CacheStates]({ ...createMockStates(), contractState }, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates]({ ...createMockStates(), contractState }, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
 
       const result = txCtx.getCurrentStates();
 
@@ -231,7 +234,7 @@ describe('TransactionContextImpl identity validation', () => {
       const contractState = new ContractState();
       contractState.data = new ChargedState(StateValue.newArray());
       const before = contractState.serialize();
-      txCtx[CacheStates]({ ...createMockStates(), contractState }, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates]({ ...createMockStates(), contractState }, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
 
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', createMockUnprovenCallTxData());
       const running = txCtx[GetCurrentStatesForIdentity](identity)?.states.contractState;
@@ -282,7 +285,7 @@ describe('TransactionContextImpl identity validation', () => {
       const mockStates = createMockStates();
       const mockCallData = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData, { contractAddress, privateStateId });
 
       const result = txCtx[GetCurrentStatesForIdentity](identity)?.states as Ledger9ContractStates<AnyPrivateState>;
@@ -299,7 +302,7 @@ describe('TransactionContextImpl identity validation', () => {
       const mockCallData1 = createMockUnprovenCallTxData();
       const mockCallData2 = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData1, { contractAddress, privateStateId });
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData2, { contractAddress, privateStateId });
 
@@ -317,7 +320,7 @@ describe('TransactionContextImpl identity validation', () => {
       const originalLedgerParameters = mockStates.ledgerParameters;
       const mockCallData = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData, { contractAddress, privateStateId });
 
       const result = txCtx[GetCurrentStatesForIdentity](identity)?.states as Ledger9ContractStates<AnyPrivateState>;
@@ -334,7 +337,7 @@ describe('TransactionContextImpl identity validation', () => {
       const mockCallData1 = createMockUnprovenCallTxData();
       const mockCallData2 = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData1, { contractAddress, privateStateId });
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData2, { contractAddress, privateStateId });
 
@@ -351,7 +354,7 @@ describe('TransactionContextImpl identity validation', () => {
       const originalZswapChainState = mockStates.zswapChainState;
       const mockCallData = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData, { contractAddress, privateStateId });
 
       const result = txCtx[GetCurrentStatesForIdentity](identity)?.states as Ledger9ContractStates<AnyPrivateState>;
@@ -368,7 +371,7 @@ describe('TransactionContextImpl identity validation', () => {
       const mockCallData1 = createMockUnprovenCallTxData();
       const mockCallData2 = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData1, { contractAddress, privateStateId });
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData2, { contractAddress, privateStateId });
 
@@ -386,7 +389,7 @@ describe('TransactionContextImpl identity validation', () => {
       const mockStates = createMockStates();
       const mockCallData = createMockUnprovenCallTxData();
 
-      txCtx[CacheStates](mockStates, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
+      txCtx[CacheStates](mockStates, MOCK_COMPOSE_TARGET, MOCK_READ, cachedIdentity, MOCK_BLOCK_HASH);
       txCtx[MergeUnsubmittedCallTxData]('testCircuit', mockCallData, { contractAddress: contractAddress1, privateStateId });
 
       expect(() => txCtx[GetCurrentStatesForIdentity](differentIdentity)).toThrow(

@@ -89,10 +89,12 @@ describe('the era and verification-path errors a caller has to catch are reachab
       'ledger8-maintenance-on-ledger10-network': 'recompile-and-maintain',
       'ledger9-maintenance-on-ledger10-network': 'recompile-and-maintain',
       'ledger8-artifact-on-ledger9-contract': 'pass-ledger9-artifacts',
+      'ledger8-artifact-on-ledger10-contract': 'pass-ledger10-artifacts',
       'ledger8-contract-state-unsupported': 'upgrade-indexer',
       'newer-contract-state-unsupported': 'use-an-operation-of-the-state-era',
       'older-contract-state-unsupported': 'recompile-for-the-state-era',
       'scope-era-mismatch': 'use-the-routing-scope',
+      'ledger10-scopes-unsupported': 'submit-each-call-on-its-own',
       'ledger8-call-in-scope': 'call-outside-scope',
       'contract-era-unsupported': 'use-an-era-routing-function',
       'unrecognised-result-era': 'carry-the-era'

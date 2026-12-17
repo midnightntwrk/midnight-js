@@ -27,6 +27,7 @@ import {
   UnknownLedgerEraError
 } from '../errors';
 import { loadLedger8Protocol } from '../lib/v8/load';
+import { loadLedger9Protocol } from '../lib/v9/load';
 import {
   deserializeTransactionAtStage,
   isFrameworkLedgerTransaction,
@@ -255,6 +256,13 @@ describe('deserializeTransactionAtStage', () => {
 });
 
 describe('isFrameworkLedgerTransaction', () => {
+  // Ledger 9 is a RETAINED era now, so its module is loaded on demand and the check below answers
+  // `'ledger9-not-loaded'` until it is. Loaded here EXPLICITLY rather than relying on an earlier
+  // test having done it: that ordering is exactly what the fresh-graph suite at the end asserts.
+  beforeAll(async () => {
+    await loadLedger9Protocol();
+  });
+
   it('recognises a v9 transaction built by the framework ledger as its own', () => {
     const tx = Transaction.fromParts(NETWORK_ID);
 
@@ -296,6 +304,30 @@ describe('isFrameworkLedgerTransaction', () => {
       isFrameworkLedgerTransaction('v8', value),
       isFrameworkLedgerTransaction('v10', value)
     ]).toEqual(['not-a-transaction', 'not-a-transaction', 'not-a-transaction']);
+  });
+
+  // The lazily loaded eras' branches, each in a module graph where nothing has loaded that era yet.
+  describe('for v9, in a fresh module graph', () => {
+    let freshIsFrameworkLedgerTransaction: typeof isFrameworkLedgerTransaction;
+    let freshLoadLedger9Protocol: typeof loadLedger9Protocol;
+
+    beforeEach(async () => {
+      vi.resetModules();
+      ({ isFrameworkLedgerTransaction: freshIsFrameworkLedgerTransaction } = await import('../transaction'));
+      ({ loadLedger9Protocol: freshLoadLedger9Protocol } = await import('../lib/v9/load'));
+    });
+
+    // The answer a RETAINED era owes before its ledger exists in this process: not `'own'`, which
+    // would be a guess, and not `'foreign-instance'`, which would blame the caller's value.
+    it('answers ledger9-not-loaded before loadLedger9Protocol() has resolved', () => {
+      expect(freshIsFrameworkLedgerTransaction('v9', Transaction.fromParts(NETWORK_ID))).toBe('ledger9-not-loaded');
+    });
+
+    it('recognises a transaction from the loaded v9 module as its own once it has', async () => {
+      const v9 = await freshLoadLedger9Protocol();
+
+      expect(freshIsFrameworkLedgerTransaction('v9', v9.Transaction.fromParts(NETWORK_ID))).toBe('own');
+    });
   });
 
   describe('for v8, in a fresh module graph', () => {
