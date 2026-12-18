@@ -20,6 +20,12 @@ import {
   type ProvingKeyMaterial,
   type ProvingProvider} from '@midnightntwrk/midnight-js-protocol/v9';
 import {
+  createCheckPayload as createLedger10CheckPayload,
+  createProvingPayload as createLedger10ProvingPayload,
+  parseCheckResult as parseLedger10CheckResult
+} from '@midnightntwrk/midnight-js-protocol/v10';
+import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
+import {
   InvalidProtocolSchemeError,
   ProofServerError,
   PROVIDER_ERROR_CODES,
@@ -93,6 +99,34 @@ const buildEndpointUrl = (baseUrl: string, endpoint: string): URL => {
 
 /** Default timeout in milliseconds for one proof-server request, retries included. */
 export const DEFAULT_TIMEOUT = 300000;
+
+/** The era-dependent half of the proof-server wire format: how a preimage is framed and read back. */
+interface ProofServerWireCodec {
+  readonly createCheckPayload: (serializedPreimage: Uint8Array, ir?: Uint8Array) => Uint8Array;
+  readonly createProvingPayload: (
+    serializedPreimage: Uint8Array,
+    overwriteBindingInput?: bigint,
+    keyMaterial?: ProvingKeyMaterial
+  ) => Uint8Array;
+  readonly parseCheckResult: (result: Uint8Array) => (bigint | undefined)[];
+}
+
+const LEDGER9_WIRE_CODEC: ProofServerWireCodec = { createCheckPayload, createProvingPayload, parseCheckResult };
+
+// The framing is per era, not shared: ledger 10 tags a preimage `midnight:proof-preimage[v2]:`
+// and each era's builders refuse the other's bytes outright (see ADR 0014). v8 and v9 DO share one
+// framing -- pinned byte-for-byte by protocol's era-proving-payload-parity test -- so v8 reuses
+// ledger 9's builders rather than forcing a lazy ledger 8 load to reach identical bytes.
+// Keyed by era so a fourth era fails to compile instead of silently taking ledger 9's framing.
+const WIRE_CODEC_BY_ERA: Record<LedgerEra, ProofServerWireCodec> = {
+  v8: LEDGER9_WIRE_CODEC,
+  v9: LEDGER9_WIRE_CODEC,
+  v10: {
+    createCheckPayload: createLedger10CheckPayload,
+    createProvingPayload: createLedger10ProvingPayload,
+    parseCheckResult: parseLedger10CheckResult
+  }
+};
 
 /**
  * Resolves the ZK key material for a proof preimage's key location.
@@ -233,18 +267,31 @@ export interface TimeoutAwareProvingProvider extends ProvingProvider {
 }
 
 /**
- * Creates the circuit-level proving provider: one `/check` and one `/prove` call per circuit,
- * for callers that drive proving step by step.
+ * Everything about one proof-server connection that does NOT depend on the ledger era: the
+ * validated endpoints, the key-material resolver and the request defaults.
  *
- * @throws TypeError At construction, when `url` is not a valid URL.
- * @throws InvalidProtocolSchemeError At construction, when `url` is not `http:` or `https:`.
+ * @internal Shared, not published: `httpClientProofProvider` serves three eras over one connection,
+ * so URL validation and the insecure-URL warning must fire once rather than once per era.
  */
-export const httpClientProvingProvider = <K extends string>(
+export interface ProofServerTransport {
+  readonly checkUrl: URL;
+  readonly proveUrl: URL;
+  readonly timeout: number;
+  readonly headers: Record<string, string>;
+  readonly getKeyMaterial: (keyLocation: string) => Promise<ProvingKeyMaterial | undefined>;
+}
+
+/**
+ * @internal See {@link ProofServerTransport}.
+ *
+ * @throws TypeError When `url` is not a valid URL.
+ * @throws InvalidProtocolSchemeError When `url` is not `http:` or `https:`.
+ */
+export const proofServerTransport = <K extends string>(
   url: string,
   zkConfigProvider: ZKConfigProvider<K> | ZKConfigRegistry,
   config?: ProvingProviderConfig
-): TimeoutAwareProvingProvider => {
-  const getKeyMaterial = makeKeyMaterialResolver(zkConfigProvider);
+): ProofServerTransport => {
   const checkUrl = buildEndpointUrl(url, CHECK_PATH);
   const proveUrl = buildEndpointUrl(url, PROVE_PATH);
 
@@ -258,8 +305,25 @@ export const httpClientProvingProvider = <K extends string>(
 
   warnIfInsecureRemoteUrl(url, 'proof server URL');
 
-  const timeout = config?.timeout ?? DEFAULT_TIMEOUT;
-  const headers = config?.headers ?? {};
+  return {
+    checkUrl,
+    proveUrl,
+    timeout: config?.timeout ?? DEFAULT_TIMEOUT,
+    headers: config?.headers ?? {},
+    getKeyMaterial: makeKeyMaterialResolver(zkConfigProvider)
+  };
+};
+
+/**
+ * @internal Binds one era's wire codec to a transport. Separate from {@link proofServerTransport}
+ * so several eras can share one connection.
+ */
+export const provingProviderOver = (
+  transport: ProofServerTransport,
+  era: LedgerEra
+): TimeoutAwareProvingProvider => {
+  const { checkUrl, proveUrl, timeout, headers, getKeyMaterial } = transport;
+  const codec = WIRE_CODEC_BY_ERA[era];
 
   return  {
     async check(
@@ -268,9 +332,9 @@ export const httpClientProvingProvider = <K extends string>(
       overrideTimeout?: number
     ): Promise<(bigint | undefined)[]> {
       const keyMaterial = await getKeyMaterial(keyLocation);
-      const payload = createCheckPayload(serializedPreimage, keyMaterial?.ir);
+      const payload = codec.createCheckPayload(serializedPreimage, keyMaterial?.ir);
       const result = await makeHttpRequest(checkUrl, payload, overrideTimeout ?? timeout, headers);
-      return parseCheckResult(result);
+      return codec.parseCheckResult(result);
     },
 
     async prove(
@@ -280,10 +344,33 @@ export const httpClientProvingProvider = <K extends string>(
       overrideTimeout?: number
     ): Promise<Uint8Array> {
       const keyMaterial = await getKeyMaterial(keyLocation);
-      const payload = createProvingPayload(serializedPreimage, overwriteBindingInput, keyMaterial);
+      const payload = codec.createProvingPayload(serializedPreimage, overwriteBindingInput, keyMaterial);
       return makeHttpRequest(proveUrl, payload, overrideTimeout ?? timeout, headers);
     },
 
     lookupKey: getKeyMaterial
   };
 };
+
+/**
+ * Creates the circuit-level proving provider: one `/check` and one `/prove` call per circuit,
+ * for callers that drive proving step by step.
+ *
+ * @param era The ledger era of the preimages this provider will be handed. It selects the
+ *        proof-server wire format, which ledger 10 changed; the eras' preimages are
+ *        structurally identical types, so passing the wrong one compiles, then fails at the
+ *        first `check` or `prove` call, before any request is sent — the payload builder
+ *        rejects the header tag locally, as a raw ledger error.
+ * @param url The URL of the proof server.
+ * @param zkConfigProvider Provider for zero-knowledge configuration artifacts.
+ * @param config Optional request configuration.
+ * @returns A proving provider that frames every payload in `era`'s wire format.
+ * @throws TypeError At construction, when `url` is not a valid URL.
+ * @throws InvalidProtocolSchemeError At construction, when `url` is not `http:` or `https:`.
+ */
+export const httpClientProvingProvider = <K extends string>(
+  era: LedgerEra,
+  url: string,
+  zkConfigProvider: ZKConfigProvider<K> | ZKConfigRegistry,
+  config?: ProvingProviderConfig
+): TimeoutAwareProvingProvider => provingProviderOver(proofServerTransport(url, zkConfigProvider, config), era);

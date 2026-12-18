@@ -204,6 +204,44 @@ Artifact era: 'v9'. Network head era: 'v10'.
 If you match on `reason`, the three pre-existing members still mean exactly the pairs they name, so
 a handler for them keeps working. Add arms for the new members where you want ledger 10 covered.
 
+## Step 6: `httpClientProvingProvider` takes the ledger era first
+
+Only the low-level, circuit-level provider. `httpClientProofProvider` is unchanged — it reads each
+handle's own era and frames accordingly, so if that is what you use, there is nothing to do here.
+
+### Before
+
+```ts
+const provingProvider = httpClientProvingProvider('http://localhost:6300', zkConfigProvider);
+```
+
+### After
+
+```ts
+const provingProvider = httpClientProvingProvider('v9', 'http://localhost:6300', zkConfigProvider);
+```
+
+### Why
+
+Ledger 10 changed the proof-server wire format: it frames a preimage `midnight:proof-preimage[v2]:`
+where ledger 9 uses `midnight:proof-preimage:`, and each era's payload builders refuse the other's
+bytes outright. The provider previously built every payload with ledger 9's builders, which is
+correct for `'v8'` and `'v9'` — those two share one framing — and fails for every ledger 10 proof:
+
+```text
+expected header tag 'midnight:proof-preimage:', got 'midnight:proof-preimage['
+```
+
+That is a raw ledger error, raised by the payload builder on the first `check` or `prove` call,
+before any request reaches the proof server. It carries no midnight-js error code, so searching the
+proof server's logs for it will turn up nothing.
+
+The era is a required argument rather than an inferred one because the eras' `ProvingProvider` and
+preimage types are structurally identical. Nothing at compile time can tell a ledger 9 preimage
+from a ledger 10 one, so an era defaulted or guessed here would compile and then raise that same
+error at the first call. Pass the era of the runtime that produced your preimages; `'v8'` and
+`'v9'` are interchangeable.
+
 ## Reading records of the retained eras
 
 Ledger 9 is now a retained era. Reading one of its records is unchanged: narrow on `era` first, then
@@ -265,6 +303,7 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 - [ ] `yarn build` and TypeScript compilation pass — every era `switch` and handler table is complete
 - [ ] `dappConnectorProofProvider` is passed `{ v9, v10 }` rather than a bare `CostModel`
 - [ ] Every provider you build either serves `v10` or declares `v10: undefined` deliberately
+- [ ] Every `httpClientProvingProvider` call names the era of the preimages it will be handed
 - [ ] Unit and integration tests pass
 - [ ] `findDeployedContract` attaches to every contract already on chain
 

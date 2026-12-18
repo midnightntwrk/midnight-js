@@ -14,14 +14,19 @@
  */
 
 /**
- * Byte parity of the proof-server wire builders across the two eras.
+ * Byte parity of the proof-server wire builders across ledger 8 and ledger 9.
  *
- * `httpClientProvingProvider` builds every `/check` and `/prove` payload with
- * the CURRENT era's builders and drives both eras' transactions through them:
- * the proving protocol is per-circuit, so `proveLedger8Transaction` hands the
- * ledger 8 runtime the same provider a v9 transaction would get. Ledger 8
- * ships its own `createCheckPayload`, `createProvingPayload` and
- * `parseCheckResult`, and nothing else in the repo checks that the two agree.
+ * Those two eras — and ONLY those two. Ledger 10 reframed the preimage, so it
+ * is deliberately absent here; its non-substitutability is pinned instead by
+ * `http-client-proof-provider`'s `proving-provider-era-framing.test.ts`.
+ *
+ * `httpClientProvingProvider` selects its builders by era, but ledger 8 reuses
+ * ledger 9's rather than forcing a lazy v8 load: the proving protocol is
+ * per-circuit, so `proveLedger8Transaction` hands the ledger 8 runtime a
+ * provider framing in ledger 9's format. Ledger 8 ships its own
+ * `createCheckPayload`, `createProvingPayload` and `parseCheckResult`, and
+ * nothing else in the repo checks that the two agree. That reuse is sound only
+ * while this test is green.
  *
  * This is the strongest assertion available without a live proof server. If a
  * vendor bump changes either era's framing, a ledger 8 preimage would

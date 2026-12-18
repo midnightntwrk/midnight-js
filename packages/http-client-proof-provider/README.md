@@ -76,6 +76,7 @@ Use `httpClientProvingProvider` for advanced scenarios requiring fine-grained co
 import { httpClientProvingProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
 
 const provingProvider = httpClientProvingProvider(
+  'v10',
   'http://localhost:6300',
   zkConfigProvider
 );
@@ -83,6 +84,22 @@ const provingProvider = httpClientProvingProvider(
 const checkResult = await provingProvider.check(serializedPreimage, circuitId);
 const proof = await provingProvider.prove(serializedPreimage, circuitId);
 ```
+
+The first argument is the ledger era of the preimages you will hand this provider. It selects the
+proof-server wire format, which ledger 10 changed: a ledger 10 preimage is framed
+`midnight:proof-preimage[v2]:` and each era's builders refuse the other's bytes. The eras'
+preimages are structurally identical types, so naming the wrong era compiles, then fails at the
+first `check` or `prove` call, before any request is sent — the payload builder rejects the header
+tag locally, with a raw ledger error and no midnight-js error code:
+
+```text
+expected header tag 'midnight:proof-preimage:', got 'midnight:proof-preimage['
+```
+
+Pass the era your runtime produced. `'v8'` and `'v9'` share one framing and are interchangeable
+here.
+
+`httpClientProofProvider` needs no era: it reads each handle's own era and frames accordingly.
 
 ## API
 
@@ -100,10 +117,10 @@ Proves all circuits in a transaction and returns the proven transaction.
 The argument and the result are transaction handles from
 `@midnightntwrk/midnight-js-types`. The result has the same era as the
 argument. Read the ledger object with your own ledger copy:
-`provenTx.deserialize({ v9: Transaction })`. This provider serves both
-eras: `supportedEras` is `['v8', 'v9']`. `createLedger9ProofProvider` from
-`@midnightntwrk/midnight-js-types` refuses the v8 era, so use this provider when
-you need both eras.
+`provenTx.deserialize({ v9: Transaction })`. This provider serves every
+era: `supportedEras` is `['v8', 'v9', 'v10']`. `createLedger9ProofProvider` from
+`@midnightntwrk/midnight-js-types` serves v9 alone, so use this provider when
+you need more than one era.
 
 ### ProvingProvider (Low-Level)
 

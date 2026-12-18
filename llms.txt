@@ -330,8 +330,11 @@ Three things to know before wiring a ledger 8 flow:
   is refused with `InvalidTransactionHandleError` (reason `header-mismatch`).
 
   `ledger8ProvingProvider` and `provingProvider` can be the same object when it is a server-backed
-  client — the proof server, the DApp Connector — because such a client frames each request with the ledger era that produced the transaction
-  and resolves key material per request. An IN-PROCESS prover frames nothing: the era it proves for
+  client that frames v8 and v9 alike and resolves key material per request — those two eras share
+  one proof-server framing. Ledger 10 does not share it, so one object cannot span v9 and v10:
+  `httpClientProvingProvider` takes its era at construction and needs one instance per framing
+  (`'v9'` for v8 and v9, `'v10'` for v10). `httpClientProofProvider` needs none of this — it reads
+  each handle's own era and frames accordingly. An IN-PROCESS prover frames nothing: the era it proves for
   is fixed when it is built, by the key material it was given. From
   `@midnightntwrk/wallet-sdk-prover-client` 2.0.0-rc.0 that key material is per era, and a node
   rejects a proof made with the other era's — a refusal that lands at submit, after the proving has
