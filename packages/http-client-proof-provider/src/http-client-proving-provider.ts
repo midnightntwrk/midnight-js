@@ -358,8 +358,9 @@ export const provingProviderOver = (
  *
  * @param era The ledger era of the preimages this provider will be handed. It selects the
  *        proof-server wire format, which ledger 10 changed; the eras' preimages are
- *        structurally identical types, so passing the wrong one fails at the proof server
- *        rather than at compile time.
+ *        structurally identical types, so passing the wrong one compiles, then fails at the
+ *        first `check` or `prove` call, before any request is sent — the payload builder
+ *        rejects the header tag locally, as a raw ledger error.
  * @param url The URL of the proof server.
  * @param zkConfigProvider Provider for zero-knowledge configuration artifacts.
  * @param config Optional request configuration.
