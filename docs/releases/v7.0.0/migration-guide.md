@@ -89,8 +89,12 @@ const ledger10UnsupportedProofProvider = (): types.ProofProvider =>
 
 ## Step 4: `dappConnectorProofProvider` takes a cost model per era
 
-**The only step the compiler cannot find for you on an existing call** — see
-[Why this is keyed by era](#why-this-is-keyed-by-era) for the reason the old call still type-checked.
+**TypeScript finds this one for you.** The old call fails with
+`TS2559: Type 'CostModel' has no properties in common with type 'DAppConnectorCostModels'`, shown
+below. What it cannot warn is a plain-JavaScript caller: there the custom model is accepted and
+silently replaced by the ledger's initial one. See
+[Why this is keyed by era](#why-this-is-keyed-by-era) for why a single value could not tell the
+eras apart.
 
 ### Before
 
@@ -138,7 +142,45 @@ to compile:
 error TS2559: Type 'CostModel' has no properties in common with type 'DAppConnectorCostModels'.
 ```
 
-## Step 5: Era-pair refusals now name the pair that produced them
+## Step 5: `ProvingProvidersByEra` takes a cost model per era too
+
+**The step the compiler genuinely cannot find on an existing call** — until you make it, your
+ledger 9 cost model is silently ignored.
+
+`costModel` was a single value meaning "the current era's". When ledger 10 became current, that
+value started reaching the v10 `prove` and ledger 9 reverted to its initial model, with nothing
+raised. Because the two eras' `CostModel` classes are structurally identical, a ledger 9 model
+passed to the old field still type-checked.
+
+It is now keyed, for the same reason as Step 4, and an omitted era proves with that ledger's own
+initial model.
+
+### Before
+
+```ts
+createProofProviderFromProvingProviders({
+  v8: undefined,
+  v9: provingProvider,
+  v10: undefined,
+  costModel: myCostModel
+});
+```
+
+### After
+
+```ts
+createProofProviderFromProvingProviders({
+  v8: undefined,
+  v9: provingProvider,
+  v10: undefined,
+  costModels: { v9: myCostModel }
+});
+```
+
+A model that is not a cost model is now refused when the provider is BUILT, naming the era
+(`costModels.v9 must be a CostModel object`), rather than at the first `proveTx`.
+
+## Step 6: Era-pair refusals now name the pair that produced them
 
 `EraMismatchError.reason` gained six members, so a refusal names the artifact era **and** the head
 era that refused it, instead of reporting every mismatch as a ledger 8 / ledger 9 one:

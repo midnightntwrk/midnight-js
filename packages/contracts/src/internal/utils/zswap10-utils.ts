@@ -367,11 +367,28 @@ type OwnerActivity = {
 };
 
 /**
+ * An input as ledger 10 states it, whichever era's execution produced it.
+ *
+ * A pre-fork execution records a tree position on every input (`mt_index`); a ledger 10 one does
+ * not, and `serializeCoinInfo`'s `checkKeys` refuses the coin outright if it is left on. Dropped
+ * here, once, where inputs enter — see {@link KeepStatePipeline} "Inputs from a pre-fork execution"
+ * for why dropping it is sound rather than lossy.
+ */
+const asLedger10Input = (input: ShieldedInput): ShieldedInput => {
+  if (!('mt_index' in input)) {
+    return input;
+  }
+  const { mt_index: _treePosition, ...coinInfo } = input as ShieldedInput & { readonly mt_index: bigint };
+
+  return coinInfo;
+};
+
+/**
  * Identity of an input: the coin alone.
  *
- * Ledger 10's `ZswapLocalState` records no tree position -- `inputs` are plain `ShieldedCoinInfo`
- * and there is no `currentIndex` -- so, unlike ledger 9, there is no `mt_index` to key on. The coin
- * is still unique: its `nonce` exists precisely to stop it colliding with another coin.
+ * Ledger 10's `ZswapLocalState` records no tree position, so unlike ledger 9 there is no `mt_index`
+ * to key on. The coin is still unique: its `nonce` exists precisely to stop it colliding with
+ * another coin.
  */
 const inputKey = (coinInfo: ShieldedInput): string => serializeCoinInfo(coinInfo);
 
@@ -411,7 +428,13 @@ const groupByOwner = (
       const resolved = resolveOutput(output, resolver);
       draft.outputs.set(resolved.commitment, resolved);
     }
-    for (const input of zswapLocalState.inputs) draft.inputs.set(inputKey(input), input);
+    // Normalised ONCE, here, rather than at each serialization site: the stored input reaches the
+    // dedup key, the transient pairing in `soleCommitmentFor` and `ZswapInput.newContractOwned`
+    // alike, and every one of them wants the coin as ledger 10 states it.
+    for (const input of zswapLocalState.inputs) {
+      const coinInfo = asLedger10Input(input);
+      draft.inputs.set(inputKey(coinInfo), coinInfo);
+    }
   }
   return Array.from(drafts.values(), ({ owner, outputs, inputs, transcripts }) => ({
     owner,

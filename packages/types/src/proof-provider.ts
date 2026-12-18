@@ -188,10 +188,28 @@ export interface ProvingProvidersByEra {
   readonly v9: ProvingProvider | undefined;
   readonly v10: Ledger10ProvingProvider | undefined;
   /**
-   * Cost model for v10, defaulting to the initial cost model. v8 and v9 always
-   * prove with their own initial cost models, which this cannot override.
+   * The cost model each era proves with, keyed by era. An era omitted proves with that ledger's own
+   * initial cost model — the same default the `createLedger9ProofProvider` /
+   * `createLedger10ProofProvider` pair applies.
+   *
+   * Keyed rather than a single value, and this is the reason: the eras' `CostModel` classes are
+   * STRUCTURALLY IDENTICAL, so a single field cannot tell them apart. A v9 model passed where the
+   * v10 one was meant type-checked, reached the v10 `prove`, and failed inside WASM; a v9 model
+   * passed when the field meant v9 was silently replaced by the initial one when the meaning moved.
+   * Naming the era at the call site is what makes both a compile error. Same shape, and same
+   * reasoning, as `DAppConnectorCostModels`.
+   *
+   * Ledger 8 has no key: it proves without a cost model.
    */
-  readonly costModel?: CostModel10;
+  readonly costModels?: ProvingCostModelsByEra;
+}
+
+/** The cost model each post-fork era proves with. @see {@link ProvingProvidersByEra.costModels} */
+export interface ProvingCostModelsByEra {
+  /** The cost model ledger 9 transactions prove with. Defaults to ledger 9's initial cost model. */
+  readonly v9?: CostModel;
+  /** The cost model ledger 10 transactions prove with. Defaults to ledger 10's initial cost model. */
+  readonly v10?: CostModel10;
 }
 
 const refuseTimeout = (config: ProveTxConfig | undefined): void => {
@@ -236,10 +254,28 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  */
 export const createProofProviderFromProvingProviders = (provingProviders: ProvingProvidersByEra): ProofProvider => {
   const { v8, v9, v10 } = readEraEntries('proveTx', provingProviders, 'proving-provider');
-  const { costModel = CostModel10.initialCostModel() } = provingProviders;
-  if (!isObject(costModel)) {
-    throw new InvalidArgumentError(`proveTx: costModel must be a CostModel object, got ${describeArgument(costModel)}.`);
+  const { costModels } = provingProviders;
+  if (costModels !== undefined && !isObject(costModels)) {
+    throw new InvalidArgumentError(
+      `proveTx: costModels must be an object keyed by era, got ${describeArgument(costModels)}.`
+    );
   }
+  // Resolved HERE, at construction, not inside the handlers: a cost model that is not one is a
+  // wiring mistake, and a wiring mistake must not wait for the first proof to surface. Each era
+  // defaults on its own, so a model supplied for one is not refused because the other's is absent.
+  const costModelFor = <T>(supplied: T | undefined, initial: T, era: string): T => {
+    if (supplied === undefined) {
+      return initial;
+    }
+    if (!isObject(supplied)) {
+      throw new InvalidArgumentError(
+        `proveTx: costModels.${era} must be a CostModel object, got ${describeArgument(supplied)}.`
+      );
+    }
+    return supplied;
+  };
+  const ledger9CostModel = costModelFor(costModels?.v9, CostModel.initialCostModel(), 'v9');
+  const ledger10CostModel = costModelFor(costModels?.v10, CostModel10.initialCostModel(), 'v10');
   return createProofProviderFromHandlers({
     v8:
       v8 === undefined
@@ -253,16 +289,18 @@ export const createProofProviderFromProvingProviders = (provingProviders: Provin
         ? undefined
         : (tx, config) => {
             refuseTimeout(config);
-            // An older era proves with its own initial cost model: `costModel`
-            // is the current era's, and the two ledgers' types are unrelated.
-            return tx.deserialize({ v9: Transaction }).prove(v9, CostModel.initialCostModel());
+            return tx
+              .deserialize({ v9: Transaction })
+              .prove(v9, ledger9CostModel);
           },
     v10:
       v10 === undefined
         ? undefined
         : (tx, config) => {
             refuseTimeout(config);
-            return tx.deserialize({ v10: Transaction10 }).prove(v10, costModel);
+            return tx
+              .deserialize({ v10: Transaction10 })
+              .prove(v10, ledger10CostModel);
           }
   });
 };
@@ -324,4 +362,4 @@ export const createLedger10ProofProvider = (
   provingProvider: Ledger10ProvingProvider,
   costModel: CostModel10 = CostModel10.initialCostModel()
 ): ProofProvider =>
-  createProofProviderFromProvingProviders({ v8: undefined, v9: undefined, v10: provingProvider, costModel });
+  createProofProviderFromProvingProviders({ v8: undefined, v9: undefined, v10: provingProvider, costModels: { v10: costModel } });

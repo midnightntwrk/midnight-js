@@ -647,6 +647,41 @@ local state ahead of the chain. The next private state is handed back so the
 caller can store it once it has watched the transaction, as the current era's
 asynchronous submit does.
 
+## Inputs from a pre-fork execution
+
+A keep-state call executes on ledger 8 and composes against whichever head the chain is on. Once
+that head is ledger 10, the shielded-offer builder it reaches is `zswap10-utils.ts`, and the two
+eras disagree about what an input is.
+
+A ledger 8 or ledger 9 execution records a tree position on every input — an `mt_index`, making it
+a `QualifiedShieldedCoinInfo`. A ledger 10 execution records none: its `ZswapLocalState` has no
+`currentIndex` and its inputs are plain `ShieldedCoinInfo`. The v10 builder keys every input through
+`serializeCoinInfo`, whose `checkKeys` refuses any key but `value`, `type` and `nonce` — so an
+unstripped `mt_index` makes the call impossible to compose at all, with
+`Key 'mt_index' should not be present in output data`.
+
+`asLedger10Input` drops the position where inputs enter the builder, once, rather than at each
+serialization site: the stored input reaches the dedup key, the transient pairing in
+`soleCommitmentFor` and `ZswapInput.newContractOwned` alike, and every one of them wants the coin as
+ledger 10 states it.
+
+### Why dropping it is sound rather than lossy
+
+Two facts have to hold together, and both do:
+
+- **Every input reaching this builder is a transient**, created and spent inside the same call.
+  `spendsHeldCoin` refuses a keep-state call that spends a coin already settled on chain, which is
+  the only kind with a meaningful position on the tree.
+- **So collapsing two inputs that differ only by `mt_index` cannot merge two distinct spends.** A
+  transient has no position yet, and its `nonce` exists precisely to stop the coin colliding with
+  another.
+
+Ledger 10 resolves the position it needs from the rehashed chain state instead, which is why
+`ZswapInput.newContractOwned` omits the trailing `mtIndex` argument ledger 10 added.
+
+`tsc` cannot see any of this: `SegmentedOfferBuilder` in `ledger8-pipeline.ts` types the local state
+as ledger 9's, so both builders accept it. `test/utils/zswap10-utils.test.ts` is what holds it.
+
 ## Contract maintenance on ledger 8
 
 `submitInsertVerifierKeyTx`, `submitRemoveVerifierKeyTx` and

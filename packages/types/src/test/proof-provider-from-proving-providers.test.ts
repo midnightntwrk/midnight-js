@@ -163,19 +163,57 @@ describe('createProofProviderFromProvingProviders', () => {
     // `ProvingProvidersByEra`. A v9 proof gets a fresh v9 initial model instead.
     it('proves a v9 handle with the v9 proving provider and v9’s own initial cost model, not the one it was given', async () => {
       const prove = vi.spyOn(ledger.Transaction.prototype, 'prove');
-      const costModel = ledger10.CostModel.initialCostModel();
+      // A ledger 10 model under the v10 key, which must not reach the v9 prove. The two classes are
+      // structurally identical, so only the KEY tells them apart -- which is the whole reason the
+      // field is keyed rather than single.
+      const ledger10CostModel = ledger10.CostModel.initialCostModel();
       const provider = createProofProviderFromProvingProviders({
         v8: inertLedger8ProvingProvider,
         v9: inertProvingProvider,
         v10: undefined,
-        costModel
+        costModels: { v10: ledger10CostModel }
       });
 
       const result = await provider.proveTx(handles.v9.Unproven());
 
       expect(prove).toHaveBeenCalledWith(inertProvingProvider, expect.any(ledger.CostModel));
-      expect(prove.mock.calls[0]?.[1]).not.toBe(costModel);
+      expect(prove.mock.calls[0]?.[1]).not.toBe(ledger10CostModel);
       expect([result.era, result.stage]).toEqual(['v9', 'Unbound']);
+    });
+
+    // The silent drop the keyed shape removes: when this field meant "the current era", a caller
+    // who had tuned a v9 model kept passing it and had it replaced by the initial one, with nothing
+    // raised. Under a v9 key it reaches the v9 prove.
+    it('proves a v9 handle with the v9 cost model it was given, rather than the initial one', async () => {
+      const prove = vi.spyOn(ledger.Transaction.prototype, 'prove');
+      const costModel = ledger.CostModel.initialCostModel();
+      const provider = createProofProviderFromProvingProviders({
+        v8: undefined,
+        v9: inertProvingProvider,
+        v10: undefined,
+        costModels: { v9: costModel }
+      });
+
+      await provider.proveTx(handles.v9.Unproven());
+
+      // By IDENTITY: `expect.any(CostModel)` would pass against the initial model this replaced.
+      expect(prove.mock.calls[0]?.[1]).toBe(costModel);
+    });
+
+    // Each era defaults on its own: a model supplied for one must not make the other's absence an
+    // error, nor borrow it.
+    it('defaults an era whose model is omitted to that ledger own initial model', async () => {
+      const prove = vi.spyOn(ledger.Transaction.prototype, 'prove');
+      const provider = createProofProviderFromProvingProviders({
+        v8: undefined,
+        v9: inertProvingProvider,
+        v10: undefined,
+        costModels: { v10: ledger10.CostModel.initialCostModel() }
+      });
+
+      await provider.proveTx(handles.v9.Unproven());
+
+      expect(prove).toHaveBeenCalledWith(inertProvingProvider, expect.any(ledger.CostModel));
     });
 
     it('proves a v10 handle with the v10 proving provider and the cost model it was given', async () => {
@@ -185,7 +223,7 @@ describe('createProofProviderFromProvingProviders', () => {
         v8: undefined,
         v9: undefined,
         v10: inertLedger10ProvingProvider,
-        costModel
+        costModels: { v10: costModel }
       });
 
       const result = await provider.proveTx(handles.v10.Unproven());
@@ -410,19 +448,65 @@ describe('createProofProviderFromProvingProviders', () => {
       expect(act).toThrow(expect.objectContaining({ name: 'InvalidArgumentError', code: COMMON_ERROR_CODES.INVALID_ARGUMENT }));
     });
 
+    // Refused at CONSTRUCTION, not at the first proof: a cost model that is not one is a wiring
+    // mistake, and waiting for a proof to surface it means paying for the call first.
     it.each([
       ['null', null, 'got null'],
       ['a string', 'initial', 'got a string']
-    ])('refuses %s as the cost model', (_label, costModel, detail) => {
+    ])('refuses %s as the v9 cost model', (_label, costModel, detail) => {
       const act = () =>
-        // @ts-expect-error the value is not a cost model
-        createProofProviderFromProvingProviders({ v8: undefined, v9: inertProvingProvider, v10: undefined, costModel });
+        createProofProviderFromProvingProviders({
+          v8: undefined,
+          v9: inertProvingProvider,
+          v10: undefined,
+          // @ts-expect-error the value is not a cost model
+          costModels: { v9: costModel }
+        });
 
       expect(act).toThrow(
         expect.objectContaining({
           name: 'InvalidArgumentError',
           code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
-          message: expect.stringContaining(`costModel must be a CostModel object, ${detail}`)
+          message: expect.stringContaining(`costModels.v9 must be a CostModel object, ${detail}`)
+        })
+      );
+    });
+
+    it.each([
+      ['null', null, 'got null'],
+      ['a string', 'initial', 'got a string']
+    ])('refuses %s as the v10 cost model', (_label, costModel, detail) => {
+      const act = () =>
+        createProofProviderFromProvingProviders({
+          v8: undefined,
+          v9: inertProvingProvider,
+          v10: undefined,
+          // @ts-expect-error the value is not a cost model
+          costModels: { v10: costModel }
+        });
+
+      expect(act).toThrow(
+        expect.objectContaining({
+          name: 'InvalidArgumentError',
+          code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+          message: expect.stringContaining(`costModels.v10 must be a CostModel object, ${detail}`)
+        })
+      );
+    });
+
+    it('refuses a costModels that is not an object at all', () => {
+      const act = () =>
+        createProofProviderFromProvingProviders({
+          v8: undefined,
+          v9: inertProvingProvider,
+          v10: undefined,
+          // @ts-expect-error the value is not keyed by era
+          costModels: 'initial'
+        });
+
+      expect(act).toThrow(
+        expect.objectContaining({
+          message: expect.stringContaining('costModels must be an object keyed by era')
         })
       );
     });

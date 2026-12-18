@@ -481,3 +481,56 @@ describe('NodeZkConfigProvider.getArtifactRuntimeVersion', () => {
     await expect(provider.getArtifactRuntimeVersion()).resolves.toBe('0.16.0');
   });
 });
+
+/**
+ * The on-chain runtime line, which is the ONLY thing that tells a ledger 10 artifact from a ledger 9
+ * one: compactc 0.38 declares `runtime-version 0.23.0` in both modes and differs only here.
+ *
+ * Untested until now, and the fetch provider's equivalent test was the only thing covering the pair
+ * — gutting this override to `return undefined` left every test in this package green.
+ */
+describe('NodeZkConfigProvider.getArtifactOnchainRuntimeVersion', () => {
+  const buildManifestDir = async (manifest?: Record<string, unknown>): Promise<string> => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'node-zk-onchain-'));
+    await fs.mkdir(path.join(dir, 'keys'));
+    await fs.mkdir(path.join(dir, 'zkir'));
+    await fs.mkdir(path.join(dir, 'compiler'));
+    if (manifest !== undefined) {
+      await fs.writeFile(path.join(dir, 'compiler', 'contract-manifest.json'), JSON.stringify(manifest));
+    }
+    return dir;
+  };
+
+  // `require-if-present` for the reason the runtime-version suite above gives: these bundles carry
+  // no integrity entries, and the default `require` would refuse them before this member is reached.
+  const OPTIONS = { verify: 'require-if-present' } as const;
+
+  it.each([
+    ['a ledger 9 bundle', '4.0'],
+    ['a ledger 10 bundle', '5.0']
+  ])('reports the on-chain runtime line the manifest records, for %s', async (_label, declared) => {
+    const dir = await buildManifestDir({
+      'manifest-version': '1',
+      'onchain-runtime-version': declared,
+      contract: {}
+    });
+    const provider = new NodeZkConfigProvider(dir, OPTIONS);
+
+    await expect(provider.getArtifactOnchainRuntimeVersion()).resolves.toBe(declared);
+  });
+
+  // Absent is NOT an error: every bundle built before compactc 0.38 omits the field, and those
+  // resolve from `runtime-version` alone. Only a line this framework cannot place is refused, and
+  // that refusal lives in `contracts`, not here.
+  it('reports no line when the manifest declares none, which is every pre-0.38 bundle', async () => {
+    const provider = new NodeZkConfigProvider(await buildManifestDir({ 'manifest-version': '1', contract: {} }), OPTIONS);
+
+    await expect(provider.getArtifactOnchainRuntimeVersion()).resolves.toBeUndefined();
+  });
+
+  it('reports no line when the bundle ships no manifest at all', async () => {
+    const provider = new NodeZkConfigProvider(await buildManifestDir(), OPTIONS);
+
+    await expect(provider.getArtifactOnchainRuntimeVersion()).resolves.toBeUndefined();
+  });
+});
