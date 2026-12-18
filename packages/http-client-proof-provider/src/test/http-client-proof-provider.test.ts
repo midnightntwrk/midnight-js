@@ -316,7 +316,8 @@ describe('httpClientProofProvider', () => {
   // The gate the v9-only import slipped past. The proof-server wire format is era-dependent --
   // ledger 10 frames a preimage `midnight:proof-preimage[v2]:` and the eras' builders refuse each
   // other's bytes -- but `ProvingProvider` is structurally identical across eras, so handing a
-  // handler the wrong era's codec type-checks and fails only at the proof server.
+  // handler the wrong era's codec type-checks, then fails at the first check/prove call, before
+  // any request is sent.
   describe('binds each era handler to its own proof-server wire codec', () => {
     test('a v9 handle is proved through the v9 codec', async () => {
       const { codecEras } = wireMocks();

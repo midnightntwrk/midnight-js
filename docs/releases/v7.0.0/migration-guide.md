@@ -190,10 +190,15 @@ correct for `'v8'` and `'v9'` — those two share one framing — and fails for 
 expected header tag 'midnight:proof-preimage:', got 'midnight:proof-preimage['
 ```
 
+That is a raw ledger error, raised by the payload builder on the first `check` or `prove` call,
+before any request reaches the proof server. It carries no midnight-js error code, so searching the
+proof server's logs for it will turn up nothing.
+
 The era is a required argument rather than an inferred one because the eras' `ProvingProvider` and
 preimage types are structurally identical. Nothing at compile time can tell a ledger 9 preimage
-from a ledger 10 one, so an era defaulted or guessed here would fail at the proof server instead.
-Pass the era of the runtime that produced your preimages; `'v8'` and `'v9'` are interchangeable.
+from a ledger 10 one, so an era defaulted or guessed here would compile and then raise that same
+error at the first call. Pass the era of the runtime that produced your preimages; `'v8'` and
+`'v9'` are interchangeable.
 
 ## Reading records of the retained eras
 
