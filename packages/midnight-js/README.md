@@ -31,9 +31,9 @@ const deployed = await contracts.deployContract(providers, {
 | `ledger9Protocol` | `@midnightntwrk/midnight-js-protocol/v9/compact-js` (part) | Ledger 9 `CompiledContract`, `ContractExecutable` and the `Contract` type |
 | `ledger10Protocol` | `@midnightntwrk/midnight-js-protocol/v10/compact-js` (part) | Ledger 10 `CompiledContract`, `ContractExecutable` and the `Contract` type |
 
-The two protocol namespaces carry the same names. Pick the one that matches the
-Compact toolchain the contract was compiled with: an executable from the wrong
-namespace is bound to the wrong on-chain runtime.
+The two protocol namespaces carry the same names. Choose the namespace for
+the contract's compilation target. A ledger 9 contract still uses `ledger9Protocol`
+after the network moves to ledger 10.
 
 ## Ledger Era Vocabulary
 
@@ -43,9 +43,9 @@ directly, alongside the namespaces above:
 
 ```typescript
 import {
-  LEDGER_ERAS,    // the closed, frozen set: ['v8', 'v9']
-  CURRENT_LEDGER_ERA, // the current era, 'v9': the `era` of every current-era result
-  type LedgerEra, // 'v8' | 'v9'
+  LEDGER_ERAS,    // ['v8', 'v9', 'v10']
+  CURRENT_LEDGER_ERA, // 'v10'
+  type LedgerEra, // 'v8' | 'v9' | 'v10'
   versionOfRecord,    // a record carrying protocolVersion -> LedgerEra
   latestNetworkLedgerVersion  // asks a source for the network's current ledger era -> LedgerEra
 } from '@midnightntwrk/midnight-js';
@@ -112,15 +112,15 @@ if (utils.hasErrorCode(error, PROTOCOL_ERROR_CODES.UNKNOWN_PROTOCOL_VERSION_READ
 }
 ```
 
-### Errors from ledger 8
+### Protocol errors
 
-Deploying to or calling a `v8` contract runs through the pre-fork ledger 8
-pipeline, which raises errors of its own. The barrel publishes those classes
-too, so you can catch them and read their payload without a cast:
+The package exports these error classes so applications can inspect the
+failure and its payload.
 
 | Class | Payload | Means |
 | ----- | ------- | ----- |
 | `Ledger8RuntimeMissingError` | `subpath` | the ledger 8 runtime chunk could not be loaded at all |
+| `Ledger9RuntimeMissingError` | `subpath` | the ledger 9 runtime could not be loaded from `/v9` |
 | `ComposeFailedError` | `version`, `stage`, `circuitId` | a circuit operation is missing or under-registered |
 | `ComposeOptionError` | `version`, `option` | one composition option cannot be used |
 | `StateDecodeFailedError` | `version` | contract-state bytes could not be read as that era |
@@ -131,13 +131,9 @@ too, so you can catch them and read their payload without a cast:
 
 ### What importing the barrel loads
 
-The pre-fork ledger 8 runtime is **not** re-exported here, and it
-is absent from the barrel's static import graph. It is loaded on demand, only
-once you actually touch a `v8` contract.
-
-Importing the barrel is not otherwise free: it pulls the `v9` ledger and
-onchain-runtime, because `contracts` needs them. The sub-path imports below let
-you take one module without the rest.
+The root package exports both `ledger9Protocol` and `ledger10Protocol`, so importing
+it loads both runtimes. Import `/protocol/v9` or `/protocol/v10` directly when you
+only need one executable. Ledger 8 loads on demand.
 
 ## Sub-path Imports
 

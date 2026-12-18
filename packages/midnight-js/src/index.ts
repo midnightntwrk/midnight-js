@@ -50,6 +50,7 @@ export {
   InvariantViolationError,
   Ledger8RuntimeMissingError,
   type Ledger8Subpath,
+  Ledger9RuntimeMissingError,
   MIDNIGHT_JS_ERROR_CATEGORIES,
   MidnightJsError,
   type MidnightJsErrorCategory,

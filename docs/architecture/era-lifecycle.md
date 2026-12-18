@@ -30,10 +30,10 @@ that is not current counts as older. This check goes away with that export (step
 
 ### What the compiler does not tell you
 
-Adding the era makes the compiler list every era table (below). Making it current on top of that
-adds no type errors in production source, only in tests. The code that treats the previous current
-era as current is bound to its ledger by name (`Ledger9*` functions, the eager `./v9` subpath, guards
-such as `requireLedger9Contract` and `resolveScopeEra`) and still type-checks.
+The compiler flags incomplete era tables. It cannot tell you which era-specific functions,
+imports and guards should change when the current era moves. For example, at the 9 → 10 fork,
+`Ledger9*` functions, static `./v9` imports and `resolveScopeEra` still type-checked. Review
+which imports should move to `./v10` and which should load ledger 9 on demand.
 
 So the main work of a fork is a decision, not a table: what the previous current era's pipeline does
 under the new head. Ledger 8 answers it today with its own pipeline (`contracts/src/internal/ledger8-*.ts`)

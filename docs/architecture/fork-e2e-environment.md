@@ -110,13 +110,9 @@ environment variable: `FORK_FROM_NODE_TAG`, `NODE_TAG`, `TOOLKIT_TAG`, `INDEXER_
 `PROOF_SERVER_V8_TAG` on v8 → v9, `PROOF_SERVER_V9_TAG` on v9 → v10. Six per lane, which is what
 `imageTagVariablesFor` assembles.
 
-`INDEXER_IMAGE` is **not** in that set, though `compose-fork-v10.yml` reads it
-(`${INDEXER_IMAGE:-midnightntwrk/midnight-indexer}`). It therefore only ever takes its compose
-default under `ForkTestEnvironment`, and setting it in the test process has no effect; the v8 → v9
-stack names `indexer-standalone` outright and offers no such variable. Nothing depends on the
-override today — the 4.4 and 4.5 indexers have different service definitions, so pointing one lane
-at the other's image would not yield a working stack — but the asymmetry is worth knowing before
-reading the variable as a supported knob.
+Both stacks fix the indexer image name. The v8 → v9 stack uses `midnightntwrk/indexer-standalone`
+and the v9 → v10 stack uses `midnightntwrk/midnight-indexer`. Set `INDEXER_TAG` to change the
+version. The normal stack's `INDEXER_IMAGE` setting has no effect on either fork.
 
 These names are deliberately distinct from the `MIDNIGHT_NODE_VERSION` / `INDEXER_VERSION` /
 `PROOF_SERVER_VERSION` trio used by `compose.yml` and `testkit-js/env/*.env`: this stack pins two

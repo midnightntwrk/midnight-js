@@ -59,6 +59,7 @@ const EXPECTED_BARREL_EXPORTS = [
   'InvariantViolationError',
   'LEDGER_ERAS',
   'Ledger8RuntimeMissingError',
+  'Ledger9RuntimeMissingError',
   'MIDNIGHT_JS_ERROR_CATEGORIES',
   'MidnightJsError',
   'NO_CIRCUIT',
@@ -200,7 +201,16 @@ describe('ledger era failures', () => {
   });
 });
 
-describe('ledger 8 error classes', () => {
+describe('protocol error classes', () => {
+  it('exposes a missing ledger 9 runtime with the failed subpath and original cause', () => {
+    const cause = new Error('resolution failed');
+    const error = new midnightJs.Ledger9RuntimeMissingError(cause);
+
+    expect(error.code).toBe(midnightJs.PROTOCOL_ERROR_CODES.LEDGER9_RUNTIME_MISSING);
+    expect(error.subpath).toBe('/v9');
+    expect(error.cause).toBe(cause);
+  });
+
   // These codes were already reachable through `utils.MIDNIGHT_JS_ERROR_CODES`
   // before the classes were published; what a barrel consumer could not do was
   // `instanceof` the class or read its payload without a cast. Both halves are
