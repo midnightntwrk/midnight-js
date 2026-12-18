@@ -75,18 +75,18 @@ MidnightProviders
 - `FailEntirely` - Transaction invalid
 
 ### Ledger Eras and the Fork Window
-- **Ledger era**: which ledger runtime produced a payload — `'v8'` (ledger 8, pre-fork) or `'v9'` (ledger 9, current). `LedgerEra` is the union; `LEDGER_ERAS` is the tuple. compact-js names the same era by number: `Ledger.Era['ledger']` is `8` for `'v8'` and `9` for `'v9'`.
+- **Ledger era** identifies the ledger that produced a payload. `LedgerEra` is `'v8' | 'v9' | 'v10'`, `LEDGER_ERAS` lists the three eras and `CURRENT_LEDGER_ERA` is `'v10'`. Use `latestNetworkLedgerVersion` to read the network head.
 - **`versionOfRecord(record)`**: the era a record was produced in, from its own `protocolVersion` (read path).
 - **`latestNetworkLedgerVersion(source)`**: the era of the network's latest block, read fresh on every call — never cached, never latched (ADR 0007). This is the construct path.
-- **Transaction handles**: the `proveTx` / `balanceTx` / `submitTx` methods carry `UnprovenTx` / `UnboundTx` / `FinalizedTx` — `LedgerTransaction<Stage>` from `@midnightntwrk/midnight-js-types`. The handle holds the transaction's bytes and carries its era (`handle.era`, `'v8'` or `'v9'`); the stage is in the type. Make one with `LedgerTransaction.fromBytes(era, stage, bytes)`, which checks the header that era's ledger writes for that stage, or with `LedgerTransaction.seal(era, stage, tx)` (= `fromBytes(era, stage, tx.serialize())`, an object of any ledger copy). Decode it with your own ledger copy: `handle.deserialize({ v9: Transaction })`, with `Transaction` from `@midnightntwrk/ledger-v9` (or `{ v8: Transaction }` from `@midnightntwrk/ledger-v8`); it decodes at the handle's own stage and returns your type. A refused value is an `InvalidTransactionHandleError`; a missing decoder is `TransactionDecoderMissingError`, a body that does not decode is `TransactionDecodeFailedError`.
-- **One era rule for every value**: the era (`'v8' | 'v9' | 'v10'`) of a value is the ledger era that WROTE it, and every value names it `era` — on a transaction record (`FinalizedTxRead`), on a handle (`LedgerTransaction`) and on a state (`SerializedContractState`, `SerializedLedgerParameters`, `SerializedZswapChainState`); `protocolVersion` dates the block. On-chain state is bytes in both eras (ADR 0020): `watchForContractState` and `queryDeployContractState` return `ContractStateRead` (`{ protocolVersion, contractState }`), and `contractStateObservable` emits `PositionedRecord<ContractStateRead>` (`{ value, blockHeight, blockHash }`); `queryContractState` returns `ContractStateAndParametersRead` (adds the required `ledgerParameters`); `queryZSwapAndContractState`, `getPublicStates`, `getStates` and `Ledger9TransactionContext.getCurrentStates()` return `PublicStatesRead` (adds `zswapChainState`). Each state is one class per kind from types — `SerializedContractState`, `SerializedLedgerParameters` or `SerializedZswapChainState`: `era` is the ledger that wrote the bytes, `serialize()` gives the bytes, `deserialize({ v9: ContractState })` decodes with the decoder YOU pass — use the `ContractState` of the `compact-runtime` your contract was compiled against, or its `ledger()` refuses the result (`expected instance of ChargedState`). A missing decoder throws `SerializedStateDecoderMissingError`; a decoder that throws is reported as `SerializedStateDecodeFailedError` (INTEGRITY), unless its error is already a `MidnightJsError`, which is rethrown unchanged; decoders with none for any era the state can be do not compile. Only the class's own `fromBytes(era, bytes)` makes one (e.g. `SerializedContractState.fromBytes(era, bytes)`); `isSerializedContractState(value)` and its siblings check one. The contracts API uses the same classes for every full ledger state, in both eras (except `Ledger9ContractConstructorResult.nextContractState`, still a decoded `ContractState`): the `FromInitialStates` builders take `read.contractState`, `read.zswapChainState` and `read.ledgerParameters` as they are; `deployTxData.public.initialContractState` on deploy and found handles is a `SerializedContractState` (decode it with your own runtime); `verifyContractState(verifierKeys, read.contractState)` is async; `ContractTypeError.contractState` is a `SerializedContractState` and the message does not show it. The contracts `submitTx` takes `{ unprovenTx }`, an `UnprovenTx` handle, and accepts only a transaction of the network head's era.
-- **Era-tagged records**: `watchForTxData` / `watchForDeployTxData` return `FinalizedTxRead`. In both variants `tx` is a `FinalizedTx` of the record's era (`record.tx.era === record.era`); narrow on `record.era` and read it with `record.tx.deserialize({ v9: Transaction })`. The record is not decoded, so reading a v8 record does not load the v8 runtime. To treat the eras differently, narrow with a `switch` on `era` closed by `assertNever(record, '<call site>')`. The context argument is required; the message never renders the value. Reaching it raises `MIDNIGHT_JS_U_UNHANDLED_UNION_MEMBER`.
+- **Transaction handles**: the `proveTx` / `balanceTx` / `submitTx` methods carry `UnprovenTx` / `UnboundTx` / `FinalizedTx` — `LedgerTransaction<Stage>` from `@midnightntwrk/midnight-js-types`. The handle holds the transaction's bytes and carries its era (`handle.era`, `'v8'`, `'v9'` or `'v10'`); the stage is in the type. Make one with `LedgerTransaction.fromBytes(era, stage, bytes)`, which checks the header that era's ledger writes for that stage, or with `LedgerTransaction.seal(era, stage, tx)` (= `fromBytes(era, stage, tx.serialize())`, an object of any ledger copy). Decode it with your own ledger copy: `handle.deserialize({ v9: Transaction })`, with `Transaction` from `@midnightntwrk/ledger-v9` (or `{ v8: Transaction }` from `@midnightntwrk/ledger-v8`); it decodes at the handle's own stage and returns your type. A refused value is an `InvalidTransactionHandleError`; a missing decoder is `TransactionDecoderMissingError`, a body that does not decode is `TransactionDecodeFailedError`.
+- **One era rule for every value**: the era (`'v8' | 'v9' | 'v10'`) of a value is the ledger era that WROTE it, and every value names it `era` — on a transaction record (`FinalizedTxRead`), on a handle (`LedgerTransaction`) and on a state (`SerializedContractState`, `SerializedLedgerParameters`, `SerializedZswapChainState`); `protocolVersion` dates the block. On-chain state is bytes in every era (ADR 0020): `watchForContractState` and `queryDeployContractState` return `ContractStateRead` (`{ protocolVersion, contractState }`), and `contractStateObservable` emits `PositionedRecord<ContractStateRead>` (`{ value, blockHeight, blockHash }`); `queryContractState` returns `ContractStateAndParametersRead` (adds the required `ledgerParameters`); `queryZSwapAndContractState`, `getPublicStates`, `getStates` and `Ledger9TransactionContext.getCurrentStates()` return `PublicStatesRead` (adds `zswapChainState`). Each state is one class per kind from types — `SerializedContractState`, `SerializedLedgerParameters` or `SerializedZswapChainState`: `era` is the ledger that wrote the bytes, `serialize()` gives the bytes, `deserialize({ v9: ContractState })` decodes with the decoder YOU pass — use the `ContractState` of the `compact-runtime` your contract was compiled against, or its `ledger()` refuses the result (`expected instance of ChargedState`). A missing decoder throws `SerializedStateDecoderMissingError`; a decoder that throws is reported as `SerializedStateDecodeFailedError` (INTEGRITY), unless its error is already a `MidnightJsError`, which is rethrown unchanged; decoders with none for any era the state can be do not compile. Only the class's own `fromBytes(era, bytes)` makes one (e.g. `SerializedContractState.fromBytes(era, bytes)`); `isSerializedContractState(value)` and its siblings check one. The contracts API uses the same classes for every full ledger state (except the constructor's decoded `nextContractState`): the `FromInitialStates` builders take `read.contractState`, `read.zswapChainState` and `read.ledgerParameters` as they are; `deployTxData.public.initialContractState` on deploy and found handles is a `SerializedContractState` (decode it with your own runtime); `verifyContractState(verifierKeys, read.contractState)` is async; `ContractTypeError.contractState` is a `SerializedContractState` and the message does not show it. The contracts `submitTx` takes `{ unprovenTx }`, an `UnprovenTx` handle, and accepts only a transaction of the network head's era.
+- **Era-tagged records**: `watchForTxData` / `watchForDeployTxData` return `FinalizedTxRead`. In every variant `tx` is a `FinalizedTx` of the record's era (`record.tx.era === record.era`); narrow on `record.era` and read it with `record.tx.deserialize({ v9: Transaction })`. The record is not decoded, so reading a v8 record does not load the v8 runtime. To treat the eras differently, narrow with a `switch` on `era` closed by `assertNever(record, '<call site>')`. The context argument is required; the message never renders the value. Reaching it raises `MIDNIGHT_JS_U_UNHANDLED_UNION_MEMBER`.
 - **Keep-state**: calling a contract deployed before the fork, after the fork, through the same unchanged call site.
-- **Contract maintenance**: `submitInsertVerifierKeyTx`, `submitRemoveVerifierKeyTx`, `submitReplaceAuthorityTx` (and `circuitMaintenanceTx` / `contractMaintenanceTx` on both handles) take either era's artifact and resolve `{ era, public }`; `FinalizedMaintenanceTxData` is the union. A ledger 8 artifact maintains only before the fork; after the fork it is refused with `EraMismatchError` (reason `'ledger8-maintenance-on-ledger9-network'`) — recompile and use the same function with the ledger 9 artifact.
-- **Era-picking type names** (#1536): `FoundContract<C>`, `DeployedContract<C>`, `FinalizedCallTxData<C, PCK>`, `CallTxOptions<C, PCK>`, `ContractProviders<C, PCK>` and the rest of the family pick the ledger 8 or ledger 9 variant from the contract type. The entry points return the era-named type (`Ledger9FoundContract<C>`, `Ledger8FoundContract<C>`). In generic code (`<C extends Contract.Any>`) write the `Ledger9*` name. A flat name without a contract is the union of every era (`FinalizedMaintenanceTxData`, `AnyContract`); a call of any contract in either era is `AnyFinalizedCallTxData` / `AnySubmittedCallTx`. Narrow the results and handles with `isLedger8Result`; `AnyContract` is a constraint for `C`. A ledger 9 type without a contract has only its `Ledger9*` name: `Ledger9FinalizedTxData`, `Ledger9CallResultPublic`. A failed transaction is a `TxFailedError` in both eras; its `operation` says which.
-- **Low-level functions** (#1524): `createUnprovenCallTx`, `createUnprovenCallTxFromInitialStates`, `createUnprovenDeployTx`, `createUnprovenDeployTxFromVerifierKeys` and `submitDeployTx` route on the contract's era to `createLedger9…` / `submitLedger9DeployTx` or `createLedger8…` / `submitLedger8DeployTx`. A builder stores nothing; pass `result.private.unprovenTx` to `submitTx` and store the private state yourself. A ledger 8 call built after the fork is a ledger 9 transaction; a ledger 8 deploy works only before the fork. `createLedger8UnprovenCallTxFromInitialStates` takes `head`, and `initialContractState` / `ledgerParameters` as the serialized states a read returns.
-- **Circuit call interface**: `createCircuitCallTxInterface(providers, compiledContract, contractAddress, privateStateId)` takes either era's artifact and builds that era's `callTx` interface; a ledger 8 call resolves `Ledger8FinalizedCallTxData`, a ledger 9 call `Ledger9FinalizedCallTxData`. An object of neither shape, including a ledger 9 contract not wrapped in `CompiledContract`, throws `EraMismatchError`.
-- Migration: [docs/releases/v5.0.0/migration-guide.md](docs/releases/v5.0.0/migration-guide.md). Error codes: [TROUBLESHOOTING.md](TROUBLESHOOTING.md#midnightjs-error-codes).
+- **Contract maintenance** requires an artifact that matches the network head. To update a ledger 9 contract on a ledger 10 head, recompile for ledger 10. See the [era-pair errors](docs/releases/v7.0.0/migration-guide.md#step-6-era-pair-refusals-now-name-the-pair-that-produced-them).
+- **Contract handles** returned by `deployContract` and `findDeployedContract` for a `CompiledContract` can be ledger 9 or ledger 10. Use `DeployedContract<C>` or `FoundContract<C>` and narrow on `handle.era`. Ledger 8 artifacts have their own overloads.
+- **Low-level functions** such as `createUnprovenCallTx`, `createUnprovenCallTxFromInitialStates`, `createUnprovenDeployTx` and `submitDeployTx` route by artifact era. A builder stores nothing. Pass `result.private.unprovenTx` to `submitTx` and store the private state yourself. Deployments require a matching network head.
+- **Circuit calls** through `handle.callTx` return the executing era in `result.era`. Choose the decoder from `result.public.era`. A ledger 9 contract on a ledger 10 head executes on ledger 9 and submits a ledger 10 transaction.
+- See the [v7 migration guide](docs/releases/v7.0.0/migration-guide.md) and [error codes](TROUBLESHOOTING.md).
 
 ### Private State Security
 - Encryption: AES-256-GCM
@@ -191,7 +191,7 @@ const counter = ledger(publicStates.contractState.deserialize({ v9: ContractStat
 
 // Read the current state; resolves to a ContractStateAndParametersRead or null
 const read = await providers.publicDataProvider.queryContractState(address);
-// read.contractState.era — the ledger that wrote the bytes ('v8' | 'v9')
+// read.contractState.era — the ledger that wrote the bytes ('v8' | 'v9' | 'v10')
 // read.protocolVersion   — the block that dates the read (can be newer)
 // read.ledgerParameters  — the ledger parameters of that block
 
@@ -321,7 +321,8 @@ Three things to know before wiring a ledger 8 flow:
   const proofProvider = createProofProviderFromHandlers({
     v8: async (tx) =>
       proveLedger8Transaction(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction }), ledger8ProvingProvider),
-    v9: (tx) => tx.deserialize({ v9: Transaction }).prove(provingProvider, CostModel.initialCostModel())
+    v9: (tx) => tx.deserialize({ v9: Transaction }).prove(provingProvider, CostModel.initialCostModel()),
+    v10: undefined
   });
   ```
 
@@ -344,7 +345,8 @@ Three things to know before wiring a ledger 8 flow:
   ```typescript
   const proofProvider = createProofProviderFromProvingProviders({
     v8: ledger8Prover.asV8ProvingProvider(),
-    v9: ledger9Prover.asProvingProvider()
+    v9: ledger9Prover.asProvingProvider(),
+    v10: ledger10Prover.asProvingProvider()
   });
   ```
 
@@ -485,8 +487,8 @@ built now would land in.
 
 ```typescript
 import {
-  LEDGER_ERAS,    // the closed, frozen set: ['v8', 'v9']
-  type LedgerEra, // 'v8' | 'v9'
+  LEDGER_ERAS,    // ['v8', 'v9', 'v10']
+  type LedgerEra, // 'v8' | 'v9' | 'v10'
   latestNetworkLedgerVersion,
   versionOfRecord
 } from '@midnightntwrk/midnight-js';
@@ -544,17 +546,17 @@ barrel also publishes so a consumer can read their payload without a cast:
 (`requestedVersion`). `PayloadNotATransactionError` is published alongside them
 for the `proveTx` rejection path.
 
-The ledger 8 (pre-fork) runtime itself is **not** re-exported from the
-barrel and is absent from its static import graph, loaded only on demand when a
-`v8` contract is actually touched. Importing the barrel does pull the `v9`
-ledger and onchain-runtime, because `contracts` needs them.
+The root package exports `ledger9Protocol` and `ledger10Protocol`, so importing it loads
+both runtimes. For one executable, import `@midnightntwrk/midnight-js/protocol/v9` or
+`@midnightntwrk/midnight-js/protocol/v10`. Ledger 8 loads on demand. The package also
+exports `Ledger9RuntimeMissingError` with `subpath` and `cause` for a failed ledger 9 load.
 
 ### Cross-Contract Calls
 
 A circuit that calls another contract needs the compiled module of the callee. Nothing on chain says
 which module implements the contract at an address, so the application lists the ones it bundles and
 passes them as the optional `contractModuleProvider`. Without it, a cross-contract call fails naming
-the call it could not bind. Cross-contract calls exist on ledger 9 only.
+the call it could not bind. Ledger 9 and ledger 10 both support cross-contract calls.
 
 ```typescript
 import { bundledContractModuleProvider } from '@midnightntwrk/midnight-js-bundled-contract-module-provider';

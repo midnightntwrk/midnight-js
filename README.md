@@ -15,7 +15,7 @@ TypeScript application development framework for the Midnight blockchain. Simila
 yarn add @midnightntwrk/midnight-js
 ```
 
-The barrel package covers contracts, types, utilities and the protocol re-exports, through the subpaths `@midnightntwrk/midnight-js/contracts`, `/types`, `/utils` and `/protocol/v9`. Providers are separate packages. Add the ones you use, for example those in the Quick Start below:
+The barrel package covers contracts, types, utilities and the protocol re-exports, through the subpaths `@midnightntwrk/midnight-js/contracts`, `/types`, `/utils`, `/protocol/v9` and `/protocol/v10`. Providers are separate packages. Add the ones you use, for example those in the Quick Start below:
 
 ```bash
 yarn add @midnightntwrk/midnight-js-level-private-state-provider \
@@ -25,6 +25,8 @@ yarn add @midnightntwrk/midnight-js-level-private-state-provider \
 ```
 
 ## Quick Start
+
+This example deploys a ledger 9 contract on a ledger 9 network. See [Ledger eras](#ledger-eras) for other targets.
 
 ```typescript
 import { deployContract } from '@midnightntwrk/midnight-js/contracts';
@@ -81,7 +83,7 @@ What the snippet expects from you:
 In a browser dApp, the user's wallet extension (for example Lace) proves, balances and submits. Build those three providers from the wallet's `ConnectedAPI` with `@midnightntwrk/midnight-js-dapp-connector-proof-provider`. Add the packages this needs:
 
 ```bash
-yarn add @midnightntwrk/midnight-js-dapp-connector-proof-provider @midnightntwrk/midnight-js-protocol
+yarn add @midnightntwrk/midnight-js-dapp-connector-proof-provider
 ```
 
 ```typescript
@@ -89,19 +91,18 @@ import {
   dappConnectorProofProvider,
   dappConnectorWalletProviders
 } from '@midnightntwrk/midnight-js-dapp-connector-proof-provider';
-import { CostModel } from '@midnightntwrk/midnight-js-protocol/v9';
 
 const connectedAPI = await initialAPI.connect('preview');
 
-const proofProvider = await dappConnectorProofProvider(connectedAPI, zkConfigProvider, CostModel.initialCostModel());
+const proofProvider = await dappConnectorProofProvider(connectedAPI, zkConfigProvider, {});
 const { walletProvider, midnightProvider } = await dappConnectorWalletProviders(connectedAPI);
 ```
 
-`initialAPI` is the wallet's entry in `window.midnight`. Pass the three providers to `createMidnightProviders` in place of `httpClientProofProvider`, `createLedger9WalletProvider` and `createLedger9MidnightProvider` above. All three serve ledger 8 and ledger 9 transactions. The connector takes no TTL, so the wallet picks the expiry and `config.ttlSeconds` has no effect on balancing ([midnight-dapp-connector-api#102](https://github.com/midnightntwrk/midnight-dapp-connector-api/issues/102)).
+`initialAPI` is the wallet's entry in `window.midnight`. Pass the three providers to `createMidnightProviders` in place of `httpClientProofProvider`, `createLedger9WalletProvider` and `createLedger9MidnightProvider` above. The adapters support ledger 8, 9 and 10. The connected wallet must support the transaction's era. Passing `{}` uses each ledger's default cost model. The connector takes no TTL, so the wallet picks the expiry and `config.ttlSeconds` has no effect on balancing ([midnight-dapp-connector-api#102](https://github.com/midnightntwrk/midnight-dapp-connector-api/issues/102)).
 
 ### Ledger eras
 
-`httpClientProofProvider` proves transactions for both ledger 9 (the current era) and ledger 8. `createLedger9WalletProvider` and `createLedger9MidnightProvider` serve the current era only. To handle ledger 8 transactions too, build the wallet and midnight providers with `createWalletProviderFromHandlers` and `createMidnightProviderFromHandlers`. See [ADR 0014](./docs/adr/0014-build-provider-seams-from-per-era-handlers.md).
+`httpClientProofProvider` supports ledger 8, 9 and 10. The quick start's `createLedger9WalletProvider` and `createLedger9MidnightProvider` only handle ledger 9 transactions. For a ledger 10 head, supply wallet and submission handlers for `v10` with `createWalletProviderFromHandlers` and `createMidnightProviderFromHandlers`. A ledger 9 contract called on that head also produces a ledger 10 transaction. See the [v7 migration guide](./docs/releases/v7.0.0/migration-guide.md).
 
 ## Examples
 
@@ -165,9 +166,9 @@ These repositories may track the latest stable release of Midnight.js rather tha
 | ContractModuleProvider | @midnightntwrk/midnight-js-bundled-contract-module-provider |
 | DappConnector | @midnightntwrk/dapp-connector-api |
 | Wallet | @midnightntwrk/wallet-sdk |
-| Ledger | @midnightntwrk/ledger-v9 (ledger 9, current era), @midnightntwrk/ledger-v8 (ledger 8) |
-| Compact Runtime | @midnight-ntwrk/compact-runtime |
-| Impact VM | @midnightntwrk/onchain-runtime-v4 (ledger 9), @midnight-ntwrk/onchain-runtime-v3 (ledger 8) |
+| Ledger | @midnightntwrk/ledger-v10 (ledger 10), @midnightntwrk/ledger-v9 (ledger 9), @midnightntwrk/ledger-v8 (ledger 8) |
+| Compact Runtime | @midnightntwrk/compact-runtime-v2 (ledger 10), @midnightntwrk/compact-runtime-v1 (ledger 9) |
+| Impact VM | @midnightntwrk/onchain-runtime-v5 (ledger 10), @midnightntwrk/onchain-runtime-v4 (ledger 9), @midnight-ntwrk/onchain-runtime-v3 (ledger 8) |
 
 ### Transaction Flow
 
@@ -337,8 +338,8 @@ New functionality must include unit and integration tests (TDD — tests first).
 | Private State | State updated by witnesses, stored on user's device |
 | Circuit | Smart contract function that can be executed and proven |
 | ZKIR | Zero-Knowledge Intermediate Representation |
-| Current era | The ledger this build runs live. Today it is ledger 9 (`v9`); at the next hard fork it moves to the new ledger. Names that follow it (`CurrentLedgerEra`) stay correct across forks |
-| `Ledger8*` / `Ledger9*` | Names bound to one ledger. They never change meaning at a fork |
+| Current era | The latest ledger supported by this build, ledger 10 (`v10`). Use `latestNetworkLedgerVersion` to check the network head |
+| `Ledger8*` / `Ledger9*` / `Ledger10*` | Names bound to one ledger. They never change meaning at a fork |
 
 ## Detailed
 
