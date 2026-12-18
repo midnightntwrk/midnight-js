@@ -25,7 +25,12 @@ import type {
   LedgerEraFacade,
   TranscriptPojo
 } from '@midnightntwrk/midnight-js-protocol';
-import { ComposeFailedError, UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol';
+import {
+  ComposeFailedError,
+  reexpressOperationsForLedger9,
+  reexpressOperationsForLedger10,
+  UnknownLedgerEraError
+} from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError, InvariantViolationError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { deserializeTransactionAtStage } from '@midnightntwrk/midnight-js-protocol/transaction';
 import type { PartitionedTranscript, ShieldedCoinInfo } from '@midnightntwrk/midnight-js-protocol/v9';
@@ -63,6 +68,7 @@ import {
   zswapStateToOffer,
   zswapStateToSegmentedOffer
 } from './utils/zswap-utils';
+import { zswapStateToSegmentedOffer as zswapStateToSegmentedOfferForLedger10 } from './utils/zswap10-utils';
 import { assertVerifierKeyMatches } from './verifier-key';
 
 /**
@@ -162,13 +168,6 @@ export interface Ledger8ExecutionEngine<TState> {
   // Async: compact-js builds a circuit call on `Effect.tryPromise`.
   executeCircuit(options: Ledger8ExecuteRequest): Promise<Ledger8Transcript<TState>>;
   executeConstructor(options: Ledger8ConstructRequest): Promise<Ledger8ConstructedState>;
-  /**
-   * Re-expresses the entry points a ledger 8 state declared as a CURRENT-era contract state.
-   *
-   * Needed only when the two eras differ, i.e. keep-state. See the call below for why the chain's
-   * own bytes cannot be passed through in that case.
-   */
-  reexpressOperationsForLedger9(entryPoints: ContractStatePojo['entryPoints']): Uint8Array;
   /**
    * Builds and signs one maintenance update against the full serialized contract state, and
    * composes the UNPROVEN transaction carrying it.
@@ -356,6 +355,22 @@ export const assertSnapshotVerifierKey = (
     }
     throw cause;
   }
+};
+
+/**
+ * What a keep-state call asks of an era's segmented-offer builder: one local state, routed against
+ * the composer's split, answered as a pair of offers it only serializes. Narrower than either era's
+ * own signature on purpose — it omits the chain-state argument, whose type is era-specific and which
+ * this pipeline never supplies.
+ */
+type SegmentedOfferBuilder = (
+  zswapLocalState: ZswapLocalState,
+  encryptionPublicKey: EncryptionPublicKeyResolver,
+  addressAndChainStateTuple: undefined,
+  partitionedTranscript: PartitionedTranscript
+) => {
+  readonly guaranteed: { serialize(): Uint8Array } | undefined;
+  readonly fallible: { serialize(): Uint8Array } | undefined;
 };
 
 // A held coin needs the chain's Merkle tree, which this pipeline does not read (see KeepStatePipeline
@@ -550,11 +565,29 @@ export const composeLedger8Call = async <TState>(
 
   // An operation registry only. Post-fork it is re-expressed in the current era, because a pinned
   // read or an older indexer still serves a ledger 8 envelope (packages/protocol/docs/cross-era-operation-registry.md).
+  //
+  // Imported, not taken off `engine`: these are named by the era they WRITE and read era-neutral
+  // entry points, so neither is ledger 8's to own. Reaching them through the v8 engine would also
+  // make a ledger 9 artifact load ledger 8 to call one (#1872).
   const registeredOperationsByHead: Record<LedgerEra, () => Uint8Array> = {
     v8: () => snapshot.state.raw,
-    v9: () => engine.reexpressOperationsForLedger9(snapshot.decoded.entryPoints)
+    v9: () => reexpressOperationsForLedger9(snapshot.decoded.entryPoints),
+    v10: () => reexpressOperationsForLedger10(snapshot.decoded.entryPoints)
   };
   const registeredOperations = registeredOperationsByHead[head]();
+
+  // Routed by head for the same reason the registry above is: the offer must be written by the
+  // ledger that will read it. Ledger 10 renamed the preimage marker (`proof-preimage[v2]`), so an
+  // offer built by the ledger 9 twin is refused by the v10 composer, naming only the option.
+  //
+  // Typed by what THIS call site passes rather than as `typeof zswapStateToSegmentedOffer`: the
+  // eras' builders differ in the chain-state argument, which a keep-state call never supplies.
+  const segmentedOfferByHead: Record<LedgerEra, SegmentedOfferBuilder> = {
+    v8: zswapStateToSegmentedOffer,
+    v9: zswapStateToSegmentedOffer,
+    v10: zswapStateToSegmentedOfferForLedger10
+  };
+  const buildSegmentedOffer = segmentedOfferByHead[head];
 
   // Undefined until the composer calls the factory back, which is the fact the
   // refusal below rests on: an offer that is absent because the call moved no
@@ -596,12 +629,7 @@ export const composeLedger8Call = async <TState>(
         `The ledger era composed circuit '${circuitId}' without a transcript partition to route its ` +
           'Zswap offer against.'
       );
-      const offers = zswapStateToSegmentedOffer(
-        transcript.zswapLocalState,
-        request.encryptionPublicKey,
-        undefined,
-        partition
-      );
+      const offers = buildSegmentedOffer(transcript.zswapLocalState, request.encryptionPublicKey, undefined, partition);
       // Captured so the result can report WHICH segment each movement was
       // routed into; these are the report of the routing, not its input.
       routed = { guaranteedBytes: offers.guaranteed?.serialize(), fallibleBytes: offers.fallible?.serialize() };

@@ -68,7 +68,8 @@ export interface VersionedRecord {
 // major to match it without a caller needing it — see SharedTableDiscipline.
 const NODE_MAJOR_TO_LEDGER = {
   1: 'v8',
-  2: 'v9'
+  2: 'v9',
+  3: 'v10'
 } as const satisfies Partial<Record<number, LedgerEra>>;
 
 type MappedLedgerEra = (typeof NODE_MAJOR_TO_LEDGER)[keyof typeof NODE_MAJOR_TO_LEDGER];
@@ -90,6 +91,7 @@ const lookupLedger = (table: Partial<Record<number, LedgerEra>>, key: number): L
  * | --------------------- | ------------ | ------ |
  * | 1_000_000 – 1_999_999 | 1.x          | v8     |
  * | 2_000_000 – 2_999_999 | 2.x          | v9     |
+ * | 3_000_000 – 3_999_999 | 3.x          | v10    |
  *
  * Most call sites should not call this directly. Prefer
  * {@link versionOfRecord} for a `protocolVersion` read off an existing

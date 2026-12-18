@@ -28,3 +28,18 @@ export type Ledger9ContractProviders<
   PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>,
   PS = Contract.PrivateState<C>
 > = MidnightProviders<PCK, PrivateStateId, PS>;
+
+/**
+ * Convenience type for representing the set of providers necessary to use
+ * a given ledger 10 contract.
+ *
+ * Structurally the same as {@link Ledger9ContractProviders}: every provider in the set is
+ * era-routing. Named per era so a call site reads which era it is wiring (ADR 0018). The one member
+ * that IS era-bound — `contractModuleProvider`, which resolves a cross-contract callee to a module
+ * of the era's own runtime — is overridden where it is used, on the call path.
+ */
+export type Ledger10ContractProviders<
+  C extends Contract.Any = Contract.Any,
+  PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>,
+  PS = Contract.PrivateState<C>
+> = MidnightProviders<PCK, PrivateStateId, PS>;

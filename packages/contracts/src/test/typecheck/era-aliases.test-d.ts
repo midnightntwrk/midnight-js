@@ -83,6 +83,16 @@ import type {
   Ledger9SubmittedCallTx,
   Ledger9SubmitTxProviders,
   Ledger9UnsubmittedCallTxData,
+  Ledger10CallResultPrivate,
+  Ledger10CircuitCallTxInterface,
+  Ledger10DeployedContract,
+  Ledger10FinalizedCallTxData,
+  Ledger10FinalizedDeployTxData,
+  Ledger10FinalizedMaintenanceTxData,
+  Ledger10FoundContract,
+  Ledger10FoundDeployTxData,
+  Ledger10SubmittedCallTx,
+  Ledger10UnsubmittedCallTxData,
   SubmittedCallTx,
   SubmitTxOptions,
   SubmitTxProviders,
@@ -96,15 +106,32 @@ type V8 = Counter016Contract;
 type K = 'increment';
 
 describe('a flat name picks the variant of the era that compiled the contract', () => {
-  it('resolves to the ledger 9 variant for a ledger 9 artifact', () => {
-    expectTypeOf<FoundContract<V9>>().toEqualTypeOf<Ledger9FoundContract<V9>>();
-    expectTypeOf<DeployedContract<V9>>().toEqualTypeOf<Ledger9DeployedContract<V9>>();
-    expectTypeOf<FinalizedCallTxData<V9, K>>().toEqualTypeOf<Ledger9FinalizedCallTxData<V9, K>>();
-    expectTypeOf<SubmittedCallTx<V9, K>>().toEqualTypeOf<Ledger9SubmittedCallTx<V9, K>>();
-    expectTypeOf<UnsubmittedCallTxData<V9, K>>().toEqualTypeOf<Ledger9UnsubmittedCallTxData<V9, K>>();
-    expectTypeOf<FoundDeployTxData<V9>>().toEqualTypeOf<Ledger9FoundDeployTxData<V9>>();
-    expectTypeOf<FinalizedDeployTxData<V9>>().toEqualTypeOf<Ledger9FinalizedDeployTxData<V9>>();
-    expectTypeOf<CallResultPrivate<V9, K>>().toEqualTypeOf<Ledger9CallResultPrivate<V9, K>>();
+  // The RESULT names are a v9|v10 union. A ledger 9 and a ledger 10 contract are the same
+  // TypeScript shape -- only the artifact declaration separates them, and no type can read it --
+  // so a name that resolved to the v9 variant alone could not hold what `deployContract` and
+  // `findDeployedContract` return, and a caller storing their result stopped compiling. The
+  // OPTION names below stay single-era: those are values the caller builds and passes in.
+  it('resolves to the v9|v10 union of result variants for a post-fork artifact', () => {
+    expectTypeOf<FoundContract<V9>>().toEqualTypeOf<Ledger9FoundContract<V9> | Ledger10FoundContract<V9>>();
+    expectTypeOf<DeployedContract<V9>>().toEqualTypeOf<Ledger9DeployedContract<V9> | Ledger10DeployedContract<V9>>();
+    expectTypeOf<FinalizedCallTxData<V9, K>>().toEqualTypeOf<
+      Ledger9FinalizedCallTxData<V9, K> | Ledger10FinalizedCallTxData<V9, K>
+    >();
+    expectTypeOf<SubmittedCallTx<V9, K>>().toEqualTypeOf<Ledger9SubmittedCallTx<V9, K> | Ledger10SubmittedCallTx<V9, K>>();
+    expectTypeOf<UnsubmittedCallTxData<V9, K>>().toEqualTypeOf<
+      Ledger9UnsubmittedCallTxData<V9, K> | Ledger10UnsubmittedCallTxData<V9, K>
+    >();
+    expectTypeOf<FoundDeployTxData<V9>>().toEqualTypeOf<Ledger9FoundDeployTxData<V9> | Ledger10FoundDeployTxData<V9>>();
+    expectTypeOf<FinalizedDeployTxData<V9>>().toEqualTypeOf<
+      Ledger9FinalizedDeployTxData<V9> | Ledger10FinalizedDeployTxData<V9>
+    >();
+    expectTypeOf<CallResultPrivate<V9, K>>().toEqualTypeOf<Ledger9CallResultPrivate<V9, K> | Ledger10CallResultPrivate<V9, K>>();
+    expectTypeOf<CircuitCallTxInterface<V9>>().toEqualTypeOf<
+      Ledger9CircuitCallTxInterface<V9> | Ledger10CircuitCallTxInterface<V9>
+    >();
+  });
+
+  it('resolves to the single ledger 9 variant for the options a caller passes in', () => {
     expectTypeOf<CallTxOptions<V9, K>>().toEqualTypeOf<Ledger9CallTxOptions<V9, K>>();
     expectTypeOf<CallTxOptionsBase<V9, K>>().toEqualTypeOf<Ledger9CallTxOptionsBase<V9, K>>();
     expectTypeOf<CallTxOptionsWithPrivateStateId<V9, K>>().toEqualTypeOf<Ledger9CallTxOptionsWithPrivateStateId<V9, K>>();
@@ -114,7 +141,6 @@ describe('a flat name picks the variant of the era that compiled the contract', 
       Ledger9DeployContractOptionsWithPrivateState<V9>
     >();
     expectTypeOf<FindDeployedContractOptions<V9>>().toEqualTypeOf<Ledger9FindDeployedContractOptions<V9>>();
-    expectTypeOf<CircuitCallTxInterface<V9>>().toEqualTypeOf<Ledger9CircuitCallTxInterface<V9>>();
     expectTypeOf<CircuitMaintenanceTxInterfaces<V9>>().toEqualTypeOf<Ledger9CircuitMaintenanceTxInterfaces<V9>>();
     expectTypeOf<ContractProviders<V9, K>>().toEqualTypeOf<Ledger9ContractProviders<V9, K>>();
   });
@@ -188,8 +214,12 @@ describe('a flat name picks the variant of the era that compiled the contract', 
   });
 
   it('picks the era of each member of a union of contracts', () => {
-    expectTypeOf<FoundContract<V8 | V9>>().toEqualTypeOf<Ledger8FoundContract<V8> | Ledger9FoundContract<V9>>();
-    expectTypeOf<DeployedContract<V8 | V9>>().toEqualTypeOf<Ledger8DeployedContract<V8> | Ledger9DeployedContract<V9>>();
+    expectTypeOf<FoundContract<V8 | V9>>().toEqualTypeOf<
+      Ledger8FoundContract<V8> | Ledger9FoundContract<V9> | Ledger10FoundContract<V9>
+    >();
+    expectTypeOf<DeployedContract<V8 | V9>>().toEqualTypeOf<
+      Ledger8DeployedContract<V8> | Ledger9DeployedContract<V9> | Ledger10DeployedContract<V9>
+    >();
   });
 });
 
@@ -198,26 +228,26 @@ describe('a flat name without a contract is the union of every era', () => {
     expectTypeOf<AnyContract>().toEqualTypeOf<Ledger8Contract | Ledger9Contract>();
   });
 
-  it('names a maintenance result of either era', () => {
+  it('names a maintenance result of every era', () => {
     expectTypeOf<FinalizedMaintenanceTxData>().toEqualTypeOf<
-      Ledger8FinalizedMaintenanceTxData | Ledger9FinalizedMaintenanceTxData
+      Ledger8FinalizedMaintenanceTxData | Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData
     >();
   });
 
-  it('names a finalized call of either era', () => {
+  it('names a finalized call of every era', () => {
     expectTypeOf<Extract<AnyFinalizedCallTxData, { era: 'v8' }>>().toEqualTypeOf<
       Ledger8FinalizedCallTxData<Ledger8Contract, Ledger8CircuitId<Ledger8Contract>>
     >();
-    expectTypeOf<Exclude<AnyFinalizedCallTxData, { era: 'v8' }>['era']>().toEqualTypeOf<'v9'>();
+    expectTypeOf<Exclude<AnyFinalizedCallTxData, { era: 'v8' }>['era']>().toEqualTypeOf<'v9' | 'v10'>();
     expectTypeOf<FinalizedCallTxData<V9, K>>().toExtend<AnyFinalizedCallTxData>();
     expectTypeOf<FinalizedCallTxData<V8, K>>().toExtend<AnyFinalizedCallTxData>();
   });
 
-  it('names a submitted call of either era', () => {
+  it('names a submitted call of every era', () => {
     expectTypeOf<Extract<AnySubmittedCallTx, { era: 'v8' }>>().toEqualTypeOf<
       Ledger8SubmittedCallTx<Ledger8Contract, Ledger8CircuitId<Ledger8Contract>>
     >();
-    expectTypeOf<Exclude<AnySubmittedCallTx, { era: 'v8' }>['era']>().toEqualTypeOf<'v9'>();
+    expectTypeOf<Exclude<AnySubmittedCallTx, { era: 'v8' }>['era']>().toEqualTypeOf<'v9' | 'v10'>();
     expectTypeOf<SubmittedCallTx<V9, K>>().toExtend<AnySubmittedCallTx>();
     expectTypeOf<SubmittedCallTx<V8, K>>().toExtend<AnySubmittedCallTx>();
   });
@@ -263,23 +293,34 @@ describe('the circuit ids of a contract', () => {
 });
 
 describe('a concrete contract with a generic circuit id', () => {
-  it('converts both ways between the flat name and the ledger 9 name', () => {
-    const finalizedCallTxData = <PCK extends CircuitIdOf<V9>>(value: Ledger9FinalizedCallTxData<V9, PCK>): Ledger9FinalizedCallTxData<V9, PCK> => {
+  // One way only, for the RESULT names: a v9 value is one of the eras the flat name holds, but the
+  // flat name cannot be handed back where a v9 value is required -- the era is settled at runtime,
+  // so narrowing is the caller's job. The option names below still convert both ways.
+  it('widens the ledger 9 name into the flat name for a result', () => {
+    const finalizedCallTxData = <PCK extends CircuitIdOf<V9>>(value: Ledger9FinalizedCallTxData<V9, PCK>): FinalizedCallTxData<V9, PCK> => {
       const flat: FinalizedCallTxData<V9, PCK> = value;
       return flat;
     };
-    const submittedCallTx = <PCK extends CircuitIdOf<V9>>(value: Ledger9SubmittedCallTx<V9, PCK>): Ledger9SubmittedCallTx<V9, PCK> => {
+    const submittedCallTx = <PCK extends CircuitIdOf<V9>>(value: Ledger9SubmittedCallTx<V9, PCK>): SubmittedCallTx<V9, PCK> => {
       const flat: SubmittedCallTx<V9, PCK> = value;
       return flat;
     };
-    const unsubmittedCallTxData = <PCK extends CircuitIdOf<V9>>(value: Ledger9UnsubmittedCallTxData<V9, PCK>): Ledger9UnsubmittedCallTxData<V9, PCK> => {
+    const unsubmittedCallTxData = <PCK extends CircuitIdOf<V9>>(value: Ledger9UnsubmittedCallTxData<V9, PCK>): UnsubmittedCallTxData<V9, PCK> => {
       const flat: UnsubmittedCallTxData<V9, PCK> = value;
       return flat;
     };
-    const callResultPrivate = <PCK extends CircuitIdOf<V9>>(value: Ledger9CallResultPrivate<V9, PCK>): Ledger9CallResultPrivate<V9, PCK> => {
+    const callResultPrivate = <PCK extends CircuitIdOf<V9>>(value: Ledger9CallResultPrivate<V9, PCK>): CallResultPrivate<V9, PCK> => {
       const flat: CallResultPrivate<V9, PCK> = value;
       return flat;
     };
+
+    expectTypeOf(finalizedCallTxData<K>).returns.toEqualTypeOf<FinalizedCallTxData<V9, K>>();
+    expectTypeOf(submittedCallTx<K>).returns.toEqualTypeOf<SubmittedCallTx<V9, K>>();
+    expectTypeOf(unsubmittedCallTxData<K>).returns.toEqualTypeOf<UnsubmittedCallTxData<V9, K>>();
+    expectTypeOf(callResultPrivate<K>).returns.toEqualTypeOf<CallResultPrivate<V9, K>>();
+  });
+
+  it('converts both ways between the flat name and the ledger 9 name for options', () => {
     const callTxOptions = <PCK extends CircuitIdOf<V9>>(value: Ledger9CallTxOptions<V9, PCK>): Ledger9CallTxOptions<V9, PCK> => {
       const flat: CallTxOptions<V9, PCK> = value;
       return flat;
@@ -297,10 +338,6 @@ describe('a concrete contract with a generic circuit id', () => {
       return flat;
     };
 
-    expectTypeOf(finalizedCallTxData<K>).returns.toEqualTypeOf<FinalizedCallTxData<V9, K>>();
-    expectTypeOf(submittedCallTx<K>).returns.toEqualTypeOf<SubmittedCallTx<V9, K>>();
-    expectTypeOf(unsubmittedCallTxData<K>).returns.toEqualTypeOf<UnsubmittedCallTxData<V9, K>>();
-    expectTypeOf(callResultPrivate<K>).returns.toEqualTypeOf<CallResultPrivate<V9, K>>();
     expectTypeOf(callTxOptions<K>).returns.toEqualTypeOf<CallTxOptions<V9, K>>();
     expectTypeOf(callTxOptionsBase<K>).returns.toEqualTypeOf<CallTxOptionsBase<V9, K>>();
     expectTypeOf(callTxOptionsWithPrivateStateId<K>).returns.toEqualTypeOf<CallTxOptionsWithPrivateStateId<V9, K>>();
@@ -367,7 +404,8 @@ describe('generic code names an era', () => {
       data: Ledger9FinalizedCallTxData<C, PCK>
     ) => data.public;
 
-    expectTypeOf(publicOf<V9, K>).returns.toEqualTypeOf<FinalizedCallTxData<V9, K>['public']>();
+    // The flat name's `public` is the v9|v10 union of them, of which this is the v9 member.
+    expectTypeOf(publicOf<V9, K>).returns.toExtend<FinalizedCallTxData<V9, K>['public']>();
   });
 });
 

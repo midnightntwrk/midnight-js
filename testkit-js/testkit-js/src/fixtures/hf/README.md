@@ -47,7 +47,7 @@ const era = hfFixturesManifest['state-v8.hex'].protocolVersion; // 1000000
 const source = hfFixturePath('twin-contract/counter.compact');  // absolute path
 ```
 
-`readHfFixture` covers the nine `.hex` states. Everything else in this tree —
+`readHfFixture` covers the ten `.hex` states. Everything else in this tree —
 every compiled contract and its source, the transcripts, the frozen
 private-state store, `fixtures.json`, this README — is reached by path through
 `hfFixturePath`. The sections below are the enumeration; this sentence is
@@ -87,6 +87,7 @@ Two things to know about what ships:
 | `state-tampered-keyset-v9to8.hex` | 1000000 (claimed) / 2000000 (actual payload) | derive | `state-migrated-v9.hex` with only the tag's version digit flipped `'8'→'6'`. |
 | `state-tampered-bytes.hex` | 2000000 | derive | `state-migrated-v9.hex` with one payload byte bit-flipped past the header. |
 | `state-both-keys.hex` | null (ambiguous by design) | derive | `state-v8-v6-envelope.hex` ++ `state-migrated-v9.hex` concatenated — both envelope tags in one blob. |
+| `state-reexpressed-v10.hex` | 3000000 | mint (npm, cheap) | **Not a migration, and not a ledger 10 golden** — see below. The operation registry of `state-v8-v6-envelope.hex` re-expressed as a ledger 10 `ContractState`, carrying the golden's own `takeDown` and `post` verifier keys byte for byte. Tag `contract-state[v9]`. This is what `reexpressOperationsForLedger10` builds when a pre-fork contract is called on a ledger 10 head. |
 | `state-co-v2-only-foreign.hex` | 2000000 | mint (npm, cheap) | Mis-dispatch negative: a full, well-formed `ContractState` (deserializes cleanly on `ledger-v9`) whose `increment` operation slot carries a FOREIGN verifier key — borrowed from the golden `state-migrated-v9.hex`'s real `post` operation (a different, real migrated circuit, not built from the ledger 8 counter artifacts). Fails later, at execution, not at decode. |
 
 `fixtures.json` repeats this table machine-readably, plus the exact envelope
@@ -97,14 +98,35 @@ tag / claimed-vs-actual era for each, plus `status` (`valid` / `synthetic` /
 
 Scheme: `node-major * 1_000_000 + node-minor * 1_000`. v8-era fixtures use
 `1_000_000` (node 1.x, pre-fork); v9-era fixtures use `2_000_000` (node 2.x,
-post-fork). `state-both-keys.hex` has no single valid value by construction
-(it wears both tags) and is recorded as `null`.
+post-fork); v10-era fixtures use `3_000_000` (node 3.x, post-second-fork).
+`state-both-keys.hex` has no single valid value by construction (it wears both
+tags) and is recorded as `null`.
+
+### Why there is no ledger 10 golden
+
+`state-migrated-v9.hex` is a REAL ledger-8→9 migration, ported from the
+prototype's Rust simulator. **Nothing in this repository can produce its ledger
+10 counterpart**, and `state-reexpressed-v10.hex` does not claim to be one:
+
+- `@midnightntwrk/ledger-v10` exposes no state-migration entry point — there is
+  no API here that takes a ledger 9 state and returns the ledger 10 state the
+  chain would have written.
+- No contract in this tree is compiled against the ledger 10 on-chain runtime.
+  Every compiled artifact declares `onchain-runtime-version 4.0`, which is
+  ledger 9, so a real ledger 10 constructor run is not reproducible either.
+
+So the v10 fixture is `synthetic`, in the same category as
+`state-migrated-v9-merkle.hex`, and carries real data for the one thing it is
+for: the verifier keys that cross the fork. It holds **no ledger data** — a
+real migration would carry both — and the fixture suite asserts that, so the
+distinction cannot quietly erode. If a simulator ever produces a real
+ledger-9→10 migration, add it as a new golden; do not relabel these bytes.
 
 ## Verified decode matrix
 
 Every fixture was actually fed to both `@midnightntwrk/ledger-v8`'s and
 `@midnightntwrk/ledger-v9`'s `ContractState.deserialize` while authoring this
-set. All nine outcomes:
+set. All ten outcomes:
 
 | Fixture | `ledger-v8.ContractState.deserialize` | `ledger-v9.ContractState.deserialize` |
 |---|---|---|
@@ -117,6 +139,13 @@ set. All nine outcomes:
 | `state-tampered-bytes.hex` | THROW (tag `v8` != `v6`) | THROW ("out of range for u64") |
 | `state-both-keys.hex` | THROW ("Not all bytes read...4692 bytes remaining") | THROW (tag mismatch at offset 0) |
 | `state-co-v2-only-foreign.hex` | THROW (tag `v8` != `v6` — this fixture is v9-era only) | **ACCEPT** (shape-positive — see "The mis-dispatch fixture" below) |
+| `state-reexpressed-v10.hex` | THROW (tag `v9` != `v6`) | THROW (tag `v9` != `v8`) |
+
+`state-reexpressed-v10.hex` was added after ledger 10 was bound and is the one
+row with a third column: it ACCEPTS on `@midnightntwrk/ledger-v10`, and is
+refused by both older decoders above. Ledger 10 gave the contract state its own
+tag (`contract-state[v9]`), unlike the ledger parameters and the zswap chain
+state, which it shares — see issue #1865.
 
 **Every fixture that is meant to fail at decode does fail closed, on both
 decoders — no silent-accept was found among them.** `state-both-keys.hex` in
@@ -493,7 +522,7 @@ header check, which generated code must not carry. The `.compact` source carries
 no header either — `.licenserc.yaml`'s `paths` does not list `**/*.compact`, and
 neither `counter.compact` nor `coin-receiver.compact` carries one.
 
-**Not in `fixtures.json`, on purpose.** The manifest covers the nine `.hex`
+**Not in `fixtures.json`, on purpose.** The manifest covers the ten `.hex`
 state fixtures and nothing else, and `fixtures-hf.ts` validates its key set
 against `HF_FIXTURE_NAMES` at import — so adding a contract directory to it
 would fail every consumer at load. Compiled contract fixtures are documented
@@ -636,7 +665,7 @@ itself minted from the retired `v8-execute.test.ts`'s own real execution.
 | `coin-receiver-016/state-v9.hex` | The same primary state as a current-era `ContractState` (`contract-state[v8]`), with `receive_coin` registered. The state a post-fork keep-state call is dispatched against. |
 
 Neither `.hex` is reachable through `readHfFixture` — that accessor covers the
-nine top-level state fixtures. Reach these by path, through `hfFixturePath`.
+ten top-level state fixtures. Reach these by path, through `hfFixturePath`.
 
 > **The recording substitutes NO members.** It used to freeze
 > `partitionContext.block.secondsSinceEpoch` and `.lastBlockTime`, because the
@@ -676,7 +705,7 @@ section above):
 MINT_HF_FIXTURES=1 yarn --cwd packages/protocol vitest run src/test/era-record-coin-receiver.test.ts
 ```
 
-runs every mint/derive script and overwrites the seven non-golden `.hex`
+runs every mint/derive script and overwrites the eight non-golden `.hex`
 files in place. `state-v8-v6-envelope.hex` and `state-migrated-v9.hex` have no
 generator (there is nothing to regenerate — they are golden ports); to update
 them, re-copy from a newer spike checkout and re-run

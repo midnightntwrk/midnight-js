@@ -313,9 +313,16 @@ const ledger9Fixture: EraFixture = {
   }
 };
 
-const FIXTURES: Readonly<Record<LedgerEra, EraFixture>> = { v8: ledger8Fixture, v9: ledger9Fixture };
+// The eras this file runs the scenario on, and the only key space `FIXTURES`
+// claims to cover. Deliberately narrower than `LedgerEra`: a fixture here is a
+// golden pair plus a hand-written reader per era, so coverage is added by
+// writing one, not by widening a type. `satisfies` keeps the names real eras.
+const ERAS = ['v8', 'v9'] as const satisfies readonly LedgerEra[];
+type ParityEra = (typeof ERAS)[number];
 
-const callOptionsFor = (version: LedgerEra): ComposeCallOptions => ({
+const FIXTURES: Readonly<Record<ParityEra, EraFixture>> = { v8: ledger8Fixture, v9: ledger9Fixture };
+
+const callOptionsFor = (version: ParityEra): ComposeCallOptions => ({
   calls: [
     {
       contractAddress: ocrt3.dummyContractAddress(),
@@ -338,7 +345,7 @@ const callOptionsFor = (version: LedgerEra): ComposeCallOptions => ({
   ttl: ttl()
 });
 
-const deployOptionsFor = (version: LedgerEra): ComposeDeployOptions => ({
+const deployOptionsFor = (version: ParityEra): ComposeDeployOptions => ({
   contractStateBytes: FIXTURES[version].blankContractState(),
   verifierKeys: new Map([['increment', VERIFIER_KEY]]),
   networkId: NETWORK_ID,
@@ -353,8 +360,6 @@ const caught = (read: () => unknown): unknown => {
   }
   throw new Error('expected the read to throw');
 };
-
-const ERAS = ['v8', 'v9'] as const;
 
 describe('the two ledger eras run the same scenario', () => {
   // The golden pair is the one place a cross-era VALUE comparison is legitimate:

@@ -24,8 +24,8 @@ import * as version from '../version';
 // in a leaf that imports nothing lets both reach it without either importing
 // the other.
 describe('LEDGER_ERAS', () => {
-  it('is exactly the closed two-version set', () => {
-    expect([...LEDGER_ERAS].sort()).toEqual(['v8', 'v9']);
+  it('is exactly the closed three-version set', () => {
+    expect([...LEDGER_ERAS].sort()).toEqual(['v10', 'v8', 'v9']);
   });
 
   // Indexed by values only type-checked for TypeScript callers (the envelope
@@ -62,8 +62,8 @@ describe('isNewerEra', () => {
 // the package links eagerly — so it is declared beside the era set rather than
 // restated by every package that has to split "now" from "still supported".
 describe('CURRENT_LEDGER_ERA', () => {
-  it('is ledger 9, the era the package links eagerly', () => {
-    expect(CURRENT_LEDGER_ERA).toBe('v9');
+  it('is ledger 10, the era the package links eagerly', () => {
+    expect(CURRENT_LEDGER_ERA).toBe('v10');
   });
 
   it('is a member of the era set', () => {

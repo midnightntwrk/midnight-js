@@ -151,5 +151,11 @@ export const getValidUnprovenTx = async (): Promise<UnprovenTransaction> => {
     encryptionPublicKey
   );
 
+  // The router answers with both post-fork eras; this fixture serves ledger 9 artifacts, so it
+  // is the ledger 9 handle that comes back and the ledger 9 decoder that reads it.
+  if (result.era !== 'v9') {
+    throw new Error(`the ledger 9 fixture produced a ${result.era} call`);
+  }
+
   return result.private.unprovenTx.deserialize({ v9: Transaction });
 };

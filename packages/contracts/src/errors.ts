@@ -129,10 +129,19 @@ export type EraMismatchReason =
   | 'unrecognised-contract-shape'
   /** A ledger 9 artifact, on a network that is still on ledger 8. */
   | 'ledger9-artifact-on-ledger8-network'
+  /** A ledger 10 artifact, on a network that is still on ledger 8. `detail` carries both eras. */
+  | 'ledger10-artifact-on-ledger8-network'
+  /** A ledger 10 artifact, on a network that is still on ledger 9. `detail` carries both eras. */
+  | 'ledger10-artifact-on-ledger9-network'
   /** A v9 transaction handed to `submitTx`, on a network that is still pre-fork. */
   | 'ledger9-transaction-on-ledger8-network'
   /** A v8 transaction handed to `submitTx`, on a network that has crossed the fork. */
   | 'ledger8-transaction-on-ledger9-network'
+  /**
+   * A transaction handed to `submitTx` whose era is not the network head's, for a pair the two
+   * reasons above do not name. `detail` carries both eras.
+   */
+  | 'transaction-era-mismatch'
   /** An artifact set that does not declare which `compact-runtime` produced it. */
   | 'artifact-era-undeclared'
   /** A ZK config provider that cannot report a declared runtime version at all. */
@@ -145,10 +154,29 @@ export type EraMismatchReason =
   | 'ledger8-deploy-on-ledger9-network'
   /** A ledger 8 (pre-fork) contract given to a maintenance update on a network that has crossed the fork. */
   | 'ledger8-maintenance-on-ledger9-network'
+  /** A ledger 8 (pre-fork) contract submitted for deployment to a network on ledger 10. `detail` carries both eras. */
+  | 'ledger8-deploy-on-ledger10-network'
+  /** A ledger 9 contract submitted for deployment to a network on ledger 10. `detail` carries both eras. */
+  | 'ledger9-deploy-on-ledger10-network'
+  /** A ledger 8 (pre-fork) contract given to a maintenance update on a network on ledger 10. `detail` carries both eras. */
+  | 'ledger8-maintenance-on-ledger10-network'
+  /** A ledger 9 contract given to a maintenance update on a network on ledger 10. `detail` carries both eras. */
+  | 'ledger9-maintenance-on-ledger10-network'
   /** Ledger 8 artifacts given for a contract held on chain in a ledger 9 state they do not describe. `detail` carries the contract address; `cause` the key mismatch. */
   | 'ledger8-artifact-on-ledger9-contract'
   /** A read that handles only ledger 9 states met a state the v8 ledger wrote. `detail` carries the contract address and the operation. */
   | 'ledger8-contract-state-unsupported'
+  /**
+   * A contract held on chain in a state a NEWER ledger wrote, given to an operation pinned to an
+   * older era. `detail` carries the contract address, the operation, and both eras.
+   */
+  | 'newer-contract-state-unsupported'
+  /**
+   * A contract held on chain in a state an OLDER ledger wrote, given to an operation pinned to a
+   * newer era, where no dedicated older-era pipeline serves it. `detail` carries the contract
+   * address, the operation, and both eras.
+   */
+  | 'older-contract-state-unsupported'
   /** A contract-scoped transaction function bound to one ledger, run on a network of another ledger. `detail` carries the function and the network version. */
   | 'scope-era-mismatch'
   /** A call against a ledger 8 (pre-fork) contract given a ledger 9 contract-scoped transaction to join. `detail` carries the circuit id. */
@@ -178,6 +206,14 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'This contract was produced by the ledger 9 Compact toolchain, but the network is still on ' +
     'ledger 8, which cannot execute it. Run this operation against a contract produced by the ' +
     'ledger 8 (pre-fork) Compact toolchain until the network has crossed the fork.',
+  'ledger10-artifact-on-ledger8-network':
+    'This contract was produced by the ledger 10 Compact toolchain, but the network is still on ' +
+    'ledger 8, which cannot execute it. Run this operation against a contract produced by the ' +
+    'ledger 8 (pre-fork) Compact toolchain until the network has crossed both forks.',
+  'ledger10-artifact-on-ledger9-network':
+    'This contract was produced by the ledger 10 Compact toolchain, but the network is still on ' +
+    'ledger 9, which cannot execute it. Run this operation against a contract produced by the ' +
+    'ledger 9 Compact toolchain until the network has crossed the fork to ledger 10.',
   'ledger9-transaction-on-ledger8-network':
     'A v9 transaction was handed to submitTx, but the network is still on ledger 8, ' +
     'which cannot accept it. Nothing was proved. Submit a v8 transaction until the network has ' +
@@ -186,6 +222,10 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'A v8 transaction was handed to submitTx, but the network has crossed the fork to the v9 ' +
     'ledger era, which cannot read it. Nothing was proved. Compose the transaction again against the ' +
     'v9 ledger and submit the v9 transaction.',
+  'transaction-era-mismatch':
+    'The transaction handed to submitTx belongs to a different ledger era than the network head, ' +
+    'which cannot read it. Nothing was proved. Compose the transaction again against the era the ' +
+    'head is on and submit that one. See this refusal\'s detail for both eras.',
   // Named as a missing DECLARATION rather than a missing file: the fix is to serve what the compiler
   // already emitted, not to produce something new.
   'artifact-era-undeclared':
@@ -221,6 +261,26 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'network that has crossed the fork. Recompile the contract with the ledger 9 Compact toolchain and run the same ' +
     'maintenance function with that artifact: it maintains the migrated contract with the signing key ' +
     'already stored for its address.',
+  'ledger8-deploy-on-ledger10-network':
+    'A contract produced by the ledger 8 (pre-fork) Compact toolchain cannot be deployed to a network on ' +
+    'ledger 10. Ledger 8 stays supported for calls against contracts that were deployed before the first ' +
+    'fork, but a new deployment has no earlier history to preserve. Recompile the contract with the ' +
+    'ledger 10 Compact toolchain and deploy that artifact.',
+  'ledger9-deploy-on-ledger10-network':
+    'A contract produced by the ledger 9 Compact toolchain cannot be deployed to a network that has ' +
+    'crossed the fork to ledger 10. Ledger 9 stays supported for calls against contracts that were ' +
+    'deployed before that fork, but a new deployment has no earlier history to preserve. Recompile the ' +
+    'contract with the ledger 10 Compact toolchain and deploy that artifact.',
+  'ledger8-maintenance-on-ledger10-network':
+    'A contract produced by the ledger 8 (pre-fork) Compact toolchain cannot maintain a contract on a ' +
+    'network on ledger 10. Recompile the contract with the ledger 10 Compact toolchain and run the same ' +
+    'maintenance function with that artifact: it maintains the migrated contract with the signing key ' +
+    'already stored for its address.',
+  'ledger9-maintenance-on-ledger10-network':
+    'A contract produced by the ledger 9 Compact toolchain cannot maintain a contract on a network that ' +
+    'has crossed the fork to ledger 10. Recompile the contract with the ledger 10 Compact toolchain and ' +
+    'run the same maintenance function with that artifact: it maintains the migrated contract with the ' +
+    'signing key already stored for its address.',
   'ledger8-artifact-on-ledger9-contract':
     'The contract is held on chain in a ledger 9 state whose verifier key ' +
     'for this circuit is not the one the supplied artifacts carry, so those artifacts do not describe ' +
@@ -234,6 +294,17 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'operation through the contract the ledger 8 (pre-fork) Compact toolchain produced. After the fork, the ' +
     'indexer serves every contract\'s state translated to v9 from version 4.4.0-rc.6 on: upgrade an ' +
     'older indexer.',
+  'newer-contract-state-unsupported':
+    'The contract is held on chain in a state written by a ledger newer than the one this operation ' +
+    'is pinned to, so that operation cannot read it. This is the normal shape of the window after a ' +
+    'hard fork: the network head has moved on while the call site still names the older era. Use the ' +
+    'function of the era the head is on, or the era-routing function that picks it for you. See this ' +
+    'refusal\'s detail for both eras.',
+  'older-contract-state-unsupported':
+    'The contract is held on chain in a state written by a ledger older than the one this operation ' +
+    'is pinned to, so that operation cannot read it. Either the network head has not crossed the ' +
+    'fork yet — in which case run the operation of the era the head is still on — or the indexer is ' +
+    'serving an untranslated state and should be upgraded. See this refusal\'s detail for both eras.',
   'scope-era-mismatch':
     'This contract-scoped transaction function serves one ledger era, and the network is on another, ' +
     'the function and the network era are named below. withLedger8ContractScopedTransaction runs only before the hard fork and ' +

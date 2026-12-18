@@ -66,14 +66,22 @@ describe('createLedger8Engine', () => {
   // Strict equality, not a per-method `typeof` sweep: a method leaked onto the
   // facade, renamed, or silently dropped has to fail here, which a
   // one-directional check of the names we happen to remember cannot do.
-  it('exposes exactly the five documented engine methods, and nothing else', async () => {
+  it('exposes exactly the six documented engine methods, and nothing else', async () => {
     const engine = await createLedger8Engine();
 
     // `downConvertForExecution` is deliberately absent: execution takes the
     // chain's own serialized contract state now, so there is no separate
-    // down-convert step to expose.
+    // down-convert step to expose. `wrapKeepStateCallForLedger10` is absent for
+    // a different reason: it had no caller in production or in tests, because a
+    // v8 call on a v10 head is built by `composeLedger10CallTx`, so it was
+    // removed rather than pinned here.
     expect(Object.keys(engine).sort()).toEqual(
-      ['composeMaintenanceTx', 'executeCircuit', 'executeConstructor', 'reexpressOperationsForLedger9', 'wrapKeepStateCall'].sort()
+      [
+        'composeMaintenanceTx',
+        'executeCircuit',
+        'executeConstructor',
+        'wrapKeepStateCall'
+      ].sort()
     );
     expect(Object.values(engine).every((method) => typeof method === 'function')).toBe(true);
   });

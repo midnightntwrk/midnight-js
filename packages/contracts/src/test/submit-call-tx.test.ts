@@ -17,7 +17,6 @@ import { COMMON_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type AlignedValue, type ContractAddress, type IntentHash, type PartitionedTranscript, type RawTokenType } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type CompiledContract, type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { StateValue } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { CURRENT_LEDGER_ERA } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type AnyPrivateState,
   type AnyProvableCircuitId,
@@ -95,7 +94,7 @@ describe('submit-call-tx', () => {
   };
 
   const createFailedTxData = (): Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId> => ({
-    era: CURRENT_LEDGER_ERA,
+    era: 'v9',
     public: {
       nextContractState: StateValue.newNull(),
       nextContractStateEncoded: StateValue.newNull().encode(),
@@ -132,7 +131,7 @@ describe('submit-call-tx', () => {
       circuitId: 'testCircuit'
     });
     expect(result).toEqual({
-      era: CURRENT_LEDGER_ERA,
+      era: 'v9',
       circuitId: 'testCircuit',
       calls: mockUnprovenCallTxData.calls,
       private: mockUnprovenCallTxData.private,
@@ -294,7 +293,7 @@ describe('submit-call-tx', () => {
         expect(contractStatesOf(mockProviders.privateStateProvider).set).toHaveBeenCalledWith(mockPrivateStateId, nextPrivateState_2);
         expect(createLedger9UnprovenCallTx).toHaveBeenCalledWith(mockProviders, options, expect.anything());
         expect(result).toEqual({
-          era: CURRENT_LEDGER_ERA,
+          era: 'v9',
           circuitId: 'testCircuit',
           calls: mockUnprovenCallTxData_2.calls,
           private: mockUnprovenCallTxData_2.private,
@@ -593,7 +592,7 @@ describe('submit-call-tx', () => {
           circuitId: 'testCircuit'
         });
         expect(result).toEqual({
-          era: CURRENT_LEDGER_ERA,
+          era: 'v9',
           circuitId: 'testCircuit',
           calls: mockUnprovenCallTxData.calls,
           private: mockUnprovenCallTxData.private,
@@ -653,7 +652,7 @@ describe('submit-call-tx', () => {
           circuitId: 'testCircuit'
         });
         expect(result).toEqual({
-          era: CURRENT_LEDGER_ERA,
+          era: 'v9',
           circuitId: 'testCircuit',
           txId: mockTxId,
           callTxData: mockUnprovenCallTxData

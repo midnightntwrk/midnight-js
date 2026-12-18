@@ -14,7 +14,7 @@
  */
 
 export { dappConnectorNetwork, type DAppConnectorNetworkAPI } from './dapp-connector-network';
-export { dappConnectorProofProvider } from './dapp-connector-proof-provider';
+export { type DAppConnectorCostModels, dappConnectorProofProvider } from './dapp-connector-proof-provider';
 export {
   type DAppConnectorProvingAPI,
   dappConnectorProvingProvider} from './dapp-connector-proving-provider';

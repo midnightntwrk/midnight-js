@@ -36,7 +36,8 @@ export interface MidnightProviders<
   PCK extends AnyProvableCircuitId = AnyProvableCircuitId,
   PSI extends PrivateStateId = PrivateStateId,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  PS = any
+  PS = any,
+  CMP = ContractModuleProvider
 > {
   /**
    * Manages the private state of a contract.
@@ -70,8 +71,12 @@ export interface MidnightProviders<
    * Resolves a cross-contract callee's address to the compiled module implementing it. Only the
    * application knows which modules it bundled, so there is no default; a circuit that makes a
    * cross-contract call without one fails naming the call it could not bind.
+   *
+   * Typed by the era's own runtime: a module compiled against `compact-runtime-v1` is not one the
+   * `compact-runtime-v2` executor can bind. Defaults to the ledger 8/9 runtime's, so every existing
+   * provider set is unchanged.
    */
-  readonly contractModuleProvider?: ContractModuleProvider;
+  readonly contractModuleProvider?: CMP;
   /**
    * An optional logger that provides utilities for logging at given levels.
    */

@@ -44,7 +44,8 @@ import type { Ledger9ContractProviders } from '../../contract-providers';
 import {
   deployContract,
   type Ledger9DeployContractOptionsWithPrivateState,
-  type Ledger9DeployedContract
+  type Ledger9DeployedContract,
+  type Ledger10DeployedContract
 } from '../../deploy-contract';
 import type {
   AnyFinalizedCallTxData,
@@ -58,7 +59,8 @@ import {
   findDeployedContract,
   type Ledger9FindDeployedContractOptionsBase,
   type Ledger9FindDeployedContractOptionsStorePrivateState,
-  type Ledger9FoundContract
+  type Ledger9FoundContract,
+  type Ledger10FoundContract
 } from '../../find-deployed-contract';
 import {
   createCircuitMaintenanceTxInterfaces,
@@ -376,12 +378,14 @@ describe('every result names the pipeline that produced it', () => {
     | Ledger8FinalizedCallTxData<Counter016Contract, 'increment'>;
 
   it('tags both eras at the same path, with that era own literal', () => {
-    expectTypeOf<Ledger9FinalizedCallTxData<Twin018, 'increment'>['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<Ledger9FinalizedCallTxData<Twin018, 'increment'>['era']>().toEqualTypeOf<'v9'>();
     expectTypeOf<
       Ledger8FinalizedCallTxData<Counter016Contract, 'increment'>['era']
     >().toEqualTypeOf<'v8'>();
-    // Both literals belong to the ONE vocabulary the dispatch already resolves.
-    expectTypeOf<CurrentLedgerEra | 'v8'>().toEqualTypeOf<LedgerEra>();
+    // Both literals belong to the ONE vocabulary the dispatch already resolves, which the
+    // current era is the newest member of rather than the whole of.
+    expectTypeOf<CurrentLedgerEra>().toExtend<LedgerEra>();
+    expectTypeOf<'v8' | 'v9' | 'v10'>().toEqualTypeOf<LedgerEra>();
   });
 
   it('DISCRIMINATES: a union of the two eras narrows on `era` alone', () => {
@@ -415,7 +419,7 @@ describe('every result names the pipeline that produced it', () => {
     // instantiation would pin the `any` back in. What has to hold instead is
     // that it is the current era's variant and carries that variant's members.
     type CurrentFinalized = Exclude<AnyFinalizedCallTxData, { era: 'v8' }>;
-    expectTypeOf<CurrentFinalized['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<CurrentFinalized['era']>().toEqualTypeOf<'v9' | 'v10'>();
     expectTypeOf<CurrentFinalized['public']['logEvents']>().toEqualTypeOf<readonly LogEvent[]>();
     expectTypeOf<CurrentFinalized['circuitId']>().toEqualTypeOf<Contract.ProvableCircuitId<Contract.Any>>();
 
@@ -465,9 +469,11 @@ describe('every result names the pipeline that produced it', () => {
     type Deployed = DeployedContract<Twin018 | Counter016Contract>;
 
     expectTypeOf<Extract<Found, { era: 'v8' }>>().toEqualTypeOf<Ledger8FoundContract<Counter016Contract>>();
-    expectTypeOf<Exclude<Found, { era: 'v8' }>>().toEqualTypeOf<Ledger9FoundContract<Twin018>>();
+    expectTypeOf<Exclude<Found, { era: 'v8' }>>().toEqualTypeOf<Ledger9FoundContract<Twin018> | Ledger10FoundContract<Twin018>>();
     expectTypeOf<Extract<Deployed, { era: 'v8' }>>().toEqualTypeOf<Ledger8DeployedContract<Counter016Contract>>();
-    expectTypeOf<Exclude<Deployed, { era: 'v8' }>>().toEqualTypeOf<Ledger9DeployedContract<Twin018>>();
+    expectTypeOf<Exclude<Deployed, { era: 'v8' }>>().toEqualTypeOf<
+      Ledger9DeployedContract<Twin018> | Ledger10DeployedContract<Twin018>
+    >();
 
     expectTypeOf<Deployed>().toExtend<Found>();
 
@@ -475,7 +481,10 @@ describe('every result names the pipeline that produced it', () => {
     const signingKeyOf = (found: Found): SigningKey | undefined => found.deployTxData.private.signingKey;
     expectTypeOf(signingKeyOf).returns.toEqualTypeOf<SigningKey | undefined>();
     expectTypeOf<Deployed['deployTxData']['private']['signingKey']>().toEqualTypeOf<SigningKey>();
-    expectTypeOf<Found['deployTxData']['era']>().toEqualTypeOf<LedgerEra>();
+    // Every era the two contract types resolve to. The ledger 8 contract resolves to `v8`; the
+    // post-fork one resolves to the v9|v10 union, because the two eras are the same TypeScript
+    // shape and only the head decides which was served.
+    expectTypeOf<Found['deployTxData']['era']>().toEqualTypeOf<'v8' | 'v9' | 'v10'>();
   });
 
   it('keeps the deploy record at deployTxData.public in both eras', () => {
@@ -488,13 +497,13 @@ describe('every result names the pipeline that produced it', () => {
   });
 
   it('tags the asynchronous submit and the contract handles too', () => {
-    expectTypeOf<Ledger9SubmittedCallTx<Twin018, 'increment'>['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<Ledger9SubmittedCallTx<Twin018, 'increment'>['era']>().toEqualTypeOf<'v9'>();
     expectTypeOf<
       Ledger8SubmittedCallTx<Counter016Contract, 'increment'>['era']
     >().toEqualTypeOf<'v8'>();
-    expectTypeOf<Ledger9FoundContract<Twin018>['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<Ledger9FoundContract<Twin018>['era']>().toEqualTypeOf<'v9'>();
     expectTypeOf<Ledger8FoundContract<Counter016Contract>['era']>().toEqualTypeOf<'v8'>();
-    expectTypeOf<Ledger9DeployedContract<Twin018>['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<Ledger9DeployedContract<Twin018>['era']>().toEqualTypeOf<'v9'>();
     expectTypeOf<Ledger8DeployedContract<Counter016Contract>['era']>().toEqualTypeOf<'v8'>();
   });
 });
@@ -881,9 +890,10 @@ describe('both eras resolve a call to the SAME result structure', () => {
     expectTypeOf<Ledger8FinalizedCallTxData<Counter016Contract, 'increment'>['public']>().toHaveProperty('txId');
     expectTypeOf<Ledger8FinalizedCallTxData<Counter016Contract, 'increment'>['public']>().toHaveProperty('status');
     // The one member that must NOT be narrowed to the current era's: a ledger 8
-    // call is recorded by whichever era the head is on, so the tag stays a union.
+    // call is recorded by whichever era the head is on, so the tag stays a union -- and it widens
+    // with the vocabulary, which is why `v10` belongs here the moment the era exists.
     expectTypeOf<Ledger8FinalizedCallTxData<Counter016Contract, 'increment'>['public']['era']>().toEqualTypeOf<
-      'v8' | 'v9'
+      'v8' | 'v9' | 'v10'
     >();
   });
 
@@ -989,9 +999,9 @@ describe('both eras answer with the SAME contract-handle structure', () => {
   });
 
   it('discriminates a handle on `era` alone, in both directions', () => {
-    expectTypeOf<CurrentFound['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<CurrentFound['era']>().toEqualTypeOf<'v9'>();
     expectTypeOf<Ledger8Found['era']>().toEqualTypeOf<'v8'>();
-    expectTypeOf<CurrentDeployed['era']>().toEqualTypeOf<CurrentLedgerEra>();
+    expectTypeOf<CurrentDeployed['era']>().toEqualTypeOf<'v9'>();
     expectTypeOf<Ledger8Deployed['era']>().toEqualTypeOf<'v8'>();
   });
 });
@@ -1084,10 +1094,13 @@ describe('submitCallTxAsync, deployContract and findDeployedContract resolve bot
     >();
   });
 
-  it('resolves a current-era deployContract to the current-era deployed-contract type', () => {
+  // Both post-fork types, not just ledger 9: the two post-fork pipelines share one `Contract`
+  // shape, so the artifact's declared on-chain runtime line -- a run-time fact -- is what picks
+  // between them. The caller narrows the answer on `era`.
+  it('resolves a post-fork deployContract to both post-fork deployed-contract types', () => {
     expectTypeOf(
       deployContract(providers018, { compiledContract: compiledContract018, privateStateId: 'counter', initialPrivateState: { round: 0n } })
-    ).toEqualTypeOf<Promise<Ledger9DeployedContract<Twin018>>>();
+    ).toEqualTypeOf<Promise<Ledger9DeployedContract<Twin018> | Ledger10DeployedContract<Twin018>>>();
   });
 
   it('resolves a ledger 8 findDeployedContract to the ledger 8 found-contract type', () => {
@@ -1101,7 +1114,7 @@ describe('submitCallTxAsync, deployContract and findDeployedContract resolve bot
     >();
   });
 
-  it('resolves a current-era findDeployedContract to the current-era found-contract type', () => {
+  it('resolves a post-fork findDeployedContract to both post-fork found-contract types', () => {
     expectTypeOf(
       findDeployedContract(providers018, {
         compiledContract: compiledContract018,
@@ -1109,7 +1122,7 @@ describe('submitCallTxAsync, deployContract and findDeployedContract resolve bot
         privateStateId: 'counter',
         initialPrivateState: { round: 0n }
       })
-    ).toEqualTypeOf<Promise<Ledger9FoundContract<Twin018>>>();
+    ).toEqualTypeOf<Promise<Ledger9FoundContract<Twin018> | Ledger10FoundContract<Twin018>>>();
   });
 });
 
@@ -1212,8 +1225,10 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
     >();
   });
 
-  it('leaves ReturnType<typeof deployContract> reporting Ledger9DeployedContract', () => {
-    expectTypeOf<ReturnType<typeof deployContract>>().toEqualTypeOf<Promise<Ledger9DeployedContract<Contract.Any>>>();
+  it('leaves ReturnType<typeof deployContract> reporting both post-fork deployed-contract types', () => {
+    expectTypeOf<ReturnType<typeof deployContract>>().toEqualTypeOf<
+      Promise<Ledger9DeployedContract<Contract.Any> | Ledger10DeployedContract<Contract.Any>>
+    >();
   });
 
   it('leaves Parameters<typeof deployContract> reporting the current-era private-state deploy', () => {
@@ -1222,8 +1237,10 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
     >();
   });
 
-  it('leaves ReturnType<typeof findDeployedContract> reporting Ledger9FoundContract', () => {
-    expectTypeOf<ReturnType<typeof findDeployedContract>>().toEqualTypeOf<Promise<Ledger9FoundContract<Contract.Any>>>();
+  it('leaves ReturnType<typeof findDeployedContract> reporting both post-fork found-contract types', () => {
+    expectTypeOf<ReturnType<typeof findDeployedContract>>().toEqualTypeOf<
+      Promise<Ledger9FoundContract<Contract.Any> | Ledger10FoundContract<Contract.Any>>
+    >();
   });
 
   it('leaves Parameters<typeof findDeployedContract> reporting the current-era store-private-state find', () => {
@@ -1281,7 +1298,9 @@ describe('a found contract may have been deployed in either ledger era', () => {
 
   it('tags the deploy record with the ledger era that recorded it', () => {
     expectTypeOf<FoundPublic>().toEqualTypeOf<FoundDeployTxPublicData>();
-    expectTypeOf<FoundPublic['era']>().toEqualTypeOf<'v8' | 'v9'>();
+    // Every era that can have RECORDED the deploy, which widens with the vocabulary: the record
+    // is written by whichever ledger the head was on, not by the one that compiled the artifact.
+    expectTypeOf<FoundPublic['era']>().toEqualTypeOf<'v8' | 'v9' | 'v10'>();
   });
 
   it('exposes the contract address on both variants without narrowing', () => {
@@ -1350,11 +1369,14 @@ describe('the maintenance functions select their era by the artifact, and answer
 
   it('narrows the record by narrowing the era', () => {
     const result = eitherEraMaintenance;
+    // Every era's record: `FinalizedMaintenanceTxData` names all three, so narrowing it is what a
+    // caller must do rather than assume one.
     expectTypeOf(result.public).toEqualTypeOf<FinalizedTxRead>();
     if (result.era === 'v8') {
       expectTypeOf(result.public.era).toEqualTypeOf<'v8'>();
     } else {
-      expectTypeOf(result.public.era).toEqualTypeOf<'v9'>();
+      // Still a union after ruling out v8: the post-fork eras are told apart at runtime.
+      expectTypeOf(result.public.era).toEqualTypeOf<'v9' | 'v10'>();
     }
   });
 });

@@ -71,8 +71,12 @@ interface OfferLedger {
   readonly sampleEncryptionPublicKey: () => string;
 }
 
-const ERAS: Readonly<Record<LedgerEra, OfferLedger>> = { v8: LedgerV8, v9: ledgerV9 };
-const ERA_NAMES = ['v8', 'v9'] as const;
+// The eras whose offer surface this file exercises, and the only key space
+// `ERAS` claims to cover. Deliberately narrower than `LedgerEra`: each row is a
+// real ledger module, so coverage is added by importing one. `satisfies` keeps
+// the names real eras.
+const ERA_NAMES = ['v8', 'v9'] as const satisfies readonly LedgerEra[];
+const ERAS: Readonly<Record<(typeof ERA_NAMES)[number], OfferLedger>> = { v8: LedgerV8, v9: ledgerV9 };
 
 /** Serializes a single-output pre-proof offer on `era`. */
 const serializeOffer = (era: OfferLedger): Uint8Array => {

@@ -19,20 +19,24 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from '../contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
 import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from '../errors';
 import { resolveContractEraRequest } from '../internal/era';
 import { submitLedger8MaintenanceTx } from '../internal/ledger8-entry';
-import { submitLedger9KeyedPayload } from '../internal/ledger9-keyed-submit';
-import { getExistingSigningKey, queryExistingContractState } from '../internal/required-reads';
+import { submitLedger9KeyedPayload, submitLedger10KeyedPayload } from '../internal/ledger9-keyed-submit';
+import {
+  getExistingSigningKey,
+  queryExistingContractState,
+  queryExistingLedger10ContractState
+} from '../internal/required-reads';
 import type {
   Ledger8CircuitId,
   Ledger8Contract,
   Ledger8ContractProviders,
   Ledger8FinalizedMaintenanceTxData
 } from '../ledger8-contract';
-import type { Ledger9FinalizedMaintenanceTxData } from '../tx-model';
-import { createUnprovenReplaceAuthorityTx } from './unproven-tx';
+import type { Ledger9FinalizedMaintenanceTxData, Ledger10FinalizedMaintenanceTxData } from '../tx-model';
+import { createUnprovenLedger10ReplaceAuthorityTx,createUnprovenReplaceAuthorityTx } from './unproven-tx';
 
 const ledger8ReplaceAuthorityFlow = async (
   providers: Ledger9ContractProviders,
@@ -85,6 +89,56 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
 };
 
 /**
+ * The ledger 10 twin of {@link ledger9ReplaceAuthorityFlow}: replaces the contract's maintenance
+ * authority, then overwrites the stored signing key with the new one. See the ledger 9 flow for the
+ * full account of what is and is not stored on each failure.
+ *
+ * @param providers The providers to use to manage the transaction lifecycle.
+ * @param compiledContract The contract whose maintenance authority should be replaced.
+ * @param contractAddress The address of the contract whose authority should be replaced.
+ * @returns The finalized transaction data under `public`, tagged with the pipeline's `era`.
+ * @throws {TxFailedError} When the chain records the update with a non-success status; the update
+ *         was not applied. The error carries the new key as `signingKey`.
+ * @throws {Ledger9UnconfirmedError} When submitted but not confirmed; the new key was not stored.
+ * @throws {Ledger9NotStoredError} When confirmed and the store then refused the new key.
+ */
+const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
+  providers: Ledger10ContractProviders,
+  compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  contractAddress: ContractAddress,
+  newAuthority: SigningKey
+): Promise<Ledger10FinalizedMaintenanceTxData> => {
+  assertIsContractAddress(contractAddress);
+  const contractState = await queryExistingLedger10ContractState(providers.publicDataProvider, contractAddress);
+  const currentAuthority = await getExistingSigningKey(providers.privateStateProvider, contractAddress);
+  const unprovenTx = await createUnprovenLedger10ReplaceAuthorityTx(
+    providers.zkConfigProvider,
+    compiledContract,
+    contractAddress,
+    newAuthority,
+    contractState,
+    currentAuthority,
+    providers.walletProvider.getCoinPublicKey(),
+    providers.config
+  );
+  const submitTxResult = await submitLedger10KeyedPayload(
+    providers,
+    { unprovenTx },
+    (cause) => new Ledger9UnconfirmedError('replace-authority', contractAddress, newAuthority, cause)
+  );
+  if (submitTxResult.status !== SucceedEntirely) {
+    throw new TxFailedError('replace-authority', submitTxResult, { contractAddress, signingKey: newAuthority });
+  }
+  // TODO: a crash before this write loses the new key; recovery needs a history of pending transactions.
+  try {
+    await providers.privateStateProvider.setSigningKey(contractAddress, newAuthority);
+  } catch (error) {
+    throw new Ledger9NotStoredError('replace-authority', contractAddress, newAuthority, 'signing-key', error);
+  }
+  return { era: 'v10', public: submitTxResult };
+};
+
+/**
  * Constructs and submits a transaction that replaces the contract's maintenance authority, then
  * overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
  * stored key is unchanged and the update was not applied, unless the record holds another fallible
@@ -132,8 +186,8 @@ export function submitReplaceAuthorityTx<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): (newAuthority: SigningKey) => Promise<Ledger9FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData> {
-  return async (newAuthority: SigningKey): Promise<Ledger9FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData> => {
+): (newAuthority: SigningKey) => Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData> {
+  return async (newAuthority: SigningKey): Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData> => {
     assertValidMidnightConfig(providers.config);
     const request = await resolveContractEraRequest(compiledContract, providers.zkConfigProvider);
     switch (request.era) {
@@ -141,6 +195,8 @@ export function submitReplaceAuthorityTx<C extends Contract.Any>(
         return ledger8ReplaceAuthorityFlow(providers, request.compiledContract, contractAddress, newAuthority);
       case 'v9':
         return ledger9ReplaceAuthorityFlow(providers, request.compiledContract, contractAddress, newAuthority);
+      case 'v10':
+        return ledger10ReplaceAuthorityFlow(providers, request.compiledContract, contractAddress, newAuthority);
       default:
         return assertNever(request, 'submitReplaceAuthorityTx');
     }

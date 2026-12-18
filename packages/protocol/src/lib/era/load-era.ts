@@ -14,6 +14,7 @@
  */
 
 import * as ledgerV9 from '@midnightntwrk/ledger-v9';
+import * as ledgerV10 from '@midnightntwrk/ledger-v10';
 
 import { UnknownLedgerEraError } from '../../errors';
 import { decodeContractStateWith, extractStateWith } from '../shared/contract-state';
@@ -21,7 +22,8 @@ import type { LedgerEra } from '../shared/ledger-version';
 import { composeEraLedger8CallTx, composeEraLedger8DeployTx } from '../v8/adapt';
 import { loadLedger8Protocol } from '../v8/load';
 import { composeLedger9CallTx, composeLedger9DeployTx } from '../v9/compose';
-import { extractEncodedStateValue, extractLedger9EncodedStateValue } from './envelope';
+import { composeLedger10CallTx, composeLedger10DeployTx } from '../v10/compose';
+import { extractEncodedStateValue, extractLedger9EncodedStateValue,extractLedger10EncodedStateValue } from './envelope';
 import type { LedgerEraFacade } from './era';
 
 // The compose vocabulary travels with the facade; adds no eager graph (see ModuleGraphAndLazyLoading).
@@ -45,6 +47,20 @@ export type { LedgerEraFacade } from './era';
 // see SharedTableDiscipline and EraBoundary.
 let ledger8EraPromise: Promise<LedgerEraFacade> | undefined;
 let ledger9EraPromise: Promise<LedgerEraFacade> | undefined;
+let ledger10EraPromise: Promise<LedgerEraFacade> | undefined;
+
+/** The v10 era. Wholly synchronous -- see the EraBoundary document. */
+const createLedger10Era = (): LedgerEraFacade => {
+  const era: LedgerEraFacade = {
+    version: 'v10',
+    extractState: (raw) => extractStateWith(raw, 'v10', extractLedger10EncodedStateValue),
+    decodeContractState: (raw) => decodeContractStateWith(raw, 'v10', ledgerV10),
+    composeCallTx: composeLedger10CallTx,
+    composeDeployTx: composeLedger10DeployTx
+  };
+
+  return Object.freeze(era);
+};
 
 /** The v9 era. Wholly synchronous -- see the EraBoundary document. */
 const createLedger9Era = (): LedgerEraFacade => {
@@ -89,6 +105,8 @@ const createLedger8Era = async (): Promise<LedgerEraFacade> => {
  */
 export const loadLedgerEra = (version: LedgerEra): Promise<LedgerEraFacade> => {
   switch (version) {
+    case 'v10':
+      return (ledger10EraPromise ??= Promise.resolve(createLedger10Era()));
     case 'v9':
       return (ledger9EraPromise ??= Promise.resolve(createLedger9Era()));
     case 'v8':

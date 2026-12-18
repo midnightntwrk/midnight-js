@@ -23,8 +23,12 @@ import { CONTRACTS_ERROR_CODES, hasErrorCode, PROVIDER_ERROR_CODES } from '@midn
 import { describe, expect, it } from 'vitest';
 
 import { EraInvariantViolationError } from '../errors';
-import { requireLedger9Record, requireTaggedRecord } from '../internal/era';
-import { createMockFinalizedTxData, createMockLedger8FinalizedTxData } from './test-mocks';
+import { requireLedger9Record, requireLedger10Record, requireTaggedRecord } from '../internal/era';
+import {
+  createMockFinalizedTxData,
+  createMockLedger8FinalizedTxData,
+  createMockLedger10FinalizedTxData
+} from './test-mocks';
 
 const thrownBy = (read: () => unknown): unknown => {
   try {
@@ -125,7 +129,8 @@ describe('requireTaggedRecord', () => {
 
   it.each([
     ['v8', createMockLedger8FinalizedTxData],
-    ['v9', createMockFinalizedTxData]
+    ['v9', createMockFinalizedTxData],
+    ['v10', createMockLedger10FinalizedTxData]
   ] as const)('accepts a %s record whose tx is a handle of its own era', (_era, makeRecord) => {
     const record = makeRecord();
 
@@ -148,5 +153,34 @@ describe('requireLedger9Record', () => {
     expect(error).toBeInstanceOf(EraInvariantViolationError);
     expect(error).toMatchObject({ expected: 'v9', received: 'v8' });
     expect((error as EraInvariantViolationError).message).not.toContain("'other'");
+  });
+});
+
+describe('requireLedger10Record', () => {
+  it('accepts a v10 record whose tx is a v10 handle', () => {
+    const record = createMockLedger10FinalizedTxData();
+
+    expect(requireLedger10Record(record, 'watchForTxData')).toBe(record);
+  });
+
+  // Each refusal names the pair, so an operator reads which era the read surface served and which
+  // one the flow runs in, rather than only that the two disagreed.
+  it.each([
+    ['v8', createMockLedger8FinalizedTxData],
+    ['v9', createMockFinalizedTxData]
+  ] as const)('names the %s era it received and the v10 era it expected', (era, makeRecord) => {
+    const error = thrownBy(() => requireLedger10Record(makeRecord(), 'watchForTxData'));
+
+    expect(error).toBeInstanceOf(EraInvariantViolationError);
+    expect(error).toMatchObject({ expected: 'v10', received: era });
+  });
+
+  it('refuses a record that is not an object at all', () => {
+    const error = thrownBy(() =>
+      // @ts-expect-error the untyped-JS case: a provider can answer with anything
+      requireLedger10Record(null, 'watchForTxData')
+    );
+
+    expect(error).toBeInstanceOf(UnknownLedgerEraError);
   });
 });

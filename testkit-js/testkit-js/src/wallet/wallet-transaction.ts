@@ -67,7 +67,20 @@ const walletDecoders: Readonly<Record<LedgerEra, () => Promise<WalletDecoders>>>
     Promise.resolve({
       Unbound: (bytes: Uint8Array) => WalletLedger9.Transaction.deserialize('signature', 'proof', 'pre-binding', bytes),
       Finalized: (bytes: Uint8Array) => WalletLedger9.Transaction.deserialize('signature', 'proof', 'binding', bytes)
-    })
+    }),
+  // No `./ledger/v10` subpath exists on `@midnightntwrk/wallet-sdk@2.0.1`, which ships `./ledger/v8`
+  // and `./ledger/v9` only. Everything this file builds is handed to the SDK and must be built with
+  // the SDK's own ledger copy, so there is nothing to substitute: this refuses by name instead of
+  // decoding a v10 transaction with the v9 copy, which would fail inside the wallet with an opaque
+  // class-identity error. Replace this slot once the SDK ships a ledger 10 subpath.
+  v10: () =>
+    Promise.reject(
+      new Error(
+        "the wallet SDK installed here ('@midnightntwrk/wallet-sdk') has no ledger 10 module: it exports " +
+          "'./ledger/v8' and './ledger/v9' only, so a ledger 10 transaction cannot be handed to the wallet. " +
+          'Upgrade the wallet SDK to a version that ships a ledger 10 subpath.'
+      )
+    )
 });
 
 const activeProtocolVersion = async (wallet: VersionedWallet): Promise<ProtocolVersion.ProtocolVersion> =>

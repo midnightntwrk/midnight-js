@@ -33,13 +33,16 @@ import { contracts, type ledger9Protocol, PROTOCOL_ERROR_CODES, types, utils } f
 // may reference in a type position but not import at runtime.
 
 // #region guide:narrowing-recipe
-declare const describeNative: (tx: types.LedgerTransaction<'Finalized', 'v9'>) => string;
+declare const describeNative: (tx: types.LedgerTransaction<'Finalized', 'v10'>) => string;
+declare const describeLedger9: (tx: types.LedgerTransaction<'Finalized', 'v9'>) => string;
 declare const describeRetained: (tx: types.LedgerTransaction<'Finalized', 'v8'>) => string;
 
 const summarize = (record: types.FinalizedTxRead): string => {
   switch (record.era) {
-    case 'v9':
+    case 'v10':
       return `native ${record.txId}: ${describeNative(record.tx)}`;
+    case 'v9':
+      return `ledger 9 ${record.txId}: ${describeLedger9(record.tx)}`;
     case 'v8':
       return `retained ${record.txId}: ${describeRetained(record.tx)}`;
     default:
@@ -90,20 +93,28 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 // #region guide:per-era-handlers
 declare const proveOnLedger8: (unproven: Uint8Array) => Promise<Uint8Array>;
 declare const proveOnLedger9: (unproven: Uint8Array) => Promise<Uint8Array>;
+declare const proveOnLedger10: (unproven: Uint8Array) => Promise<Uint8Array>;
 
 const buildProofProvider = (): types.ProofProvider =>
   types.createProofProviderFromHandlers({
     v8: (tx) => proveOnLedger8(tx.serialize()),
-    v9: (tx) => proveOnLedger9(tx.serialize())
+    v9: (tx) => proveOnLedger9(tx.serialize()),
+    v10: (tx) => proveOnLedger10(tx.serialize())
   });
 // #endregion guide:per-era-handlers
 
 const PACKAGE_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 const REPOSITORY_ROOT = path.resolve(PACKAGE_ROOT, '..', '..');
-const GUIDE_PATH = path.join(REPOSITORY_ROOT, 'docs', 'releases', 'v5.0.0', 'migration-guide.md');
+// The guide of the release being PREPARED, never a released one. This test
+// compiles its recipes against the current source, so pointing it at a shipped
+// guide forces that guide to be edited whenever the source moves -- which
+// silently breaks its snippets for the users on that version. v5.0.0 and v6.0.0
+// are both published; their guides are frozen as released and are not checked
+// here.
+const GUIDE_PATH = path.join(REPOSITORY_ROOT, 'docs', 'releases', 'v7.0.0', 'migration-guide.md');
 
-/** The released v5.0.0 guide imports this package by the scope 5.0.0 shipped under. */
-const GUIDE_PACKAGE_NAME = '@midnight-ntwrk/midnight-js';
+/** The scope this package currently ships under. v5.0.0 shipped under `@midnight-ntwrk`. */
+const GUIDE_PACKAGE_NAME = '@midnightntwrk/midnight-js';
 
 /**
  * Lifts a `#region <name>` .. `#endregion <name>` block out of this file's own

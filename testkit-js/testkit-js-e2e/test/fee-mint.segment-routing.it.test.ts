@@ -18,6 +18,7 @@ import { Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type ContractAddress, sampleSigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type { UnprovenTx } from '@midnightntwrk/midnight-js-types';
 import {
+  atLedger9,
   type ContractConfiguration,
   createLogger,
   type EnvironmentConfiguration,
@@ -92,7 +93,7 @@ describe('Fee-mint segment routing — regression #731', () => {
     };
 
     const deployedContract = await deployContract(providers, deployTxOptions);
-    await expectSuccessfulDeployTx(providers, deployedContract.deployTxData, deployTxOptions);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData), deployTxOptions);
     contractAddress = deployedContract.deployTxData.public.contractAddress;
 
     logger.info(`Deployed FeeMint contract at address: ${contractAddress}`);

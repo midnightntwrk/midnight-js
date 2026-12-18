@@ -55,8 +55,11 @@ describe('fromBytes', () => {
   });
 
   it('refuses an era outside LedgerEra', () => {
+    // Deliberately an era ahead of the ones this build knows, so the directive
+    // keeps firing as eras are added. `'v10'` used to sit here and stopped
+    // erroring the moment ledger 10 was bound, which TS2578 caught.
     // @ts-expect-error the era is outside LedgerEra
-    SerializedContractState.fromBytes('v10', bytes);
+    SerializedContractState.fromBytes('v11', bytes);
   });
 });
 
@@ -101,7 +104,7 @@ describe('deserialize', () => {
     >();
   });
 
-  it('returns the decoded type when only the current-era decoder is passed for a value of any era', () => {
+  it('returns the decoded type when only one era’s decoder is passed for a value of any era', () => {
     expectTypeOf(anyEraState.deserialize({ v9: ledger9Decoder })).toEqualTypeOf<Ledger9ContractState>();
   });
 

@@ -25,6 +25,14 @@ import {
   type SignatureEnabled,
   Transaction
 } from '@midnightntwrk/midnight-js-protocol/v9';
+import {
+  CostModel as CostModel10,
+  type PreBinding as PreBinding10,
+  type Proof as Proof10,
+  type ProvingProvider as Ledger10ProvingProvider,
+  type SignatureEnabled as SignatureEnabled10,
+  Transaction as Transaction10
+} from '@midnightntwrk/midnight-js-protocol/v10';
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 
 import { dispatch, type Route, sealAnswer, type TransactionAnswers } from './internal/dispatch';
@@ -33,6 +41,9 @@ import type { LedgerTransaction, TransactionAnswer, UnboundTx, UnprovenTx } from
 
 /** A proven ledger 9 transaction, not yet bound: what `Ledger9WalletProvider.balanceTx` takes. */
 export type Ledger9UnboundTransaction = Transaction<SignatureEnabled, Proof, PreBinding>;
+
+/** A proven ledger 10 transaction, not yet bound: what `Ledger10WalletProvider.balanceTx` takes. */
+export type Ledger10UnboundTransaction = Transaction10<SignatureEnabled10, Proof10, PreBinding10>;
 
 /**
  * The configuration for the proof request to the proof provider.
@@ -175,11 +186,30 @@ export const createProofProviderFromHandlers = (handlers: ProofProviderHandlers)
 export interface ProvingProvidersByEra {
   readonly v8: Ledger8ProvingProvider | undefined;
   readonly v9: ProvingProvider | undefined;
+  readonly v10: Ledger10ProvingProvider | undefined;
   /**
-   * Cost model for v9, defaulting to the initial cost model. v8 always proves
-   * with its own initial cost model, which this cannot override.
+   * The cost model each era proves with, keyed by era. An era omitted proves with that ledger's own
+   * initial cost model — the same default the `createLedger9ProofProvider` /
+   * `createLedger10ProofProvider` pair applies.
+   *
+   * Keyed rather than a single value, and this is the reason: the eras' `CostModel` classes are
+   * STRUCTURALLY IDENTICAL, so a single field cannot tell them apart. A v9 model passed where the
+   * v10 one was meant type-checked, reached the v10 `prove`, and failed inside WASM; a v9 model
+   * passed when the field meant v9 was silently replaced by the initial one when the meaning moved.
+   * Naming the era at the call site is what makes both a compile error. Same shape, and same
+   * reasoning, as `DAppConnectorCostModels`.
+   *
+   * Ledger 8 has no key: it proves without a cost model.
    */
-  readonly costModel?: CostModel;
+  readonly costModels?: ProvingCostModelsByEra;
+}
+
+/** The cost model each post-fork era proves with. @see {@link ProvingProvidersByEra.costModels} */
+export interface ProvingCostModelsByEra {
+  /** The cost model ledger 9 transactions prove with. Defaults to ledger 9's initial cost model. */
+  readonly v9?: CostModel;
+  /** The cost model ledger 10 transactions prove with. Defaults to ledger 10's initial cost model. */
+  readonly v10?: CostModel10;
 }
 
 const refuseTimeout = (config: ProveTxConfig | undefined): void => {
@@ -197,7 +227,7 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  * routing and `supportedEras` from them. Use it for an in-process prover that crosses the fork: it
  * needs one instance per era (see ADR 0014 and {@link ProviderEraDeclarations}).
  *
- * @param provingProviders One entry per ledger era, and an optional v9 cost model.
+ * @param provingProviders One entry per ledger era, and an optional v10 cost model.
  * @returns A {@link ProofProvider} routing each handle to its era's proving provider.
  * @throws UnusableEraEntryError if an era entry is neither `undefined` nor an
  *         object with callable `check` and `prove`. Raised at construction.
@@ -214,19 +244,38 @@ const refuseTimeout = (config: ProveTxConfig | undefined): void => {
  * ```typescript
  * const proofProvider = createProofProviderFromProvingProviders({
  *   v8: prover.asV8ProvingProvider(),
- *   v9: prover.asProvingProvider()
+ *   v9: prover.asV9ProvingProvider(),
+ *   v10: prover.asProvingProvider()
  * });
- * // supportedEras is ['v8', 'v9']
+ * // supportedEras is ['v8', 'v9', 'v10']
  * ```
  *
  * @see {@link https://github.com/midnightntwrk/midnight-js/blob/main/packages/types/docs/provider-era-declarations.md | Provider era declarations}
  */
 export const createProofProviderFromProvingProviders = (provingProviders: ProvingProvidersByEra): ProofProvider => {
-  const { v8, v9 } = readEraEntries('proveTx', provingProviders, 'proving-provider');
-  const { costModel = CostModel.initialCostModel() } = provingProviders;
-  if (!isObject(costModel)) {
-    throw new InvalidArgumentError(`proveTx: costModel must be a CostModel object, got ${describeArgument(costModel)}.`);
+  const { v8, v9, v10 } = readEraEntries('proveTx', provingProviders, 'proving-provider');
+  const { costModels } = provingProviders;
+  if (costModels !== undefined && !isObject(costModels)) {
+    throw new InvalidArgumentError(
+      `proveTx: costModels must be an object keyed by era, got ${describeArgument(costModels)}.`
+    );
   }
+  // Resolved HERE, at construction, not inside the handlers: a cost model that is not one is a
+  // wiring mistake, and a wiring mistake must not wait for the first proof to surface. Each era
+  // defaults on its own, so a model supplied for one is not refused because the other's is absent.
+  const costModelFor = <T>(supplied: T | undefined, initial: T, era: string): T => {
+    if (supplied === undefined) {
+      return initial;
+    }
+    if (!isObject(supplied)) {
+      throw new InvalidArgumentError(
+        `proveTx: costModels.${era} must be a CostModel object, got ${describeArgument(supplied)}.`
+      );
+    }
+    return supplied;
+  };
+  const ledger9CostModel = costModelFor(costModels?.v9, CostModel.initialCostModel(), 'v9');
+  const ledger10CostModel = costModelFor(costModels?.v10, CostModel10.initialCostModel(), 'v10');
   return createProofProviderFromHandlers({
     v8:
       v8 === undefined
@@ -240,7 +289,18 @@ export const createProofProviderFromProvingProviders = (provingProviders: Provin
         ? undefined
         : (tx, config) => {
             refuseTimeout(config);
-            return tx.deserialize({ v9: Transaction }).prove(v9, costModel);
+            return tx
+              .deserialize({ v9: Transaction })
+              .prove(v9, ledger9CostModel);
+          },
+    v10:
+      v10 === undefined
+        ? undefined
+        : (tx, config) => {
+            refuseTimeout(config);
+            return tx
+              .deserialize({ v10: Transaction10 })
+              .prove(v10, ledger10CostModel);
           }
   });
 };
@@ -263,7 +323,43 @@ export const createProofProviderFromProvingProviders = (provingProviders: Provin
  * @param costModel - Optional cost model to use for proof generation. Defaults to the initial cost model if not provided.
  * @returns A {@link ProofProvider} that delegates proof generation to the given proving provider.
  */
+// Builds the handler directly rather than going through
+// `createProofProviderFromProvingProviders`, whose `costModel` is the CURRENT era's: a
+// single-era provider has to prove with its own era's cost model.
 export const createLedger9ProofProvider = (
   provingProvider: ProvingProvider,
   costModel: CostModel = CostModel.initialCostModel()
-): ProofProvider => createProofProviderFromProvingProviders({ v8: undefined, v9: provingProvider, costModel });
+): ProofProvider =>
+  createProofProviderFromHandlers({
+    v8: undefined,
+    v9: (tx, config) => {
+      refuseTimeout(config);
+      return tx.deserialize({ v9: Transaction }).prove(provingProvider, costModel);
+    },
+    v10: undefined
+  });
+
+/**
+ * Creates a {@link ProofProvider} from a v10 {@link ProvingProvider}.
+ * The returned provider proves transactions with `costModel`, or the initial
+ * cost model when none is given.
+ *
+ * The returned provider serves v10 only — `supportedEras` says so — and refuses
+ * an older era's handle with `ProviderEraUnsupportedError`. It also rejects any
+ * `proveTxConfig.timeout`, including `0`, with `InvalidArgumentError` before
+ * proving starts: a `ProvingProvider` takes no per-request configuration. To
+ * bound proving time, use `httpClientProofProvider`. To serve an older era as
+ * well, pass that era's proving provider to
+ * {@link createProofProviderFromProvingProviders}, or, where the proving itself
+ * is not a `ProvingProvider` call, write the handlers directly with
+ * {@link createProofProviderFromHandlers}.
+ *
+ * @param provingProvider - The underlying proving provider used to generate proofs.
+ * @param costModel - Optional cost model to use for proof generation. Defaults to the initial cost model if not provided.
+ * @returns A {@link ProofProvider} that delegates proof generation to the given proving provider.
+ */
+export const createLedger10ProofProvider = (
+  provingProvider: Ledger10ProvingProvider,
+  costModel: CostModel10 = CostModel10.initialCostModel()
+): ProofProvider =>
+  createProofProviderFromProvingProviders({ v8: undefined, v9: undefined, v10: provingProvider, costModels: { v10: costModel } });

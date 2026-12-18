@@ -16,6 +16,11 @@
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { COMMON_ERROR_CODES, PROTOCOL_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { CostModel, Intent, type ProvingProvider, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import {
+  CostModel as CostModel10,
+  Intent as Intent10,
+  Transaction as Transaction10
+} from '@midnightntwrk/midnight-js-protocol/v10';
 import { type FinalizedTx, LedgerTransaction, type UnboundTx } from '@midnightntwrk/midnight-js-types';
 import { hasErrorCode, toHex } from '@midnightntwrk/midnight-js-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -49,6 +54,10 @@ describe('dappConnectorWalletProviders', () => {
   let ledger8Finalized: FinalizedTx;
   let ledger8FinalizedWithoutId: FinalizedTx;
   let ledger8TxId: string;
+  let ledger10Unbound: UnboundTx;
+  let ledger10Finalized: FinalizedTx;
+  let ledger10FinalizedWithoutId: FinalizedTx;
+  let ledger10TxId: string;
 
   beforeAll(async () => {
     const ttl = new Date(Date.now() + 3_600_000);
@@ -70,6 +79,16 @@ describe('dappConnectorWalletProviders', () => {
     ledger8Finalized = LedgerTransaction.seal('v8', 'Finalized', ledger8FinalizedTx);
     ledger8FinalizedWithoutId = LedgerTransaction.seal('v8', 'Finalized', v8.Transaction.fromParts('undeployed').mockProve());
     [ledger8TxId] = ledger8FinalizedTx.identifiers();
+
+    const ledger10UnboundTx = await Transaction10.fromParts('undeployed', undefined, undefined, Intent10.new(ttl)).prove(
+      noCircuitsProver,
+      CostModel10.initialCostModel()
+    );
+    const ledger10FinalizedTx = ledger10UnboundTx.bind();
+    ledger10Unbound = LedgerTransaction.seal('v10', 'Unbound', ledger10UnboundTx);
+    ledger10Finalized = LedgerTransaction.seal('v10', 'Finalized', ledger10FinalizedTx);
+    ledger10FinalizedWithoutId = LedgerTransaction.seal('v10', 'Finalized', Transaction10.fromParts('undeployed').mockProve());
+    [ledger10TxId] = ledger10FinalizedTx.identifiers();
   });
 
   it('reads the shielded keys from the connector once', async () => {
@@ -82,17 +101,18 @@ describe('dappConnectorWalletProviders', () => {
     expect(api.getShieldedAddresses).toHaveBeenCalledTimes(1);
   });
 
-  it('serves ledger 8 and ledger 9 on both providers', async () => {
+  it('serves every era on both providers', async () => {
     const { walletProvider, midnightProvider } = await dappConnectorWalletProviders(createApi());
 
-    expect([...walletProvider.supportedEras].sort()).toEqual(['v8', 'v9']);
-    expect([...midnightProvider.supportedEras].sort()).toEqual(['v8', 'v9']);
+    expect([...walletProvider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
+    expect([...midnightProvider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
   });
 
   describe('balanceTx', () => {
     it.each([
       ['v9', () => unbound, () => finalized],
-      ['v8', () => ledger8Unbound, () => ledger8Finalized]
+      ['v8', () => ledger8Unbound, () => ledger8Finalized],
+      ['v10', () => ledger10Unbound, () => ledger10Finalized]
     ] as const)(
       'sends a %s transaction to the wallet as hex and answers a finalized handle of that era',
       async (era, request, answer) => {
@@ -136,7 +156,10 @@ describe('dappConnectorWalletProviders', () => {
       ['ledger 8', 'a ledger 9 transaction', () => ledger8Unbound, () => toHex(finalized.serialize())],
       ['ledger 9', 'an empty answer', () => unbound, () => ''],
       ['ledger 9', 'a ledger 8 transaction', () => unbound, () => toHex(ledger8Finalized.serialize())],
-      ['ledger 9', 'the unbound transaction it was sent', () => unbound, () => toHex(unbound.serialize())]
+      ['ledger 9', 'the unbound transaction it was sent', () => unbound, () => toHex(unbound.serialize())],
+      ['ledger 10', 'an empty answer', () => ledger10Unbound, () => ''],
+      ['ledger 10', 'a ledger 9 transaction', () => ledger10Unbound, () => toHex(finalized.serialize())],
+      ['ledger 9', 'a ledger 10 transaction', () => unbound, () => toHex(ledger10Finalized.serialize())]
     ])('rejects a %s wallet answer that is %s as not a transaction, keeping the code', async (_era, _label, request, answer) => {
       const balanceUnsealedTransaction = vi.fn().mockResolvedValue({ tx: answer() });
       const { walletProvider } = await dappConnectorWalletProviders(createApi({ balanceUnsealedTransaction }));
@@ -148,7 +171,8 @@ describe('dappConnectorWalletProviders', () => {
 
     it.each([
       ['v8', () => ledger8Unbound],
-      ['v9', () => unbound]
+      ['v9', () => unbound],
+      ['v10', () => ledger10Unbound]
     ])('lets a %s wallet rejection reach the caller unchanged', async (_era, request) => {
       const rejection = Object.assign(new Error('User rejected'), { code: 'Rejected' });
       const balanceUnsealedTransaction = vi.fn().mockRejectedValue(rejection);
@@ -179,9 +203,20 @@ describe('dappConnectorWalletProviders', () => {
       expect(txId).toBe(ledger8TxId);
     });
 
+    it('submits a ledger 10 transaction as hex and returns its identifier', async () => {
+      const submitTransaction = vi.fn().mockResolvedValue(undefined);
+      const { midnightProvider } = await dappConnectorWalletProviders(createApi({ submitTransaction }));
+
+      const txId = await midnightProvider.submitTx(ledger10Finalized);
+
+      expect(submitTransaction).toHaveBeenCalledWith(toHex(ledger10Finalized.serialize()));
+      expect(txId).toBe(ledger10TxId);
+    });
+
     it.each([
       ['ledger 9', () => finalizedWithoutId],
-      ['ledger 8', () => ledger8FinalizedWithoutId]
+      ['ledger 8', () => ledger8FinalizedWithoutId],
+      ['ledger 10', () => ledger10FinalizedWithoutId]
     ])('refuses a %s transaction without an identifier before submitting it', async (_era, request) => {
       const submitTransaction = vi.fn().mockResolvedValue(undefined);
       const { midnightProvider } = await dappConnectorWalletProviders(createApi({ submitTransaction }));
@@ -194,7 +229,8 @@ describe('dappConnectorWalletProviders', () => {
 
     it.each([
       ['v8', () => ledger8Finalized],
-      ['v9', () => finalized]
+      ['v9', () => finalized],
+      ['v10', () => ledger10Finalized]
     ])('lets a %s wallet rejection reach the caller unchanged', async (_era, request) => {
       const rejection = Object.assign(new Error('Disconnected'), { code: 'Disconnected' });
       const submitTransaction = vi.fn().mockRejectedValue(rejection);

@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ContractState as Ledger8ContractState } from '@midnightntwrk/ledger-v8';
 import { ContractState as Ledger9ContractState } from '@midnightntwrk/ledger-v9';
+import { ContractState as Ledger10ContractState } from '@midnightntwrk/ledger-v10';
 
 // The fixture bytes reach the ledgers through the package's own accessor, not
 // through a local reader: its whole-hex check is what stops a truncated decode
@@ -52,7 +53,8 @@ const EXPECTED_FIXTURE_NAMES: readonly HfFixtureName[] = [
   'state-tampered-keyset-v9to8.hex',
   'state-tampered-bytes.hex',
   'state-both-keys.hex',
-  'state-co-v2-only-foreign.hex'
+  'state-co-v2-only-foreign.hex',
+  'state-reexpressed-v10.hex'
 ];
 
 // Expected per fixtures.json, asserted explicitly here so drift between the
@@ -66,11 +68,12 @@ const EXPECTED_PROTOCOL_VERSIONS: Record<HfFixtureName, number | null> = {
   'state-tampered-keyset-v9to8.hex': 1000000,
   'state-tampered-bytes.hex': 2000000,
   'state-both-keys.hex': null,
-  'state-co-v2-only-foreign.hex': 2000000
+  'state-co-v2-only-foreign.hex': 2000000,
+  'state-reexpressed-v10.hex': 3000000
 };
 
 describe('[Unit tests] hard-fork fixtures', () => {
-  it('exposes exactly the nine fixtures this suite expects', () => {
+  it('exposes exactly the ten fixtures this suite expects', () => {
     expect([...HF_FIXTURE_NAMES].sort()).toEqual([...EXPECTED_FIXTURE_NAMES].sort());
   });
 
@@ -131,6 +134,45 @@ describe('[Unit tests] hard-fork fixtures', () => {
 
       expect(tree).toBeDefined();
       expect(tree?.root()).toBeDefined();
+    });
+
+    it('state-reexpressed-v10.hex deserializes with ledger-v10, declaring the golden entry points', () => {
+      const bytes = readHexFixture('state-reexpressed-v10.hex');
+
+      const state = Ledger10ContractState.deserialize(bytes);
+
+      expect([...state.operations()].map(String).sort()).toEqual(['post', 'takeDown']);
+    });
+  });
+
+  describe('state-reexpressed-v10.hex: the ledger 8 golden registry, re-expressed for ledger 10', () => {
+    // The property the fixture exists for. The keys are minted before either fork and travel
+    // unchanged, which is what keeps a pre-fork contract callable two forks on; a re-encoded key
+    // would resolve to prover artifacts that do not exist.
+    it('holds the golden verifier keys byte for byte', () => {
+      const golden = Ledger8ContractState.deserialize(readHexFixture('state-v8-v6-envelope.hex'));
+      const reexpressed = Ledger10ContractState.deserialize(readHexFixture('state-reexpressed-v10.hex'));
+
+      for (const entryPoint of golden.operations()) {
+        expect(reexpressed.operation(entryPoint)?.verifierKey).toEqual(golden.operation(entryPoint)?.verifierKey);
+      }
+    });
+
+    // Fail-closed in both directions, as everywhere else in this matrix: ledger 10 gave the
+    // contract state its own tag, so neither older decoder adopts these bytes.
+    it('is refused by ledger-v8 and ledger-v9', () => {
+      const bytes = readHexFixture('state-reexpressed-v10.hex');
+
+      expect(() => Ledger8ContractState.deserialize(bytes)).toThrow();
+      expect(() => Ledger9ContractState.deserialize(bytes)).toThrow();
+    });
+
+    // The fixture is NOT a migration, and this is what keeps that claim honest: it carries the
+    // golden's operations, not its ledger data. A real ledger-9 -> 10 migration would carry both.
+    it('carries no ledger data, which is what tells it apart from a real migration', () => {
+      const state = Ledger10ContractState.deserialize(readHexFixture('state-reexpressed-v10.hex'));
+
+      expect(state.data.state.type()).toBe('null');
     });
   });
 

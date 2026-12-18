@@ -16,6 +16,7 @@
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol/errors';
 import * as ledger9 from '@midnightntwrk/midnight-js-protocol/v9';
+import * as ledger10 from '@midnightntwrk/midnight-js-protocol/v10';
 import { LEDGER_ERAS, LEDGER_STATE_KINDS, type LedgerEra, type StateKind } from '@midnightntwrk/midnight-js-protocol/version';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -47,9 +48,9 @@ const mint: Readonly<Record<StateKind, (runtime: Runtime) => Uint8Array>> = {
 const bytesOf = {} as Record<StateKind, Record<LedgerEra, Uint8Array>>;
 
 beforeAll(async () => {
-  const runtimes: Record<LedgerEra, Runtime> = { v8: await loadLedger8Protocol(), v9: ledger9 };
+  const runtimes: Record<LedgerEra, Runtime> = { v8: await loadLedger8Protocol(), v9: ledger9, v10: ledger10 };
   for (const kind of LEDGER_STATE_KINDS) {
-    bytesOf[kind] = { v8: mint[kind](runtimes.v8), v9: mint[kind](runtimes.v9) };
+    bytesOf[kind] = { v8: mint[kind](runtimes.v8), v9: mint[kind](runtimes.v9), v10: mint[kind](runtimes.v10) };
   }
 });
 
@@ -115,9 +116,14 @@ describe('fromBytes', () => {
     expect(Object.keys(cls.fromBytes('v9', bytesOf[cls.kind].v9))).toEqual(['era']);
   });
 
+  // The other era each row is checked against is one whose tag genuinely
+  // differs for that kind. v8 serves for every row because it is the only era
+  // whose tag differs from both of the others on every kind: v9 and v10 write
+  // the SAME `LedgerParameters` tag, so pairing v10 against v9 would assert a
+  // refusal that cannot happen. That collision is pinned by its own case below.
   const datedByTag = classes
     .filter((cls) => cls.kind !== 'ZswapChainState')
-    .flatMap((cls) => LEDGER_ERAS.map((era) => [cls.name, era, era === 'v9' ? 'v8' : 'v9', cls] as const));
+    .flatMap((cls) => LEDGER_ERAS.map((era) => [cls.name, era, era === 'v8' ? 'v9' : 'v8', cls] as const));
 
   it.each(datedByTag)('%s refuses bytes claimed as %s whose tag belongs to %s', (_, era, otherEra, cls) => {
     const error = thrownBy(() => cls.fromBytes(era, bytesOf[cls.kind][otherEra]));
@@ -129,6 +135,17 @@ describe('fromBytes', () => {
       era,
       reason: 'tag-mismatch'
     });
+  });
+
+  // The v9/v10 `LedgerParameters` tag collision, pinned as behaviour rather
+  // than left as a gap in the table above: the tag cannot tell the two apart,
+  // so `fromBytes` accepts either era's bytes under either claim. Era
+  // attribution for this kind has to come from somewhere other than the tag.
+  it.each([
+    ['v9', 'v10'],
+    ['v10', 'v9']
+  ] as const)('carries ledger parameters written by %s as %s, because the two write the same tag', (writer, era) => {
+    expect(SerializedLedgerParameters.fromBytes(era, bytesOf.LedgerParameters[writer]).era).toBe(era);
   });
 
   it.each(LEDGER_ERAS)('carries zswap bytes of either era as %s, because both write the same tag', (era) => {
@@ -168,7 +185,10 @@ describe('fromBytes', () => {
   });
 
   it.each(everyClass)('%s refuses an unknown ledger era', (_, cls) => {
-    const unknownEra: unknown = 'v10';
+    // An era ahead of the ones this build knows, so it keeps being unknown as
+    // eras are added. `'v10'` used to sit here and stopped being unknown the
+    // moment ledger 10 was bound.
+    const unknownEra: unknown = 'v11';
     const error = thrownBy(() => Reflect.apply(cls.fromBytes, undefined, [unknownEra, bytesOf[cls.kind].v9]));
 
     expect(error).toBeInstanceOf(UnknownLedgerEraError);
@@ -302,14 +322,17 @@ describe('deserialize', () => {
   });
 
   it.each([
-    ['ContractState', 'v9', '@midnight-ntwrk/compact-runtime'],
+    ['ContractState', 'v10', '@midnightntwrk/compact-runtime-v2'],
+    ['ContractState', 'v9', '@midnightntwrk/compact-runtime-v1'],
     ['ContractState', 'v8', '@midnight-ntwrk/compact-runtime'],
+    ['LedgerParameters', 'v10', '@midnightntwrk/ledger-v10'],
     ['LedgerParameters', 'v9', '@midnightntwrk/ledger-v9'],
     ['LedgerParameters', 'v8', '@midnightntwrk/ledger-v8'],
+    ['ZswapChainState', 'v10', '@midnightntwrk/ledger-v10'],
     ['ZswapChainState', 'v9', '@midnightntwrk/ledger-v9'],
     ['ZswapChainState', 'v8', '@midnightntwrk/ledger-v8']
   ] as const)('refuses a %s of %s with no decoder for its era and names %s', (kind, era, packageName) => {
-    const otherEra = era === 'v9' ? 'v8' : 'v9';
+    const otherEra = era === 'v8' ? 'v9' : 'v8';
     const cls = classes.find((candidate) => candidate.kind === kind)!;
     const state = cls.fromBytes(era, bytesOf[kind][era]);
 

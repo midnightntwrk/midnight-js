@@ -13,6 +13,9 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { type Ledger8Protocol, loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import type { LedgerTransactionTypes } from '@midnightntwrk/midnight-js-protocol/transaction';
 import {
@@ -23,6 +26,7 @@ import {
   type TransactionId,
   ZswapSecretKeys
 } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as CostModel10, Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import {
   type FinalizedTx,
   InvalidTransactionHandleError,
@@ -70,6 +74,11 @@ const ledger8Unbound = async (
   networkId = NETWORK_ID
 ): Promise<LedgerTransactionTypes['v8']['Unbound']> =>
   v8.Transaction.fromParts(networkId).prove(inertProvingProvider, v8.CostModel.initialCostModel());
+
+// Real ledger 10 transactions, so the refusal below is reached with a handle this provider could
+// genuinely be handed -- not with a shape it would reject for some other reason first.
+const ledger10Unbound = (): Promise<LedgerTransactionTypes['v10']['Unbound']> =>
+  Transaction10.fromParts(NETWORK_ID).prove(inertProvingProvider, CostModel10.initialCostModel());
 
 interface EraFixture {
   readonly era: 'v8' | 'v9';
@@ -148,6 +157,9 @@ const createKeystoreStub = (): UnshieldedKeystore => {
   return stub as UnshieldedKeystore;
 };
 
+/** The wallet SDK pin whose `exports` stop at './ledger/v9'. See the era-declaration suite. */
+const WALLET_SDK_WITHOUT_LEDGER10 = '2.0.1';
+
 const SEEDS = WalletSeeds.testWallet();
 
 const createProvider = async (
@@ -174,11 +186,50 @@ describe('MidnightWalletProvider', () => {
   });
 
   describe('the eras it declares', () => {
-    it('declares both eras', async () => {
+    // Set equality, not `toContain`: an era wrongly ADDED here is the failure that matters. It is
+    // checked before an operation starts, so a declared era the wallet cannot balance admits the
+    // call, lets it be proved at full cost, and only then fails.
+    it('declares the two eras the installed wallet SDK ships, and only those', async () => {
       const provider = await createProvider((await createBalancingWallet()).wallet);
 
       expect([...provider.supportedEras].sort()).toEqual(['v8', 'v9']);
     });
+
+    // WHY v10 is undeclared: the pinned wallet SDK publishes './ledger/v8' and './ledger/v9' and
+    // no ledger 10 subpath, so `walletDecoders.v10` can only reject. Tied to the PIN rather than
+    // probed by import -- the module graph resolves a missing subpath at load time, which would
+    // fail this whole file rather than one assertion. Upgrading the SDK fails here and names the
+    // declaration to restore, instead of leaving v10 unserved for nobody to notice.
+    it('is undeclared for v10 because the wallet SDK ships no ledger 10 module', async () => {
+      const provider = await createProvider((await createBalancingWallet()).wallet);
+      const manifest: unknown = JSON.parse(
+        readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')
+      );
+      const pinned = (manifest as { dependencies: Record<string, string> }).dependencies['@midnightntwrk/wallet-sdk'];
+
+      expect(provider.supportedEras).not.toContain('v10');
+      expect(pinned).toBe(WALLET_SDK_WITHOUT_LEDGER10);
+    });
+
+    it.each(['balanceTx', 'submitTx'] as const)(
+      'refuses a v10 handle at %s before the wallet is asked for anything',
+      async (method) => {
+        const { wallet } = await createBalancingWallet();
+        const provider = await createProvider(wallet);
+        const unbound = await ledger10Unbound();
+
+        const rejection = await rejectionOf(
+          method === 'balanceTx'
+            ? provider.balanceTx(LedgerTransaction.seal('v10', 'Unbound', unbound))
+            : provider.submitTx(LedgerTransaction.seal('v10', 'Finalized', unbound.bind()))
+        );
+
+        expect(hasErrorCode(rejection, PROVIDER_ERROR_CODES.PROVIDER_ERA_UNSUPPORTED)).toBe(true);
+        // The point of failing fast: nothing was handed to the wallet, so no proving was paid for.
+        expect(wallet.balanceUnboundTransaction).not.toHaveBeenCalled();
+        expect(wallet.submitTransaction).not.toHaveBeenCalled();
+      }
+    );
   });
 
   // `ledger-v8` is installed twice, under both npm scopes, and the two copies'

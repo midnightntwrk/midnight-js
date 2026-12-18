@@ -17,6 +17,11 @@ import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import type { ProvingProvider as Ledger8ProvingProvider } from '@midnightntwrk/midnight-js-protocol/v8';
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import {
+  CostModel as CostModel10,
+  type ProvingProvider as ProvingProvider10,
+  Transaction as Transaction10
+} from '@midnightntwrk/midnight-js-protocol/v10';
+import {
   type FinalizedTx,
   LedgerTransaction,
   type UnboundTx,
@@ -39,8 +44,29 @@ const inertProvingProvider: ProvingProvider = {
   lookupKey: () => Promise.resolve(undefined)
 };
 
+const inertProvingProvider10: ProvingProvider10 = {
+  ...inertLedger8ProvingProvider,
+  lookupKey: () => Promise.resolve(undefined)
+};
+
 /** Handles of each era at each stage, sealed around real, empty ledger transactions. */
 export const handles = {
+  v10: {
+    Unproven: (): LedgerTransaction<'Unproven', 'v10'> =>
+      LedgerTransaction.seal('v10', 'Unproven', Transaction10.fromParts(NETWORK_ID)),
+    Unbound: async (): Promise<UnboundTx> =>
+      LedgerTransaction.seal(
+        'v10',
+        'Unbound',
+        await Transaction10.fromParts(NETWORK_ID).prove(inertProvingProvider10, CostModel10.initialCostModel())
+      ),
+    Finalized: async (): Promise<LedgerTransaction<'Finalized', 'v10'>> =>
+      LedgerTransaction.seal(
+        'v10',
+        'Finalized',
+        (await Transaction10.fromParts(NETWORK_ID).prove(inertProvingProvider10, CostModel10.initialCostModel())).bind()
+      )
+  },
   v9: {
     Unproven: (): LedgerTransaction<'Unproven', 'v9'> => LedgerTransaction.seal('v9', 'Unproven', Transaction.fromParts(NETWORK_ID)),
     Unbound: async (): Promise<UnboundTx> =>

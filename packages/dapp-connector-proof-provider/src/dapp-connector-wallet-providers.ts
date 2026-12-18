@@ -18,6 +18,7 @@ import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { deserializeTransactionAtStage, type LedgerTransactionTypes } from '@midnightntwrk/midnight-js-protocol/transaction';
 import { Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { Transaction as Transaction10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   createMidnightProviderFromHandlers,
@@ -85,7 +86,7 @@ const firstIdentifier = (identifiers: string[]): string => {
  * connector's `code`; it keeps only this framework's own codes.
  *
  * @param api - The DApp Connector's `ConnectedAPI`, or any object with the methods in {@link DAppConnectorWalletAPI}.
- * @returns The wallet provider and the midnight provider, both serving `v8` and `v9`.
+ * @returns The wallet provider and the midnight provider, both serving `v8`, `v9` and `v10`.
  * @throws InvalidArgumentError raised by `balanceTx` if the wallet answer is not even-length hex without a `0x`
  * prefix, and by `submitTx`, before anything is submitted, if the transaction has no identifier.
  * @throws PayloadNotATransactionError raised by `balanceTx` if the wallet answer is not a balanced transaction of
@@ -113,12 +114,14 @@ export const dappConnectorWalletProviders = async (
     getCoinPublicKey: () => shieldedCoinPublicKey,
     getEncryptionPublicKey: () => shieldedEncryptionPublicKey,
     v8: (tx) => balance('v8', tx),
-    v9: (tx) => balance('v9', tx)
+    v9: (tx) => balance('v9', tx),
+    v10: (tx) => balance('v10', tx)
   });
 
   const midnightProvider = createMidnightProviderFromHandlers({
     v8: async (tx) => submit(tx.deserialize({ v8: (await loadLedger8Protocol()).Transaction })),
-    v9: (tx) => submit(tx.deserialize({ v9: Transaction }))
+    v9: (tx) => submit(tx.deserialize({ v9: Transaction })),
+    v10: (tx) => submit(tx.deserialize({ v10: Transaction10 }))
   });
 
   return { walletProvider, midnightProvider };

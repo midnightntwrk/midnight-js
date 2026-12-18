@@ -25,7 +25,7 @@ import {
   type UnboundTx,
   type UnprovenTx
 } from '../ledger-transaction';
-import type { Ledger9FinalizedTxData } from '../midnight-types';
+import type { Ledger9FinalizedTxData, Ledger10FinalizedTxData } from '../midnight-types';
 import type { FinalizedTxRead,Ledger8FinalizedTxData } from '../versioned';
 
 declare const unprovenTx: UnprovenTx;
@@ -103,10 +103,10 @@ describe('LedgerTransaction.deserialize', () => {
     expectTypeOf(ledger9FinalizedHandle.deserialize({ v9: Transaction })).toEqualTypeOf<Ledger9FinalizedTransaction>();
   });
 
-  it('decodes the tx of a record of either era with a class per era', () => {
-    expectTypeOf(finalizedTxRead.tx.deserialize({ v8: CallerTransaction, v9: CallerTransaction })).toEqualTypeOf<
-      CallerTransaction<'signature', 'proof', 'binding'>
-    >();
+  it('decodes the tx of a record of any era with a class per era', () => {
+    expectTypeOf(
+      finalizedTxRead.tx.deserialize({ v8: CallerTransaction, v9: CallerTransaction, v10: CallerTransaction })
+    ).toEqualTypeOf<CallerTransaction<'signature', 'proof', 'binding'>>();
   });
 
   it('decodes the tx of a record narrowed to one era with that era class only', () => {
@@ -145,6 +145,7 @@ describe('LedgerTransaction.deserialize', () => {
 
 describe('finalized transaction records', () => {
   it('carry the transaction as a finalized handle of the record era', () => {
+    expectTypeOf<Ledger10FinalizedTxData['tx']>().toEqualTypeOf<LedgerTransaction<'Finalized', 'v10'>>();
     expectTypeOf<Ledger9FinalizedTxData['tx']>().toEqualTypeOf<LedgerTransaction<'Finalized', 'v9'>>();
     expectTypeOf<Ledger8FinalizedTxData['tx']>().toEqualTypeOf<LedgerTransaction<'Finalized', 'v8'>>();
     expectTypeOf<FinalizedTxRead['tx']>().toExtend<FinalizedTx>();
@@ -163,6 +164,8 @@ describe('finalized transaction records', () => {
           return record.era;
         case 'v9':
           return record.era;
+        case 'v10':
+          return record.era;
         default: {
           const unhandled: never = record;
           return unhandled;
@@ -170,6 +173,6 @@ describe('finalized transaction records', () => {
       }
     };
 
-    expectTypeOf(eraOf).returns.toEqualTypeOf<'v8' | 'v9'>();
+    expectTypeOf(eraOf).returns.toEqualTypeOf<'v8' | 'v9' | 'v10'>();
   });
 });

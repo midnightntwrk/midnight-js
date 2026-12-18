@@ -15,7 +15,7 @@
 
 import { deployContract } from '@midnightntwrk/midnight-js-contracts';
 import type { Ledger9FinalizedTxData } from '@midnightntwrk/midnight-js-types';
-import { type ContractConfiguration } from '@midnightntwrk/testkit-js';
+import { atLedger9, type ContractConfiguration } from '@midnightntwrk/testkit-js';
 import path from 'path';
 import type { Logger } from 'pino';
 import { WebSocket } from 'ws';
@@ -67,27 +67,27 @@ export const testBlockTimeLt = async (blockTimeContract: DeployedBlockTimeContra
   logger.info('Testing block time less than...');
   const finalizedTxData = await blockTimeContract.callTx.testBlockTimeLt(time);
   logger.info(`Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`);
-  return finalizedTxData.public;
+  return atLedger9(finalizedTxData.public);
 };
 
 export const testBlockTimeGte = async (blockTimeContract: DeployedBlockTimeContract, time: bigint): Promise<Ledger9FinalizedTxData> => {
   logger.info('Testing block time greater than or equal...');
   const finalizedTxData = await blockTimeContract.callTx.testBlockTimeGte(time);
   logger.info(`Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`);
-  return finalizedTxData.public;
+  return atLedger9(finalizedTxData.public);
 };
 
 export const testBlockTimeGt = async (blockTimeContract: DeployedBlockTimeContract, time: bigint): Promise<Ledger9FinalizedTxData> => {
   logger.info('Testing block time greater than...');
   const finalizedTxData = await blockTimeContract.callTx.testBlockTimeGt(time);
   logger.info(`Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`);
-  return finalizedTxData.public;
+  return atLedger9(finalizedTxData.public);
 };
 
 export const testBlockTimeLte = async (blockTimeContract: DeployedBlockTimeContract, time: bigint): Promise<Ledger9FinalizedTxData> => {
   logger.info('Testing block time less than or equal...');
   const finalizedTxData = await blockTimeContract.callTx.testBlockTimeLte(time);
   logger.info(`Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`);
-  return finalizedTxData.public;
+  return atLedger9(finalizedTxData.public);
 };
 

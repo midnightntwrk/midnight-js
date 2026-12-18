@@ -37,18 +37,20 @@ describe('a pairing table must rule every artifact era', () => {
   it('refuses a table missing an artifact era', () => {
     // @ts-expect-error - no `v8` row
     const missingRow: EraPairingTable = {
-      v9: { v8: 'artifact-newer-than-head', v9: 'run' }
+      v9: { v8: 'artifact-newer-than-head', v9: 'run', v10: 'call-only' },
+      v10: { v8: 'artifact-newer-than-head', v9: 'artifact-newer-than-head', v10: 'run' }
     };
     void missingRow;
   });
 
   it('refuses a table carrying an artifact era the vocabulary does not spell', () => {
     const excessRow: EraPairingTable = {
-      v8: { v8: 'run', v9: 'call-only' },
-      v9: { v8: 'artifact-newer-than-head', v9: 'run' },
-      // @ts-expect-error - `v10` is not a `LedgerEra`, so this cell could only ever be
+      v8: { v8: 'run', v9: 'call-only', v10: 'call-only' },
+      v9: { v8: 'artifact-newer-than-head', v9: 'run', v10: 'call-only' },
+      v10: { v8: 'artifact-newer-than-head', v9: 'artifact-newer-than-head', v10: 'run' },
+      // @ts-expect-error - `v11` is not a `LedgerEra`, so this cell could only ever be
       // reached by a value the vocabulary has already refused
-      v10: { v8: 'run', v9: 'run' }
+      v11: { v8: 'run', v9: 'run', v10: 'run' }
     };
     void excessRow;
   });
@@ -65,7 +67,7 @@ describe('one row must rule every head era', () => {
     // an open domain, where a total `Record` is not expressible. It is wrong for a closed union,
     // and the two must not be conflated.
     // @ts-expect-error - rules no `v8` head
-    const missingColumn: EraRulings = { v9: 'run' };
+    const missingColumn: EraRulings = { v9: 'run', v10: 'call-only' };
     void missingColumn;
   });
 
@@ -73,8 +75,9 @@ describe('one row must rule every head era', () => {
     const excessColumn: EraRulings = {
       v8: 'run',
       v9: 'call-only',
-      // @ts-expect-error - `v10` is not a `LedgerEra`
-      v10: 'run'
+      v10: 'call-only',
+      // @ts-expect-error - `v11` is not a `LedgerEra`
+      v11: 'run'
     };
     void excessColumn;
   });

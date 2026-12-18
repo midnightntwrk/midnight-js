@@ -53,6 +53,27 @@ describe('parseZkArtifactManifest', () => {
     expect(manifest.files.get('keys/increment.prover')?.hash).toBe(BYTES_SHA256);
   });
 
+  // The two fields that tell a ledger 10 artifact from a ledger 9 one: compactc 0.38 declares
+  // `runtime-version 0.23.0` in both modes and differs only here. Untested until now, so removing
+  // either from the parser left every test in this package AND in `contracts` green.
+  it('surfaces the on-chain runtime and zkir lines the manifest records', () => {
+    const manifest = parseZkArtifactManifest(
+      JSON.stringify({ 'manifest-version': '1', 'onchain-runtime-version': '5.0', 'zkir-version': '4.0' })
+    );
+
+    expect(manifest.onchainRuntimeVersion).toBe('5.0');
+    expect(manifest.zkirVersion).toBe('4.0');
+  });
+
+  // Absent is not an error: every bundle built before compactc 0.38 omits both, and those resolve
+  // from `runtime-version` alone.
+  it('reports both as absent when the manifest declares neither', () => {
+    const manifest = parseZkArtifactManifest(JSON.stringify({ 'manifest-version': '1' }));
+
+    expect(manifest.onchainRuntimeVersion).toBeUndefined();
+    expect(manifest.zkirVersion).toBeUndefined();
+  });
+
   it('throws on malformed JSON', () => {
     expect(() => parseZkArtifactManifest('{not json')).toThrow(ZkArtifactIntegrityError);
   });

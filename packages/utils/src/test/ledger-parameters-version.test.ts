@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ledgerVersionOfLedgerParameters } from '../ledger-parameters-version';
+import { ledgerErasOfLedgerParameters, ledgerVersionOfLedgerParameters } from '../ledger-parameters-version';
 import { TagParseError } from '../serialized-tag';
 
 // The mapping's own behaviour, tested here with the mapping. What the two ledger RUNTIMES actually
@@ -29,6 +29,9 @@ describe('ledgerVersionOfLedgerParameters', () => {
     expect(ledgerVersionOfLedgerParameters(envelope('midnight:ledger-parameters[v5]'))).toBe('v8');
   });
 
+  // The OLDEST era writing the tag, which for this one is a choice between two: v10 writes it too
+  // (#1865). A caller holding the serving block must use `ledgerErasOfLedgerParameters` instead --
+  // see the suite below, and the `@remarks` on this function.
   it('maps the post-fork ledger-parameters envelope onto the v9 ledger era', () => {
     expect(ledgerVersionOfLedgerParameters(envelope('midnight:ledger-parameters[v8]'))).toBe('v9');
   });
@@ -74,5 +77,27 @@ describe('ledgerVersionOfLedgerParameters', () => {
 
   it('refuses a payload with no tag prefix at all', () => {
     expect(() => ledgerVersionOfLedgerParameters(Uint8Array.from([0x00, 0x01, 0x02]))).toThrow(TagParseError);
+  });
+});
+
+describe('ledgerErasOfLedgerParameters', () => {
+  it('answers the one era that writes the pre-fork envelope', () => {
+    expect(ledgerErasOfLedgerParameters(envelope('midnight:ledger-parameters[v5]'))).toEqual(['v8']);
+  });
+
+  // The whole reason this function exists beside the singular one. Both eras, oldest first: the tag
+  // BOUNDS the era to these two and the serving block decides between them.
+  it('answers BOTH eras that write the post-fork envelope, oldest first', () => {
+    expect(ledgerErasOfLedgerParameters(envelope('midnight:ledger-parameters[v8]'))).toEqual(['v9', 'v10']);
+  });
+
+  it('refuses a payload that is not a parameter set, as the singular reader does', () => {
+    expect(() => ledgerErasOfLedgerParameters(envelope('midnight:contract-state[v8]'))).toThrow(TagParseError);
+  });
+
+  it('reads only the tag, so a body it cannot decode is still bounded', () => {
+    const corruptBody = Uint8Array.from([...Buffer.from('midnight:ledger-parameters[v8]:', 'utf8'), 0xff, 0x00, 0xfe]);
+
+    expect(ledgerErasOfLedgerParameters(corruptBody)).toEqual(['v9', 'v10']);
   });
 });

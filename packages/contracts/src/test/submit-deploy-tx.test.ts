@@ -20,7 +20,6 @@ import {
 } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { CURRENT_LEDGER_ERA } from '@midnightntwrk/midnight-js-protocol/version';
 import { FailEntirely, FailFallible, type PrivateStateId } from '@midnightntwrk/midnight-js-types';
 import { CONTRACTS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,7 +99,7 @@ describe('submit-deploy-tx', () => {
         );
         expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
         expect(result).toEqual({
-          era: CURRENT_LEDGER_ERA,
+          era: 'v9',
           private: mockUnprovenDeployTxData.private,
           public: {
             ...mockFinalizedTxData,
@@ -143,7 +142,7 @@ describe('submit-deploy-tx', () => {
           mockUnprovenDeployTxData.private.signingKey
         );
         expect(result).toEqual({
-          era: CURRENT_LEDGER_ERA,
+          era: 'v9',
           private: mockUnprovenDeployTxData.private,
           public: {
             ...mockFinalizedTxData,
@@ -440,7 +439,7 @@ describe('submit-deploy-tx', () => {
           unprovenTx: mockUnprovenTx
         }, expect.any(Function));
         expect(result).toEqual({
-          era: CURRENT_LEDGER_ERA,
+          era: 'v9',
           private: mockUnprovenDeployTxData.private,
           public: {
             ...mockFinalizedTxData,

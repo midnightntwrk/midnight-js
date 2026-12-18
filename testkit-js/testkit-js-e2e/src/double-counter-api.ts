@@ -18,12 +18,7 @@ import type { ContractAddress } from '@midnightntwrk/midnight-js-protocol/v9';
 import { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type { Ledger9FinalizedTxData } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
-import {
-  type ContractConfiguration,
-  type EnvironmentConfiguration,
-  initializeMidnightProviders,
-  type MidnightWalletProvider
-} from '@midnightntwrk/testkit-js';
+import { atLedger9, type ContractConfiguration, type EnvironmentConfiguration, initializeMidnightProviders, type MidnightWalletProvider } from '@midnightntwrk/testkit-js';
 import path from 'path';
 import type { Logger } from 'pino';
 import { WebSocket } from 'ws';
@@ -114,14 +109,14 @@ export const increment1 = async (counterContract: DeployedCounterContract, value
   logger.info('Incrementing...');
   const finalizedTxData = await counterContract.callTx.increment1(value);
   logger.info(`Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`);
-  return finalizedTxData.public;
+  return atLedger9(finalizedTxData.public);
 };
 
 export const increment2 = async (counterContract: DeployedCounterContract, value: bigint): Promise<Ledger9FinalizedTxData> => {
   logger.info('Incrementing...');
   const finalizedTxData = await counterContract.callTx.increment2(value);
   logger.info(`Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`);
-  return finalizedTxData.public;
+  return atLedger9(finalizedTxData.public);
 };
 
 const getConfigurationWithEmptyPrivateStore = () => {

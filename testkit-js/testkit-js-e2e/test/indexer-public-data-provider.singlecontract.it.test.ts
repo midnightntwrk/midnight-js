@@ -13,12 +13,13 @@
  * limitations under the License.
  */
 
-import type { FinalizedDeployTxData } from '@midnightntwrk/midnight-js-contracts';
+import type { Ledger9FinalizedDeployTxData } from '@midnightntwrk/midnight-js-contracts';
 import { LEDGER_ERAS, versionOfRecord } from '@midnightntwrk/midnight-js-protocol';
 import { LedgerParameters, ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { type Ledger9FinalizedTxData, type PublicDataProvider, SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import {
+  atLedger9,
   createLogger,
   getTestEnvironment,
   initializeMidnightProviders,
@@ -48,7 +49,9 @@ describe('Indexer API', () => {
   let publicDataProvider: PublicDataProvider;
   let providers: CounterProviders;
   let deployedContract: DeployedCounterContract;
-  let finalizedDeployTxData: FinalizedDeployTxData<CounterContract>;
+  // The ledger 9 variant, not the flat name: this suite asserts against a ledger 9 head, and
+  // `atLedger9` below is what makes that true of the value rather than only of the type.
+  let finalizedDeployTxData: Ledger9FinalizedDeployTxData<CounterContract>;
   let incrementedTxData: Ledger9FinalizedTxData;
   let testEnvironment: TestEnvironment;
   let indexerQueryUrl: string;
@@ -67,7 +70,8 @@ describe('Indexer API', () => {
     providers = initializeMidnightProviders(wallet, environmentConfiguration, new CounterConfiguration());
     publicDataProvider = providers.publicDataProvider;
     deployedContract = await api.deploy(providers, privateStateZero);
-    finalizedDeployTxData = deployedContract.deployTxData;
+    // Narrowed once: the deploy answers in the era the head was on, and this suite asserts v9.
+    finalizedDeployTxData = atLedger9(deployedContract.deployTxData);
     incrementedTxData = await api.increment(deployedContract);
     await api.increment(deployedContract);
   }, VERY_SLOW_TEST_TIMEOUT);

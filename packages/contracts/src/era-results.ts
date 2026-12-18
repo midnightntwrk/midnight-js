@@ -65,6 +65,9 @@ export const isLedger8Result = <T extends { readonly era: LedgerEra }>(
   switch (result?.era) {
     case 'v8':
       return true;
+    // Every era but ledger 8 answers `false`: the question is which PIPELINE produced the result,
+    // and ledger 8 is the only one with a pipeline of its own.
+    case 'v9':
     case CURRENT_LEDGER_ERA:
       return false;
     default: {

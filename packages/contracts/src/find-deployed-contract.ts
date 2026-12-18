@@ -21,6 +21,7 @@ import {
   sampleSigningKey,
   type SigningKey
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { ContractExecutable as ContractExecutable10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
 import {
   type AnyProvableCircuitId,
   type ContractPrivateStates,
@@ -32,10 +33,11 @@ import {
   assertIsContractAddress,
   assertNever,
   deserializeLedger9CompactContractState,
+  deserializeLedger10CompactContractState,
   toHex
 } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from './contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import {
   ContractTypeError,
   EraInvariantViolationError,
@@ -46,13 +48,15 @@ import {
   createCircuitMaintenanceTxInterfaces,
   createContractMaintenanceTxInterface,
   type Ledger9CircuitMaintenanceTxInterfaces,
-  type Ledger9ContractMaintenanceTxInterface} from './governance/tx-interfaces';
+  type Ledger9ContractMaintenanceTxInterface,
+} from './governance/tx-interfaces';
 import { type BreadcrumbSink, emitLedger8SigningKeyEntry } from './internal/breadcrumbs';
 import {
   ownContractState,
   refuseUnknownEra,
   requireContractStateRead,
   requireLedger9ContractStateRead,
+  requireLedger10ContractStateRead,
   requireTaggedRecord,
   resolveEraRequest
 } from './internal/era';
@@ -74,10 +78,10 @@ import {
   type Ledger8PrivateState
 } from './ledger8-contract';
 import {
-  createCircuitCallTxInterface,
+  type ContainerCircuitCallTxInterface,  createCircuitCallTxInterface,
   createLedger8CircuitCallTxInterface,
   type Ledger9CircuitCallTxInterface} from './tx-interfaces';
-import type { FoundDeployTxPublicData,Ledger9FoundDeployTxData } from './tx-model';
+import type { FoundDeployTxPublicData, Ledger9FoundDeployTxData, Ledger10FoundDeployTxData } from './tx-model';
 
 const setOrGetInitialSigningKey = async <C extends Contract.Any>(
   privateStateProvider: PrivateStateProvider,
@@ -122,6 +126,23 @@ const queryFoundDeployTxPublicData = async (
         ...deployRecord,
         contractAddress,
         initialContractState: requireLedger9ContractStateRead(
+          deployState,
+          contractAddress,
+          'findDeployedContract',
+          'queryDeployContractState'
+        )
+      };
+    }
+    case 'v10': {
+      const stateEra: unknown = deployState?.contractState?.era;
+      // eslint-disable-next-line no-restricted-syntax -- names v8 only to throw EraInvariantViolationError for it; requireLedger10ContractStateRead below refuses every other era
+      if (stateEra === 'v8') {
+        throw new EraInvariantViolationError('queryDeployContractState', undefined, 'v10', 'v8', contractAddress);
+      }
+      return {
+        ...deployRecord,
+        contractAddress,
+        initialContractState: requireLedger10ContractStateRead(
           deployState,
           contractAddress,
           'findDeployedContract',
@@ -230,6 +251,15 @@ const decodeForVerification = async (contractState: SerializedContractState): Pr
       const { ContractState: Ledger8ContractState } = await loadLedger8Protocol();
       return contractState.deserialize({ v8: { deserialize: (bytes): VerifiableContractState => Ledger8ContractState.deserialize(bytes) } });
     }
+    case 'v10':
+      return contractState.deserialize({
+        v10: {
+          deserialize: (bytes): VerifiableContractState =>
+            deserializeLedger10CompactContractState(bytes, {
+              caller: '@midnightntwrk/midnight-js-contracts:verifyContractState'
+            })
+        }
+      });
     case 'v9':
       break;
     default:
@@ -582,6 +612,183 @@ const ledger9FindFlow = async <C extends Contract.Any>(
   };
 };
 
+/**
+ * Base type for the configuration options for {@link findDeployedContract}.
+ */
+export interface Ledger10FindDeployedContractOptionsBase<C extends Contract.Any> {
+  /**
+   * The compiled contract to use to execute circuits.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly compiledContract: CompiledContract.CompiledContract<C, any>;
+  /**
+   * The address of a previously deployed contract.
+   */
+  readonly contractAddress: ContractAddress;
+  /**
+   * The signing key to use to perform contract maintenance updates. If defined, the given signing
+   * key is stored for this contract address. This is useful when someone has already added the given signing
+   * key to the contract maintenance authority. If undefined, and there is an existing signing key for the
+   * contract address locally, the existing signing key is kept. This is useful when the contract was
+   * deployed locally. If undefined, and there is not an existing signing key for the contract address
+   * locally, a fresh signing key is generated and stored for the contract address locally. This is
+   * useful when you want to give a signing key to someone else to add you as a maintenance authority.
+   */
+  readonly signingKey?: SigningKey;
+  /**
+   * The circuits to check and to call. Use it for a contract that has only some of its circuits on
+   * chain, for example one that receives more verifier keys later through maintenance updates.
+   *
+   * When given, only these circuits must be on chain with the local verifier key, and a call through
+   * `callTx` to any other circuit is refused before a proof is made. The check runs once, when the
+   * contract is found: after a verifier key is inserted, replaced or removed, find the contract again.
+   * Maintenance through `circuitMaintenanceTx` stays available for every circuit.
+   *
+   * When omitted, every circuit the compiled contract declares is checked.
+   *
+   * @throws InvalidArgumentError when the list is empty or names a circuit the compiled contract does
+   *                              not declare.
+   */
+  readonly circuitIds?: readonly Contract.ProvableCircuitId<C>[];
+}
+/**
+ * {@link findDeployedContract} configuration that names the private state ID of a
+ * private state that is already stored. The stored private state is reused, not
+ * overwritten.
+ */
+export interface Ledger10FindDeployedContractOptionsExistingPrivateState<C extends Contract.Any>
+  extends Ledger10FindDeployedContractOptionsBase<C> {
+  /**
+   * An identifier for the private state of the contract being found.
+   */
+  readonly privateStateId: PrivateStateId;
+}
+/**
+ * {@link findDeployedContract} configuration that includes an initial private
+ * state to store and the private state ID at which to store it. Only used if
+ * the intention is to overwrite the private state currently stored at the given
+ * private state ID.
+ */
+export interface Ledger10FindDeployedContractOptionsStorePrivateState<C extends Contract.Any>
+  extends Ledger10FindDeployedContractOptionsExistingPrivateState<C> {
+  /**
+   * For types of contract that make no use of private state and or witnesses that operate upon it, this
+   * property may be `undefined`. Otherwise, the value provided via this property should be same initial
+   * state that was used when calling {@link deployContract}.
+   */
+  readonly initialPrivateState: Contract.PrivateState<C>;
+}
+/**
+ * Configuration for {@link findDeployedContract}.
+ */
+export type Ledger10FindDeployedContractOptions<C extends Contract.Any> =
+  | Ledger10FindDeployedContractOptionsBase<C>
+  | Ledger10FindDeployedContractOptionsExistingPrivateState<C>
+  | Ledger10FindDeployedContractOptionsStorePrivateState<C>;
+/**
+ * Base type for a deployed contract that has been found on the blockchain.
+ */
+export interface Ledger10FoundContract<C extends Contract.Any> {
+  /**
+   * The pipeline that produced this result: always ledger 10 here. Read off the compiled artifact,
+   * not a transaction record (see ADR 0011).
+   */
+  readonly era: 'v10';
+  /**
+   * The compiled contract this handle executes circuits from, exactly as the
+   * caller supplied it.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly compiledContract: CompiledContract.CompiledContract<C, any>;
+  /**
+   * The ledger address this handle is attached to.
+   */
+  readonly contractAddress: ContractAddress;
+  /**
+   * Data for the finalized deploy transaction corresponding to this contract. The deploy record is
+   * tagged with the ledger era that recorded it: narrow on `public.era` before reading `tx` or
+   * `initialContractState`.
+   */
+  readonly deployTxData: Ledger10FoundDeployTxData<C>;
+  /**
+   * Interface for creating call transactions for a contract. When the contract was found with
+   * `circuitIds`, a call to any other circuit rejects with {@link InvalidArgumentError}.
+   */
+  readonly callTx: ContainerCircuitCallTxInterface<C>;
+  /**
+   * An interface for creating maintenance transactions for circuits defined in the
+   * contract that was deployed.
+   */
+  readonly circuitMaintenanceTx: Ledger9CircuitMaintenanceTxInterfaces<C>;
+  /**
+   * Interface for creating maintenance transactions for the contract that was
+   * deployed.
+   */
+  readonly contractMaintenanceTx: Ledger9ContractMaintenanceTxInterface;
+}
+const ledger10FindFlow = async <C extends Contract.Any>(
+  providers: Ledger10ContractProviders<C>,
+  options: Ledger10FindDeployedContractOptions<C>
+): Promise<Ledger10FoundContract<C>> => {
+  const { compiledContract, contractAddress, circuitIds: requestedCircuitIds } = options;
+  assertIsContractAddress(contractAddress);
+  const declaredCircuitIds = ContractExecutable10.make(compiledContract).getProvableCircuitIds();
+  const checkedCircuitIds =
+    requestedCircuitIds === undefined
+      ? declaredCircuitIds
+      : selectCircuitIds(requestedCircuitIds, declaredCircuitIds, contractAddress);
+
+  const deployRecord = requireTaggedRecord(
+    await providers.publicDataProvider.watchForDeployTxData(contractAddress),
+    'watchForDeployTxData'
+  );
+  const deployPublicData = await queryFoundDeployTxPublicData(
+    providers.publicDataProvider,
+    deployRecord,
+    contractAddress
+  );
+
+  const currentContractState = requireLedger10ContractStateRead(
+    requireDeployedContract(await providers.publicDataProvider.queryContractState(contractAddress), contractAddress),
+    contractAddress,
+    'findDeployedContract',
+    'queryContractState'
+  );
+
+  const verifierKeys = await providers.zkConfigProvider.getVerifierKeys(checkedCircuitIds);
+  await verifyContractState(verifierKeys, currentContractState, contractAddress);
+
+  const signingKey = await setOrGetInitialSigningKey(providers.privateStateProvider, options);
+  const initialPrivateState = await setOrGetInitialPrivateState(
+    providers.privateStateProvider.forContract(contractAddress),
+    options
+  );
+
+  const callTx = createCircuitCallTxInterface(
+    providers,
+    compiledContract,
+    contractAddress,
+    'privateStateId' in options ? options.privateStateId : undefined
+  );
+
+  return {
+    era: 'v10',
+    compiledContract,
+    contractAddress,
+    deployTxData: {
+      era: 'v10',
+      private: {
+        signingKey,
+        initialPrivateState
+      },
+      public: deployPublicData
+    },
+    callTx: requestedCircuitIds === undefined ? callTx : refuseUncheckedCircuits(callTx, checkedCircuitIds),
+    circuitMaintenanceTx: createCircuitMaintenanceTxInterfaces(providers, compiledContract, contractAddress),
+    contractMaintenanceTx: createContractMaintenanceTxInterface(providers, compiledContract, contractAddress)
+  };
+};
+
 // Overload order is load-bearing, and every overload keeps its own TSDoc: see OverloadTyping.
 /**
  * The ledger 8 overload. Accepts a contract produced by the PREVIOUS Compact toolchain, passed as
@@ -614,7 +821,7 @@ export async function findDeployedContract<C extends Ledger8Contract>(
 export async function findDeployedContract<C extends Contract<undefined>>(
   providers: Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9FindDeployedContractOptionsBase<C>
-): Promise<Ledger9FoundContract<C>>;
+): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C>>;
 
 /**
  * Attaches to a deployed contract, reusing the private state already stored at `privateStateId`.
@@ -622,7 +829,7 @@ export async function findDeployedContract<C extends Contract<undefined>>(
 export async function findDeployedContract<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9FindDeployedContractOptionsExistingPrivateState<C>
-): Promise<Ledger9FoundContract<C>>;
+): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C>>;
 
 /**
  * Attaches to a deployed contract, storing the given `initialPrivateState` at `privateStateId`.
@@ -630,7 +837,7 @@ export async function findDeployedContract<C extends Contract.Any>(
 export async function findDeployedContract<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9FindDeployedContractOptionsStorePrivateState<C>
-): Promise<Ledger9FoundContract<C>>;
+): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C>>;
 
 /**
  * Creates a {@link Ledger9FoundContract} for a deployed contract. With `privateStateId`, the state
@@ -665,7 +872,7 @@ export async function findDeployedContract<C extends Contract.Any>(
 export async function findDeployedContract<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9FindDeployedContractOptions<C> | AnyLedger8FindDeployedContractOptions
-): Promise<Ledger9FoundContract<C> | AnyLedger8FoundContract> {
+): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C> | AnyLedger8FoundContract> {
   const request = await resolveEraRequest<AnyLedger8FindDeployedContractOptions, Ledger9FindDeployedContractOptions<C>>(
     options,
     providers.zkConfigProvider
@@ -675,6 +882,8 @@ export async function findDeployedContract<C extends Contract.Any>(
       return ledger8FindFlow(providers, request.options);
     case 'v9':
       return ledger9FindFlow(providers, request.options);
+    case 'v10':
+      return ledger10FindFlow(providers, request.options);
     default:
       return assertNever(request, 'findDeployedContract');
   }

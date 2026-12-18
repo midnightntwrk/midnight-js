@@ -866,6 +866,50 @@ describe('Fetch ZK config Provider', () => {
       }
     });
 
+    it('reports the on-chain runtime line the manifest records', async () => {
+      // Arrange: a compactc 0.38 bundle, whose manifest is what separates ledger 9 from ledger 10 —
+      // both declare runtime line 0.23.
+      const app = express();
+      app.get('/compiler/contract-manifest.json', (_, res) => {
+        res
+          .type('application/json')
+          .send(JSON.stringify({ 'manifest-version': '1', 'onchain-runtime-version': '4.0', contract: {} }));
+      });
+      const listening = app.listen();
+      const address = listening.address();
+      if (address === null || typeof address === 'string') {
+        throw new Error('express did not report a usable address');
+      }
+      try {
+        const provider = new FetchZkConfigProvider(`http://localhost:${address.port}`);
+
+        // Act
+        const onchainRuntimeVersion = await provider.getArtifactOnchainRuntimeVersion();
+
+        // Assert
+        expect(onchainRuntimeVersion).toBe('4.0');
+      } finally {
+        listening.close();
+      }
+    });
+
+    it('reports no on-chain runtime line for a bundle that serves no manifest', async () => {
+      // Arrange: every bundle built before compactc 0.38. Resolving its era falls back to the
+      // runtime version, which names one era on its own.
+      const served = await serveContractInfo(JSON.stringify({ 'runtime-version': '0.16.0' }));
+      try {
+        const provider = new FetchZkConfigProvider(served.url, LEDGER8_BUNDLE_OPTIONS);
+
+        // Act
+        const onchainRuntimeVersion = await provider.getArtifactOnchainRuntimeVersion();
+
+        // Assert
+        expect(onchainRuntimeVersion).toBeUndefined();
+      } finally {
+        served.close();
+      }
+    });
+
     it('refuses a location that serves no compiler description', async () => {
       const served = await serveContractInfo();
       try {

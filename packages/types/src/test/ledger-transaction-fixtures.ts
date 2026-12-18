@@ -17,6 +17,11 @@ import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import type { LedgerTransactionTypes } from '@midnightntwrk/midnight-js-protocol/transaction';
 import type { ProvingProvider as Ledger8ProvingProvider } from '@midnightntwrk/midnight-js-protocol/v8';
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import {
+  CostModel as CostModel10,
+  type ProvingProvider as Ledger10ProvingProvider,
+  Transaction as Transaction10
+} from '@midnightntwrk/midnight-js-protocol/v10';
 
 import { type FinalizedTx, LedgerTransaction, type UnboundTx, type UnprovenTx } from '../ledger-transaction';
 
@@ -36,8 +41,20 @@ export const inertProvingProvider: ProvingProvider = {
   lookupKey: () => Promise.resolve(undefined)
 };
 
+export const inertLedger10ProvingProvider: Ledger10ProvingProvider = {
+  ...inertLedger8ProvingProvider,
+  lookupKey: () => Promise.resolve(undefined)
+};
+
 /** Real, empty ledger transactions of each era at each stage. */
 export const ledgerTransactions = {
+  v10: {
+    Unproven: (): LedgerTransactionTypes['v10']['Unproven'] => Transaction10.fromParts(NETWORK_ID),
+    Unbound: (): Promise<LedgerTransactionTypes['v10']['Unbound']> =>
+      Transaction10.fromParts(NETWORK_ID).prove(inertLedger10ProvingProvider, CostModel10.initialCostModel()),
+    Finalized: async (): Promise<LedgerTransactionTypes['v10']['Finalized']> =>
+      (await ledgerTransactions.v10.Unbound()).bind()
+  },
   v9: {
     Unproven: (): LedgerTransactionTypes['v9']['Unproven'] => Transaction.fromParts(NETWORK_ID),
     Unbound: (): Promise<LedgerTransactionTypes['v9']['Unbound']> =>
@@ -59,6 +76,12 @@ export const ledgerTransactions = {
 
 /** Handles of each era at each stage, sealed around the transactions above. */
 export const handles = {
+  v10: {
+    Unproven: (): UnprovenTx => LedgerTransaction.seal('v10', 'Unproven', ledgerTransactions.v10.Unproven()),
+    Unbound: async (): Promise<UnboundTx> => LedgerTransaction.seal('v10', 'Unbound', await ledgerTransactions.v10.Unbound()),
+    Finalized: async (): Promise<FinalizedTx> =>
+      LedgerTransaction.seal('v10', 'Finalized', await ledgerTransactions.v10.Finalized())
+  },
   v9: {
     Unproven: (): UnprovenTx => LedgerTransaction.seal('v9', 'Unproven', ledgerTransactions.v9.Unproven()),
     Unbound: async (): Promise<UnboundTx> => LedgerTransaction.seal('v9', 'Unbound', await ledgerTransactions.v9.Unbound()),

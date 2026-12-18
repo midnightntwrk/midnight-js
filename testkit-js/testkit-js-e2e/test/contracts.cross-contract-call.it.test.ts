@@ -20,6 +20,7 @@ import { nodeZkConfigRegistry } from '@midnightntwrk/midnight-js-node-zk-config-
 import { type ContractAddress, sampleSigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import {
+  atLedger9,
   type ContractConfiguration,
   createLogger,
   type EnvironmentConfiguration,
@@ -109,7 +110,7 @@ describe('Cross-contract calls', () => {
       initialPrivateState: undefined
     };
     const vault = await deployContract(vaultProviders, vaultDeployOptions);
-    await expectSuccessfulDeployTx(vaultProviders, vault.deployTxData, vaultDeployOptions);
+    await expectSuccessfulDeployTx(vaultProviders, atLedger9(vault.deployTxData), vaultDeployOptions);
     const vaultAddress = vault.deployTxData.public.contractAddress;
     logger.info(`Deployed Vault contract at address: ${vaultAddress}`);
 
@@ -131,7 +132,7 @@ describe('Cross-contract calls', () => {
       args: vaultReference
     };
     const caller = await deployContract(callerProviders, callerDeployOptions);
-    await expectSuccessfulDeployTx(callerProviders, caller.deployTxData, callerDeployOptions);
+    await expectSuccessfulDeployTx(callerProviders, atLedger9(caller.deployTxData), callerDeployOptions);
     callerAddress = caller.deployTxData.public.contractAddress;
     logger.info(`Deployed VaultCaller contract at address: ${callerAddress}`);
   });

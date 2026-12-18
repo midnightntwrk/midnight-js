@@ -17,6 +17,7 @@ import { createUnprovenCallTx, deployContract } from '@midnightntwrk/midnight-js
 import { Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type ContractAddress, sampleSigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import {
+  atLedger9,
   type ContractConfiguration,
   createLogger,
   type EnvironmentConfiguration,
@@ -95,7 +96,7 @@ describe('Shielded segment routing — regression #876', () => {
     };
 
     const deployedContract = await deployContract(providers, deployTxOptions);
-    await expectSuccessfulDeployTx(providers, deployedContract.deployTxData, deployTxOptions);
+    await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData), deployTxOptions);
     contractAddress = deployedContract.deployTxData.public.contractAddress;
 
     logger.info(`Deployed ShieldedFallible contract at address: ${contractAddress}`);
@@ -110,12 +111,12 @@ describe('Shielded segment routing — regression #876', () => {
     const userKeyBytes = new Uint8Array(Buffer.from(userKeyHex, 'hex'));
     const mintNonce = new Uint8Array(32).fill(99);
 
-    const { public: { partitionedTranscript }, private: { unprovenTx: unprovenTxHandle } } = await createUnprovenCallTx(providers, {
+    const { public: { partitionedTranscript }, private: { unprovenTx: unprovenTxHandle } } = atLedger9(await createUnprovenCallTx(providers, {
       compiledContract: CompiledShieldedFallibleContract,
       contractAddress,
       circuitId: 'heavyCheckpointMintAndSend' as ShieldedFallibleContractCircuit,
       args: [DOMAIN_SEPARATOR, MINT_AMOUNT, mintNonce, { bytes: userKeyBytes }, MINT_AMOUNT]
-    });
+    }));
     const unprovenTx = unprovenTxHandle.deserialize({ v9: Transaction });
 
     // Sanity: the runtime put every shielded effect in the fallible half of

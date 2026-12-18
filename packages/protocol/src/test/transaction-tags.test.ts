@@ -14,6 +14,7 @@
  */
 
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/ledger-v9';
+import { CostModel as CostModel10, Transaction as Transaction10 } from '@midnightntwrk/ledger-v10';
 import { describe, expect, it } from 'vitest';
 
 import { loadLedger8Protocol } from '../lib/v8/load';
@@ -29,8 +30,15 @@ const inertProvingProvider: ProvingProvider = {
 
 type Staged = { serialize(): Uint8Array };
 
+// Each era's own ledger builds the transaction, so the table is checked against
+// the headers that ledger really writes rather than another era's bytes.
 const transactionsOf = async (era: LedgerEra): Promise<Record<TransactionStage, Staged>> => {
-  const { Transaction: EraTransaction, CostModel: EraCostModel } = era === 'v9' ? { Transaction, CostModel } : await loadLedger8Protocol();
+  const { Transaction: EraTransaction, CostModel: EraCostModel } =
+    era === 'v10'
+      ? { Transaction: Transaction10, CostModel: CostModel10 }
+      : era === 'v9'
+        ? { Transaction, CostModel }
+        : await loadLedger8Protocol();
   const unproven = EraTransaction.fromParts(NETWORK_ID);
   const unbound = await unproven.prove(inertProvingProvider, EraCostModel.initialCostModel());
   return { Unproven: unproven, Unbound: unbound, Finalized: unbound.bind() };

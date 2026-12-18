@@ -220,6 +220,19 @@ export class FetchZkConfigProvider<K extends string> extends ZKConfigProvider<K>
     return this.runtimeVersionPromise;
   }
 
+  /**
+   * Reports the on-chain runtime line declared in `compiler/contract-manifest.json`.
+   *
+   * Read from the manifest only: unlike the runtime version, there is no fallback to
+   * `contract-info.json`, which does not carry the field in either ledger mode.
+   *
+   * @returns The declared on-chain runtime line, or `undefined` when this artifact set serves no
+   * manifest or its manifest omits the field — every bundle built before compactc 0.38.
+   */
+  override async getArtifactOnchainRuntimeVersion(): Promise<string | undefined> {
+    return (await this.loadManifestForVerification())?.onchainRuntimeVersion;
+  }
+
   private async fetchRuntimeVersion(): Promise<string> {
     const manifest = await this.loadManifest();
     if (manifest?.runtimeVersion !== undefined) {

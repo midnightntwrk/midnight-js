@@ -24,19 +24,25 @@ import { readHexFixture } from './fixtures';
 
 
 
-// The golden pair: the same contract before and after the migration. Reading
-// each through its own era is what makes the two eras comparable at all.
-const GOLDEN_FOR: Readonly<Record<'v8' | 'v9', string>> = {
+// One committed fixture per era, read through that era's own facade -- which is what makes the
+// eras comparable at all. The v8 and v9 entries are the golden pair: the same contract before and
+// after the migration. The v10 entry is that same contract's registry re-expressed for ledger 10,
+// carrying the golden's own verifier keys; it is NOT a migration, because none is reproducible
+// here. See the fixture tree's README and fixtures.json.
+const STATE_FOR: Readonly<Record<'v8' | 'v9' | 'v10', string>> = {
   v8: 'state-v8.hex',
-  v9: 'state-migrated-v9.hex'
+  v9: 'state-migrated-v9.hex',
+  v10: 'state-reexpressed-v10.hex'
 };
+
+const stateFor = (version: 'v8' | 'v9' | 'v10'): Uint8Array => readHexFixture(STATE_FOR[version]);
 
 describe('loadLedgerEra', () => {
   // Strict equality, not a per-method `typeof` sweep: a method leaked onto one
   // era's object, renamed, or silently dropped has to fail here — which a
   // one-directional check of the names we happen to remember cannot do. Both
   // eras are held to the SAME list, which is the whole point of the facade.
-  it.each(['v8', 'v9'] as const)('exposes exactly the documented %s surface, and nothing else', async (version) => {
+  it.each(['v8', 'v9', 'v10'] as const)('exposes exactly the documented %s surface, and nothing else', async (version) => {
     const era = await loadLedgerEra(version);
 
     expect(Object.keys(era).sort()).toEqual([
@@ -48,13 +54,13 @@ describe('loadLedgerEra', () => {
     ]);
   });
 
-  it.each(['v8', 'v9'] as const)('binds %s to the era that was asked for', async (version) => {
+  it.each(['v8', 'v9', 'v10'] as const)('binds %s to the era that was asked for', async (version) => {
     const era = await loadLedgerEra(version);
 
     expect(era.version).toBe(version);
   });
 
-  it.each(['v8', 'v9'] as const)('memoises the %s era across calls', async (version) => {
+  it.each(['v8', 'v9', 'v10'] as const)('memoises the %s era across calls', async (version) => {
     const first = loadLedgerEra(version);
     const second = loadLedgerEra(version);
 
@@ -68,34 +74,34 @@ describe('loadLedgerEra', () => {
   // A memoised era is one object every caller in the process holds, so an
   // unfrozen one lets any consumer reassign a method for all the others. The
   // same reason LEDGER_ERAS and PROTOCOL_ERROR_CODES are frozen.
-  it.each(['v8', 'v9'] as const)('hands out a frozen era object on %s', async (version) => {
+  it.each(['v8', 'v9', 'v10'] as const)('hands out a frozen era object on %s', async (version) => {
     const era = await loadLedgerEra(version);
 
     expect(Object.isFrozen(era)).toBe(true);
   });
 
-  it('memoises the two eras apart', async () => {
-    const [v8, v9] = await Promise.all([loadLedgerEra('v8'), loadLedgerEra('v9')]);
+  it('memoises every era apart from the others', async () => {
+    const [v8, v9, v10] = await Promise.all([loadLedgerEra('v8'), loadLedgerEra('v9'), loadLedgerEra('v10')]);
 
-    expect(v8).not.toBe(v9);
-    expect(v8.version).toBe('v8');
-    expect(v9.version).toBe('v9');
+    expect(new Set([v8, v9, v10]).size).toBe(3);
+    expect([v8.version, v9.version, v10.version]).toEqual(['v8', 'v9', 'v10']);
   });
 
-  it.each(['v8', 'v9'] as const)('extracts the %s golden to the same state the engine reads', async (version) => {
-    const raw = readHexFixture(GOLDEN_FOR[version]);
+  it.each(['v8', 'v9', 'v10'] as const)('extracts the %s state to the same value the engine reads', async (version) => {
+    const raw = stateFor(version);
     const era = await loadLedgerEra(version);
 
     expect(era.extractState(raw)).toEqual(extractEncodedStateValue(raw, version, ocrt3.ContractState));
   });
 
-  it.each(['v8', 'v9'] as const)('decodes the %s golden to its declared entry points', async (version) => {
+  it.each(['v8', 'v9', 'v10'] as const)('decodes the %s state to its declared entry points', async (version) => {
     const era = await loadLedgerEra(version);
+    const raw = stateFor(version);
 
-    const pojo = era.decodeContractState(readHexFixture(GOLDEN_FOR[version]));
+    const pojo = era.decodeContractState(raw);
 
     expect(pojo.entryPoints.length).toBeGreaterThan(0);
-    expect(pojo.state).toEqual(era.extractState(readHexFixture(GOLDEN_FOR[version])));
+    expect(pojo.state).toEqual(era.extractState(raw));
   });
 
   // The dispatch is a closed switch over LEDGER_ERAS, so a TypeScript

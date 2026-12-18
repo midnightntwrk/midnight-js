@@ -24,6 +24,7 @@ import { sampleSigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact
 import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import type { EnvironmentConfiguration, MidnightWalletProvider, TestEnvironment } from '@midnightntwrk/testkit-js';
 import {
+  atLedger9,
   createLogger,
   expectSuccessfulDeployTx,
   getTestEnvironment,
@@ -88,7 +89,7 @@ describe('Contract maintenance authority signing keys', () => {
         initialPrivateState: privateStateZero
       };
       const deployedContract = await deployContract(providers, deployTxOptions);
-      await expectSuccessfulDeployTx(providers, deployedContract.deployTxData, deployTxOptions);
+      await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData), deployTxOptions);
 
       const contractAddress: ContractAddress = deployedContract.deployTxData.public.contractAddress;
       expect(await providers.privateStateProvider.getSigningKey(contractAddress)).toEqual(schnorrKey);
@@ -135,7 +136,7 @@ describe('Contract maintenance authority signing keys', () => {
         initialPrivateState: privateStateZero
       };
       const deployedContract = await deployContract(providers, deployTxOptions);
-      await expectSuccessfulDeployTx(providers, deployedContract.deployTxData, deployTxOptions);
+      await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData), deployTxOptions);
 
       const contractAddress: ContractAddress = deployedContract.deployTxData.public.contractAddress;
       expect(await providers.privateStateProvider.getSigningKey(contractAddress)).toEqual(ecdsaKey);
@@ -174,7 +175,7 @@ describe('Contract maintenance authority signing keys', () => {
         initialPrivateState: privateStateZero
       };
       const deployedContract = await deployContract(providers, deployTxOptions);
-      await expectSuccessfulDeployTx(providers, deployedContract.deployTxData, deployTxOptions);
+      await expectSuccessfulDeployTx(providers, atLedger9(deployedContract.deployTxData), deployTxOptions);
 
       const contractAddress: ContractAddress = deployedContract.deployTxData.public.contractAddress;
       expect(await providers.privateStateProvider.getSigningKey(contractAddress)).toEqual(ecdsaKey);

@@ -144,6 +144,9 @@ const ledger8Providers = async (
   contractStatesOf(base.privateStateProvider).get.mockResolvedValue('stored-private-state');
   const zkConfigProvider: ZKConfigProvider<Ledger8TestCircuit> = {
     getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.16.0'),
+    // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+    // resolves: from `runtime-version` alone.
+    getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
     getVerifierKeys: vi.fn(),
     getZKIR: vi.fn(),
     getProverKey: vi.fn(),

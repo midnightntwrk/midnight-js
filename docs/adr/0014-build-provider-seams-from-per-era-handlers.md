@@ -61,14 +61,16 @@ itself and gets no per-handle check for free.
 ### Shorter routes for common cases
 
 - `createProofProviderFromProvingProviders` takes one `ProvingProvider` per era
-  (`ProvingProvidersByEra`: `{ v8, v9, costModel? }`) and builds the handlers itself. It exists for
+  (`ProvingProvidersByEra`: `{ v8, v9, v10, costModel? }`, where `costModel` is the CURRENT era's;
+  the older eras always prove with their own initial cost models) and builds the handlers itself. It exists for
   an in-process prover that crosses the fork: each era's circuits need their own key material, and
   a node rejects a proof made with the other era's, so one instance per era is required. The
   factory cannot verify the pairing (the v9 `ProvingProvider` shape is a superset of the v8 one),
   but it is one place where the pairing is written down.
 - `createLedger9ProofProvider`, `createLedger9WalletProvider` and `createLedger9MidnightProvider`
-  lift a v9-only implementation into the interface. They declare `['v9']` and refuse v8. That is an
-  accurate report of what they wrap, not a gap.
+  lift a v9-only implementation into the interface, and the `createLedger10*` trio does the same for
+  ledger 10. Each declares only its own era and refuses the others. That is an accurate report of
+  what they wrap, not a gap.
 
 ### The declarations are checked before an operation starts
 

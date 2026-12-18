@@ -15,15 +15,20 @@
 
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
 
-import type { Ledger9CallResultPrivate } from './call';
+import type { Ledger9CallResultPrivate,Ledger10CallResultPrivate } from './call';
 import type { Ledger9ContractProviders } from './contract-providers';
 import type {
   Ledger9DeployContractOptions,
   Ledger9DeployContractOptionsBase,
   Ledger9DeployContractOptionsWithPrivateState,
-  Ledger9DeployedContract
+  Ledger9DeployedContract,
+  Ledger10DeployedContract
 } from './deploy-contract';
-import type { Ledger9FindDeployedContractOptions, Ledger9FoundContract } from './find-deployed-contract';
+import type {
+  Ledger9FindDeployedContractOptions,
+  Ledger9FoundContract,
+  Ledger10FoundContract
+} from './find-deployed-contract';
 import type { Ledger9CircuitMaintenanceTxInterfaces } from './governance';
 import type {
   Ledger8CallResultPrivate,
@@ -49,14 +54,20 @@ import type {
   Ledger8UnsubmittedCallTxData
 } from './ledger8-contract';
 import type { Ledger9SubmitTxProviders } from './submit-tx';
-import type { Ledger9CircuitCallTxInterface } from './tx-interfaces';
+import type { Ledger9CircuitCallTxInterface, Ledger10CircuitCallTxInterface } from './tx-interfaces';
 import type {
   Ledger9FinalizedCallTxData,
   Ledger9FinalizedDeployTxData,
   Ledger9FinalizedMaintenanceTxData,
   Ledger9FoundDeployTxData,
   Ledger9SubmittedCallTx,
-  Ledger9UnsubmittedCallTxData
+  Ledger9UnsubmittedCallTxData,
+  Ledger10FinalizedCallTxData,
+  Ledger10FinalizedDeployTxData,
+  Ledger10FinalizedMaintenanceTxData,
+  Ledger10FoundDeployTxData,
+  Ledger10SubmittedCallTx,
+  Ledger10UnsubmittedCallTxData
 } from './tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsBase, Ledger9CallTxOptionsWithPrivateStateId } from './unproven-call-tx';
 
@@ -107,6 +118,7 @@ type WithOpaqueCircuitValues<T extends { readonly private: object }> = Omit<T, '
  */
 export type AnyFinalizedCallTxData =
   | WithOpaqueCircuitValues<Ledger9FinalizedCallTxData<Contract.Any, Contract.ProvableCircuitId<Contract.Any>>>
+  | WithOpaqueCircuitValues<Ledger10FinalizedCallTxData<Contract.Any, Contract.ProvableCircuitId<Contract.Any>>>
   | Ledger8FinalizedCallTxData<Ledger8Contract, Ledger8CircuitId<Ledger8Contract>>;
 
 /**
@@ -119,22 +131,33 @@ export type AnySubmittedCallTx =
         Ledger9SubmittedCallTx<Contract.Any, Contract.ProvableCircuitId<Contract.Any>>['callTxData']
       >;
     })
+  | (Omit<Ledger10SubmittedCallTx<Contract.Any, Contract.ProvableCircuitId<Contract.Any>>, 'callTxData'> & {
+      readonly callTxData: WithOpaqueCircuitValues<
+        Ledger10SubmittedCallTx<Contract.Any, Contract.ProvableCircuitId<Contract.Any>>['callTxData']
+      >;
+    })
   | Ledger8SubmittedCallTx<Ledger8Contract, Ledger8CircuitId<Ledger8Contract>>;
 
 // Every flat name below picks the variant of the era that compiled `C`.
+//
+// For a contract that is not ledger 8 the name is a UNION of the v9 and the v10 variant, because
+// the two eras' contracts are the same TypeScript shape -- only the artifact declaration separates
+// them, which no type can read (see ERAS_OF_SHAPE in internal/era.ts). The era is settled at
+// runtime, from the network head, so these names must hold what `deployContract` and
+// `findDeployedContract` actually return. Narrow one with the `era` on the state it carries.
 
 /** The contract found at an address. Generic code names an era: `Ledger9FoundContract<C>`. */
 export type FoundContract<C extends AnyContract> = C extends Ledger8Contract
   ? Ledger8FoundContract<C>
   : C extends Ledger9Contract
-    ? Ledger9FoundContract<C>
+    ? Ledger9FoundContract<C> | Ledger10FoundContract<C>
     : never;
 
 /** The contract a deploy created. Generic code names an era: `Ledger9DeployedContract<C>`. */
 export type DeployedContract<C extends AnyContract> = C extends Ledger8Contract
   ? Ledger8DeployedContract<C>
   : C extends Ledger9Contract
-    ? Ledger9DeployedContract<C>
+    ? Ledger9DeployedContract<C> | Ledger10DeployedContract<C>
     : never;
 
 /**
@@ -144,7 +167,7 @@ export type DeployedContract<C extends AnyContract> = C extends Ledger8Contract
 export type FinalizedCallTxData<C extends AnyContract, PCK extends CircuitIdOf<C>> = C extends Ledger8Contract
   ? Ledger8FinalizedCallTxData<C, PCK & Ledger8CircuitId<C>>
   : C extends Ledger9Contract
-    ? Ledger9FinalizedCallTxData<C, PCK & Contract.ProvableCircuitId<C>>
+    ? Ledger9FinalizedCallTxData<C, PCK & Contract.ProvableCircuitId<C>> | Ledger10FinalizedCallTxData<C, PCK & Contract.ProvableCircuitId<C>>
     : never;
 
 /**
@@ -154,31 +177,34 @@ export type FinalizedCallTxData<C extends AnyContract, PCK extends CircuitIdOf<C
 export type SubmittedCallTx<C extends AnyContract, PCK extends CircuitIdOf<C>> = C extends Ledger8Contract
   ? Ledger8SubmittedCallTx<C, PCK & Ledger8CircuitId<C>>
   : C extends Ledger9Contract
-    ? Ledger9SubmittedCallTx<C, PCK & Contract.ProvableCircuitId<C>>
+    ? Ledger9SubmittedCallTx<C, PCK & Contract.ProvableCircuitId<C>> | Ledger10SubmittedCallTx<C, PCK & Contract.ProvableCircuitId<C>>
     : never;
 
 /** A contract maintenance update recorded on chain, in either era. Narrow it on `era`. */
-export type FinalizedMaintenanceTxData = Ledger9FinalizedMaintenanceTxData | Ledger8FinalizedMaintenanceTxData;
+export type FinalizedMaintenanceTxData =
+  | Ledger9FinalizedMaintenanceTxData
+  | Ledger10FinalizedMaintenanceTxData
+  | Ledger8FinalizedMaintenanceTxData;
 
 /** A proven circuit call, not yet submitted. Generic code names an era: `Ledger9UnsubmittedCallTxData<C, PCK>`. */
 export type UnsubmittedCallTxData<C extends AnyContract, PCK extends CircuitIdOf<C>> = C extends Ledger8Contract
   ? Ledger8UnsubmittedCallTxData<C, PCK & Ledger8CircuitId<C>>
   : C extends Ledger9Contract
-    ? Ledger9UnsubmittedCallTxData<C, PCK & Contract.ProvableCircuitId<C>>
+    ? Ledger9UnsubmittedCallTxData<C, PCK & Contract.ProvableCircuitId<C>> | Ledger10UnsubmittedCallTxData<C, PCK & Contract.ProvableCircuitId<C>>
     : never;
 
 /** The deploy transaction of a found contract. Generic code names an era: `Ledger9FoundDeployTxData<C>`. */
 export type FoundDeployTxData<C extends AnyContract> = C extends Ledger8Contract
   ? Ledger8FoundDeployTxData<C>
   : C extends Ledger9Contract
-    ? Ledger9FoundDeployTxData<C>
+    ? Ledger9FoundDeployTxData<C> | Ledger10FoundDeployTxData<C>
     : never;
 
 /** A finalized deploy. Generic code names an era: `Ledger9FinalizedDeployTxData<C>` or `Ledger8FinalizedDeployTxData<C>`. */
 export type FinalizedDeployTxData<C extends AnyContract> = C extends Ledger8Contract
   ? Ledger8FinalizedDeployTxData<C>
   : C extends Ledger9Contract
-    ? Ledger9FinalizedDeployTxData<C>
+    ? Ledger9FinalizedDeployTxData<C> | Ledger10FinalizedDeployTxData<C>
     : never;
 
 /**
@@ -195,7 +221,7 @@ export type SubmitTxProviders<C extends AnyContract, PCK extends CircuitIdOf<C> 
 export type CallResultPrivate<C extends AnyContract, PCK extends CircuitIdOf<C>> = C extends Ledger8Contract
   ? Ledger8CallResultPrivate<C, PCK & Ledger8CircuitId<C>>
   : C extends Ledger9Contract
-    ? Ledger9CallResultPrivate<C, PCK & Contract.ProvableCircuitId<C>>
+    ? Ledger9CallResultPrivate<C, PCK & Contract.ProvableCircuitId<C>> | Ledger10CallResultPrivate<C, PCK & Contract.ProvableCircuitId<C>>
     : never;
 
 /** The options of a circuit call. Generic code names an era: `Ledger9CallTxOptions<C, PCK>`. */
@@ -251,7 +277,7 @@ export type FindDeployedContractOptions<C extends AnyContract> = C extends Ledge
 export type CircuitCallTxInterface<C extends AnyContract> = C extends Ledger8Contract
   ? Ledger8CircuitCallTxInterface<C>
   : C extends Ledger9Contract
-    ? Ledger9CircuitCallTxInterface<C>
+    ? Ledger9CircuitCallTxInterface<C> | Ledger10CircuitCallTxInterface<C>
     : never;
 
 /** One maintenance interface per circuit. Generic code names an era: `Ledger9CircuitMaintenanceTxInterfaces<C>`. */

@@ -43,7 +43,8 @@ export const HF_FIXTURE_NAMES = [
   'state-tampered-keyset-v9to8.hex',
   'state-tampered-bytes.hex',
   'state-both-keys.hex',
-  'state-co-v2-only-foreign.hex'
+  'state-co-v2-only-foreign.hex',
+  'state-reexpressed-v10.hex'
 ] as const;
 
 /** One of the {@link HF_FIXTURE_NAMES}. */
@@ -156,7 +157,8 @@ const readManifest = (): Readonly<Record<HfFixtureName, HfFixtureEntry>> => {
     'state-tampered-keyset-v9to8.hex': entry('state-tampered-keyset-v9to8.hex'),
     'state-tampered-bytes.hex': entry('state-tampered-bytes.hex'),
     'state-both-keys.hex': entry('state-both-keys.hex'),
-    'state-co-v2-only-foreign.hex': entry('state-co-v2-only-foreign.hex')
+    'state-co-v2-only-foreign.hex': entry('state-co-v2-only-foreign.hex'),
+    'state-reexpressed-v10.hex': entry('state-reexpressed-v10.hex')
   };
 };
 

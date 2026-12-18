@@ -148,6 +148,42 @@ export const createLedger9WalletProvider = (impl: Ledger9WalletProvider): Wallet
   createWalletProviderFromHandlers({
     v8: undefined,
     v9: (tx, ttl) => impl.balanceTx(tx, ttl),
+    v10: undefined,
+    getCoinPublicKey: () => impl.getCoinPublicKey(),
+    getEncryptionPublicKey: () => impl.getEncryptionPublicKey()
+  });
+
+/**
+ * A {@link WalletProvider} written against the v10 ledger runtime only.
+ */
+export interface Ledger10WalletProvider {
+  balanceTx(tx: LedgerTransaction<'Unbound', 'v10'>, ttl?: Date): Promise<TransactionAnswer>;
+  getCoinPublicKey(): CoinPublicKey;
+  getEncryptionPublicKey(): EncPublicKey;
+}
+
+/**
+ * Lifts a v10-only wallet implementation into the {@link WalletProvider}
+ * interface, sealing the answer on the way out.
+ *
+ * The returned provider serves v10 only — `supportedEras` says so — and refuses
+ * an older era's handle with `ProviderEraUnsupportedError`. To serve an older
+ * era as well, use {@link createWalletProviderFromHandlers}.
+ *
+ * @param impl The v10-only wallet implementation to wrap.
+ * @returns A {@link WalletProvider} serving v10.
+ *
+ * @example
+ * ```typescript
+ * // A wallet with its own ledger copy takes `tx.serialize()` and may answer with bytes.
+ * const walletProvider = createLedger10WalletProvider(myWallet);
+ * ```
+ */
+export const createLedger10WalletProvider = (impl: Ledger10WalletProvider): WalletProvider =>
+  createWalletProviderFromHandlers({
+    v8: undefined,
+    v9: undefined,
+    v10: (tx, ttl) => impl.balanceTx(tx, ttl),
     getCoinPublicKey: () => impl.getCoinPublicKey(),
     getEncryptionPublicKey: () => impl.getEncryptionPublicKey()
   });

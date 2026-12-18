@@ -18,7 +18,7 @@ import * as ledger10 from '@midnightntwrk/ledger-v10';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { PayloadNotATransactionError, StateConversionFailedError } from '../errors';
-import { extractLedger9EncodedStateValue } from '../lib/era/envelope';
+import { extractLedger9EncodedStateValue, extractLedger10EncodedStateValue } from '../lib/era/envelope';
 import { deserializeTransactionAtStage, transactionStageOf } from '../transaction';
 import {
   LEDGER_ERAS,
@@ -80,7 +80,14 @@ const rejectionOf = (promise: Promise<unknown>): Promise<unknown> =>
     (error: unknown) => error
   );
 
-describe('ledger 10, which no era of this build binds yet', () => {
+// The constants above are read off a real ledger 10 build, independently of the
+// tables `version.ts` publishes. That is the point of this file now that `v10`
+// is bound: it is the SECOND source of truth those tables are checked against,
+// so a row transcribed wrongly fails here rather than at a consumer. It was
+// written when no era bound ledger 10 and asserted the opposite — that nothing
+// recognised these bytes — and the assertions below are those same facts read
+// from the other side of the binding.
+describe('ledger 10, the era this build binds', () => {
   let transactions: Record<TransactionStage, { serialize(): Uint8Array }>;
 
   beforeAll(async () => {
@@ -96,10 +103,16 @@ describe('ledger 10, which no era of this build binds yet', () => {
       expect(leading(bytes, LEDGER10_TRANSACTION_TAGS[stage])).toBe(`${LEDGER10_TRANSACTION_TAGS[stage]}:`);
     });
 
-    it('shares no header with an era this build knows', () => {
-      const known: string[] = LEDGER_ERAS.flatMap((era) => TRANSACTION_STAGES.map((stage) => LEDGER_TRANSACTION_TAGS[era][stage]));
+    it('is exactly the v10 row of the published transaction-tag table', () => {
+      expect(LEDGER_TRANSACTION_TAGS.v10).toEqual(LEDGER10_TRANSACTION_TAGS);
+    });
 
-      const shared = Object.values(LEDGER10_TRANSACTION_TAGS).filter((tag) => known.includes(tag));
+    it('shares no header with an older era', () => {
+      const older: string[] = LEDGER_ERAS.filter((era) => era !== 'v10').flatMap((era) =>
+        TRANSACTION_STAGES.map((stage) => LEDGER_TRANSACTION_TAGS[era][stage])
+      );
+
+      const shared = Object.values(LEDGER10_TRANSACTION_TAGS).filter((tag) => older.includes(tag));
 
       expect(shared).toEqual([]);
     });
@@ -112,10 +125,14 @@ describe('ledger 10, which no era of this build binds yet', () => {
       expect(error).toBeInstanceOf(PayloadNotATransactionError);
     });
 
-    it.each(TRANSACTION_STAGES)('has no stage the marker table recognises for a %s transaction', (stage) => {
+    // Ledger 10 renamed the proof markers to `proof-preimage-marker` /
+    // `proof-marker` (upstream #877). That is a different STEM, which the
+    // suffix-stripping the marker table does for the older eras never reaches,
+    // so every v10 stage read as `undefined` until the three rows were added.
+    it.each(TRANSACTION_STAGES)('is read back at its own stage by the marker table for a %s transaction', (stage) => {
       const stageRead = transactionStageOf(transactions[stage]);
 
-      expect(stageRead).toBeUndefined();
+      expect(stageRead).toBe(stage);
     });
   });
 
@@ -124,6 +141,12 @@ describe('ledger 10, which no era of this build binds yet', () => {
       const bytes = ledger10StateBytes[kind]();
 
       expect(leading(bytes, LEDGER10_STATE_TAGS[kind])).toBe(`${LEDGER10_STATE_TAGS[kind]}:`);
+    });
+
+    it('is exactly the v10 column of the published state-tag table', () => {
+      expect(Object.fromEntries(LEDGER_STATE_KINDS.map((kind) => [kind, LEDGER_STATE_TAGS[kind].v10]))).toEqual(
+        LEDGER10_STATE_TAGS
+      );
     });
 
     it('tells a contract state apart from ledger 9 by tag', () => {
@@ -139,6 +162,17 @@ describe('ledger 10, which no era of this build binds yet', () => {
       const bytes = ledger10StateBytes.ContractState();
 
       expect(() => extractLedger9EncodedStateValue(bytes)).toThrow(StateConversionFailedError);
+    });
+
+    // The mirror of the above: neither standalone reader adopts the other era's state. Each names
+    // its own era on the refusal, so a caller learns which read was attempted rather than only that
+    // one failed.
+    it('refuses a ledger 9 contract state when read as ledger 10, naming its own era', () => {
+      const bytes = new ledger9.ContractState().serialize();
+
+      expect(() => extractLedger10EncodedStateValue(bytes)).toThrow(
+        expect.objectContaining({ stage: 'v10 state read' })
+      );
     });
 
     it('refuses a ledger 9 contract state', () => {

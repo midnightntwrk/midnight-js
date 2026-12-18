@@ -17,7 +17,15 @@ import type { TransactionHash, TransactionId } from '@midnightntwrk/midnight-js-
 import { describe, expectTypeOf, it } from 'vitest';
 
 import type { LedgerTransaction } from '../ledger-transaction';
-import type { BlockHash, Fees, Ledger9FinalizedTxData, SegmentStatus, TxStatus, UnshieldedUtxos } from '../midnight-types';
+import type {
+  BlockHash,
+  Fees,
+  Ledger9FinalizedTxData,
+  Ledger10FinalizedTxData,
+  SegmentStatus,
+  TxStatus,
+  UnshieldedUtxos
+} from '../midnight-types';
 import type { FinalizedTxRead,Ledger8FinalizedTxData } from '../versioned';
 
 // These are compile-level tests: the property under test is that the file
@@ -35,6 +43,26 @@ import type { FinalizedTxRead,Ledger8FinalizedTxData } from '../versioned';
 type Ledger9FinalizedTxDataFixture = {
   readonly era: 'v9';
   readonly tx: LedgerTransaction<'Finalized', 'v9'>;
+  readonly status: TxStatus;
+  readonly txId: TransactionId;
+  readonly identifiers: readonly TransactionId[];
+  readonly txHash: TransactionHash;
+  readonly blockHash: BlockHash;
+  readonly blockHeight: number;
+  readonly blockTimestamp: number;
+  readonly blockAuthor: string | null;
+  readonly indexerId: number;
+  readonly protocolVersion: number;
+  readonly fees: Fees;
+  readonly segmentStatusMap: Map<number, SegmentStatus> | undefined;
+  readonly unshielded: UnshieldedUtxos;
+};
+
+// The v10 mirror of the fixture above, pinned the same way and for the same
+// reason: the current era's variant is the one most likely to gain a field.
+type Ledger10FinalizedTxDataFixture = {
+  readonly era: 'v10';
+  readonly tx: LedgerTransaction<'Finalized', 'v10'>;
   readonly status: TxStatus;
   readonly txId: TransactionId;
   readonly identifiers: readonly TransactionId[];
@@ -78,6 +106,8 @@ describe('FinalizedTxRead', () => {
           return `v8:${data.txId}`;
         case 'v9':
           return `v9:${data.txId}`;
+        case 'v10':
+          return `v10:${data.txId}`;
         default: {
           // Fails to compile if a variant is added to the union without a case
           // above, which is the property under test.
@@ -101,13 +131,17 @@ describe('FinalizedTxRead', () => {
     expectTypeOf<Ledger9FinalizedTxDataFixture>().toEqualTypeOf<Ledger9FinalizedTxData>();
   });
 
-  it('has exactly the v8 and v9 variants — fails if a variant is silently removed, a third variant added, or a discriminant widened', () => {
+  it('has exactly the v8, v9 and v10 variants — fails if a variant is silently removed, a fourth added, or a discriminant widened', () => {
     // The real discriminating check: comparing the union's discriminant
     // property against a hardcoded literal union. Removing a variant shrinks
-    // the actual union; adding a third variant (with its own literal `version`)
-    // or widening a variant's `version` to a non-literal grows it — either way
-    // it stops equaling the hardcoded `'v8' | 'v9'`.
-    expectTypeOf<FinalizedTxRead['era']>().toEqualTypeOf<'v8' | 'v9'>();
+    // the actual union; adding a further variant (with its own literal `era`)
+    // or widening a variant's `era` to a non-literal grows it — either way
+    // it stops equaling the hardcoded `'v8' | 'v9' | 'v10'`.
+    expectTypeOf<FinalizedTxRead['era']>().toEqualTypeOf<'v8' | 'v9' | 'v10'>();
+  });
+
+  it('pins the v10 variant field-for-field, so the current era cannot drift on its own', () => {
+    expectTypeOf<Ledger10FinalizedTxDataFixture>().toEqualTypeOf<Ledger10FinalizedTxData>();
   });
 
   it('pins the v8 variant field-for-field, so it cannot drift on its own', () => {

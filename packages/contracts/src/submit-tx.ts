@@ -20,15 +20,16 @@ import {
   assertProvidersSupportEra,
   type FinalizedTxRead,
   type Ledger9FinalizedTxData,
+  type Ledger10FinalizedTxData,
   LedgerTransaction,
   type MidnightProviders,
   TransactionEraMismatchError,
   type UnprovenTx} from '@midnightntwrk/midnight-js-types';
 import { assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from './contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import { EraInvariantViolationError,EraMismatchError, type EraMismatchReason, type SubmittedTransaction } from './errors';
-import { readHeadEra, requireLedger9Record, requireTaggedRecord } from './internal/era';
+import { readHeadEra, requireLedger9Record, requireLedger10Record, requireTaggedRecord } from './internal/era';
 import { diagnosedSubmit } from './internal/stale-head';
 import { proveBalanceSubmit, type SubmitRunner } from './internal/submit-payload';
 
@@ -109,9 +110,13 @@ export const submitLedger9Payload = async <C extends Contract.Any, PCK extends C
 const transactionEra = (unprovenTx: UnprovenTx): LedgerEra =>
   LedgerTransaction.require(unprovenTx, 'Unproven', 'submitTx').era;
 
-const ERA_MISMATCH_REASON: Readonly<Record<LedgerEra, EraMismatchReason>> = {
-  v8: 'ledger8-transaction-on-ledger9-network',
-  v9: 'ledger9-transaction-on-ledger8-network'
+// Keyed by the PAIR, not by the transaction's era alone: with a third era, knowing the transaction
+// is v8 no longer says which head refused it. The two reasons below predate ledger 10 and are kept
+// for exactly the pairs they name, so a consumer matching on them keeps working; any other
+// mismatched pair reports the generic reason, which carries both eras in `detail`.
+const ERA_MISMATCH_REASON: Readonly<Partial<Record<`${LedgerEra}-on-${LedgerEra}`, EraMismatchReason>>> = {
+  'v8-on-v9': 'ledger8-transaction-on-ledger9-network',
+  'v9-on-v8': 'ledger9-transaction-on-ledger8-network'
 };
 
 const submitOnHead = async (
@@ -124,7 +129,9 @@ const submitOnHead = async (
   assertProvidersSupportEra(era, providers);
   const { head } = await readHeadEra(providers.publicDataProvider);
   if (era !== head) {
-    throw new EraMismatchError(ERA_MISMATCH_REASON[era]);
+    throw new EraMismatchError(ERA_MISMATCH_REASON[`${era}-on-${head}`] ?? 'transaction-era-mismatch', {
+      detail: `Transaction era: '${era}'. Network head era: '${head}'.`
+    });
   }
   const namedCircuits = circuitId === undefined ? [] : [circuitId].flat();
   const operation: SubmittedTransaction = {
@@ -216,3 +223,54 @@ export async function submitTxAsync<PCK extends AnyProvableCircuitId>(
   const { txId } = await submitOnHead(providers, options);
   return txId;
 }
+
+/**
+ * Providers required to submit a ledger 10 transaction. Submission doesn't manipulate private state,
+ * so the private state provider can be omitted.
+ */
+export type Ledger10SubmitTxProviders<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> = Omit<
+  Ledger10ContractProviders<C, PCK>,
+  'privateStateProvider'
+>;
+/** @internal Configuration for {@link submitLedger10PayloadAsync}. */
+export interface Ledger10PayloadSubmitOptions<PCK extends AnyProvableCircuitId> {
+  readonly unprovenTx: UnprovenTx;
+  readonly circuitId?: PCK | PCK[];
+}
+/**
+ * @internal Proves, balances and submits a v10 transaction handle, for the pipelines that built a
+ * v10 transaction. Reads no head.
+ *
+ * @throws InvalidTransactionHandleError if `unprovenTx` is not an unproven handle of this package.
+ * @throws TransactionEraMismatchError if the handle is not a v10 one.
+ */
+export const submitLedger10PayloadAsync = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
+  providers: Ledger10SubmitTxProviders<C, PCK>,
+  options: Ledger10PayloadSubmitOptions<PCK>,
+  submit?: SubmitRunner
+): Promise<string> => {
+  const unprovenTx = LedgerTransaction.require(options.unprovenTx, 'Unproven', 'submitTx');
+  // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 10 path refuses every other era
+  if (unprovenTx.era !== 'v10') {
+    throw new TransactionEraMismatchError('v10', unprovenTx.era);
+  }
+  // Before the first provider call: a provider set that cannot carry a v10 transaction has to be
+  // refused before a proof is paid for, not at `balanceTx`.
+  assertProvidersSupportEra('v10', providers);
+  assertValidMidnightConfig(providers.config);
+  return proveBalanceSubmit(providers, unprovenTx, options.circuitId, submit);
+};
+/** @internal Waits for the v10 record of a transaction {@link submitLedger10PayloadAsync} submitted. */
+export const watchLedger10Payload = async <PCK extends AnyProvableCircuitId>(
+  providers: Pick<MidnightProviders, 'publicDataProvider'>,
+  txId: string,
+  circuitId?: PCK | PCK[]
+): Promise<Ledger10FinalizedTxData> =>
+  requireLedger10Record(await providers.publicDataProvider.watchForTxData(txId), 'watchForTxData', circuitId);
+
+/** @internal {@link submitLedger10PayloadAsync}, then {@link watchLedger10Payload}. */
+export const submitLedger10Payload = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
+  providers: Ledger10SubmitTxProviders<C, PCK>,
+  options: Ledger10PayloadSubmitOptions<PCK>
+): Promise<Ledger10FinalizedTxData> =>
+  watchLedger10Payload(providers, await submitLedger10PayloadAsync(providers, options), options.circuitId);

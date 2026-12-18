@@ -109,4 +109,24 @@ export const createMidnightProviderFromHandlers = (handlers: MidnightProviderHan
  */
 export const createLedger9MidnightProvider = (
   submitTx: (tx: LedgerTransaction<'Finalized', 'v9'>) => Promise<TransactionId>
-): MidnightProvider => createMidnightProviderFromHandlers({ v8: undefined, v9: submitTx });
+): MidnightProvider => createMidnightProviderFromHandlers({ v8: undefined, v9: submitTx, v10: undefined });
+
+/**
+ * Lifts a v10-only submission function into the {@link MidnightProvider}
+ * interface.
+ *
+ * The returned provider serves v10 only — `supportedEras` says so — and refuses
+ * an older era's handle with `ProviderEraUnsupportedError`. To serve an older
+ * era as well, use {@link createMidnightProviderFromHandlers}.
+ *
+ * @param submitTx The v10-only submission function to wrap.
+ * @returns A {@link MidnightProvider} serving v10.
+ *
+ * @example
+ * ```typescript
+ * const midnightProvider = createLedger10MidnightProvider((tx) => myWallet.submitTx(tx));
+ * ```
+ */
+export const createLedger10MidnightProvider = (
+  submitTx: (tx: LedgerTransaction<'Finalized', 'v10'>) => Promise<TransactionId>
+): MidnightProvider => createMidnightProviderFromHandlers({ v8: undefined, v9: undefined, v10: submitTx });

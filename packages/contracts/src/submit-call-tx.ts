@@ -19,7 +19,7 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9CallResult } from './call';
-import { type Ledger9ContractProviders } from './contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import { EraMismatchError, IncompleteCallTxPrivateStateConfig } from './errors';
 import { resolveEraRequest } from './internal/era';
 import { submitLedger8CallTx, submitLedger8CallTxAsync, toLedger8CallEntryOptions } from './internal/ledger8-entry';
@@ -39,10 +39,10 @@ import {
   type Ledger8SubmittedCallTx,
   type Ledger8UnsubmittedCallTxData
 } from './ledger8-contract';
-import type { Ledger9SubmitTxProviders } from './submit-tx';
+import type { Ledger9SubmitTxProviders, Ledger10SubmitTxProviders } from './submit-tx';
 import { submitLedger9PayloadAsync } from './submit-tx';
 import { type AnyLedger8TransactionContext, type Ledger8TransactionContext, type Ledger9TransactionContext } from './transaction';
-import type { Ledger9FinalizedCallTxData, Ledger9SubmittedCallTx } from './tx-model';
+import type { Ledger9FinalizedCallTxData, Ledger9SubmittedCallTx, Ledger10SubmittedCallTx } from './tx-model';
 import {
   createLedger9UnprovenCallTx,
   type Ledger9CallTxOptions,
@@ -64,6 +64,22 @@ import {
 export type Ledger9SubmitCallTxProviders<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> =
   | Ledger9ContractProviders<C>
   | Ledger9SubmitTxProviders<C, PCK>;
+
+/** The ledger 10 twin of {@link Ledger9SubmitCallTxProviders}. */
+export type Ledger10SubmitCallTxProviders<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> =
+  | Ledger10ContractProviders<C>
+  | Ledger10SubmitTxProviders<C, PCK>;
+
+// Ledger 10 has no scoped-transaction machinery yet, and `submitCallTx`'s unscoped path is itself
+// implemented through it (`Transaction.scoped` with no context). Refused by name rather than routed
+// into the ledger 9 scope, which would compose the call for the wrong era. Build and submit a
+// ledger 10 call with `createLedger10UnprovenCallTx` and `submitTx` until the scope lands.
+const ledger10CallsUnsupported = (entryPoint: 'submitCallTx' | 'submitCallTxAsync'): InvalidArgumentError =>
+  new InvalidArgumentError(
+    `${entryPoint} does not serve ledger 10 contracts yet: it runs every call through the ` +
+      'scoped-transaction machinery, which is still ledger 9 only. Build the call with ' +
+      'createLedger10UnprovenCallTx and submit it with submitTx.'
+  );
 
 const ledger8CallFlow = <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
@@ -224,6 +240,8 @@ export async function submitCallTx<C extends Contract.Any, PCK extends Contract.
       return ledger8CallFlow(providers, request.options, transactionContext);
     case 'v9':
       return ledger9CallFlow(providers, request.options, transactionContext);
+    case 'v10':
+      throw ledger10CallsUnsupported('submitCallTx');
     default:
       return assertNever(request, 'submitCallTx');
   }
@@ -324,7 +342,7 @@ export async function submitCallTxAsync<C extends Contract.Any, PCK extends Cont
 export async function submitCallTxAsync<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK> | AnyLedger8CallTxOptions
-): Promise<Ledger9SubmittedCallTx<C, PCK> | AnyLedger8SubmittedCallTx> {
+): Promise<Ledger9SubmittedCallTx<C, PCK> | Ledger10SubmittedCallTx<C, PCK> | AnyLedger8SubmittedCallTx> {
   assertValidMidnightConfig(providers.config);
   const request = await resolveEraRequest<AnyLedger8CallTxOptions, Ledger9CallTxOptions<C, PCK>>(
     options,
@@ -335,6 +353,8 @@ export async function submitCallTxAsync<C extends Contract.Any, PCK extends Cont
       return ledger8CallAsyncFlow(providers, request.options);
     case 'v9':
       return ledger9CallAsyncFlow(providers, request.options);
+    case 'v10':
+      throw ledger10CallsUnsupported('submitCallTxAsync');
     default:
       return assertNever(request, 'submitCallTxAsync');
   }

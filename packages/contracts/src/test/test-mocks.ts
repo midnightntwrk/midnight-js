@@ -48,7 +48,8 @@ import {
   StateValue,
   type ZswapLocalState} from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
-import { CURRENT_LEDGER_ERA, LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
+import { LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
+import { protocolVersionToLedger } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type AnyPrivateState,
   type AnyProvableCircuitId,
@@ -57,6 +58,7 @@ import {
   type ContractStateRead,
   type Ledger8FinalizedTxData,
   type Ledger9FinalizedTxData,
+  type Ledger10FinalizedTxData,
   type LedgerTransaction,
   type MidnightConfig,
   type PrivateStateId,
@@ -72,7 +74,7 @@ import {
   ZKConfigProvider,
   type ZKIR
 } from '@midnightntwrk/midnight-js-types';
-import { assertDefined, ledgerVersionOfContractState, ledgerVersionOfLedgerParameters } from '@midnightntwrk/midnight-js-utils';
+import { assertDefined, ledgerVersionOfContractState } from '@midnightntwrk/midnight-js-utils';
 import { Option } from 'effect';
 import type { Mock } from 'vitest';
 
@@ -210,6 +212,8 @@ const MOCK_FINALIZED_TX = await handles.v9.Finalized();
 
 const MOCK_LEDGER8_FINALIZED_TX = await handles.v8.Finalized();
 
+const MOCK_LEDGER10_FINALIZED_TX = await handles.v10.Finalized();
+
 export const createMockCoinInfo = (): ShieldedCoinInfo => ({
   type: 'shielded',
   nonce: 'nonce',
@@ -338,6 +342,9 @@ export const createMockProviders = (): Ledger9ContractProviders<Contract.Any, An
     // The ledger 9 value, because this is the ledger 9 provider set: every contract operation reads
     // it, and a ledger 9 container served with a ledger 8 value is refused.
     getArtifactRuntimeVersion: vi.fn().mockResolvedValue('0.23.0'),
+    // Declares no on-chain runtime line, which is how a pre-compactc-0.38 artifact set
+    // resolves: from `runtime-version` alone.
+    getArtifactOnchainRuntimeVersion: vi.fn().mockResolvedValue(undefined),
     getVerifierKeys: vi.fn(),
     getZKIR: vi.fn(),
     getProverKey: vi.fn(),
@@ -392,6 +399,14 @@ export const createMockLedger8FinalizedTxData = (status: TxStatus = SucceedEntir
   protocolVersion: 1_000_000
 });
 
+export const createMockLedger10FinalizedTxData = (status: TxStatus = SucceedEntirely): Ledger10FinalizedTxData => ({
+  ...createMockFinalizedTxData(status),
+  era: 'v10',
+  tx: MOCK_LEDGER10_FINALIZED_TX,
+  // A node 3.x protocolVersion, which the resolver in `midnight-js-protocol` maps to ledger v10.
+  protocolVersion: 3_000_000
+});
+
 const tagOnly = (tag: string): Uint8Array => new TextEncoder().encode(`${tag}:`);
 
 /**
@@ -402,7 +417,7 @@ export const createMockSerializedContractState = (): SerializedContractState<'v9
   SerializedContractState.fromBytes('v9', tagOnly(LEDGER_STATE_TAGS.ContractState.v9));
 
 export const createMockUnprovenDeployTxData = (overrides: Partial<Ledger9UnsubmittedDeployTxData<Contract.Any>> = {}): Ledger9UnsubmittedDeployTxData<Contract.Any> => ({
-  era: CURRENT_LEDGER_ERA,
+  era: 'v9',
   public: {
     contractAddress: createMockContractAddress(),
     initialContractState: createMockSerializedContractState()
@@ -460,7 +475,7 @@ export const createMockContractCall = (
 });
 
 export const createMockUnprovenCallTxData = (overrides: Partial<Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>> = {}): Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId> => ({
-    era: CURRENT_LEDGER_ERA,
+    era: 'v9',
     public: {
       nextContractState: StateValue.newNull(),
       nextContractStateEncoded: StateValue.newNull().encode(),
@@ -505,7 +520,7 @@ export const createMockCallOptionsWithPrivateState = (overrides: Partial<Ledger9
 });
 
 export const createMockConstructorResult = (): Ledger9ContractConstructorResult<Contract.Any> => ({
-  era: CURRENT_LEDGER_ERA,
+  era: 'v9',
   nextContractState: createMockContractState(),
   nextPrivateState: { test: 'next-private-state' },
   nextZswapLocalState: createMockZswapLocalState(),
@@ -542,14 +557,22 @@ export const contractStateRead = (raw: Uint8Array, protocolVersion: number): Con
   contractState: SerializedContractState.fromBytes(ledgerVersionOfContractState(raw), raw)
 });
 
-/** {@link contractStateRead} with the ledger parameters `queryContractState` serves beside the state. */
+/**
+ * {@link contractStateRead} with the ledger parameters `queryContractState` serves beside the state.
+ *
+ * The parameters are dated by the BLOCK, as the indexer provider dates them: v9 and v10 share one
+ * `ledger-parameters` tag (#1865), so the bytes cannot say which of the two wrote them.
+ */
 export const contractStateAndParametersRead = (
   raw: Uint8Array,
   protocolVersion: number,
   ledgerParameters: Uint8Array
 ): ContractStateAndParametersRead => ({
   ...contractStateRead(raw, protocolVersion),
-  ledgerParameters: SerializedLedgerParameters.fromBytes(ledgerVersionOfLedgerParameters(ledgerParameters), ledgerParameters)
+  ledgerParameters: SerializedLedgerParameters.fromBytes(
+    protocolVersionToLedger(protocolVersion, 'read'),
+    ledgerParameters
+  )
 });
 
 

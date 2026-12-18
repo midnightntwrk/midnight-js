@@ -14,19 +14,20 @@
  */
 
 /**
- * The two ledger runtimes midnight-js can talk to. `v8` backs the node 1.x
- * line; `v9` backs the 2.x line. This is a closed, exhaustive set — see
- * `protocolVersionToLedger` (`../version.ts`) for how a raw `protocolVersion`
- * integer maps onto it.
+ * The three ledger runtimes midnight-js can talk to. `v8` backs the node 1.x
+ * line; `v9` backs the 2.x line; `v10` backs the 3.x line. This is a closed,
+ * exhaustive set — see `protocolVersionToLedger` (`../version.ts`) for how a raw
+ * `protocolVersion` integer maps onto it.
  *
  * compact-js names the same era by number: its `Ledger.Era['ledger']` (for
- * example `executable.era.ledger`) is `8` for `'v8'` and `9` for `'v9'`.
+ * example `executable.era.ledger`) is `8` for `'v8'`, `9` for `'v9'` and `10`
+ * for `'v10'`.
  *
  * @see {@link SharedTableDiscipline} for why the array is frozen.
  * @see {@link ModuleGraphAndLazyLoading} for why the constant is declared in
  * this leaf module and re-exported by `../version.ts`.
  */
-export const LEDGER_ERAS = Object.freeze(['v8', 'v9'] as const);
+export const LEDGER_ERAS = Object.freeze(['v8', 'v9', 'v10'] as const);
 export type LedgerEra = (typeof LEDGER_ERAS)[number];
 
 /**
@@ -39,19 +40,19 @@ export const isNewerEra = (left: LedgerEra, right: LedgerEra): boolean =>
   LEDGER_ERAS.indexOf(left) > LEDGER_ERAS.indexOf(right);
 
 /**
- * The era this build links eagerly: `'v9'` today; it moves at the next hard
+ * The era this build links eagerly: `'v10'` today; it moves at the next hard
  * fork. Use it instead of restating "which era is now" as a literal.
  *
- * The type is the single literal, not {@link LedgerEra}, so a union of both
- * eras' results narrows on `era`.
+ * The type is the single literal, not {@link LedgerEra}, so a union of every
+ * era's results narrows on `era`.
  *
  * @see ADR 0018
  */
-export const CURRENT_LEDGER_ERA = 'v9' as const satisfies LedgerEra;
+export const CURRENT_LEDGER_ERA = 'v10' as const satisfies LedgerEra;
 export type CurrentLedgerEra = typeof CURRENT_LEDGER_ERA;
 
 /**
- * Every era except {@link CURRENT_LEDGER_ERA}. Today that is only ledger 8 (`'v8'`).
+ * Every era except {@link CURRENT_LEDGER_ERA}. Today that is ledger 8 (`'v8'`) and ledger 9 (`'v9'`).
  *
  * @deprecated Will be removed in the next major release. Use
  * `Exclude<LedgerEra, CurrentLedgerEra>` instead.
@@ -59,13 +60,13 @@ export type CurrentLedgerEra = typeof CURRENT_LEDGER_ERA;
 export type RetainedLedgerEra = Exclude<LedgerEra, CurrentLedgerEra>;
 
 /**
- * Every era except {@link CURRENT_LEDGER_ERA}. Today that is only ledger 8 (`'v8'`).
+ * Every era except {@link CURRENT_LEDGER_ERA}. Today that is ledger 8 (`'v8'`) and ledger 9 (`'v9'`).
  *
  * @deprecated Will be removed in the next major release. Use
  * `LEDGER_ERAS.filter((era): era is Exclude<LedgerEra, CurrentLedgerEra> => era !== CURRENT_LEDGER_ERA)`
  * instead.
  */
-export const RETAINED_LEDGER_ERAS = Object.freeze(['v8'] as const satisfies readonly RetainedLedgerEra[]);
+export const RETAINED_LEDGER_ERAS = Object.freeze(['v8', 'v9'] as const satisfies readonly RetainedLedgerEra[]);
 
 // A tuple, not a bare `Exclude<...> extends never`, which would hold for any list.
 const _everyOlderEraIsListed: [

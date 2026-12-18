@@ -203,7 +203,7 @@ export class UnknownProtocolVersionError extends MidnightJsError {
             `protocolVersion integer (e.g. from an indexer transaction/block record or ` +
             `queryLatestProtocolVersion()), not a derived or miscoded value.`
         : `Unknown protocolVersion ${protocolVersion} on the ${path} path. ` +
-            `Supported eras: v8 (node 1.x) and v9 (node 2.x). ` +
+            `Supported eras: v8 (node 1.x), v9 (node 2.x) and v10 (node 3.x). ` +
             `An unknown node major usually means this framework major predates a newer fork — upgrade midnight-js.`
     );
     this.name = 'UnknownProtocolVersionError';
@@ -266,7 +266,7 @@ export class Ledger8RuntimeMissingError extends MidnightJsError {
  *
  * @see {@link FailClosedDecoding}
  */
-export type StateConversionStage = 'v8 state read' | 'v9 state read' | 'state conversion';
+export type StateConversionStage = 'v8 state read' | 'v9 state read' | 'v10 state read' | 'state conversion';
 
 /**
  * Thrown when a serialized contract state, or an already-extracted
@@ -795,8 +795,8 @@ export class UnknownLedgerEraError extends MidnightJsError {
   ) {
     super(
       `${context === undefined ? 'Unknown ledger era requested.' : `${context} returned a value with an unknown ledger era.`} ` +
-        'Supported eras are v8 (node 1.x) and ' +
-        'v9 (node 2.x); read `requestedVersion` on this error for the value that was passed. ' +
+        'Supported eras are v8 (node 1.x), v9 (node 2.x) and ' +
+        'v10 (node 3.x); read `requestedVersion` on this error for the value that was passed. ' +
         (context === undefined
           ? 'Derive it with protocolVersionToLedger rather than constructing the string by hand. '
           : '') +

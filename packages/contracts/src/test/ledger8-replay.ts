@@ -47,7 +47,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { ComposeCallOptions, ContractBalance, LedgerEraFacade } from '@midnightntwrk/midnight-js-protocol';
-import { ContractOperation, ContractState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ZswapLocalState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { expect } from 'vitest';
 
@@ -451,24 +450,11 @@ export const createReplayEngine = (
       postContractState: { replayedCircuitId: `${recording.circuitId}:post` }
     });
   },
-  // Reimplemented rather than delegated, deliberately: these suites test the
-  // ORDER an operation touches the era and the engine in, and this package
-  // holds no ledger 8 runtime dependency to delegate through. The real
-  // conversion is tested where it lives, in
-  // `packages/protocol/src/test/v9-operations.test.ts`.
-  reexpressOperationsForLedger9: (entryPoints): Uint8Array => {
-    log.push('engine.reexpressOperationsForLedger9');
-    const state = new ContractState();
-    for (const entryPoint of entryPoints) {
-      if (entryPoint.verifierKey === undefined) {
-        continue;
-      }
-      const operation = new ContractOperation();
-      operation.verifierKey = entryPoint.verifierKey;
-      state.setOperation(entryPoint.circuitId, operation);
-    }
-    return state.serialize();
-  },
+  // No `reexpressOperationsFor*` doubles: those are plain imports from the protocol barrel now,
+  // not engine methods, so this double cannot intercept them and the suites no longer log them.
+  // Nothing is lost — `keep-state.test.ts` pins the re-expressed registry by DESERIALIZING it in
+  // each era, which is a stronger claim than a call being logged.
+  //
   // Nothing in the recording is a maintenance update, so the double refuses one rather than
   // inventing bytes; the maintenance suites install their own engine.
   composeMaintenanceTx: (): Promise<Uint8Array> => {

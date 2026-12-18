@@ -18,7 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { CURRENT_LEDGER_ERA, type CurrentLedgerEra, LEDGER_ERAS, type LedgerEra } from '../lib/shared/ledger-version';
+import type { CurrentLedgerEra, LedgerEra } from '../lib/shared/ledger-version';
 import { readHexFixture } from './fixtures';
 
 // This suite only makes sense against a real build: it inspects the rollup
@@ -32,17 +32,29 @@ const DIST_TRANSACTION_PATH = 'dist/transaction.js';
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 type LazyLedgerEra = Exclude<LedgerEra, CurrentLedgerEra>;
-const LAZY_LEDGER_ERAS = LEDGER_ERAS.filter((era): era is LazyLedgerEra => era !== CURRENT_LEDGER_ERA);
+
+// The eras whose ledger this build really does load lazily. A SUBSET of the
+// non-current eras, not all of them: v9 stopped being current when v10 was
+// bound, but `lib/era/load-era.ts` still imports `@midnightntwrk/ledger-v9`
+// statically, so v9's WASM is in the eager bundle today. Listing it here would
+// assert a laziness it does not have and fail at run time instead of
+// compile time. Making v9 lazy -- a `lib/v9/load.ts`, its own chunk, a lazy
+// slot in `load-era.ts` -- is tracked as midnightntwrk/midnight-js#1873; this
+// row goes in with that change, not before it.
+//
+// `satisfies` keeps the list honest in the other direction: an era named here
+// that becomes current no longer compiles.
+const LAZY_LEDGER_ERAS = ['v8'] as const satisfies readonly LazyLedgerEra[];
 
 // What each lazily loaded era ships: the entry chunk its loader imports lazily, and
-// the packages that carry its runtime. Typed by `LazyLedgerEra`, so an era
-// that stops being current does not compile here until it has a row. List both
+// the packages that carry its runtime. Keyed by `LAZY_LEDGER_ERAS`, so an era
+// added there does not compile until it has a row. List both
 // halves of an era's stack: v8's onchain-runtime-v3 carries its own
 // multi-megabyte WASM, so a static link to it costs a v9-only consumer as much
 // as one to ledger-v8.
 const LAZY_ERA_ARTIFACTS = {
   v8: { chunk: 'v8', packages: ['ledger-v8', 'onchain-runtime-v3'] }
-} as const satisfies Record<LazyLedgerEra, { readonly chunk: string; readonly packages: readonly string[] }>;
+} as const satisfies Record<(typeof LAZY_LEDGER_ERAS)[number], { readonly chunk: string; readonly packages: readonly string[] }>;
 
 // An entry chunk as rollup writes it into whichever eagerly-loaded chunk
 // reaches the loader: the dynamic import of, for example, `../../v8.js` in

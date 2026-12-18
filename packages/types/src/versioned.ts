@@ -16,7 +16,7 @@
 import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 
 import type { FinalizedTx, LedgerTransaction } from './ledger-transaction';
-import type { FinalizedTxRecord, Ledger9FinalizedTxData } from './midnight-types';
+import type { FinalizedTxRecord, Ledger9FinalizedTxData, Ledger10FinalizedTxData } from './midnight-types';
 
 /**
  * The v8 variant of {@link FinalizedTxRead}. Carries the same
@@ -41,15 +41,15 @@ export interface Ledger8FinalizedTxData extends FinalizedTxRecord {
 
 /**
  * A finalized transaction record, discriminated by which ledger runtime
- * produced it. Both variants carry identical metadata and a {@link FinalizedTx}
- * handle of their own era, so narrowing on `era` narrows `tx.era` with it.
- * Read the transaction with your own ledger copy: `record.tx.deserialize({ v9: Transaction })`.
+ * produced it. Every variant carries identical metadata and a {@link FinalizedTx}
+ * handle of its own era, so narrowing on `era` narrows `tx.era` with it.
+ * Read the transaction with your own ledger copy: `record.tx.deserialize({ v10: Transaction })`.
  *
  * The discriminant is only as trustworthy as the provider that produced it: this framework's
  * providers derive it from the record's `protocolVersion`, a third-party one need not (see
  * {@link VersionTaggedPayloads}).
  */
-export type FinalizedTxRead = Ledger8FinalizedTxData | Ledger9FinalizedTxData;
+export type FinalizedTxRead = Ledger8FinalizedTxData | Ledger9FinalizedTxData | Ledger10FinalizedTxData;
 
 // Compile-time check that the read variants and `LedgerEra` name the same eras. Keep the tuple:
 // a bare `D extends never` distributes over `never`, yields `never`, and always passes.

@@ -17,17 +17,18 @@ import { type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from './contract-providers';
+import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from './errors';
 import {
   assertEraCompatible,
   readHeadEra,
   requireLedger8Contract,
   requireLedger9Contract,
+  requireLedger10Contract,
   resolveEraRequest
 } from './internal/era';
 import { deployLedger8Contract, toLedger8DeployEntryOptions } from './internal/ledger8-entry';
-import { submitLedger9KeyedPayload } from './internal/ledger9-keyed-submit';
+import { submitLedger9KeyedPayload, submitLedger10KeyedPayload } from './internal/ledger9-keyed-submit';
 import { assertDeployPrivateStatePairing } from './internal/private-state-pairing';
 import type {
   AnyLedger8DeployContractOptions,
@@ -38,9 +39,14 @@ import type {
   Ledger8DeployContractOptions,
   Ledger8FinalizedDeployTxData
 } from './ledger8-contract';
-import type { Ledger9FinalizedDeployTxData } from './tx-model';
-import type { Ledger9DeployTxOptionsBase, Ledger9DeployTxOptionsWithPrivateStateId } from './unproven-deploy-tx';
-import { createLedger9UnprovenDeployTx } from './unproven-deploy-tx';
+import type { Ledger9FinalizedDeployTxData, Ledger10FinalizedDeployTxData } from './tx-model';
+import type {
+  Ledger9DeployTxOptionsBase,
+  Ledger9DeployTxOptionsWithPrivateStateId,
+  Ledger10DeployTxOptionsBase,
+  Ledger10DeployTxOptionsWithPrivateStateId
+} from './unproven-deploy-tx';
+import { createLedger9UnprovenDeployTx, createLedger10UnprovenDeployTx } from './unproven-deploy-tx';
 
 /**
  * Providers necessary to submit a deployment transaction - all providers.
@@ -48,6 +54,82 @@ import { createLedger9UnprovenDeployTx } from './unproven-deploy-tx';
 export type SubmitDeployTxProviders<C extends Contract.Any> =
   | Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>
   | Ledger9ContractProviders<C>;
+
+/**
+ * Configuration for creating deploy transactions.
+ */
+export type Ledger10DeployTxOptions<C extends Contract.Any> = Ledger10DeployTxOptionsBase<C> | Ledger10DeployTxOptionsWithPrivateStateId<C>;
+export async function submitLedger10DeployTx<C extends Contract<undefined>>(
+  providers: Ledger10ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
+  options: Ledger10DeployTxOptionsBase<C>
+): Promise<Ledger10FinalizedDeployTxData<C>>;
+export async function submitLedger10DeployTx<C extends Contract.Any>(
+  providers: Ledger10ContractProviders<C>,
+  options: Ledger10DeployTxOptionsWithPrivateStateId<C>
+): Promise<Ledger10FinalizedDeployTxData<C>>;
+/**
+ * The ledger 10 twin of {@link submitLedger9DeployTx}: creates and submits a deploy transaction for
+ * the given contract. See that function for the full account of the refusals and of what is and is
+ * not stored on each failure — the two differ only in the era they serve.
+ *
+ * @param providers The providers used to manage the deploy lifecycle.
+ * @param options Configuration.
+ * @returns A `Promise` resolving with the finalized deployment transaction data.
+ * @throws {EraMismatchError} With reason `'contract-era-unsupported'` for a contract of another era,
+ *         or when the network head has not reached ledger 10. Raised before anything is proven.
+ * @throws {TxFailedError} When the chain records the deployment with a non-success status.
+ * @throws {Ledger9UnconfirmedError} When submitted but not confirmed; nothing is stored.
+ * @throws {Ledger9NotStoredError} When confirmed but the store refused a write.
+ * @throws {IncompleteDeployContractPrivateStateConfig} On a mismatched private-state pairing.
+ *
+ * @remarks
+ * The returned {@link Ledger10FinalizedDeployTxData} is privacy-sensitive; see that type.
+ */
+export async function submitLedger10DeployTx<C extends Contract.Any>(
+  providers: SubmitDeployTxProviders<C>,
+  options: Ledger10DeployTxOptions<C>
+): Promise<Ledger10FinalizedDeployTxData<C>> {
+  await requireLedger10Contract(options.compiledContract, providers.zkConfigProvider, 'submitLedger10DeployTx');
+  assertDeployPrivateStatePairing(options);
+  assertValidMidnightConfig(providers.config);
+  const { head } = await readHeadEra(providers.publicDataProvider);
+  assertEraCompatible('v10', head, 'deploy');
+  const unprovenDeployTxData = await createLedger10UnprovenDeployTx(providers, options);
+  const { contractAddress } = unprovenDeployTxData.public;
+  const { signingKey, initialPrivateState } = unprovenDeployTxData.private;
+  const finalizedTxData = await submitLedger10KeyedPayload(
+    providers,
+    { unprovenTx: unprovenDeployTxData.private.unprovenTx },
+    (cause) => new Ledger9UnconfirmedError('deploy', contractAddress, signingKey, cause, initialPrivateState)
+  );
+  if (finalizedTxData.status !== SucceedEntirely) {
+    throw new TxFailedError('deploy', finalizedTxData, {
+      contractAddress,
+      signingKey,
+      privateState: initialPrivateState
+    });
+  }
+  try {
+    await providers.privateStateProvider.setSigningKey(contractAddress, signingKey);
+  } catch (error) {
+    throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'signing-key', error, initialPrivateState);
+  }
+  if ('privateStateId' in options) {
+    try {
+      await providers.privateStateProvider.forContract(contractAddress).set(options.privateStateId, initialPrivateState);
+    } catch (error) {
+      throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'private-state', error, initialPrivateState);
+    }
+  }
+  return {
+    era: 'v10',
+    private: unprovenDeployTxData.private,
+    public: {
+      ...finalizedTxData,
+      ...unprovenDeployTxData.public
+    }
+  };
+}
 
 /**
  * Configuration for creating deploy transactions.
@@ -224,7 +306,7 @@ export async function submitDeployTx<C extends Contract.Any>(
 export async function submitDeployTx<C extends Contract.Any>(
   providers: SubmitDeployTxProviders<C>,
   options: Ledger9DeployTxOptions<C> | AnyLedger8DeployContractOptions
-): Promise<Ledger9FinalizedDeployTxData<C> | AnyLedger8FinalizedDeployTxData> {
+): Promise<Ledger9FinalizedDeployTxData<C> | Ledger10FinalizedDeployTxData<C> | AnyLedger8FinalizedDeployTxData> {
   assertDeployPrivateStatePairing(options);
   const request = await resolveEraRequest<AnyLedger8DeployContractOptions, Ledger9DeployTxOptions<C>>(
     options,
@@ -233,6 +315,8 @@ export async function submitDeployTx<C extends Contract.Any>(
   switch (request.era) {
     case 'v9':
       return submitLedger9DeployTx(providers, request.options);
+    case 'v10':
+      return submitLedger10DeployTx(providers, request.options);
     case 'v8':
       return deployLedger8Contract(providers, toLedger8DeployEntryOptions(request.options));
     default:

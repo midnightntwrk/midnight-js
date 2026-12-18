@@ -29,8 +29,10 @@ import { run as mintLedger8State } from './mint-state-v8.mjs';
 import { run as mintMigratedLedger9Merkle } from './mint-migrated-v9-merkle.mjs';
 import { run as mintTamperedAndDerived } from './mint-tampered-and-derived.mjs';
 import { run as mintCoV2Foreign } from './mint-co-v2-foreign.mjs';
+import { run as mintReexpressedLedger10 } from './mint-reexpressed-v10.mjs';
 
 mintLedger8State();
 mintMigratedLedger9Merkle();
 mintTamperedAndDerived();
 mintCoV2Foreign();
+mintReexpressedLedger10();

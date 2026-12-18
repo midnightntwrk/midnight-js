@@ -25,6 +25,7 @@ import {
   finalizeCallProofData,
   StateValue
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import { LEDGER_STATE_TAGS } from '@midnightntwrk/midnight-js-protocol/version';
 import {
   type AnyProvableCircuitId,
@@ -35,7 +36,7 @@ import {
   SerializedZswapChainState
 } from '@midnightntwrk/midnight-js-types';
 import { CONTRACTS_ERROR_CODES, UTILS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { EraMismatchError, NetworkVersionReadFailedError } from '../errors';
 import { GetCurrentStatesForIdentity, MergeUnsubmittedCallTxData, TransactionContextImpl, TypeId } from '../internal/transaction';
@@ -111,6 +112,11 @@ describe('unproven-call-tx', () => {
         MOCK_CONFIG
       );
 
+      // The era-routing builder answers with the era the artifacts declare. This mock serves a
+      // ledger 9 bundle, so narrow to that variant rather than widening what the test holds.
+      if (deploy.era !== 'v9') {
+        throw new Error(`expected a ledger 9 deploy from the ledger 9 mock, got '${deploy.era}'`);
+      }
       return deploy.public.initialContractState;
     }
     return initialContractState || (initialContractState = _());
@@ -394,7 +400,7 @@ describe('unproven-call-tx', () => {
         contractState: await getInitialContractState()
       });
 
-    const fromAnotherTypesCopy = (state: { readonly era: 'v8' | 'v9'; serialize(): Uint8Array }) => ({
+    const fromAnotherTypesCopy = (state: { readonly era: LedgerEra; serialize(): Uint8Array }) => ({
       era: state.era,
       serialize: () => state.serialize()
     });
@@ -496,12 +502,13 @@ describe('unproven-call-tx', () => {
 
     it('refuses a state whose era this build does not know as an unknown ledger era', async () => {
       const seen: CircuitContext[] = [];
-      const fromNewerTypesCopy = { era: 'v10', serialize: () => new ContractState().serialize() };
+      // `v11`: the first era past this build's vocabulary. Was `v10` until that era landed.
+      const fromNewerTypesCopy = { era: 'v11', serialize: () => new ContractState().serialize() };
 
       const error = await refusalOf({ initialContractState: fromNewerTypesCopy }, seen);
 
       expect(error).toBeInstanceOf(UnknownLedgerEraError);
-      expect(error).toMatchObject({ requestedVersion: 'v10' });
+      expect(error).toMatchObject({ requestedVersion: 'v11' });
       expect(seen).toHaveLength(0);
     });
 
@@ -609,6 +616,9 @@ describe('unproven-call-tx', () => {
 
       // Act
       const first = await createUnprovenCallTx(providers, options, scope);
+      // The scope is ledger 9 machinery, and this provider set serves ledger 9 artifacts; the
+      // router's answer is the union of both post-fork eras, so narrow before merging.
+      assert(first.era === 'v9');
       scope[MergeUnsubmittedCallTxData]('testCircuit', { ...first, public: { ...first.public, nextContractState: runningState } });
       await createUnprovenCallTx(providers, options, scope);
 

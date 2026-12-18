@@ -15,6 +15,7 @@
 
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import * as ledger from '@midnightntwrk/midnight-js-protocol/v9';
+import * as ledger10 from '@midnightntwrk/midnight-js-protocol/v10';
 import { toHex } from '@midnightntwrk/midnight-js-utils';
 
 import type { RegularTransaction } from '../gen/schema-types';
@@ -60,6 +61,22 @@ export const mintLedger8LedgerParametersBytes = async (): Promise<Uint8Array> =>
 
 /** The v9 parameter fixture in the indexer's wire encoding: lowercase hex, no prefix. */
 export const mintLedger9LedgerParametersHex = (): string => toHex(mintLedger9LedgerParametersBytes());
+
+/**
+ * The ledger 10 parameter fixture. BYTE-IDENTICAL in its envelope to the v9 one: both eras write
+ * `ledger-parameters[v8]` (#1865), which is exactly why the era of a parameter set comes from the
+ * block that served it and not from these bytes.
+ */
+export const mintLedger10LedgerParametersBytes = (): Uint8Array => ledger10.LedgerParameters.initialParameters().serialize();
+
+/** The v10 parameter fixture in the indexer's wire encoding: lowercase hex, no prefix. */
+export const mintLedger10LedgerParametersHex = (): string => toHex(mintLedger10LedgerParametersBytes());
+
+/** A newly constructed, empty contract state serialized by the v10 runtime. */
+export const mintLedger10ContractStateBytes = (): Uint8Array => new ledger10.ContractState().serialize();
+
+/** The v10 fixture in the indexer's wire encoding: lowercase hex, no prefix. */
+export const mintLedger10ContractStateHex = (): string => toHex(mintLedger10ContractStateBytes());
 
 /** The v8 parameter fixture in the indexer's wire encoding: lowercase hex, no prefix. */
 export const mintLedger8LedgerParametersHex = async (): Promise<string> => toHex(await mintLedger8LedgerParametersBytes());
@@ -123,6 +140,9 @@ export const LEDGER8_ERA_PROTOCOL_VERSION = 1_000_000;
 /** Protocol-version integer for a node release whose ledger runtime is v9. */
 export const LEDGER9_ERA_PROTOCOL_VERSION = 2_000_000;
 
+/** Protocol-version integer for a node release whose ledger runtime is v10. */
+export const LEDGER10_ERA_PROTOCOL_VERSION = 3_000_000;
+
 /**
  * A later v9-era protocol version. Paired with {@link LEDGER9_ERA_PROTOCOL_VERSION}
  * it lets a test tell which of two v9 readings a value came from.
@@ -132,8 +152,13 @@ export const LEDGER9_ERA_LATER_PROTOCOL_VERSION = 2_003_000;
 /** A protocol-version integer no release of this client can resolve. */
 export const UNRESOLVABLE_PROTOCOL_VERSION = 0;
 
-/** A protocol-version integer of a node major newer than this client knows. */
-export const NEWER_NETWORK_PROTOCOL_VERSION = 3_000_000;
+/**
+ * A protocol-version integer of a node major newer than this client knows. Node
+ * 4.x: it was 3.x until ledger 10 was bound, and the next era to be bound has to
+ * move it on again — a version this client CAN place makes every test using it
+ * assert the opposite of what it says.
+ */
+export const NEWER_NETWORK_PROTOCOL_VERSION = 4_000_000;
 
 /** The regular-transaction row shape the read methods consume. */
 export type RegularTransactionRow = RegularTransaction & { hash: string; identifiers: string[] };

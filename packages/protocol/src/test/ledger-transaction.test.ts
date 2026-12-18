@@ -16,6 +16,7 @@
 import * as foreignLedger8 from '@midnight-ntwrk/ledger-v8';
 import * as userLedger8 from '@midnightntwrk/ledger-v8';
 import { CostModel, type ProvingProvider, Transaction } from '@midnightntwrk/ledger-v9';
+import { CostModel as CostModel10, Transaction as Transaction10 } from '@midnightntwrk/ledger-v10';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -50,6 +51,7 @@ const rejectionOf = (promise: Promise<unknown>): Promise<unknown> =>
 describe('deserializeTransactionAtStage', () => {
   let ledger9Bytes: Record<TransactionStage, Uint8Array>;
   let ledger8Bytes: Record<TransactionStage, Uint8Array>;
+  let ledger10Bytes: Record<TransactionStage, Uint8Array>;
 
   beforeAll(async () => {
     const unproven = Transaction.fromParts(NETWORK_ID);
@@ -67,6 +69,14 @@ describe('deserializeTransactionAtStage', () => {
       Unproven: ledger8Unproven.serialize(),
       Unbound: ledger8Unbound.serialize(),
       Finalized: ledger8Unbound.bind().serialize()
+    };
+
+    const ledger10Unproven = Transaction10.fromParts(NETWORK_ID);
+    const ledger10Unbound = await ledger10Unproven.prove(inertProvingProvider, CostModel10.initialCostModel());
+    ledger10Bytes = {
+      Unproven: ledger10Unproven.serialize(),
+      Unbound: ledger10Unbound.serialize(),
+      Finalized: ledger10Unbound.bind().serialize()
     };
   });
 
@@ -91,6 +101,29 @@ describe('deserializeTransactionAtStage', () => {
       expect(tx.serialize()).toEqual(bytes);
     }
   );
+
+  it.each(['Unproven', 'Unbound', 'Finalized'] as const)('round-trips a v10 %s transaction', async (stage) => {
+    const bytes = ledger10Bytes[stage];
+
+    const tx = await deserializeTransactionAtStage('v10', stage, bytes);
+
+    expect(tx).toBeInstanceOf(Transaction10);
+    expect(tx.serialize()).toEqual(bytes);
+  });
+
+  // The two eras write different transaction tags, so each stage decoder is pinned to its own era
+  // rather than to whichever ledger happens to read the bytes.
+  it('refuses a v9 transaction asked for as v10', async () => {
+    const rejection = await rejectionOf(deserializeTransactionAtStage('v10', 'Unproven', ledger9Bytes.Unproven));
+
+    expect(rejection).toBeInstanceOf(PayloadNotATransactionError);
+  });
+
+  it('refuses a v10 transaction asked for as v9', async () => {
+    const rejection = await rejectionOf(deserializeTransactionAtStage('v9', 'Unproven', ledger10Bytes.Unproven));
+
+    expect(rejection).toBeInstanceOf(PayloadNotATransactionError);
+  });
 
   it('refuses garbage bytes with the registered code, before any runtime reads them', async () => {
     const rejection = await rejectionOf(deserializeTransactionAtStage('v9', 'Unproven', new Uint8Array([1, 2, 3, 4])));
@@ -232,6 +265,21 @@ describe('isFrameworkLedgerTransaction', () => {
     expect(isFrameworkLedgerTransaction('v9', { serialize: () => new Uint8Array() })).toBe('foreign-instance');
   });
 
+  it('recognises a v10 transaction built by the framework ledger as its own', () => {
+    const tx = Transaction10.fromParts(NETWORK_ID);
+
+    expect(isFrameworkLedgerTransaction('v10', tx)).toBe('own');
+  });
+
+  // The eras' Transaction classes are structurally identical, so only the instance check tells them
+  // apart: each era's branch must test against its OWN class.
+  it('reports a v9 transaction asked about as v10 as a foreign instance, and the reverse', () => {
+    expect([
+      isFrameworkLedgerTransaction('v10', Transaction.fromParts(NETWORK_ID)),
+      isFrameworkLedgerTransaction('v9', Transaction10.fromParts(NETWORK_ID))
+    ]).toEqual(['foreign-instance', 'foreign-instance']);
+  });
+
   it('refuses an era that is not a ledger era', () => {
     // @ts-expect-error - the untyped-JS case: 'v7' is not a LedgerEra
     expect(() => isFrameworkLedgerTransaction('v7', {})).toThrow(UnknownLedgerEraError);
@@ -242,11 +290,12 @@ describe('isFrameworkLedgerTransaction', () => {
     ['undefined', undefined],
     ['null', null],
     ['a plain object', {}]
-  ])('reports %s as not a transaction, in either era', (_label, value) => {
-    expect([isFrameworkLedgerTransaction('v9', value), isFrameworkLedgerTransaction('v8', value)]).toEqual([
-      'not-a-transaction',
-      'not-a-transaction'
-    ]);
+  ])('reports %s as not a transaction, in every era', (_label, value) => {
+    expect([
+      isFrameworkLedgerTransaction('v9', value),
+      isFrameworkLedgerTransaction('v8', value),
+      isFrameworkLedgerTransaction('v10', value)
+    ]).toEqual(['not-a-transaction', 'not-a-transaction', 'not-a-transaction']);
   });
 
   describe('for v8, in a fresh module graph', () => {
@@ -293,6 +342,14 @@ describe('transactionStageOf', () => {
     const v8 = await loadLedger8Protocol();
     const unproven = v8.Transaction.fromParts(NETWORK_ID);
     const unbound = await unproven.prove(inertProvingProvider, v8.CostModel.initialCostModel());
+    const transactions = { Unproven: unproven, Unbound: unbound, Finalized: unbound.bind() };
+
+    expect(transactionStageOf(transactions[stage])).toBe(stage);
+  });
+
+  it.each(['Unproven', 'Unbound', 'Finalized'] as const)('reads the stage of a v10 %s transaction', async (stage) => {
+    const unproven = Transaction10.fromParts(NETWORK_ID);
+    const unbound = await unproven.prove(inertProvingProvider, CostModel10.initialCostModel());
     const transactions = { Unproven: unproven, Unbound: unbound, Finalized: unbound.bind() };
 
     expect(transactionStageOf(transactions[stage])).toBe(stage);

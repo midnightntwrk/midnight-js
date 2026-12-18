@@ -313,6 +313,31 @@ export interface Ledger9FinalizedTxData extends FinalizedTxRecord {
 }
 
 /**
+ * Data for any finalized transaction produced by the v10 ledger runtime.
+ *
+ * This is the v10 variant of {@link FinalizedTxRead} — see
+ * {@link Ledger8FinalizedTxData} and {@link Ledger9FinalizedTxData} for the
+ * older eras' variants.
+ *
+ * NARROWING IS REQUIRED. A provider that decodes per era returns an older era's
+ * variant as an ordinary value for any record whose `protocolVersion` places it
+ * in that era.
+ *
+ * @see {@link VersionTaggedPayloads} for what the tag promises from this
+ * framework's providers, and what it does not promise from a third party's.
+ */
+export interface Ledger10FinalizedTxData extends FinalizedTxRecord {
+  /**
+   * Discriminant identifying this as a v10 ledger record.
+   */
+  readonly era: 'v10';
+  /**
+   * The transaction that was finalized, as a v10 handle.
+   */
+  readonly tx: LedgerTransaction<'Finalized', 'v10'>;
+}
+
+/**
  * Represents an unshielded balance, which is a balance that is not shielded or encrypted.
  * This type is used to track the available funds in an account that are visible on the public ledger.
  */
