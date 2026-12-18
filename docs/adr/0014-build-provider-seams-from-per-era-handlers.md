@@ -117,7 +117,9 @@ different (upgrade, or check the indexer), so the two codes stay apart (ADR 0017
 - Ledger 10 broke the sharing: it frames a preimage `midnight:proof-preimage[v2]:` against ledger
   9's `midnight:proof-preimage:`, and each era's builders refuse the other's bytes outright. The
   eras' `ProvingProvider` and preimage types are structurally identical, so the wrong codec
-  type-checks and fails only at the proof server — the era has to be named, not inferred.
+  type-checks, then fails at the first `check` or `prove` call, before any request is sent: the
+  payload builder rejects the header tag locally, as a raw ledger error carrying no midnight-js
+  error code. The era has to be named, not inferred.
   `packages/http-client-proof-provider/src/test/proving-provider-era-framing.test.ts` pins both
   refusals.
 

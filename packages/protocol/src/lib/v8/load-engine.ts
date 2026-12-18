@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { Ledger8RuntimeMissingError } from '../../errors';
+import { Ledger8RuntimeMissingError, Ledger9RuntimeMissingError } from '../../errors';
 import type * as Engine from './engine.js';
 
 // Type-only: a value re-export here would link the engine chunk into the root
@@ -42,7 +42,8 @@ let enginePromise: Promise<Engine.Ledger8Engine> | undefined;
  * @returns The engine's public surface, memoised after the first successful
  *   load.
  * @throws Ledger8RuntimeMissingError If the `./v8/engine` chunk cannot be
- *   loaded; the import failure is on `cause`.
+ *   loaded. The import failure is on `cause`.
+ * @throws Ledger9RuntimeMissingError If the engine reports a ledger 9 load failure.
  * @see {@link ModuleGraphAndLazyLoading}
  * @see {@link EraBoundary}
  */
@@ -51,5 +52,6 @@ export const loadLedger8Engine = (): Promise<Engine.Ledger8Engine> =>
     .then((engineModule) => engineModule.createLedger8Engine())
     .catch((error: unknown) => {
       enginePromise = undefined;
-      throw error instanceof Ledger8RuntimeMissingError ? error : new Ledger8RuntimeMissingError('/v8/engine', error);
+      if (error instanceof Ledger8RuntimeMissingError || error instanceof Ledger9RuntimeMissingError) throw error;
+      throw new Ledger8RuntimeMissingError('/v8/engine', error);
     }));

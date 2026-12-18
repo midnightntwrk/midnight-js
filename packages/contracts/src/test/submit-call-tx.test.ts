@@ -17,6 +17,7 @@ import { COMMON_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type AlignedValue, type ContractAddress, type IntentHash, type PartitionedTranscript, type RawTokenType } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type CompiledContract, type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { StateValue } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { StateValue as StateValue10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import {
   type AnyPrivateState,
   type AnyProvableCircuitId,
@@ -40,8 +41,9 @@ import {
   submitLedger10PayloadAsync
 } from '../submit-tx';
 import { withContractScopedTransaction } from '../transaction';
-import type { Ledger9FinalizedCallTxData, Ledger9UnsubmittedCallTxData } from '../tx-model';
+import type { Ledger9FinalizedCallTxData, Ledger9UnsubmittedCallTxData, Ledger10FinalizedCallTxData } from '../tx-model';
 import { createLedger9UnprovenCallTx, createLedger10UnprovenCallTx, type Ledger9CallTxOptions } from '../unproven-call-tx';
+import { handles } from './ledger-transaction-fixtures';
 import {
   contractStatesOf,
   createMockCoinInfo,
@@ -49,6 +51,7 @@ import {
   createMockContractAddress,
   createMockContractCall,
   createMockFinalizedTxData,
+  createMockLedger10FinalizedTxData,
   createMockPrivateStateId,
   createMockProviders,
   createMockUnprovenCallTxData,
@@ -123,7 +126,7 @@ describe('submit-call-tx', () => {
   const verifySuccessfulCall = (
     mockUnprovenCallTxData: Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>,
     mockFinalizedTxData: Ledger9FinalizedTxData,
-    result: Ledger9FinalizedCallTxData<Contract.Any, AnyProvableCircuitId>,
+    result: Ledger9FinalizedCallTxData<Contract.Any, AnyProvableCircuitId> | Ledger10FinalizedCallTxData<Contract.Any, AnyProvableCircuitId>,
     options: Ledger9CallTxOptions<Contract.Any, AnyProvableCircuitId>
   ) => {
     expect(createLedger9UnprovenCallTx).toHaveBeenCalledWith(
@@ -682,9 +685,21 @@ describe('submit-call-tx', () => {
       });
     });
 
-    // `submitCallTxAsync` never enters the scoped-transaction machinery, so the limit that keeps
-    // `submitCallTx` on ledger 9 does not apply to it. Without this, a ledger 10 contract deployed
-    // through `deployContract` has no call path at all (#1870).
+    it('submits a ledger 9 execution through the ledger 10 async submitter after the fork', async () => {
+      const call = createMockUnprovenCallTxData();
+      const unprovenTx = handles.v10.Unproven();
+      vi.mocked(createLedger9UnprovenCallTx).mockResolvedValue({ ...call, private: { ...call.private, unprovenTx } });
+      vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('after-fork');
+
+      const result = await submitCallTxAsync(mockProviders, createBasicCallOptions());
+
+      expect(result.era).toBe('v9');
+      expect(result.txId).toBe('after-fork');
+      expect(result.callTxData.private.unprovenTx).toBe(unprovenTx);
+      expect(submitLedger10PayloadAsync).toHaveBeenCalledWith(mockProviders, { unprovenTx, circuitId: 'testCircuit' });
+      expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
+    });
+
     describe('ledger 10 contracts', () => {
       // The on-chain runtime line is the only thing that separates the eras: compactc 0.38 declares
       // `runtime-version 0.23.0` for both.
@@ -759,16 +774,43 @@ describe('submit-call-tx', () => {
         ).resolves.toMatchObject({ era: 'v10' });
       });
 
-      // The finalizing entry point serves ledger 10 too, unscoped: it builds with the ledger 10
-      // builder and waits for the record, rather than refusing by name as it once did.
-      it('serves the finalizing submitCallTx, through the ledger 10 builder and submitter', async () => {
+      const buildLedger10Call = () => {
         declareLedger10Artifacts();
-        // Tagged `v10`, as the real `createLedger10UnprovenCallTx` tags its result: the flow carries
-        // the BUILDER's era through rather than restating one, so a v9-tagged mock here would be
-        // asserting the wrong thing.
-        const mockUnprovenCallTxData = { ...createMockUnprovenCallTxData(), era: 'v10' as const };
-        vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue(mockUnprovenCallTxData as never);
-        vi.mocked(submitLedger10Payload).mockResolvedValue({ ...createMockFinalizedTxData(), era: 'v10' } as never);
+        const call = createMockUnprovenCallTxData();
+        const nextContractState = StateValue10.newNull();
+        const privateData = { ...call.private, unprovenTx: handles.v10.Unproven() };
+        vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue({
+          era: 'v10',
+          public: { ...call.public, nextContractState, nextContractStateEncoded: nextContractState.encode() },
+          private: privateData,
+          calls: []
+        });
+        return privateData;
+      };
+
+      it('saves the next private state once a ledger 10 call succeeds', async () => {
+        const { nextPrivateState } = buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+
+        await submitCallTx(mockProviders, createBasicCallOptions({ privateStateId: mockPrivateStateId }));
+
+        expect(contractStatesOf(mockProviders.privateStateProvider).set).toHaveBeenCalledExactlyOnceWith(
+          mockPrivateStateId, nextPrivateState
+        );
+      });
+
+      it.each([FailEntirely, FailFallible])('throws and stores nothing on ledger 10 status %s', async (status) => {
+        buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData(status));
+
+        await expect(submitCallTx(mockProviders, createBasicCallOptions({ privateStateId: mockPrivateStateId })))
+          .rejects.toThrow(TxFailedError);
+        expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+      });
+
+      it('serves the finalizing submitCallTx, through the ledger 10 builder and submitter', async () => {
+        buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
 
         const result = await submitCallTx(mockProviders, createBasicCallOptions());
 

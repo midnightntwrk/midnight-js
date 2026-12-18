@@ -117,7 +117,9 @@ import type {
   Ledger9FinalizedDeployTxPublicData,
   Ledger9FinalizedMaintenanceTxData,
   Ledger9FoundDeployTxPublicData,
-  Ledger9SubmittedCallTx
+  Ledger9SubmittedCallTx,
+  Ledger10FinalizedCallTxData,
+  Ledger10SubmittedCallTx
 } from '../../tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsBase, Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
 import type {
@@ -1065,9 +1067,9 @@ describe('submitCallTx resolves a ledger 8 call to the ledger 8 return type', ()
     >();
   });
 
-  it('still picks the current-era overload for current-era options', () => {
+  it('allows either container era when submitting a call', () => {
     expectTypeOf(submitCallTx(providers018, options018)).toEqualTypeOf<
-      Promise<Ledger9FinalizedCallTxData<Twin018, 'increment'>>
+      Promise<Ledger9FinalizedCallTxData<Twin018, 'increment'> | Ledger10FinalizedCallTxData<Twin018, 'increment'>>
     >();
   });
 });
@@ -1079,8 +1081,10 @@ describe('submitCallTxAsync, deployContract and findDeployedContract resolve bot
     >();
   });
 
-  it('resolves a current-era submitCallTxAsync to the current-era submitted-tx type', () => {
-    expectTypeOf(submitCallTxAsync(providers018, options018)).toEqualTypeOf<Promise<Ledger9SubmittedCallTx<Twin018, 'increment'>>>();
+  it('allows either container era when submitting asynchronously', () => {
+    expectTypeOf(submitCallTxAsync(providers018, options018)).toEqualTypeOf<
+      Promise<Ledger9SubmittedCallTx<Twin018, 'increment'> | Ledger10SubmittedCallTx<Twin018, 'increment'>>
+    >();
   });
 
   // The ledger 8 DEPLOYED-contract type, not `never`: the path composes and
@@ -1216,8 +1220,10 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
     expectTypeOf(callAsync).toBeFunction();
   });
 
-  it('leaves ReturnType<typeof submitCallTxAsync> reporting Ledger9SubmittedCallTx', () => {
-    expectTypeOf<ReturnType<typeof submitCallTxAsync>>().toEqualTypeOf<Promise<Ledger9SubmittedCallTx<Contract.Any, string>>>();
+  it('includes both container eras in ReturnType<typeof submitCallTxAsync>', () => {
+    expectTypeOf<ReturnType<typeof submitCallTxAsync>>().toEqualTypeOf<
+      Promise<Ledger9SubmittedCallTx<Contract.Any, string> | Ledger10SubmittedCallTx<Contract.Any, string>>
+    >();
   });
 
   it('leaves Parameters<typeof submitCallTxAsync> reporting the current-era call', () => {

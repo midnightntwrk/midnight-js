@@ -38,6 +38,7 @@ import {
   assertEraCompatible,
   decodeLedger9ContractState,
   ERA_PAIRING,
+  type EraPairing,
   resolveArtifactEra,
   resolveContractStateEra,
   resolveOperationEra
@@ -231,20 +232,30 @@ interface DispatchCell {
 
 const cellKey = ({ pipeline, head, kind }: DispatchCell): string => `${pipeline}/${head}/${kind}`;
 
-// Every cell the dispatch accepts, and which pipeline it routes to.
-const ACCEPTED_CELLS: readonly (DispatchCell & { readonly route: string })[] = [
-  { artifact: 'current-era (0.18)', pipeline: 'v9', head: 'v9', kind: 'call', route: 'v9' },
-  { artifact: 'current-era (0.18)', pipeline: 'v9', head: 'v9', kind: 'deploy', route: 'v9' },
-  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v9', kind: 'call', route: 'keep-state' },
-  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'call', route: 'v8' },
-  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'deploy', route: 'v8' },
-  { artifact: 'current-era (0.18)', pipeline: 'v9', head: 'v9', kind: 'maintenance', route: 'v9' },
-  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v8', kind: 'maintenance', route: 'v8' },
-  { artifact: 'ledger 8 (0.16)', pipeline: 'v8', head: 'v10', kind: 'call', route: 'keep-state' },
-  { artifact: 'ledger 9 (0.18)', pipeline: 'v9', head: 'v10', kind: 'call', route: 'keep-state' },
-  { artifact: 'current-era (5.0)', pipeline: 'v10', head: 'v10', kind: 'call', route: 'v10' },
-  { artifact: 'current-era (5.0)', pipeline: 'v10', head: 'v10', kind: 'deploy', route: 'v10' },
-  { artifact: 'current-era (5.0)', pipeline: 'v10', head: 'v10', kind: 'maintenance', route: 'v10' }
+// Every cell the dispatch accepts, and the VERDICT `ERA_PAIRING` records for it.
+//
+// `verdict`, not a routing label. It was one, and nothing read it: the row named a pipeline
+// (`'keep-state'`, `'v9'`) that `assertEraCompatible` does not decide and the test never asserted,
+// so a row could claim any routing and stay green. One did -- a ledger 9 artifact on a ledger 10
+// head was labelled `keep-state`, and ledger 9 has no keep-state pipeline. The verdict IS what this
+// table decides, so it is what the case below checks.
+//
+// The artifact labels name the era and the version that identifies it. Ledger 9 declares
+// compact-runtime `0.23`, not `0.18`; ledger 10 declares `0.23` too, so only its on-chain runtime
+// line tells them apart.
+const ACCEPTED_CELLS: readonly (DispatchCell & { readonly verdict: EraPairing })[] = [
+  { artifact: 'ledger 9 (runtime 0.23)', pipeline: 'v9', head: 'v9', kind: 'call', verdict: 'run' },
+  { artifact: 'ledger 9 (runtime 0.23)', pipeline: 'v9', head: 'v9', kind: 'deploy', verdict: 'run' },
+  { artifact: 'ledger 8 (runtime 0.16)', pipeline: 'v8', head: 'v9', kind: 'call', verdict: 'call-only' },
+  { artifact: 'ledger 8 (runtime 0.16)', pipeline: 'v8', head: 'v8', kind: 'call', verdict: 'run' },
+  { artifact: 'ledger 8 (runtime 0.16)', pipeline: 'v8', head: 'v8', kind: 'deploy', verdict: 'run' },
+  { artifact: 'ledger 9 (runtime 0.23)', pipeline: 'v9', head: 'v9', kind: 'maintenance', verdict: 'run' },
+  { artifact: 'ledger 8 (runtime 0.16)', pipeline: 'v8', head: 'v8', kind: 'maintenance', verdict: 'run' },
+  { artifact: 'ledger 8 (runtime 0.16)', pipeline: 'v8', head: 'v10', kind: 'call', verdict: 'call-only' },
+  { artifact: 'ledger 9 (runtime 0.23)', pipeline: 'v9', head: 'v10', kind: 'call', verdict: 'call-only' },
+  { artifact: 'ledger 10 (on-chain runtime 5.0)', pipeline: 'v10', head: 'v10', kind: 'call', verdict: 'run' },
+  { artifact: 'ledger 10 (on-chain runtime 5.0)', pipeline: 'v10', head: 'v10', kind: 'deploy', verdict: 'run' },
+  { artifact: 'ledger 10 (on-chain runtime 5.0)', pipeline: 'v10', head: 'v10', kind: 'maintenance', verdict: 'run' }
 ];
 
 // Every cell it refuses, with the class and the registered code each refusal must carry.
@@ -255,35 +266,35 @@ const REFUSED_CELLS: readonly (DispatchCell & {
   // `maintenance` are reachable from tests alone: the current-era single-call path reads no head.
   // See "Pairing the two" in packages/contracts/docs/era-dispatch.md.
   {
-    artifact: 'current-era (0.18)',
+    artifact: 'ledger 9 (runtime 0.23)',
     pipeline: 'v9',
     head: 'v8',
     kind: 'call',
     reason: 'ledger9-artifact-on-ledger8-network'
   },
   {
-    artifact: 'current-era (0.18)',
+    artifact: 'ledger 9 (runtime 0.23)',
     pipeline: 'v9',
     head: 'v8',
     kind: 'deploy',
     reason: 'ledger9-artifact-on-ledger8-network'
   },
   {
-    artifact: 'ledger 8 (0.16)',
+    artifact: 'ledger 8 (runtime 0.16)',
     pipeline: 'v8',
     head: 'v9',
     kind: 'deploy',
     reason: 'ledger8-deploy-on-ledger9-network'
   },
   {
-    artifact: 'current-era (0.18)',
+    artifact: 'ledger 9 (runtime 0.23)',
     pipeline: 'v9',
     head: 'v8',
     kind: 'maintenance',
     reason: 'ledger9-artifact-on-ledger8-network'
   },
   {
-    artifact: 'ledger 8 (0.16)',
+    artifact: 'ledger 8 (runtime 0.16)',
     pipeline: 'v8',
     head: 'v9',
     kind: 'maintenance',
@@ -294,70 +305,70 @@ const REFUSED_CELLS: readonly (DispatchCell & {
   // the PAIR that produced it: the verdict alone no longer identifies the pair once a third era
   // exists, and `reason` is what a caller branches on (ADR 0017).
   {
-    artifact: 'ledger 8 (0.16)',
+    artifact: 'ledger 8 (runtime 0.16)',
     pipeline: 'v8',
     head: 'v10',
     kind: 'deploy',
     reason: 'ledger8-deploy-on-ledger10-network'
   },
   {
-    artifact: 'ledger 8 (0.16)',
+    artifact: 'ledger 8 (runtime 0.16)',
     pipeline: 'v8',
     head: 'v10',
     kind: 'maintenance',
     reason: 'ledger8-maintenance-on-ledger10-network'
   },
   {
-    artifact: 'ledger 9 (0.18)',
+    artifact: 'ledger 9 (runtime 0.23)',
     pipeline: 'v9',
     head: 'v10',
     kind: 'deploy',
     reason: 'ledger9-deploy-on-ledger10-network'
   },
   {
-    artifact: 'ledger 9 (0.18)',
+    artifact: 'ledger 9 (runtime 0.23)',
     pipeline: 'v9',
     head: 'v10',
     kind: 'maintenance',
     reason: 'ledger9-maintenance-on-ledger10-network'
   },
   {
-    artifact: 'current-era (5.0)',
+    artifact: 'ledger 10 (on-chain runtime 5.0)',
     pipeline: 'v10',
     head: 'v8',
     kind: 'call',
     reason: 'ledger10-artifact-on-ledger8-network'
   },
   {
-    artifact: 'current-era (5.0)',
+    artifact: 'ledger 10 (on-chain runtime 5.0)',
     pipeline: 'v10',
     head: 'v8',
     kind: 'deploy',
     reason: 'ledger10-artifact-on-ledger8-network'
   },
   {
-    artifact: 'current-era (5.0)',
+    artifact: 'ledger 10 (on-chain runtime 5.0)',
     pipeline: 'v10',
     head: 'v8',
     kind: 'maintenance',
     reason: 'ledger10-artifact-on-ledger8-network'
   },
   {
-    artifact: 'current-era (5.0)',
+    artifact: 'ledger 10 (on-chain runtime 5.0)',
     pipeline: 'v10',
     head: 'v9',
     kind: 'call',
     reason: 'ledger10-artifact-on-ledger9-network'
   },
   {
-    artifact: 'current-era (5.0)',
+    artifact: 'ledger 10 (on-chain runtime 5.0)',
     pipeline: 'v10',
     head: 'v9',
     kind: 'deploy',
     reason: 'ledger10-artifact-on-ledger9-network'
   },
   {
-    artifact: 'current-era (5.0)',
+    artifact: 'ledger 10 (on-chain runtime 5.0)',
     pipeline: 'v10',
     head: 'v9',
     kind: 'maintenance',
@@ -397,8 +408,11 @@ const asHeadEra = (value: unknown): LedgerEra => value as LedgerEra;
 const asOperationKind = (value: unknown): OperationKind => value as OperationKind;
 
 describe('the era dispatch table: artifact era x network head era x operation kind', () => {
-  it.each(ACCEPTED_CELLS)('accepts a $artifact $kind on a $head head, routing it $route', ({ pipeline, head, kind }) => {
+  it.each(ACCEPTED_CELLS)('accepts a $artifact $kind on a $head head, ruled $verdict', ({ pipeline, head, kind, verdict }) => {
     expect(() => assertEraCompatible(pipeline, head, kind)).not.toThrow();
+    // The row's own claim, now load-bearing: a cell whose verdict changes under it fails here
+    // rather than keeping a name that no longer describes the table.
+    expect(ERA_PAIRING[pipeline][head]).toBe(verdict);
   });
 
   it.each(REFUSED_CELLS)('refuses a $artifact $kind on a $head head', ({ pipeline, head, kind, reason }) => {

@@ -265,26 +265,8 @@ export type ScopeFunction =
 export const scopeEraMismatch = (entryPoint: ScopeFunction, head: LedgerEra): EraMismatchError =>
   new EraMismatchError('scope-era-mismatch', { detail: `Function: ${entryPoint}. Network version: '${head}'.` });
 
-/**
- * The refusal of any scope on a ledger 10 head or context.
- *
- * @internal
- */
 export const ledger10ScopesUnsupported = (entryPoint: ScopeFunction): EraMismatchError =>
   new EraMismatchError('ledger10-scopes-unsupported', { detail: `Function: ${entryPoint}.` });
-
-/**
- * The refusal a scope function owes an era it cannot serve.
- *
- * Ledger 10 is told apart because the two remediations differ: for ledger 8 and ledger 9 ANOTHER
- * scope function serves the era and the caller is pointed at it, while no scope function serves
- * ledger 10 yet, so the same advice there would name the function that just refused.
- *
- * @internal
- */
-export const scopeRefusal = (entryPoint: ScopeFunction, era: LedgerEra): EraMismatchError =>
-  // eslint-disable-next-line no-restricted-syntax -- names the one era no scope serves; every other era is pointed at the scope function that does
-  era === 'v10' ? ledger10ScopesUnsupported(entryPoint) : scopeEraMismatch(entryPoint, era);
 
 // The scope's ONE head read. KEEP THE REFUSAL HERE: before the body runs and before any era load,
 // and after the breadcrumb (ADR 0025; ForkCrossedRemediation "Why a scope function of one era is refused").
@@ -300,7 +282,7 @@ export const resolveScopeEra = async (pdp: HeadVersionSource, logger?: Breadcrum
     case 'v10':
       return acquireHeadEra(reading);
     case 'v8':
-      throw scopeRefusal('withLedger9ContractScopedTransaction', reading.head);
+      throw scopeEraMismatch('withLedger9ContractScopedTransaction', reading.head);
     default:
       return assertNever(reading.head, 'resolveScopeEra');
   }
@@ -350,12 +332,11 @@ export class TransactionContextImpl<
     if (!this.cachedStates) {
       return undefined;
     }
-    const { read, states, composeTarget } = this.cachedStates;
-    // Dated by the COMPOSE target, not pinned to `'v9'`: the in-scope state is a ledger 9 object
-    // whichever era wrote the block (#1872), so its own class cannot say which era this read is of.
+    const { read, states } = this.cachedStates;
+    // The running state is serialized by the execution runtime, even when the head composes for ledger 10.
     return {
       ...read,
-      contractState: SerializedContractState.fromBytes(composeTarget.era, states.contractState.serialize())
+      contractState: SerializedContractState.fromBytes('v9', states.contractState.serialize())
     };
   }
 

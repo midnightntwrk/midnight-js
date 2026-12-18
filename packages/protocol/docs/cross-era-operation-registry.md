@@ -99,7 +99,12 @@ Like the re-expression helpers it returns BYTES, not a handle, so the caller
 decodes with its own runtime (ADR 0020) — in practice `compact-runtime-v1`,
 which reads this ledger's contract-state serialization.
 
-Two differences from `reexpressOperationsForLedger9` are deliberate:
+The execution state differs from the composition registry in three ways.
+
+- **A ledger 10-only key affects just its circuit.** The ledger 9 runtime
+  cannot read `verifier-key[v8]`. The rebuild omits that operation and
+  keeps the other registered keys. Other key decoding errors still abort
+  the rebuild.
 
 - **An all-blank registry is not refused.** For a registry, no keyed slot means
   nothing to answer with. For a state to EXECUTE against, it is simply a state.

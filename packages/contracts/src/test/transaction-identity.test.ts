@@ -48,8 +48,6 @@ describe('TransactionContextImpl identity validation', () => {
   const MOCK_BLOCK_HASH = '00'.repeat(32);
 
   const MOCK_READ = publicStatesReadStub('v9');
-  // Every cached read here is a pre-fork one: states and head are both v9, which is the pairing
-  // these identity tests are about. The v9-on-v10 pairing is covered by the e2e fork lane.
   const MOCK_COMPOSE_TARGET = { era: 'v9', ledgerParametersBytes: new Uint8Array([1, 2, 3]) } as const;
 
   const createMockStates = (): Ledger9ContractStates<AnyPrivateState> => ({
@@ -215,9 +213,11 @@ describe('TransactionContextImpl identity validation', () => {
       privateStateId: 'test-private-state-id' as PrivateStateId
     };
 
-    it('returns the cached public states as bytes, without the private state', () => {
+    it.each(['v9', 'v10'] as const)('tags the running state by its bytes on a %s head', (era) => {
       const contractState = new ContractState();
-      txCtx[CacheStates]({ ...createMockStates(), contractState }, MOCK_COMPOSE_TARGET, MOCK_READ, identity, MOCK_BLOCK_HASH);
+      const read = publicStatesReadStub(era, era === 'v10' ? 3_000_000 : 2_000_000);
+      const target = { era, ledgerParametersBytes: read.ledgerParameters.serialize() };
+      txCtx[CacheStates]({ ...createMockStates(), contractState }, target, read, identity, MOCK_BLOCK_HASH);
 
       const result = txCtx.getCurrentStates();
 
@@ -225,9 +225,9 @@ describe('TransactionContextImpl identity validation', () => {
       expect(SerializedContractState.isSerializedContractState(result?.contractState)).toBe(true);
       expect(result?.contractState.era).toBe('v9');
       expect(result?.contractState.serialize()).toEqual(contractState.serialize());
-      expect(result?.ledgerParameters).toBe(MOCK_READ.ledgerParameters);
-      expect(result?.zswapChainState).toBe(MOCK_READ.zswapChainState);
-      expect(result?.protocolVersion).toBe(MOCK_READ.protocolVersion);
+      expect(result?.ledgerParameters).toBe(read.ledgerParameters);
+      expect(result?.zswapChainState).toBe(read.zswapChainState);
+      expect(result?.protocolVersion).toBe(read.protocolVersion);
     });
 
     it('returns the running contract state after a call in the scope', () => {

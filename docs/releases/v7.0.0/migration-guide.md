@@ -89,8 +89,12 @@ const ledger10UnsupportedProofProvider = (): types.ProofProvider =>
 
 ## Step 4: `dappConnectorProofProvider` takes a cost model per era
 
-**The only step the compiler cannot find for you on an existing call** — see
-[Why this is keyed by era](#why-this-is-keyed-by-era) for the reason the old call still type-checked.
+**TypeScript finds this one for you.** The old call fails with
+`TS2559: Type 'CostModel' has no properties in common with type 'DAppConnectorCostModels'`, shown
+below. What it cannot warn is a plain-JavaScript caller: there the custom model is accepted and
+silently replaced by the ledger's initial one. See
+[Why this is keyed by era](#why-this-is-keyed-by-era) for why a single value could not tell the
+eras apart.
 
 ### Before
 
@@ -138,7 +142,45 @@ to compile:
 error TS2559: Type 'CostModel' has no properties in common with type 'DAppConnectorCostModels'.
 ```
 
-## Step 5: Era-pair refusals now name the pair that produced them
+## Step 5: `ProvingProvidersByEra` takes a cost model per era too
+
+**The step the compiler genuinely cannot find on an existing call** — until you make it, your
+ledger 9 cost model is silently ignored.
+
+`costModel` was a single value meaning "the current era's". When ledger 10 became current, that
+value started reaching the v10 `prove` and ledger 9 reverted to its initial model, with nothing
+raised. Because the two eras' `CostModel` classes are structurally identical, a ledger 9 model
+passed to the old field still type-checked.
+
+It is now keyed, for the same reason as Step 4, and an omitted era proves with that ledger's own
+initial model.
+
+### Before
+
+```ts
+createProofProviderFromProvingProviders({
+  v8: undefined,
+  v9: provingProvider,
+  v10: undefined,
+  costModel: myCostModel
+});
+```
+
+### After
+
+```ts
+createProofProviderFromProvingProviders({
+  v8: undefined,
+  v9: provingProvider,
+  v10: undefined,
+  costModels: { v9: myCostModel }
+});
+```
+
+A model that is not a cost model is now refused when the provider is BUILT, naming the era
+(`costModels.v9 must be a CostModel object`), rather than at the first `proveTx`.
+
+## Step 6: Era-pair refusals now name the pair that produced them
 
 `EraMismatchError.reason` gained six members, so a refusal names the artifact era **and** the head
 era that refused it, instead of reporting every mismatch as a ledger 8 / ledger 9 one:
@@ -162,7 +204,7 @@ Artifact era: 'v9'. Network head era: 'v10'.
 If you match on `reason`, the three pre-existing members still mean exactly the pairs they name, so
 a handler for them keeps working. Add arms for the new members where you want ledger 10 covered.
 
-## Step 6: `httpClientProvingProvider` takes the ledger era first
+## Step 7: `httpClientProvingProvider` takes the ledger era first
 
 Only the low-level, circuit-level provider. `httpClientProofProvider` is unchanged — it reads each
 handle's own era and frames accordingly, so if that is what you use, there is nothing to do here.
@@ -190,10 +232,30 @@ correct for `'v8'` and `'v9'` — those two share one framing — and fails for 
 expected header tag 'midnight:proof-preimage:', got 'midnight:proof-preimage['
 ```
 
+That is a raw ledger error, raised by the payload builder on the first `check` or `prove` call,
+before any request reaches the proof server. It carries no midnight-js error code, so searching the
+proof server's logs for it will turn up nothing.
+
 The era is a required argument rather than an inferred one because the eras' `ProvingProvider` and
 preimage types are structurally identical. Nothing at compile time can tell a ledger 9 preimage
-from a ledger 10 one, so an era defaulted or guessed here would fail at the proof server instead.
-Pass the era of the runtime that produced your preimages; `'v8'` and `'v9'` are interchangeable.
+from a ledger 10 one, so an era defaulted or guessed here would compile and then raise that same
+error at the first call. Pass the era of the runtime that produced your preimages; `'v8'` and
+`'v9'` are interchangeable.
+
+## Step 8: Await ledger 9 wrapping and narrow call results
+
+If you use the ledger 8 engine directly, await the call that creates a
+ledger 9 prototype. This is the point where the engine loads ledger 9.
+A missing runtime rejects with `Ledger9RuntimeMissingError`.
+
+```typescript
+const prototype = await engine.wrapKeepStateCall(options);
+```
+
+For unscoped `submitCallTx` and `submitCallTxAsync` with a compiled container,
+narrow the result on `era` to distinguish ledger 9 and ledger 10 execution.
+Use the transaction handle's own era to choose a decoder. A ledger 9 call
+on a ledger 10 head has a ledger 10 transaction.
 
 ## Reading records of the retained eras
 
@@ -257,6 +319,7 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 - [ ] `dappConnectorProofProvider` is passed `{ v9, v10 }` rather than a bare `CostModel`
 - [ ] Every provider you build either serves `v10` or declares `v10: undefined` deliberately
 - [ ] Every `httpClientProvingProvider` call names the era of the preimages it will be handed
+- [ ] Direct callers await `engine.wrapKeepStateCall` and decode transactions using the handle's era
 - [ ] Unit and integration tests pass
 - [ ] `findDeployedContract` attaches to every contract already on chain
 

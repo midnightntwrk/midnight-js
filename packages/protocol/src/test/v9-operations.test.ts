@@ -214,6 +214,20 @@ describe('rebuildLedger9ExecutableState', () => {
       await rebuildLedger9ExecutableState(decodeContractStateWith(state.serialize(), 'v10', LedgerV10))
     );
 
+  it('keeps callable operations when a different circuit has a ledger 10 verifier key', async () => {
+    const state = ledger10State();
+    const operation = new LedgerV10.ContractOperation();
+    const key = LEDGER8_VERIFIER_KEY.slice();
+    key.set(new TextEncoder().encode('midnight:verifier-key[v8]:'));
+    operation.verifierKey = key;
+    state.setOperation('upgraded', operation);
+
+    const rebuilt = await rebuiltFrom(state);
+
+    expect(rebuilt.operation('increment')?.verifierKey).toEqual(LEDGER8_VERIFIER_KEY);
+    expect(rebuilt.operation('upgraded')).toBeUndefined();
+  });
+
   it('is handed a genuinely ledger 10 state, which is the premise of the rest', async () => {
     // Arrange / Act / Assert: if this stopped carrying the v10 envelope the suite would pass
     // while proving nothing about crossing the second fork.

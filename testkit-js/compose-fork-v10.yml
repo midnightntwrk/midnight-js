@@ -120,7 +120,7 @@ services:
   # settings survive -- `APP__INFRA__STORAGE__PASSWORD`, `PUB_SUB__PASSWORD` and
   # `LEDGER_STATE_STORAGE__PASSWORD` were PostgreSQL and NATS credentials, and both are gone.
   indexer:
-    image: '${INDEXER_IMAGE:-midnightntwrk/midnight-indexer}:${INDEXER_TAG:-4.5.0-rc.0}'
+    image: 'midnightntwrk/midnight-indexer:${INDEXER_TAG:-4.5.0-rc.0}'
     container_name: indexer_$TESTCONTAINERS_UID
     # The indexer's own shutdown grace is 60s; Docker's default 10s would kill it mid-drain.
     stop_grace_period: '65s'

@@ -101,7 +101,7 @@ describe('dist engine error gate', () => {
 
     let caught: unknown;
     try {
-      engine.wrapKeepStateCall({
+      await engine.wrapKeepStateCall({
         transcript: transcriptForUnregisteredCircuit(),
         contractAddress: ledgerV9.sampleContractAddress(),
         contractState: new ledgerV9.ContractState(),
