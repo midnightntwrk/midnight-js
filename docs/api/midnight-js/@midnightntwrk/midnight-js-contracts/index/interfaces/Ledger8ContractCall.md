@@ -32,7 +32,7 @@ See [Ledger8ContractCallPublic](Ledger8ContractCallPublic.md).
 
 ### communicationCommitment
 
-> `readonly` **communicationCommitment**: `Option`\<[`CommunicationCommitmentData`](https://github.com/LFDT-Minokawa/compact)\>
+> `readonly` **communicationCommitment**: `Option`\<`CommunicationCommitmentData`\>
 
 ALWAYS `Option.none()` on this era: the commitment binds a cross-contract
 sub-call to its caller, and a pre-fork contract cannot make one. The member

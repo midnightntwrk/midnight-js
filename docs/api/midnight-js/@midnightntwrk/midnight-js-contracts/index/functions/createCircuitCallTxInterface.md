@@ -76,7 +76,7 @@ for a contract the ledger 8 Compact toolchain produced.
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`Ledger10ContractProviders`\<`C`\>
 
 The providers to use to build transactions.
 

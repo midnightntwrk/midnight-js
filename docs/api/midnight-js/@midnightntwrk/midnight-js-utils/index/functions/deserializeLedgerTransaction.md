@@ -17,7 +17,7 @@ record does not load the v8 runtime.
 
 ### E
 
-`E` *extends* `"v8"` \| `"v9"`
+`E` *extends* `"v8"` \| `"v9"` \| `"v10"`
 
 ## Parameters
 

@@ -18,7 +18,7 @@ needs one instance per era (see ADR 0014 and ProviderEraDeclarations).
 
 [`ProvingProvidersByEra`](../interfaces/ProvingProvidersByEra.md)
 
-One entry per ledger era, and an optional v9 cost model.
+One entry per ledger era, and an optional v10 cost model.
 
 ## Returns
 
@@ -53,9 +53,10 @@ Ledger8RuntimeMissingError raised by `proveTx` if a v8 handle arrives
 ```typescript
 const proofProvider = createProofProviderFromProvingProviders({
   v8: prover.asV8ProvingProvider(),
-  v9: prover.asProvingProvider()
+  v9: prover.asV9ProvingProvider(),
+  v10: prover.asProvingProvider()
 });
-// supportedEras is ['v8', 'v9']
+// supportedEras is ['v8', 'v9', 'v10']
 ```
 
 ## See

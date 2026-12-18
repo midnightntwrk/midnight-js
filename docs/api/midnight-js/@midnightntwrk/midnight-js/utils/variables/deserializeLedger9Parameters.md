@@ -6,9 +6,9 @@
 
 # Variable: deserializeLedger9Parameters
 
-> `const` **deserializeLedger9Parameters**: (`bytes`, `ctx`) => [`LedgerParameters`](https://github.com/midnightntwrk/midnight-ledger)
+> `const` **deserializeLedger9Parameters**: (`bytes`, `ctx`) => [`LedgerParameters$1`](https://github.com/midnightntwrk/midnight-ledger)
 
-Deserialize ledger [LedgerParameters](https://github.com/midnightntwrk/midnight-ledger) from raw bytes.
+Deserialize ledger LedgerParameters from raw bytes.
 
 ## Parameters
 
@@ -22,7 +22,7 @@ Deserialize ledger [LedgerParameters](https://github.com/midnightntwrk/midnight-
 
 ## Returns
 
-[`LedgerParameters`](https://github.com/midnightntwrk/midnight-ledger)
+[`LedgerParameters$1`](https://github.com/midnightntwrk/midnight-ledger)
 
 ## Throws
 

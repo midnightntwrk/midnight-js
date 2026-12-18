@@ -21,7 +21,7 @@ given to the call were read.
 
 ### moduleProvider?
 
-> `readonly` `optional` **moduleProvider?**: [`ContractModuleProvider`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` `optional` **moduleProvider?**: `ContractModuleProvider`
 
 Resolves a callee's address to the module implementing it. Absent when the application
 registered none, which a circuit that actually makes a call then fails on.

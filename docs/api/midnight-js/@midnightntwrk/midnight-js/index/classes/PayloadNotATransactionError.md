@@ -76,7 +76,7 @@ The era's runtime refused to read the payload at the requested stage; its refusa
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### stage
 

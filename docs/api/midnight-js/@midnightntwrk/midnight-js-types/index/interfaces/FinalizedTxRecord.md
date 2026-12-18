@@ -16,6 +16,7 @@ variants differ only in their era, carried by `era` and by the era of the
 ## Extended by
 
 - [`Ledger9FinalizedTxData`](Ledger9FinalizedTxData.md)
+- [`Ledger10FinalizedTxData`](Ledger10FinalizedTxData.md)
 - [`Ledger8FinalizedTxData`](Ledger8FinalizedTxData.md)
 
 ## Properties

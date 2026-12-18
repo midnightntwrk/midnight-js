@@ -102,4 +102,7 @@
 - [loadLedger8Protocol](functions/loadLedger8Protocol.md)
 - [loadLedgerEra](functions/loadLedgerEra.md)
 - [protocolVersionToLedger](functions/protocolVersionToLedger.md)
+- [rebuildLedger9ExecutableState](functions/rebuildLedger9ExecutableState.md)
+- [reexpressOperationsForLedger10](functions/reexpressOperationsForLedger10.md)
+- [reexpressOperationsForLedger9](functions/reexpressOperationsForLedger9.md)
 - [versionOfRecord](functions/versionOfRecord.md)

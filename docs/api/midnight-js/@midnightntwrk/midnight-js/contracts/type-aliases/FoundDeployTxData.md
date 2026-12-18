@@ -6,7 +6,7 @@
 
 # Type Alias: FoundDeployTxData\<C\>
 
-> **FoundDeployTxData**\<`C`\> = `C` *extends* [`Ledger8Contract`](../interfaces/Ledger8Contract.md) ? [`Ledger8FoundDeployTxData`](../interfaces/Ledger8FoundDeployTxData.md)\<`C`\> : `C` *extends* [`Ledger9Contract`](Ledger9Contract.md) ? [`Ledger9FoundDeployTxData`](../interfaces/Ledger9FoundDeployTxData.md)\<`C`\> : `never`
+> **FoundDeployTxData**\<`C`\> = `C` *extends* [`Ledger8Contract`](../interfaces/Ledger8Contract.md) ? [`Ledger8FoundDeployTxData`](../interfaces/Ledger8FoundDeployTxData.md)\<`C`\> : `C` *extends* [`Ledger9Contract`](Ledger9Contract.md) ? [`Ledger9FoundDeployTxData`](../interfaces/Ledger9FoundDeployTxData.md)\<`C`\> \| [`Ledger10FoundDeployTxData`](../interfaces/Ledger10FoundDeployTxData.md)\<`C`\> : `never`
 
 The deploy transaction of a found contract. Generic code names an era: `Ledger9FoundDeployTxData<C>`.
 

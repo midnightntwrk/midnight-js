@@ -11,11 +11,6 @@
 Reads which ledger runtime wrote a serialized set of ledger parameters, from the version tag in
 front of the body — without deserializing the body.
 
-Ledger parameters are served per block and era-tagged, so a decoder fixed to one era fails on the
-other side of a fork; use this to pick the runtime. The tag only routes: that runtime's decoder
-still validates the body. Anything that is not a parameter set from a supported runtime is
-refused cheaply here, before it reaches a decoder.
-
 ## Parameters
 
 ### raw
@@ -28,7 +23,21 @@ The serialized ledger parameters, as the network returned it.
 
 [`LedgerEra`](../../index/type-aliases/LedgerEra.md)
 
-The ledger era whose runtime wrote `raw`.
+The oldest ledger era whose runtime writes the tag `raw` carries.
+
+## Remarks
+
+Answers the OLDEST era whose runtime writes the tag, which is what every caller written before
+ledger 10 existed already relied on: ledger 8's parameters are told from ledger 9's exactly, and
+a payload that is not a parameter set at all is refused. That behaviour is unchanged and stays
+supported.
+
+It does not extend to ledger 10, because it cannot: ledger 9 and ledger 10 both write
+`ledger-parameters[v8]` ([#1865](https://github.com/midnightntwrk/midnight-js/issues/1865)), so
+for those bytes the tag bounds the era without deciding it and this answers `'v9'`. A caller
+holding the serving block's era should take the era from the block and use
+[ledgerErasOfLedgerParameters](ledgerErasOfLedgerParameters.md) to check the tag admits it, the way the indexer provider
+dates a block's parameters.
 
 ## Throws
 

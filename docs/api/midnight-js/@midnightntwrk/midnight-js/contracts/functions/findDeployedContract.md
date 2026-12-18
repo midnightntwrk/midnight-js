@@ -61,7 +61,7 @@ PrivateStateNotFoundError if a `privateStateId` is given without `initialPrivate
 
 ## Call Signature
 
-> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 Attaches to a deployed contract that declares no private state.
 
@@ -83,11 +83,11 @@ Attaches to a deployed contract that declares no private state.
 
 ### Returns
 
-`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 ## Call Signature
 
-> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 Attaches to a deployed contract, reusing the private state already stored at `privateStateId`.
 
@@ -109,11 +109,11 @@ Attaches to a deployed contract, reusing the private state already stored at `pr
 
 ### Returns
 
-`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 ## Call Signature
 
-> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 Attaches to a deployed contract, storing the given `initialPrivateState` at `privateStateId`.
 
@@ -135,4 +135,4 @@ Attaches to a deployed contract, storing the given `initialPrivateState` at `pri
 
 ### Returns
 
-`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>

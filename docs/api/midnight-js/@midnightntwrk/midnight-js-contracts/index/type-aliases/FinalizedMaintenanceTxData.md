@@ -6,6 +6,6 @@
 
 # Type Alias: FinalizedMaintenanceTxData
 
-> **FinalizedMaintenanceTxData** = [`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md) \| [`Ledger8FinalizedMaintenanceTxData`](../interfaces/Ledger8FinalizedMaintenanceTxData.md)
+> **FinalizedMaintenanceTxData** = [`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md) \| [`Ledger10FinalizedMaintenanceTxData`](../interfaces/Ledger10FinalizedMaintenanceTxData.md) \| [`Ledger8FinalizedMaintenanceTxData`](../interfaces/Ledger8FinalizedMaintenanceTxData.md)
 
 A contract maintenance update recorded on chain, in either era. Narrow it on `era`.

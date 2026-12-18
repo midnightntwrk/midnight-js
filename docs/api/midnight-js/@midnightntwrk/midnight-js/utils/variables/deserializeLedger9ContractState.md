@@ -6,7 +6,7 @@
 
 # Variable: deserializeLedger9ContractState
 
-> `const` **deserializeLedger9ContractState**: (`bytes`, `ctx`) => [`ContractState$1`](https://github.com/midnightntwrk/midnight-ledger)
+> `const` **deserializeLedger9ContractState**: (`bytes`, `ctx`) => [`ContractState$3`](https://github.com/midnightntwrk/midnight-ledger)
 
 Deserialize a ledger LedgerContractState from raw bytes.
 
@@ -22,7 +22,7 @@ Deserialize a ledger LedgerContractState from raw bytes.
 
 ## Returns
 
-[`ContractState$1`](https://github.com/midnightntwrk/midnight-ledger)
+[`ContractState$3`](https://github.com/midnightntwrk/midnight-ledger)
 
 ## Throws
 

@@ -6,13 +6,13 @@
 
 # Variable: CURRENT\_LEDGER\_ERA
 
-> `const` **CURRENT\_LEDGER\_ERA**: `"v9"`
+> `const` **CURRENT\_LEDGER\_ERA**: `"v10"`
 
-The era this build links eagerly: `'v9'` today; it moves at the next hard
+The era this build links eagerly: `'v10'` today; it moves at the next hard
 fork. Use it instead of restating "which era is now" as a literal.
 
-The type is the single literal, not [LedgerEra](../type-aliases/LedgerEra.md), so a union of both
-eras' results narrows on `era`.
+The type is the single literal, not [LedgerEra](../type-aliases/LedgerEra.md), so a union of every
+era's results narrows on `era`.
 
 ## See
 

@@ -48,7 +48,7 @@ Whether this operation deploys a contract, calls one already deployed, or mainta
 
 ### networkVersion
 
-> `readonly` **networkVersion**: `"v9"` \| `"v8"`
+> `readonly` **networkVersion**: `"v9"` \| `"v8"` \| `"v10"`
 
 The ledger version the network was on when this operation started.
 

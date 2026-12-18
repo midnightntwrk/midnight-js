@@ -58,7 +58,7 @@ The private state the constructor produced.
 
 #### initialZswapState
 
-> `readonly` **initialZswapState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **initialZswapState**: `ZswapLocalState`
 
 The Zswap local state the constructor ended on, carrying any coin it
 minted. Empty for a constructor that minted none.

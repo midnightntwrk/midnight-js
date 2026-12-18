@@ -47,7 +47,7 @@ FailClosedDecoding
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### cause
 
@@ -85,4 +85,4 @@ FailClosedDecoding
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`

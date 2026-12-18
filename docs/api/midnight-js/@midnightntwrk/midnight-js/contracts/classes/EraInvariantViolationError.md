@@ -50,7 +50,7 @@ The circuit, or circuits, whose flow this happened on,
 
 ##### expected?
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The only era this flow can accept back. Defaults to
                 `'v9'`. See the class comment for which fact this names
@@ -58,7 +58,7 @@ The only era this flow can accept back. Defaults to
 
 ##### received?
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era the payload actually carried, when it carried a
                 readable one. Named in the message: a refusal that states
@@ -124,7 +124,7 @@ The transaction the payload belongs to, when it is already on
 
 ### expected
 
-> `readonly` **expected**: `"v8"` \| `"v9"`
+> `readonly` **expected**: `"v8"` \| `"v9"` \| `"v10"`
 
 ***
 
@@ -136,7 +136,7 @@ The transaction the payload belongs to, when it is already on
 
 ### received?
 
-> `readonly` `optional` **received?**: `"v8"` \| `"v9"`
+> `readonly` `optional` **received?**: `"v8"` \| `"v9"` \| `"v10"`
 
 ***
 

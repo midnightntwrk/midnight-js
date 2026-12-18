@@ -6,7 +6,7 @@
 
 # Function: latestNetworkLedgerVersion()
 
-> **latestNetworkLedgerVersion**(`source`): `Promise`\<`"v8"` \| `"v9"`\>
+> **latestNetworkLedgerVersion**(`source`): `Promise`\<`"v8"` \| `"v9"` \| `"v10"`\>
 
 Queries `source` for the network's latest protocol version and
 resolves it to a [LedgerEra](../type-aliases/LedgerEra.md).
@@ -24,7 +24,7 @@ The indexer or node client to ask for the latest version.
 
 ## Returns
 
-`Promise`\<`"v8"` \| `"v9"`\>
+`Promise`\<`"v8"` \| `"v9"` \| `"v10"`\>
 
 A promise for the [LedgerEra](../type-aliases/LedgerEra.md) of the network's latest block.
 

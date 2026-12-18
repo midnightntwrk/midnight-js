@@ -47,7 +47,7 @@ The diagnosis of what was inconsistent, preserved unchanged.
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### cause
 
@@ -85,4 +85,4 @@ The diagnosis of what was inconsistent, preserved unchanged.
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`

@@ -6,7 +6,7 @@
 
 # Type Alias: DeployedContract\<C\>
 
-> **DeployedContract**\<`C`\> = `C` *extends* [`Ledger8Contract`](../interfaces/Ledger8Contract.md) ? [`Ledger8DeployedContract`](../interfaces/Ledger8DeployedContract.md)\<`C`\> : `C` *extends* [`Ledger9Contract`](Ledger9Contract.md) ? [`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> : `never`
+> **DeployedContract**\<`C`\> = `C` *extends* [`Ledger8Contract`](../interfaces/Ledger8Contract.md) ? [`Ledger8DeployedContract`](../interfaces/Ledger8DeployedContract.md)\<`C`\> : `C` *extends* [`Ledger9Contract`](Ledger9Contract.md) ? [`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\> : `never`
 
 The contract a deploy created. Generic code names an era: `Ledger9DeployedContract<C>`.
 

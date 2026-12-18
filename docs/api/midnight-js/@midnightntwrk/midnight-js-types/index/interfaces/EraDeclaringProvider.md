@@ -12,4 +12,4 @@ What every provider of a transaction method states about the eras it serves.
 
 ### supportedEras
 
-> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"`)[]
+> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"` \| `"v10"`)[]

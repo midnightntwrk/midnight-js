@@ -36,13 +36,13 @@ The state that does not match the call.
 
 ##### expected
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era the call is built on.
 
 ##### received
 
-`"v8"` \| `"v9"` \| `undefined`
+`"v8"` \| `"v9"` \| `"v10"` \| `undefined`
 
 The era of that state, or `undefined` when it was missing.
 
@@ -84,7 +84,7 @@ The era of that state, or `undefined` when it was missing.
 
 ### expected
 
-> `readonly` **expected**: `"v8"` \| `"v9"`
+> `readonly` **expected**: `"v8"` \| `"v9"` \| `"v10"`
 
 ***
 
@@ -96,4 +96,4 @@ The era of that state, or `undefined` when it was missing.
 
 ### received
 
-> `readonly` **received**: `"v8"` \| `"v9"` \| `undefined`
+> `readonly` **received**: `"v8"` \| `"v9"` \| `"v10"` \| `undefined`

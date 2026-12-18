@@ -6,6 +6,10 @@
 
 # @midnightntwrk/midnight-js-dapp-connector-proof-provider
 
+## Interfaces
+
+- [DAppConnectorCostModels](interfaces/DAppConnectorCostModels.md)
+
 ## Type Aliases
 
 - [DAppConnectorNetworkAPI](type-aliases/DAppConnectorNetworkAPI.md)

@@ -4,12 +4,16 @@
 
 [Midnight.js API Reference](../../../../packages.md) / [@midnightntwrk/midnight-js-types](../../README.md) / [index](../README.md) / CallResultPrivateBase
 
-# Interface: CallResultPrivateBase\<Result, PrivateState\>
+# Interface: CallResultPrivateBase\<Result, PrivateState, ZswapState\>
 
 The private, ZK-confidential half of a circuit execution that every era carries, generic over
-the circuit's return value and the private state. `nextZswapLocalState` is shared: the two
-runtimes' types are mutually assignable, asserted by
-`packages/protocol/src/test/v8-executable.test.ts` (see ADR 0009).
+the circuit's return value, the private state, and the era's Zswap local state.
+
+`nextZswapLocalState` was shared while ledger 8 and ledger 9 were the only eras -- their runtimes'
+types are mutually assignable, asserted by `packages/protocol/src/test/v8-executable.test.ts`
+(see ADR 0009). Ledger 10 broke that: `compact-runtime-v2` no longer records tree positions, so
+its state has no `currentIndex`. The parameter defaults to the shared ledger 8/9 type, so every
+existing use is unchanged and only ledger 10 names its own.
 
 ## Remarks
 
@@ -35,6 +39,12 @@ What the circuit itself returned.
 
 The private state the execution produced.
 
+### ZswapState
+
+`ZswapState` = `ZswapLocalState`
+
+The era's Zswap local state; defaults to the ledger 8/9 shape.
+
 ## Properties
 
 ### input
@@ -59,9 +69,9 @@ The private state resulting from executing the circuit.
 
 ### nextZswapLocalState
 
-> `readonly` **nextZswapLocalState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **nextZswapLocalState**: `ZswapState`
 
-The Zswap local state resulting from executing the circuit.
+The Zswap local state resulting from executing the circuit, as the era's own runtime types it.
 
 ***
 

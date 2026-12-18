@@ -12,7 +12,7 @@ Both state members are LIVE `onchain-runtime-v3` handles, valid only while
 the ledger 8 runtime instance that produced them is loaded. Neither survives
 `structuredClone`, a worker transfer or serialization; both are published
 under ADR 0010 for callers that want the object rather than another decode of
-the same bytes, and both carry an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) twin for
+the same bytes, and both carry an EncodedStateValue twin for
 everything else.
 
 ## Extends
@@ -45,9 +45,9 @@ the call started from, read [Ledger8ContractCallPublic.preContractState](#precon
 
 ### contractStateEncoded
 
-> `readonly` **contractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` **contractStateEncoded**: `EncodedStateValue`
 
-The same post-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) — see
+The same post-call state as an EncodedStateValue — see
 [Ledger8CallResultPublic.nextContractStateEncoded](Ledger8CallResultPublic.md#nextcontractstateencoded) for which of the
 two to reach for.
 
@@ -87,9 +87,9 @@ silently mis-charges one that merely differs in value.
 
 ### preContractStateEncoded
 
-> `readonly` **preContractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` **preContractStateEncoded**: `EncodedStateValue`
 
-The same pre-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) — this one IS the
+The same pre-call state as an EncodedStateValue — this one IS the
 snapshot's own primary state, the value the handle was decoded from, so it
 is forwarded rather than re-encoded.
 

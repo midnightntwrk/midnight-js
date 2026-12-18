@@ -6,7 +6,7 @@
 
 # Function: bundledContractModuleProvider()
 
-> **bundledContractModuleProvider**(`modules`): [`ContractModuleProvider`](https://github.com/LFDT-Minokawa/compact)
+> **bundledContractModuleProvider**(`modules`): `ContractModuleProvider`
 
 Resolves a cross-contract callee to one of the modules bundled with this application, listed in a
 [ModulesByAddress](../type-aliases/ModulesByAddress.md) table. Addresses are matched case-insensitively.
@@ -26,7 +26,7 @@ The address-to-module table.
 
 ## Returns
 
-[`ContractModuleProvider`](https://github.com/LFDT-Minokawa/compact)
+`ContractModuleProvider`
 
 A provider resolving an address to its thunk, or `undefined` when the table holds no
 entry for it — which the runtime reports as an unsupported implementation.

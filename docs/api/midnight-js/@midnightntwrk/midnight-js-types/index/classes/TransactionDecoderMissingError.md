@@ -25,7 +25,7 @@ Catch it via its stable `code`, using `hasErrorCode` from `@midnightntwrk/midnig
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era of the handle.
 
@@ -61,6 +61,6 @@ The era of the handle.
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"`
 
 The era of the handle.

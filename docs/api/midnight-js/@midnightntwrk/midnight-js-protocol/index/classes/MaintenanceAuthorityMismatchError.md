@@ -49,7 +49,7 @@ Which check refused it.
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### contractAddress
 
@@ -103,4 +103,4 @@ Which check refused it.
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`

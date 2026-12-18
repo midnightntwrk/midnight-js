@@ -54,7 +54,7 @@ The decoder's own failure, present where caller-supplied bytes
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### option
 
@@ -102,4 +102,4 @@ The decoder's own failure, present where caller-supplied bytes
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`
