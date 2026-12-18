@@ -16,8 +16,10 @@ without composing a second transaction, so every era carries it.
 
 ## Extended by
 
+- [`Ledger10SubmittedCallTx`](../../contracts/interfaces/Ledger10SubmittedCallTx.md)
 - [`Ledger8SubmittedCallTx`](../../contracts/interfaces/Ledger8SubmittedCallTx.md)
 - [`Ledger9SubmittedCallTx`](../../contracts/interfaces/Ledger9SubmittedCallTx.md)
+- [`Ledger10SubmittedCallTx`](../../../midnight-js-contracts/index/interfaces/Ledger10SubmittedCallTx.md)
 - [`Ledger8SubmittedCallTx`](../../../midnight-js-contracts/index/interfaces/Ledger8SubmittedCallTx.md)
 - [`Ledger9SubmittedCallTx`](../../../midnight-js-contracts/index/interfaces/Ledger9SubmittedCallTx.md)
 

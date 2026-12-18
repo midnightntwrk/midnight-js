@@ -27,13 +27,13 @@ persists. See [EraDispatch](../../documents/EraDispatch.md).
 
 ##### networkVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger version the network reported, confirmed by a second read.
 
 ##### stateEra
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era that wrote the fetched state.
 
@@ -69,10 +69,10 @@ The ledger era that wrote the fetched state.
 
 ### networkVersion
 
-> `readonly` **networkVersion**: `"v8"` \| `"v9"`
+> `readonly` **networkVersion**: `"v8"` \| `"v9"` \| `"v10"`
 
 ***
 
 ### stateEra
 
-> `readonly` **stateEra**: `"v8"` \| `"v9"`
+> `readonly` **stateEra**: `"v8"` \| `"v9"` \| `"v10"`

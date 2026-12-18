@@ -18,7 +18,7 @@ has no handler for when the handle arrives.
 
 ### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era this operation will run on.
 

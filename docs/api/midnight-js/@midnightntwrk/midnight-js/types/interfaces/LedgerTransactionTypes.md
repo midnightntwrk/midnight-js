@@ -10,6 +10,24 @@ The ledger transaction class of each era at each [TransactionStage](../type-alia
 
 ## Properties
 
+### v10
+
+> **v10**: `object`
+
+#### Finalized
+
+> **Finalized**: `FinalizedTransaction`
+
+#### Unbound
+
+> **Unbound**: `Transaction`\<`SignatureEnabled`, `Proof`, `PreBinding`\>
+
+#### Unproven
+
+> **Unproven**: `UnprovenTransaction`
+
+***
+
 ### v8
 
 > **v8**: `object`

@@ -43,6 +43,6 @@ The private state resulting from executing the contract constructor.
 
 ### nextZswapLocalState
 
-> `readonly` **nextZswapLocalState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **nextZswapLocalState**: `ZswapLocalState`
 
 The Zswap local state resulting from executing the contract constructor.

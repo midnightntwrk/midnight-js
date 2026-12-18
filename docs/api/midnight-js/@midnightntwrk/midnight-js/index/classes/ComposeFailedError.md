@@ -54,7 +54,7 @@ The refusing library's own failure, for the stages
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### stage
 
@@ -112,4 +112,4 @@ The refusing library's own failure, for the stages
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`

@@ -110,6 +110,12 @@ Re-exports [createMidnightProviders](../../../utils/variables/createMidnightProv
 
 ***
 
+### decodeLedger10StateValue
+
+Re-exports [decodeLedger10StateValue](../../../utils/variables/decodeLedger10StateValue.md)
+
+***
+
 ### decodeLedger9StateValue
 
 Re-exports [decodeLedger9StateValue](../../../utils/variables/decodeLedger9StateValue.md)
@@ -131,6 +137,30 @@ Re-exports [DeserializationContext](../../../utils/interfaces/DeserializationCon
 ### DeserializationError
 
 Re-exports [DeserializationError](../../../utils/classes/DeserializationError.md)
+
+***
+
+### deserializeLedger10CompactContractState
+
+Re-exports [deserializeLedger10CompactContractState](../../../utils/variables/deserializeLedger10CompactContractState.md)
+
+***
+
+### deserializeLedger10ContractState
+
+Re-exports [deserializeLedger10ContractState](../../../utils/variables/deserializeLedger10ContractState.md)
+
+***
+
+### deserializeLedger10Parameters
+
+Re-exports [deserializeLedger10Parameters](../../../utils/variables/deserializeLedger10Parameters.md)
+
+***
+
+### deserializeLedger10ZswapChainState
+
+Re-exports [deserializeLedger10ZswapChainState](../../../utils/variables/deserializeLedger10ZswapChainState.md)
 
 ***
 
@@ -227,6 +257,12 @@ Re-exports [isMidnightJsError](../../../utils/variables/isMidnightJsError.md)
 ### isValidSigningKey
 
 Re-exports [isValidSigningKey](../../../utils/variables/isValidSigningKey.md)
+
+***
+
+### ledgerErasOfLedgerParameters
+
+Re-exports [ledgerErasOfLedgerParameters](../../../utils/variables/ledgerErasOfLedgerParameters.md)
 
 ***
 

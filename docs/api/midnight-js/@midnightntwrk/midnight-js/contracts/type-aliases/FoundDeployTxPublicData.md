@@ -6,7 +6,7 @@
 
 # Type Alias: FoundDeployTxPublicData
 
-> **FoundDeployTxPublicData** = [`Ledger8FoundDeployTxPublicData`](../interfaces/Ledger8FoundDeployTxPublicData.md) \| [`Ledger9FinalizedDeployTxPublicData`](../interfaces/Ledger9FinalizedDeployTxPublicData.md)
+> **FoundDeployTxPublicData** = [`Ledger8FoundDeployTxPublicData`](../interfaces/Ledger8FoundDeployTxPublicData.md) \| [`Ledger9FinalizedDeployTxPublicData`](../interfaces/Ledger9FinalizedDeployTxPublicData.md) \| [`Ledger10FinalizedDeployTxPublicData`](../interfaces/Ledger10FinalizedDeployTxPublicData.md)
 
 The public data of a deployment found on chain, discriminated by the ledger
 era that recorded the deploy transaction. Narrow on `era` before reading

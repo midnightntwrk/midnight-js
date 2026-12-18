@@ -176,6 +176,24 @@ Re-exports [ContractStateRead](../../../types/interfaces/ContractStateRead.md)
 
 ***
 
+### createLedger10MidnightProvider
+
+Re-exports [createLedger10MidnightProvider](../../../types/variables/createLedger10MidnightProvider.md)
+
+***
+
+### createLedger10ProofProvider
+
+Re-exports [createLedger10ProofProvider](../../../types/variables/createLedger10ProofProvider.md)
+
+***
+
+### createLedger10WalletProvider
+
+Re-exports [createLedger10WalletProvider](../../../types/variables/createLedger10WalletProvider.md)
+
+***
+
 ### createLedger9MidnightProvider
 
 Re-exports [createLedger9MidnightProvider](../../../types/variables/createLedger9MidnightProvider.md)
@@ -410,6 +428,30 @@ Re-exports [Latest](../../../types/type-aliases/Latest.md)
 
 ***
 
+### Ledger10ContractExecutableRuntimeOptions
+
+Re-exports [Ledger10ContractExecutableRuntimeOptions](../../../types/type-aliases/Ledger10ContractExecutableRuntimeOptions.md)
+
+***
+
+### Ledger10FinalizedTxData
+
+Re-exports [Ledger10FinalizedTxData](../../../types/interfaces/Ledger10FinalizedTxData.md)
+
+***
+
+### Ledger10UnboundTransaction
+
+Re-exports [Ledger10UnboundTransaction](../../../types/type-aliases/Ledger10UnboundTransaction.md)
+
+***
+
+### Ledger10WalletProvider
+
+Re-exports [Ledger10WalletProvider](../../../types/interfaces/Ledger10WalletProvider.md)
+
+***
+
 ### Ledger8FinalizedTxData
 
 Re-exports [Ledger8FinalizedTxData](../../../types/interfaces/Ledger8FinalizedTxData.md)
@@ -467,6 +509,12 @@ Re-exports [LogLevel](../../../types/enumerations/LogLevel.md)
 ### LogMethod
 
 Re-exports [LogMethod](../../../types/type-aliases/LogMethod.md)
+
+***
+
+### makeLedger10ContractExecutableRuntime
+
+Re-exports [makeLedger10ContractExecutableRuntime](../../../types/variables/makeLedger10ContractExecutableRuntime.md)
 
 ***
 
@@ -665,6 +713,12 @@ Re-exports [ProviderErrorCode](../../../types/type-aliases/ProviderErrorCode.md)
 ### ProviderMethod
 
 Re-exports [ProviderMethod](../../../types/type-aliases/ProviderMethod.md)
+
+***
+
+### ProvingCostModelsByEra
+
+Re-exports [ProvingCostModelsByEra](../../../types/interfaces/ProvingCostModelsByEra.md)
 
 ***
 

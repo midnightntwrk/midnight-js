@@ -6,7 +6,7 @@
 
 # Variable: deserializeLedger9CompactContractState
 
-> `const` **deserializeLedger9CompactContractState**: (`bytes`, `ctx`) => [`ContractState`](https://github.com/midnightntwrk/midnight-ledger)
+> `const` **deserializeLedger9CompactContractState**: (`bytes`, `ctx`) => [`ContractState$2`](https://github.com/midnightntwrk/midnight-ledger)
 
 Deserialize a compact-runtime CompactContractState from raw bytes.
 
@@ -22,7 +22,7 @@ Deserialize a compact-runtime CompactContractState from raw bytes.
 
 ## Returns
 
-[`ContractState`](https://github.com/midnightntwrk/midnight-ledger)
+[`ContractState$2`](https://github.com/midnightntwrk/midnight-ledger)
 
 ## Throws
 

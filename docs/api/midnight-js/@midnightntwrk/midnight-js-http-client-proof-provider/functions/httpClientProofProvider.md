@@ -13,10 +13,11 @@
 Creates a [ProofProvider](../../midnight-js/types/interfaces/ProofProvider.md) that proves a whole transaction circuit by circuit through the
 proof server's `/check` and `/prove` endpoints (`/prove-tx` is not used).
 
-It serves both ledger eras (`supportedEras` is `['v8', 'v9']`): a handle comes back proven in
-its own era. Its own refusals carry a midnight-js `code`; a failure inside proof generation is
-raised by the ledger runtime and carries none. Only `proveTx` is covered: a hand-wired v8 flow
-also needs wallet and midnight providers that serve v8 (see `packages/types/docs/provider-era-declarations.md`).
+It serves every ledger era (`supportedEras` is `['v8', 'v9', 'v10']`): a handle comes back proven
+in its own era, framed in that era's proof-server wire format. Its own refusals carry a
+midnight-js `code`; a failure inside proof generation is raised by the ledger runtime and carries
+none. Only `proveTx` is covered: a hand-wired v8 flow also needs wallet and midnight providers
+that serve v8 (see `packages/types/docs/provider-era-declarations.md`).
 
 ### Type Parameters
 

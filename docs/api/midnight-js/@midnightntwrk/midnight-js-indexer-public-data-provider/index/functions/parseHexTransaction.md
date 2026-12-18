@@ -16,7 +16,7 @@ entry point, so its signature is public API.
 
 ### E
 
-`E` *extends* `"v8"` \| `"v9"`
+`E` *extends* `"v8"` \| `"v9"` \| `"v10"`
 
 ## Parameters
 

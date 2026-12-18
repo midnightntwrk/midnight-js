@@ -115,7 +115,7 @@ The indexer internal db ID.
 
 ### logEvents
 
-> `readonly` **logEvents**: readonly [`LogEvent`](https://github.com/LFDT-Minokawa/compact)[]
+> `readonly` **logEvents**: readonly `LogEvent`[]
 
 The MIP-0002 contract log events emitted during circuit execution. Surfaced on the `compact-js`
 executor result and typed by `compact-runtime`'s `LogEvent`, published here as `Ledger9LogEvent`. This is the single

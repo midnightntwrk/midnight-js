@@ -392,6 +392,84 @@ Re-exports [isLedger9TransactionContext](../../../contracts/variables/isLedger9T
 
 ***
 
+### Ledger10CallResultPrivate
+
+Re-exports [Ledger10CallResultPrivate](../../../contracts/type-aliases/Ledger10CallResultPrivate.md)
+
+***
+
+### Ledger10CallResultPublic
+
+Re-exports [Ledger10CallResultPublic](../../../contracts/interfaces/Ledger10CallResultPublic.md)
+
+***
+
+### Ledger10CircuitCallTxInterface
+
+Re-exports [Ledger10CircuitCallTxInterface](../../../contracts/type-aliases/Ledger10CircuitCallTxInterface.md)
+
+***
+
+### Ledger10DeployedContract
+
+Re-exports [Ledger10DeployedContract](../../../contracts/interfaces/Ledger10DeployedContract.md)
+
+***
+
+### Ledger10FinalizedCallTxData
+
+Re-exports [Ledger10FinalizedCallTxData](../../../contracts/interfaces/Ledger10FinalizedCallTxData.md)
+
+***
+
+### Ledger10FinalizedCallTxPublicData
+
+Re-exports [Ledger10FinalizedCallTxPublicData](../../../contracts/interfaces/Ledger10FinalizedCallTxPublicData.md)
+
+***
+
+### Ledger10FinalizedDeployTxData
+
+Re-exports [Ledger10FinalizedDeployTxData](../../../contracts/interfaces/Ledger10FinalizedDeployTxData.md)
+
+***
+
+### Ledger10FinalizedDeployTxPublicData
+
+Re-exports [Ledger10FinalizedDeployTxPublicData](../../../contracts/interfaces/Ledger10FinalizedDeployTxPublicData.md)
+
+***
+
+### Ledger10FinalizedMaintenanceTxData
+
+Re-exports [Ledger10FinalizedMaintenanceTxData](../../../contracts/interfaces/Ledger10FinalizedMaintenanceTxData.md)
+
+***
+
+### Ledger10FoundContract
+
+Re-exports [Ledger10FoundContract](../../../contracts/interfaces/Ledger10FoundContract.md)
+
+***
+
+### Ledger10FoundDeployTxData
+
+Re-exports [Ledger10FoundDeployTxData](../../../contracts/interfaces/Ledger10FoundDeployTxData.md)
+
+***
+
+### Ledger10SubmittedCallTx
+
+Re-exports [Ledger10SubmittedCallTx](../../../contracts/interfaces/Ledger10SubmittedCallTx.md)
+
+***
+
+### Ledger10UnsubmittedCallTxData
+
+Re-exports [Ledger10UnsubmittedCallTxData](../../../contracts/interfaces/Ledger10UnsubmittedCallTxData.md)
+
+***
+
 ### Ledger8AmbiguousEntryPointError
 
 Re-exports [Ledger8AmbiguousEntryPointError](../../../contracts/classes/Ledger8AmbiguousEntryPointError.md)

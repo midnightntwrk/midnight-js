@@ -44,7 +44,7 @@ The decoder's own diagnosis, preserved unchanged. It is what
 
 ##### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### cause
 
@@ -82,4 +82,4 @@ The decoder's own diagnosis, preserved unchanged. It is what
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`

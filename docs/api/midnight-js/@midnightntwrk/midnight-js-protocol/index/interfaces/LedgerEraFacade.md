@@ -21,7 +21,7 @@ result survives `structuredClone` and a worker boundary.
 
 ### version
 
-> `readonly` **version**: `"v8"` \| `"v9"`
+> `readonly` **version**: `"v8"` \| `"v9"` \| `"v10"`
 
 The era this object is bound to — the value that was passed to `loadLedgerEra`.
 

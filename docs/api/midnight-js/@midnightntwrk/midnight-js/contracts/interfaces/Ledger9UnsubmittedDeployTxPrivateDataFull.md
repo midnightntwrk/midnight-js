@@ -39,7 +39,7 @@ value is persisted if the transaction succeeds.
 
 ### initialZswapState
 
-> `readonly` **initialZswapState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **initialZswapState**: `ZswapLocalState`
 
 The Zswap state produced as a result of running the contract constructor. Useful for when
 inputs or outputs are created in the contract constructor.

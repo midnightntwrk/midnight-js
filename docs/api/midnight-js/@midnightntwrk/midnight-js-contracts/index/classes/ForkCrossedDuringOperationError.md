@@ -45,7 +45,7 @@ Which operation was rejected. Flattened onto the error
 
 ##### freshEra
 
-`"v9"` \| `"v8"`
+`"v9"` \| `"v8"` \| `"v10"`
 
 The era a fresh read of the network reports now. Retained on the
                 error because it is what a caller re-runs against.
@@ -106,7 +106,7 @@ The contract to reconcile, which is the first remediation step's subject. `undef
 
 ### freshEra
 
-> `readonly` **freshEra**: `"v9"` \| `"v8"`
+> `readonly` **freshEra**: `"v9"` \| `"v8"` \| `"v10"`
 
 The era a fresh read of the network reports now. Retained on the
                 error because it is what a caller re-runs against.
@@ -125,6 +125,6 @@ remediation the message carries.
 
 ### startEra
 
-> `readonly` **startEra**: `"v9"` \| `"v8"`
+> `readonly` **startEra**: `"v9"` \| `"v8"` \| `"v10"`
 
 The era the operation resolved when it started.

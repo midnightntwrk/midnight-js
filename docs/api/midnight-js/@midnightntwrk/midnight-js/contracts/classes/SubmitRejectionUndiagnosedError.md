@@ -121,6 +121,6 @@ Which of the two undiagnosable conditions this is.
 
 ### startEra
 
-> `readonly` **startEra**: `"v8"` \| `"v9"`
+> `readonly` **startEra**: `"v8"` \| `"v9"` \| `"v10"`
 
 The era the operation resolved when it started.

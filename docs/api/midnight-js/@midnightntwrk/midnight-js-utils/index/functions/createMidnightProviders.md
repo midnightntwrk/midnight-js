@@ -15,7 +15,7 @@ application start instead of at the first operation.
 
 ### P
 
-`P` *extends* `MidnightProviders`\<`string`, `string`, `any`\>
+`P` *extends* `MidnightProviders`\<`string`, `string`, `any`, `ContractModuleProvider`\>
 
 ## Parameters
 

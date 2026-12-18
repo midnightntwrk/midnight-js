@@ -6,7 +6,7 @@
 
 # Type Alias: ModulesByAddress
 
-> **ModulesByAddress** = `ReadonlyMap`\<`string`, [`ModuleThunk`](https://github.com/LFDT-Minokawa/compact)\>
+> **ModulesByAddress** = `ReadonlyMap`\<`string`, `ModuleThunk`\>
 
 Which module implements the contract deployed at each address. A deployment puts no code on
 chain, so this table is the only place the association exists, and only the application has it.

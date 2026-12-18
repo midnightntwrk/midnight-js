@@ -33,6 +33,6 @@ The circuits the caller named on the submit options, joined by `', '`, or `undef
 
 ### networkVersion
 
-> `readonly` **networkVersion**: `"v9"` \| `"v8"`
+> `readonly` **networkVersion**: `"v9"` \| `"v8"` \| `"v10"`
 
 The ledger version the network was on when `submitTx` read it.

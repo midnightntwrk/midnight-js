@@ -23,7 +23,7 @@ The DApp Connector's `ConnectedAPI`, or any object with the methods in [DAppConn
 
 `Promise`\<\{ `midnightProvider`: [`MidnightProvider`](../../midnight-js/types/interfaces/MidnightProvider.md); `walletProvider`: [`WalletProvider`](../../midnight-js/types/interfaces/WalletProvider.md); \}\>
 
-The wallet provider and the midnight provider, both serving `v8` and `v9`.
+The wallet provider and the midnight provider, both serving `v8`, `v9` and `v10`.
 
 ## Remarks
 

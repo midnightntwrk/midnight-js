@@ -6,7 +6,7 @@
 
 # Function: dappConnectorProofProvider()
 
-> **dappConnectorProofProvider**\<`K`\>(`api`, `zkConfigProvider`, `costModel`): `Promise`\<[`ProofProvider`](../../midnight-js/types/interfaces/ProofProvider.md)\>
+> **dappConnectorProofProvider**\<`K`\>(`api`, `zkConfigProvider`, `costModels`): `Promise`\<[`ProofProvider`](../../midnight-js/types/interfaces/ProofProvider.md)\>
 
 Creates a [ProofProvider](../../midnight-js/types/interfaces/ProofProvider.md) that delegates proving to a DApp Connector wallet.
 
@@ -35,12 +35,14 @@ A single [ZKConfigProvider](../../midnight-js/types/classes/ZKConfigProvider.md)
 required to prove transactions that make cross-contract calls, which carry one proof per contract
 in the call tree.
 
-### costModel
+### costModels
 
-[`CostModel`](https://github.com/midnightntwrk/midnight-ledger)
+[`DAppConnectorCostModels`](../interfaces/DAppConnectorCostModels.md)
 
-Cost model for proving a v9 transaction. Not used for v8, which proves with its
-own era's cost model (see ADR 0014).
+The cost model each era proves with, keyed by era. An era left out proves
+with its own ledger's initial cost model. Ledger 8 has no entry: it proves without a cost model.
+Keyed rather than a single value because the eras' `CostModel` classes are structurally
+identical, so one parameter cannot tell them apart (see [DAppConnectorCostModels](../interfaces/DAppConnectorCostModels.md)).
 
 ## Returns
 
@@ -50,7 +52,7 @@ A [ProofProvider](../../midnight-js/types/interfaces/ProofProvider.md) whose `pr
 
 ## Remarks
 
-Combines a wallet-backed [dappConnectorProvingProvider](dappConnectorProvingProvider.md) with the given `costModel`
+Combines a wallet-backed [dappConnectorProvingProvider](dappConnectorProvingProvider.md) with the given `costModels`
 to produce a transaction-level proof provider. The wallet's proving provider is obtained
 once during initialization and reused for all subsequent `proveTx` calls.
 

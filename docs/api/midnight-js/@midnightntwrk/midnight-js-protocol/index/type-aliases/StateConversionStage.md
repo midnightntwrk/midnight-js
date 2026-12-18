@@ -6,7 +6,7 @@
 
 # Type Alias: StateConversionStage
 
-> **StateConversionStage** = `"v8 state read"` \| `"v9 state read"` \| `"state conversion"`
+> **StateConversionStage** = `"v8 state read"` \| `"v9 state read"` \| `"v10 state read"` \| `"state conversion"`
 
 Which step a [StateConversionFailedError](../classes/StateConversionFailedError.md) came from. A closed union,
 so a consumer can `switch` on `stage` exhaustively.

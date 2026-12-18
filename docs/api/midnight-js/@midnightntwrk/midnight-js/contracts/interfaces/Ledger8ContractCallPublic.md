@@ -45,7 +45,7 @@ the call started from, read [Ledger8ContractCallPublic.preContractState](#precon
 
 ### contractStateEncoded
 
-> `readonly` **contractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` **contractStateEncoded**: `EncodedStateValue`
 
 The same post-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) — see
 [Ledger8CallResultPublic.nextContractStateEncoded](Ledger8CallResultPublic.md#nextcontractstateencoded) for which of the
@@ -87,7 +87,7 @@ silently mis-charges one that merely differs in value.
 
 ### preContractStateEncoded
 
-> `readonly` **preContractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` **preContractStateEncoded**: `EncodedStateValue`
 
 The same pre-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) — this one IS the
 snapshot's own primary state, the value the handle was decoded from, so it

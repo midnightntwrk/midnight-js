@@ -17,7 +17,7 @@ Memoised per era; a failed v8 acquisition is not memoised.
 
 ### version
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era to resolve.
 

@@ -31,7 +31,7 @@ The kind of the value.
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era that wrote the value.
 
@@ -67,7 +67,7 @@ The ledger era that wrote the value.
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era that wrote the value.
 

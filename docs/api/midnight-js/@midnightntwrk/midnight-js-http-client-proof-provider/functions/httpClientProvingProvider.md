@@ -6,7 +6,7 @@
 
 # Function: httpClientProvingProvider()
 
-> **httpClientProvingProvider**\<`K`\>(`url`, `zkConfigProvider`, `config?`): [`TimeoutAwareProvingProvider`](../interfaces/TimeoutAwareProvingProvider.md)
+> **httpClientProvingProvider**\<`K`\>(`era`, `url`, `zkConfigProvider`, `config?`): [`TimeoutAwareProvingProvider`](../interfaces/TimeoutAwareProvingProvider.md)
 
 Creates the circuit-level proving provider: one `/check` and one `/prove` call per circuit,
 for callers that drive proving step by step.
@@ -19,21 +19,39 @@ for callers that drive proving step by step.
 
 ## Parameters
 
+### era
+
+`"v8"` \| `"v9"` \| `"v10"`
+
+The ledger era of the preimages this provider will be handed. It selects the
+       proof-server wire format, which ledger 10 changed; the eras' preimages are
+       structurally identical types, so passing the wrong one compiles, then fails at the
+       first `check` or `prove` call, before any request is sent — the payload builder
+       rejects the header tag locally, as a raw ledger error.
+
 ### url
 
 `string`
+
+The URL of the proof server.
 
 ### zkConfigProvider
 
 [`ZKConfigRegistry`](../../midnight-js/types/classes/ZKConfigRegistry.md) \| [`ZKConfigProvider`](../../midnight-js/types/classes/ZKConfigProvider.md)\<`K`\>
 
+Provider for zero-knowledge configuration artifacts.
+
 ### config?
 
 [`ProvingProviderConfig`](../interfaces/ProvingProviderConfig.md)
 
+Optional request configuration.
+
 ## Returns
 
 [`TimeoutAwareProvingProvider`](../interfaces/TimeoutAwareProvingProvider.md)
+
+A proving provider that frames every payload in `era`'s wire format.
 
 ## Throws
 
