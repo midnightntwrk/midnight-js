@@ -1,18 +1,39 @@
 # The fork-crossing e2e environment
 
-Covers `testkit-js/testkit-js/src/test-environment/test-environments/fork-test-environment.ts`, the
-compose stack it drives (`testkit-js/compose-fork.yml`), and the lane that exercises it
-(`testkit-js/testkit-js-e2e/test/fork.head-flip.it.test.ts`).
+Covers `testkit-js/testkit-js/src/test-environment/test-environments/fork-test-environment.ts` and
+the two compose stacks it drives, one per boundary:
+
+| Crossing | Compose stack | Lane |
+|---|---|---|
+| `v8-to-v9` (default) | `testkit-js/compose-fork.yml` | `testkit-js/testkit-js-e2e/test/fork.head-flip.it.test.ts` |
+| `v9-to-v10` | `testkit-js/compose-fork-v10.yml` | `testkit-js/testkit-js-e2e/test/fork.v10.head-flip.it.test.ts` |
+
+The crossing is chosen by the `ForkCrossing` argument to the constructor; everything that differs
+between the two lives in the `FORK_CROSSINGS` table, so nothing else in that file names an era.
 
 ## Purpose
 
-Stand up a chain that actually crosses the ledger-8 to ledger-9 boundary, so the framework's
-version-sensing can be observed against a real fork instead of a mock. Genesis carries the
-**ledger-v8** runtime; the node running it is the **ledger-v9** binary; the node toolkit enacts the
-fork through governance while the chain is up.
+Stand up a chain that actually crosses a ledger boundary, so the framework's version-sensing can be
+observed against a real fork instead of a mock. Genesis carries the runtime the fork moves **off**;
+the node running it is the binary of the era the fork moves **to**; the node toolkit enacts the fork
+through governance while the chain is up.
 
 The behaviour this exists to prove: one `IndexerPublicDataProvider` instance, never reconfigured,
-reports a `v8` head before the fork and a `v9` head after it.
+reports the old era's head before the fork and the new era's head after it — `v8` then `v9` on one
+lane, `v9` then `v10` on the other — and dates each block by the era it was produced in.
+
+## Why the two crossings are sibling files, not one parameterised stack
+
+Indexer 4.5, the first release that indexes ledger 10, is not a tag bump away from the 4.4 line the
+v8 → v9 stack runs. It **renamed the image** (`indexer-standalone` → `midnight-indexer`), replaced
+PostgreSQL and NATS with a single SQLite process, dropped every storage setting those two needed
+(`APP__INFRA__STORAGE__PASSWORD`, `PUB_SUB__PASSWORD`, `LEDGER_STATE_STORAGE__PASSWORD`), and gained
+a container healthcheck. The compose **service definitions** differ, not just the tags.
+
+Compose cannot express "this service definition OR that one" behind a variable, and folding both
+into one file would put the v8 → v9 lane — which is green today — at risk of a change meant for the
+other. What the two stacks genuinely share is their SHAPE, which is why `compose-fork-v10.yml` reads
+as a near-copy of `compose-fork.yml`.
 
 ## Why it is a sibling environment, not a mode of `LocalTestEnvironment`
 
@@ -42,9 +63,11 @@ resolve to this stack.
 ## Why two proof servers
 
 The shipped story is **one** fork-prepared, dual-capable proof-server endpoint spanning the whole
-migration window. No published image serves both eras yet, so the harness runs
-`proof-server:8.1.3` and `proof-server:9.0.2` side by side, and
-`getEnvironmentConfiguration().proofServer` follows the chain across the boundary.
+migration window. No published image serves both eras yet, so each stack runs the two releases side
+by side — `8.1.3` and `9.0.2` on the v8 → v9 lane, `9.0.2` and `10.0.0-rc.1` on the v9 → v10 one —
+and `getEnvironmentConfiguration().proofServer` follows the chain across the boundary. The
+pre-fork service is named per crossing (`proof-server-v8` / `proof-server-v9`), which is why the
+service name and its tag variable are both entries in `FORK_CROSSINGS`.
 
 **This split is a property of the harness, not the topology the product assumes.** Do not read the
 two endpoints as the deployment shape. When a dual-capable image exists, the two services collapse
@@ -81,9 +104,19 @@ discards whichever inner deadline would have named the failure.
 
 ## Image tags
 
-Every tag has a default in `compose-fork.yml` and is overridable through a dedicated environment
-variable (`FORK_FROM_NODE_TAG`, `NODE_TAG`, `TOOLKIT_TAG`, `INDEXER_TAG`, `PROOF_SERVER_TAG`,
-`PROOF_SERVER_V8_TAG`).
+Every tag has a default in the crossing's compose file and is overridable through a dedicated
+environment variable: `FORK_FROM_NODE_TAG`, `NODE_TAG`, `TOOLKIT_TAG`, `INDEXER_TAG` and
+`PROOF_SERVER_TAG` on both lanes, plus the crossing's own pre-fork proof server —
+`PROOF_SERVER_V8_TAG` on v8 → v9, `PROOF_SERVER_V9_TAG` on v9 → v10. Six per lane, which is what
+`imageTagVariablesFor` assembles.
+
+`INDEXER_IMAGE` is **not** in that set, though `compose-fork-v10.yml` reads it
+(`${INDEXER_IMAGE:-midnightntwrk/midnight-indexer}`). It therefore only ever takes its compose
+default under `ForkTestEnvironment`, and setting it in the test process has no effect; the v8 → v9
+stack names `indexer-standalone` outright and offers no such variable. Nothing depends on the
+override today — the 4.4 and 4.5 indexers have different service definitions, so pointing one lane
+at the other's image would not yield a working stack — but the asymmetry is worth knowing before
+reading the variable as a supported knob.
 
 These names are deliberately distinct from the `MIDNIGHT_NODE_VERSION` / `INDEXER_VERSION` /
 `PROOF_SERVER_VERSION` trio used by `compose.yml` and `testkit-js/env/*.env`: this stack pins two
