@@ -20,8 +20,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Ledger9NotStoredError, Ledger9UnconfirmedError } from '../../errors';
 import { submitReplaceAuthorityTx } from '../../governance/submit-replace-authority-tx';
-import { createUnprovenReplaceAuthorityTx } from '../../governance/unproven-tx';
-import { submitLedger9PayloadAsync, watchLedger9Payload } from '../../submit-tx';
+import { createUnprovenLedger10ReplaceAuthorityTx, createUnprovenReplaceAuthorityTx } from '../../governance/unproven-tx';
+import { submitLedger9PayloadAsync, submitLedger10PayloadAsync, watchLedger9Payload, watchLedger10Payload } from '../../submit-tx';
+import { handles } from '../ledger-transaction-fixtures';
 import {
   contractStateReadStub,
   createMockCoinPublicKey,
@@ -29,9 +30,11 @@ import {
   createMockContractAddress,
   createMockContractState,
   createMockFinalizedTxData,
+  createMockLedger10FinalizedTxData,
   createMockProviders,
   createMockSigningKey,
-  createMockUnprovenTx} from '../test-mocks';
+  createMockUnprovenTx
+} from '../test-mocks';
 
 vi.mock('../../submit-tx');
 vi.mock('../../governance/unproven-tx');
@@ -39,6 +42,7 @@ vi.mock('../../governance/unproven-tx');
 // The framework decodes a read with its own runtime; these stand in for the decoded objects.
 const decode = vi.hoisted(() => ({
   deserializeLedger9CompactContractState: vi.fn(),
+  deserializeLedger10CompactContractState: vi.fn(),
   deserializeLedger9ZswapChainState: vi.fn(),
   deserializeLedger9Parameters: vi.fn()
 }));
@@ -206,6 +210,35 @@ describe('submitReplaceAuthorityTx', () => {
       expect((failure as InstanceType<typeof TxFailedError>).signingKey).toBe(mockNewAuthority);
       expect((failure as Error).message).not.toContain(mockNewAuthority.value);
       expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ledger 10 authority recovery', () => {
+    beforeEach(() => {
+      mockProviders.zkConfigProvider.getArtifactOnchainRuntimeVersion = vi.fn().mockResolvedValue('5.0');
+      mockProviders.publicDataProvider.queryContractState = vi.fn().mockResolvedValue(contractStateReadStub('v10', 3_000_000));
+      decode.deserializeLedger10CompactContractState.mockReturnValue(mockContractState);
+      mockProviders.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(mockCurrentAuthority);
+      vi.mocked(createUnprovenLedger10ReplaceAuthorityTx).mockResolvedValue(handles.v10.Unproven());
+      vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('tx-id');
+      vi.mocked(watchLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+    });
+
+    it.each(['confirmation', 'signing-key'])('returns the new key when %s fails', async (step) => {
+      const cause = new Error('unavailable');
+      const store = mockProviders.privateStateProvider;
+      if (step === 'confirmation') vi.mocked(watchLedger10Payload).mockRejectedValue(cause);
+      else vi.mocked(store.setSigningKey).mockRejectedValue(cause);
+
+      const replace = submitReplaceAuthorityTx(mockProviders, mockCompiledContract, mockContractAddress);
+      const failure = await replace(mockNewAuthority).catch((error: unknown) => error);
+
+      expect(failure).toMatchObject({
+        code: step === 'confirmation' ? CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED : CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED,
+        operation: 'replace-authority', contractAddress: mockContractAddress, cause, signingKey: mockNewAuthority
+      });
+      if (step === 'signing-key') expect(failure).toHaveProperty('stage', 'signing-key');
+      expect(store.setSigningKey).toHaveBeenCalledTimes(step === 'confirmation' ? 0 : 1);
     });
   });
 

@@ -207,6 +207,8 @@ in both directions. Every registered code appears here exactly once, with its ca
 | C | `LEDGER8_NOT_STORED` | ENVIRONMENT | `Ledger8NotStoredError` |
 | C | `LEDGER9_UNCONFIRMED` | UNCERTAIN | `Ledger9UnconfirmedError` |
 | C | `LEDGER9_NOT_STORED` | ENVIRONMENT | `Ledger9NotStoredError` |
+| C | `LEDGER10_UNCONFIRMED` | UNCERTAIN | `Ledger10UnconfirmedError` |
+| C | `LEDGER10_NOT_STORED` | ENVIRONMENT | `Ledger10NotStoredError` |
 | C | `LEDGER8_CALL_UNSUPPORTED` | USAGE | `Ledger8CallUnsupportedError` |
 | C | `NETWORK_VERSION_READ_FAILED` | TRANSIENT | `NetworkVersionReadFailedError` |
 | C | `ZSWAP_OUTPUT_UNRESOLVED` | USAGE | `ZswapOutputResolutionError` |

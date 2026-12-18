@@ -276,6 +276,15 @@ narrow the result on `era` to distinguish ledger 9 and ledger 10 execution.
 Use the transaction handle's own era to choose a decoder. A ledger 9 call
 on a ledger 10 head has a ledger 10 transaction.
 
+## Step 9: Handle ledger 10 recovery errors
+
+If you catch errors by code, handle `MIDNIGHT_JS_C_LEDGER10_UNCONFIRMED` and
+`MIDNIGHT_JS_C_LEDGER10_NOT_STORED` alongside the ledger 9 codes for deploys and
+authority replacements. Save the error's `signingKey` and any `privateState` before
+returning from the handler. For an unconfirmed submission, check the chain first.
+For a confirmed transaction, restore the missing local data starting at `stage`.
+See [transaction recovery](../../guides/submitting-transactions-and-handling-failure.md).
+
 ## Reading records of the retained eras
 
 Ledger 9 is now a retained era. Reading one of its records is unchanged: narrow on `era` first, then
