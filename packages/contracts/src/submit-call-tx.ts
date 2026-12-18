@@ -229,7 +229,7 @@ export async function submitCallTx<C extends Ledger8Contract, PCK extends Ledger
 export async function submitCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK>,
   options: Ledger9CallTxOptionsBase<C, PCK>
-): Promise<Ledger9FinalizedCallTxData<C, PCK>>;
+): Promise<Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>>;
 
 /**
  * Calls a circuit on a contract that declares private state, naming where that state is stored.
@@ -237,7 +237,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9CallTxOptionsWithPrivateStateId<C, PCK>
-): Promise<Ledger9FinalizedCallTxData<C, PCK>>;
+): Promise<Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>>;
 
 /**
  * Calls a circuit inside a scoped transaction, on a contract that declares private state. The
@@ -281,8 +281,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  *         failure of it propagates unchanged.
  *
  * @remarks
- * The returned {@link Ledger9FinalizedCallTxData} (and the {@link Ledger9CallResult} variant) is
- * privacy-sensitive; see those types.
+ * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
@@ -366,9 +365,6 @@ const ledger9CallAsyncFlow = async <C extends Contract.Any, PCK extends Contract
   };
 };
 
-// The ledger 10 twin of `ledger9CallAsyncFlow`, and the reason `submitCallTxAsync` serves ledger 10
-// while `submitCallTx` does not: this path never enters the scoped-transaction machinery, so the
-// refusal `submitCallTx` carries has nothing to say about it (#1870).
 const ledger10CallAsyncFlow = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger10SubmitCallTxProviders<C, PCK>,
   options: Ledger10CallTxOptions<C, PCK>
@@ -447,12 +443,12 @@ export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends L
  *         failure of it propagates unchanged.
  *
  * @remarks
- * The returned {@link Ledger9SubmittedCallTx} is privacy-sensitive; see that type.
+ * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
  */
 export async function submitCallTxAsync<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK>
-): Promise<Ledger9SubmittedCallTx<C, PCK>>;
+): Promise<Ledger9SubmittedCallTx<C, PCK> | Ledger10SubmittedCallTx<C, PCK>>;
 
 // The summary sits on the implementation signature: see OverloadTyping.
 /**

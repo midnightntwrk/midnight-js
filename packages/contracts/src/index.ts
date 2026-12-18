@@ -20,7 +20,14 @@ export {
   Ledger9CallOptionsWithArguments,
   Ledger9CallOptionsWithPrivateState,
   Ledger9CallOptionsWithProviderDataDependencies,
-  Ledger9CallResult
+  Ledger9CallResult,
+  Ledger10CallOptions,
+  Ledger10CallOptionsBase,
+  Ledger10CallOptionsProviderDataDependencies,
+  Ledger10CallOptionsWithArguments,
+  Ledger10CallOptionsWithPrivateState,
+  Ledger10CallOptionsWithProviderDataDependencies,
+  Ledger10CallResult
 } from './call';
 export {
   ContractConstructorOptionsProviderDataDependencies,

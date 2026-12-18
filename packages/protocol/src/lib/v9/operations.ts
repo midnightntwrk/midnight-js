@@ -24,6 +24,8 @@ import {
 } from '../shared/contract-state';
 import { type Ledger9Protocol, loadLedger9Protocol } from './load';
 
+const LEDGER10_KEY_TAG = new TextEncoder().encode('midnight:verifier-key[v8]:');
+
 // Shared by the two builders below so a registry is registered one way only. Answers how many slots
 // carried a key; a BLANK slot is skipped rather than refused (see CrossEraOperationRegistry).
 const registerOperations = (
@@ -83,7 +85,11 @@ export const rebuildLedger9ExecutableState = async (contractState: ContractState
     state.balance = new Map(balance);
     // No refusal on an empty registry, unlike `reexpressOperationsForLedger9`: a state whose slots
     // are all blank is a real state to execute against, and refusing one belongs to composition.
-    registerOperations(state, contractState.entryPoints, v9);
+    // An upgraded circuit cannot execute on ledger 9. Keep the other keys and reject malformed ones.
+    const compatible = contractState.entryPoints.filter(
+      ({ verifierKey }) => !LEDGER10_KEY_TAG.every((byte, index) => verifierKey?.[index] === byte)
+    );
+    registerOperations(state, compatible, v9);
     return state.serialize();
   } catch (cause) {
     // Every throw inside the block above comes from WASM — the state-value decoder, the two setters

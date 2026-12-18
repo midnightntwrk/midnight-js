@@ -337,7 +337,7 @@ export async function withLedger8ContractScopedTransaction(
   const reading = await Internal.readScopeHead(providers.publicDataProvider, providers.loggerProvider);
   // eslint-disable-next-line no-restricted-syntax -- fail-closed guard: a ledger 8 path refuses every other era
   if (reading.head !== 'v8') {
-    throw Internal.scopeRefusal('withLedger8ContractScopedTransaction', reading.head);
+    throw Internal.scopeEraMismatch('withLedger8ContractScopedTransaction', reading.head);
   }
   return Ledger8Scope.runLedger8Scope(providers, fn, options, reading);
 }
@@ -346,7 +346,7 @@ export async function withLedger8ContractScopedTransaction(
  * Executes a function within a contract-scoped transaction on a ledger 9 head. The rules are those of
  * {@link withContractScopedTransaction}.
  *
- * @throws {EraMismatchError} with reason `'scope-era-mismatch'` when the network is not on ledger 9.
+ * @throws {EraMismatchError} with reason `'scope-era-mismatch'` when the network is on ledger 8.
  *         Raised before `fn` runs.
  */
 export const withLedger9ContractScopedTransaction: <

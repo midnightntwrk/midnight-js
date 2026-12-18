@@ -88,21 +88,30 @@ by definition on this path.
 It travels with the states through the scope cache as well: a cache hit that
 lost it would compose the call for the wrong era.
 
-## What this is NOT
+## Checking the composed transaction
 
-- **Not a second execution engine.** The ledger 8 keep-state pipeline needs one
-  (`lib/v8/engine.ts`) because `compact-runtime@0.16` is a genuinely different
-  runtime. Ledger 9 and ledger 10 both sit on Compact toolchain line `0.23` and
-  their containers are structurally identical by design.
-- **Not a change to the v9-on-v9 path.** The head-routed branch falls through to
-  the original composition when the head is v9, byte for byte.
-- **Not scopes.** A contract-scoped transaction still refuses a ledger 10 head
-  (`ledger10-scopes-unsupported`); the supported route across the fork is
-  `submitCallTxAsync`, which never enters the scope machinery. Tracked as
+The ledger 10 offer builder removes `mt_index` from a copy of each older
+input. It uses the head's transcript partitions to assign shielded movements
+to segments and checks that the offers match the contracts' receive claims.
+The ledger 10 well-formedness check uses the parameters from the same read.
+A mismatch fails before proving.
+
+## Scopes and deployment
+
+`withContractScopedTransaction` and `withLedger9ContractScopedTransaction`
+can batch ledger 9 calls on a ledger 10 head. The scope merges ledger 10
+transactions and submits once. `getCurrentStates()` returns the running
+contract state tagged `v9`, alongside the original block's parameters and
+Zswap state tagged `v10`.
+
+- A ledger 8 scope on this head fails with `scope-era-mismatch`. Use
+  `withContractScopedTransaction` for a ledger 9 contract.
+- A supplied ledger 10 scope context fails with `ledger10-scopes-unsupported`.
+  For a ledger 10 artifact, call `submitCallTx` or `submitCallTxAsync` without
+  a context. Batching those calls is tracked in
   [#1871](https://github.com/midnightntwrk/midnight-js/issues/1871).
-- **Not deploys.** A ledger 9 **deploy** on a ledger 10 head is refused outright
-  (`ledger9-deploy-on-ledger10-network`), which is why a ledger 9 call's handle
-  spans both eras while a ledger 9 deploy's stays v9.
+- Deploying a ledger 9 artifact on ledger 10 fails with
+  `ledger9-deploy-on-ledger10-network`. Compile for ledger 10 to deploy.
 
 ## Related reading
 

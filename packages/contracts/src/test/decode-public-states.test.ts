@@ -14,6 +14,7 @@
  */
 
 import { UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol';
+import { ContractState as ContractState9 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import { ContractState as ContractState10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import { LEDGER_STATE_TAGS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import {
@@ -319,6 +320,14 @@ describe('decodeLedger9PublicStates on a head that has crossed the ledger 10 for
     // Both halves matter: a v9 compose target here would build a transaction the v10 head cannot
     // read, and parameters from another block would be charged against the wrong cost model.
     expect(composeTarget).toEqual({ era: 'v10', ledgerParametersBytes: read.ledgerParameters.serialize() });
+  });
+
+  it('passes a rebuilt ledger 9 state to the execution runtime', async () => {
+    const read = ledger10ReadOfRealState();
+
+    await decodeLedger9PublicStates(read, contractAddress, 'createUnprovenCallTx');
+
+    expect(decode.deserializeLedger9CompactContractState).toHaveBeenCalledWith(new ContractState9().serialize(), CALLER);
   });
 
   it('reads the companions with the LEDGER 9 decoders, because those two tags are shared', async () => {

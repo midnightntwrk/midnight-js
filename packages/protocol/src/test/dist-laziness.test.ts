@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
@@ -115,6 +116,29 @@ const eagerClosureOf = (entry: string): string[] => {
 const eagerContents = (entry: string): string => eagerClosureOf(entry).map((chunk) => readDistFile(chunk)).join('\n');
 
 describe('dist laziness gate', () => {
+  const olderRuntimes = LAZY_LEDGER_ERAS.flatMap((era) => [...LAZY_ERA_ARTIFACTS[era].packages]);
+
+  it.each([
+    { entry: DIST_INDEX_PATH, denied: olderRuntimes, loadEngine: false },
+    { entry: DIST_TRANSACTION_PATH, denied: olderRuntimes, loadEngine: false },
+    { entry: DIST_INDEX_PATH, denied: LAZY_ERA_ARTIFACTS.v9.packages, loadEngine: true }
+  ])('keeps $denied out of $entry (loadEngine=$loadEngine)', ({ entry, denied, loadEngine }) => {
+    const hook = `
+      export function load(url, context, next) {
+        const name = ${JSON.stringify(denied)}.find(pkg => url.includes('/' + pkg + '/'));
+        if (name) throw new Error('Unexpected eager import of ' + name);
+        return next(url, context);
+      }
+    `;
+    const script = `
+      import { register } from 'node:module';
+      register("data:text/javascript,${encodeURIComponent(hook)}");
+      const api = await import('./${entry}');
+      if (${loadEngine}) await api.loadLedger8Engine();
+    `;
+    execFileSync(process.execPath, ['--input-type=module', '--eval', script], { cwd: PKG_ROOT, stdio: 'pipe' });
+  });
+
   // The engine modules reference a lazily loaded runtime only through erased
   // `import type`s, which is what keeps this green.
   const lazyPackages = LAZY_LEDGER_ERAS.flatMap((era) =>

@@ -30,9 +30,12 @@
 import type * as Protocol from '@midnightntwrk/midnight-js-protocol';
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js-protocol';
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
+import { LedgerParameters, ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
-import type { AnyProvableCircuitId } from '@midnightntwrk/midnight-js-types';
+import { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { Intent, Transaction } from '@midnightntwrk/midnight-js-protocol/v10';
+import { type AnyProvableCircuitId, LedgerTransaction } from '@midnightntwrk/midnight-js-types';
 import { CONTRACTS_ERROR_CODES, hasErrorCode } from '@midnightntwrk/midnight-js-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,21 +43,25 @@ import { EraMismatchError, NetworkVersionReadFailedError } from '../errors';
 import { resolveArtifactEra } from '../internal/era';
 import {
   assertScopeAdmitsLedger8Call,
+  CacheStates,
   scopedTransaction,
   ScopeEra,
+  scopeStateCacheOf,
   TransactionContextImpl,
   TypeId
 } from '../internal/transaction';
 import { submitCallTx } from '../submit-call-tx';
-import { submitLedger9Payload } from '../submit-tx';
-import { withContractScopedTransaction, withLedger9ContractScopedTransaction } from '../transaction';
+import { submitLedger9Payload, submitLedger10Payload } from '../submit-tx';
+import { withContractScopedTransaction, withLedger8ContractScopedTransaction, withLedger9ContractScopedTransaction } from '../transaction';
 import { createLedger9UnprovenCallTx,type Ledger9CallTxOptions } from '../unproven-call-tx';
 import {
   createMockCompiledContract,
   createMockContractAddress,
   createMockFinalizedTxData,
+  createMockLedger10FinalizedTxData,
   createMockProviders,
-  createMockUnprovenCallTxData
+  createMockUnprovenCallTxData,
+  publicStatesReadStub
 } from './test-mocks';
 
 vi.mock('../unproven-call-tx');
@@ -318,6 +325,50 @@ describe('per-scope era resolution', () => {
       expect(body).toHaveBeenCalledTimes(1);
       expect(error).toBeInstanceOf(InvalidArgumentError);
       expect(error).toHaveProperty('message', 'No calls were submitted.');
+    });
+
+    it('refuses a ledger 8 scope before entering its body and points to the routing scope', async () => {
+      onLedger10Head();
+      const body = vi.fn(async () => undefined);
+
+      await expect(withLedger8ContractScopedTransaction(providers, body)).rejects.toMatchObject({
+        reason: 'scope-era-mismatch',
+        message: expect.stringContaining('withContractScopedTransaction')
+      });
+      expect(body).not.toHaveBeenCalled();
+    });
+
+    it('merges two ledger 9 calls, reads their running state and submits one ledger 10 transaction', async () => {
+      onLedger10Head();
+      const read = publicStatesReadStub('v10', LEDGER10_PROTOCOL_VERSION);
+      const states = {
+        contractState: new ContractState(),
+        ledgerParameters: LedgerParameters.initialParameters(),
+        zswapChainState: new ZswapChainState()
+      };
+      const call = createMockUnprovenCallTxData();
+      const tx = Transaction.fromParts('undeployed', undefined, undefined, Intent.new(new Date(Date.now() + 600_000)));
+      const unprovenTx = LedgerTransaction.seal('v10', 'Unproven', tx);
+      vi.mocked(createLedger9UnprovenCallTx).mockResolvedValue({ ...call, private: { ...call.private, unprovenTx } });
+      vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+
+      const result = await withContractScopedTransaction(providers, async (ctx) => {
+        scopeStateCacheOf(ctx)![CacheStates](
+          states, { era: 'v10', ledgerParametersBytes: read.ledgerParameters.serialize() }, read, { contractAddress }, 'block'
+        );
+        await submitCallTx(providers, callOptions(), ctx);
+        expect(ctx.getCurrentStates()?.contractState.era).toBe('v9');
+        await submitCallTx(providers, callOptions(), ctx);
+        expect(ctx.getCurrentStates()?.contractState.serialize()).toEqual(states.contractState.serialize());
+        expect(ctx.getCurrentStates()?.ledgerParameters.era).toBe('v10');
+      });
+
+      expect(result).toMatchObject({ era: 'v9', public: { era: 'v10' } });
+      expect(submitLedger9Payload).not.toHaveBeenCalled();
+      expect(submitLedger10Payload).toHaveBeenCalledTimes(1);
+      const submitted = vi.mocked(submitLedger10Payload).mock.calls[0]![1].unprovenTx;
+      expect(submitted.era).toBe('v10');
+      expect(submitted.deserialize({ v10: Transaction }).intents?.size).toBe(2);
     });
 
     it('acquires the ledger 10 era for the scope, not ledger 9', async () => {

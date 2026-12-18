@@ -4,7 +4,7 @@ title: ModuleGraphAndLazyLoading
 
 # The module graph and lazy loading
 
-`@midnightntwrk/midnight-js-protocol` co-installs two ledger runtimes and a
+`@midnightntwrk/midnight-js-protocol` co-installs three ledger runtimes and a
 ledger 8 toolchain, each carrying its own WASM artifact. Which of
 them a consumer actually pays for is decided by the shape of the module graph:
 which modules are build entries, which direction the imports run, and which
@@ -46,12 +46,15 @@ takes or returns, and could reach the constant only as a hand-written literal.
 The constant is a plain string in a module that imports nothing at run time, so
 the re-export adds nothing to the eager graph; `dist-laziness.test.ts` holds it.
 
-`./prove`, `./transaction`, `./errors` and `./version` are leaf subpaths and are
-deliberately not on the root barrel: the root links far more, and a consumer that
-needs one of them should not link the rest. `./prove` keeps the ledger 8 runtime
-behind the dynamic import in `loadLedger8Protocol`, so importing it does not load
-the v8 WASM. `dist-laziness.test.ts` checks that `./transaction` does not link the ledger 8
-runtime statically (it does link ledger 9); `./prove` has no such check.
+The package root and `./transaction` link ledger 10 eagerly. Both reach
+ledger 8 and ledger 9 through `loadLedger8Protocol` and `loadLedger9Protocol`.
+The latter uses the relative import `../../v9.js` in `lib/v9/load.ts`.
+`dist-laziness.test.ts` walks the built chunks and imports each entry in a
+fresh Node process. It rejects transitive imports of either older ledger
+and its on-chain runtime, including those through external packages.
+
+`./prove` also loads ledger 8 on demand. The `./errors` and `./version`
+subpaths do not load any ledger runtime.
 
 ## Where `LEDGER_ERAS` lives, and the cycle it avoids
 
@@ -90,11 +93,9 @@ ledger 8 dependencies:
   side effect of importing the package root. Evaluating `lib/v8/engine.ts` is
   what pulls them in, and that happens only on that import.
 
-A consumer that only executes circuits and binds them onto v9 therefore never
-instantiates the v8 ledger WASM at all: `createLedger8Engine` deliberately
-does not acquire the v8 ledger module, so such a consumer never hard-depends
-on ledger-v8 resolving either. The reason that surface does not need it is
-recorded in [EraBoundary](./era-boundary.md).
+The engine executes through Compact JS's ledger 8 bindings, which load
+ledger 8 themselves. Loading the engine leaves ledger 9 unloaded. Only
+`wrapKeepStateCall` needs it to construct a ledger 9 prototype.
 
 ## The only sanctioned runtime access
 
@@ -133,15 +134,12 @@ Each property above is pinned by a named suite rather than by convention:
   imports and re-exports, and resolves each relative specifier against the
   file naming it, so the `./v8/engine` build entry is never confused with the
   `lib/v8/engine.ts` sibling that shares its name.
-- `dist-laziness.test.ts` — the index bundle must never link the v8 entry
-  statically, and must never link the `./v8/engine` subpath,
-  `@midnight-ntwrk/onchain-runtime-v3`, or the `compact-runtime-ledger8` glue
-  alias statically either. It inspects the built rollup output, so it is the
-  suite that proves erasure and chunking rather than assuming them, and the
-  eager closure it scans is the set of modules a consumer pays for on
-  `import`.
-- `v8-load-engine-laziness.test.ts` — constructing the engine, and calling any
-  of its methods, never acquires the v8 ledger module.
+- `dist-laziness.test.ts` checks the built root and transaction entry points.
+  It inspects their static dependencies and tests their transitive imports.
+  It also checks that loading the ledger 8 engine leaves ledger 9 unloaded.
+- `v8-load-engine-laziness.test.ts` checks that execution never invokes the
+  framework's ledger 8 loader and that wrapping is the only method that
+  needs ledger 9.
 
 ## Vendor types are imported with `import type`
 

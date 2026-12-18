@@ -46,6 +46,21 @@ describe('createLedger8Engine — v8 ledger module acquisition', () => {
 
   afterEach(() => {
     vi.doUnmock('../lib/v8/load');
+    vi.doUnmock('../lib/v9/load');
+  });
+
+  it('only needs ledger 9 when wrapping a call for it and preserves its load error', async () => {
+    const { Ledger9RuntimeMissingError } = await import('../errors');
+    const failure = new Ledger9RuntimeMissingError(new Error('v9 unavailable'));
+    const loadLedger9Protocol = vi.fn().mockRejectedValue(failure);
+    vi.doMock('../lib/v9/load', () => ({ loadLedger9Protocol }));
+    const { loadLedger8Engine } = await import('../lib/v8/load-engine');
+
+    const engine = await loadLedger8Engine();
+
+    expect(loadLedger9Protocol).not.toHaveBeenCalled();
+    await expect(engine.wrapKeepStateCall({} as never)).rejects.toBe(failure);
+    expect(loadLedger9Protocol).toHaveBeenCalledTimes(1);
   });
 
   it('never acquires the v8 ledger module through this package\'s own loader', async () => {
@@ -73,7 +88,7 @@ describe('createLedger8Engine — v8 ledger module acquisition', () => {
       // there, which is past the point any lazy `await loadLedger8Protocol()` would sit.
       // Cast because the refusal IS the shape being wrong; a well-formed call would need
       // chain fixtures this gate has no use for (v8-load-engine.test.ts drives that path).
-      engine.wrapKeepStateCall({
+      await engine.wrapKeepStateCall({
         transcript: { circuitId: 'increment', privateTranscriptOutputs: [], publicTranscript: [] },
         contractAddress: '00'.repeat(32),
         ledgerParametersBytes: 'initial'

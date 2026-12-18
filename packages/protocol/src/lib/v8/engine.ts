@@ -92,11 +92,12 @@ export interface Ledger8Engine {
    * Wraps a ledger 8 transcript into a v9 call prototype against the migrated
    * v9 contract state, which must already register the circuit's operation.
    *
+   * @throws Ledger9RuntimeMissingError If the ledger 9 runtime cannot be loaded.
    * @throws ComposeFailedError At stage `'wrap-call'` when the state registers
    *   no operation for the circuit, or `'call-verifier-key'` when that
    *   operation has no verifier key.
    */
-  wrapKeepStateCall(options: WrapKeepStateCallOptions): ContractCallPrototype;
+  wrapKeepStateCall(options: WrapKeepStateCallOptions): Promise<ContractCallPrototype>;
   /**
    * Composes an UNPROVEN v8 transaction carrying one maintenance update
    * (insert a verifier key, remove one, or replace the authority). Does not
@@ -123,16 +124,9 @@ export interface Ledger8Engine {
  * @see {@link EraBoundary}
  * @see {@link ModuleGraphAndLazyLoading}
  */
-export const createLedger8Engine = async (): Promise<Ledger8Engine> => {
-  // Acquired up front so `wrapKeepStateCall` stays SYNCHRONOUS, exactly as ledger 8's own module is
-  // acquired for the era facade (see EraBoundary). A keep-state call needs both eras by definition,
-  // so loading ledger 9 here costs an engine user nothing it was not going to pay for.
-  const v9 = await loadLedger9Protocol();
-
-  return {
-    executeCircuit: runLedger8Circuit,
-    executeConstructor: runLedger8Constructor,
-    composeMaintenanceTx: composeLedger8MaintenanceTx,
-    wrapKeepStateCall: (options) => wrapKeepStateCall(options, v9)
-  };
-};
+export const createLedger8Engine = async (): Promise<Ledger8Engine> => ({
+  executeCircuit: runLedger8Circuit,
+  executeConstructor: runLedger8Constructor,
+  composeMaintenanceTx: composeLedger8MaintenanceTx,
+  wrapKeepStateCall: async (options) => wrapKeepStateCall(options, await loadLedger9Protocol())
+});

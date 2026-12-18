@@ -55,10 +55,12 @@ vi.mock('../governance/tx-interfaces', () => ({
 
 // The framework decodes the read with its own runtime; the mock contract state stands in for the result.
 const deserializeLedger9CompactContractState = vi.hoisted(() => vi.fn());
+const deserializeLedger10CompactContractState = vi.hoisted(() => vi.fn());
 
 vi.mock('@midnightntwrk/midnight-js-utils', async (importOriginal) => ({
   ...(await importOriginal<typeof MidnightJsUtils>()),
-  deserializeLedger9CompactContractState
+  deserializeLedger9CompactContractState,
+  deserializeLedger10CompactContractState
 }));
 
 vi.mock('@midnightntwrk/midnight-js-types', async (importOriginal) => {
@@ -126,6 +128,23 @@ describe('findDeployedContract', () => {
     verifierKeys = createMockVerifierKeys();
 
     setupCommonMocks();
+  });
+
+  it('finds a ledger 9 deploy when the indexer serves both states as ledger 10', async () => {
+    const deploy = contractStateReadStub('v10', 3_000_000);
+    const current = contractStateAndParametersReadStub('v10', 3_000_000);
+    vi.mocked(providers.publicDataProvider.queryDeployContractState).mockResolvedValue(deploy);
+    vi.mocked(providers.publicDataProvider.queryContractState).mockResolvedValue(current);
+    deserializeLedger10CompactContractState.mockReturnValue(contractState);
+
+    const found = await findDeployedContract(providers, { compiledContract, contractAddress });
+
+    expect(found.era).toBe('v9');
+    expect(found.deployTxData.public.era).toBe('v9');
+    expect(found.deployTxData.public.initialContractState.era).toBe('v10');
+    expect(found.deployTxData.public.initialContractState.serialize()).toEqual(deploy.contractState.serialize());
+    expect(deserializeLedger10CompactContractState).toHaveBeenCalledWith(current.contractState.serialize(), expect.anything());
+    expectCommonProviderCalls();
   });
 
   describe('a deploy record with no readable era tag', () => {

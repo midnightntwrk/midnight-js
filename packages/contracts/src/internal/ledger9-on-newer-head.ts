@@ -24,15 +24,19 @@ import { InvariantViolationError } from '@midnightntwrk/midnight-js-protocol/err
 import type { ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { ContractExecutable } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import type { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { Transaction } from '@midnightntwrk/midnight-js-protocol/v10';
 import { LedgerTransaction, type MidnightConfig } from '@midnightntwrk/midnight-js-types';
-import { assertDefined, deserializeLedger10ZswapChainState, intentTtl } from '@midnightntwrk/midnight-js-utils';
+import {
+  assertDefined,
+  deserializeLedger10Parameters,
+  deserializeLedger10ZswapChainState,
+  intentTtl
+} from '@midnightntwrk/midnight-js-utils';
 import { Option } from 'effect';
 
 import type { Ledger9ComposeTarget } from './era';
-import {
-  type EncryptionPublicKeyResolver,
-  zswapCallsToSegmentedOffer
-} from './utils/zswap10-utils';
+import { assertCallTxWellFormed, buildCheckedCallOffers } from './utils/ledger10-utils';
+import type { EncryptionPublicKeyResolver } from './utils/zswap10-utils';
 
 type Ledger9ContractCall = ContractExecutable.ContractExecutable.ContractCall;
 
@@ -143,7 +147,7 @@ export const composeLedger9CallOntoNewerHead = async (
     ttl: intentTtl(config),
     zswapOffer: (partitions) => {
       offered = true;
-      const offers = zswapCallsToSegmentedOffer(
+      const offers = buildCheckedCallOffers(
         calls.map((call, index) => {
           const partitionedTranscript = partitions[index];
           assertDefined(
@@ -180,5 +184,11 @@ export const composeLedger9CallOntoNewerHead = async (
     );
   }
 
-  return LedgerTransaction.fromBytes(composeTarget.era, 'Unproven', composed.txBytes);
+  const handle = LedgerTransaction.fromBytes(composeTarget.era, 'Unproven', composed.txBytes);
+  assertCallTxWellFormed(
+    handle.deserialize({ v10: Transaction }),
+    config.networkId,
+    deserializeLedger10Parameters(composeTarget.ledgerParametersBytes, { caller: CALLER })
+  );
+  return handle;
 };
