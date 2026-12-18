@@ -373,13 +373,10 @@ export async function deployContract<C extends Contract.Any>(
  * @throws Ledger8UnconfirmedError With operation `'deploy'` if what the chain did with a submitted
  *         ledger 8 deployment cannot be confirmed (the record is unreadable, or from an era the head
  *         it composed on cannot have recorded). Carries the signing key; the failure is on `cause`.
- * @throws Ledger9UnconfirmedError With operation `'deploy'` if a submitted post-fork deployment cannot
- *         be confirmed (the `submitTx` call failed, or the record could not be read). Carries the signing key
- *         and the constructor's private state; nothing is stored. Raised by the ledger 9 AND the ledger 10
- *         pipelines — its `Ledger9` name predates ledger 10; `era` on the result says which ran.
- * @throws Ledger9NotStoredError With operation `'deploy'` if a confirmed post-fork deployment could not
- *         be stored locally. Carries the signing key and the private state. Raised by both post-fork
- *         pipelines, as above.
+ * @throws {Ledger9UnconfirmedError | Ledger10UnconfirmedError} When a submitted deployment cannot be
+ *         confirmed. The error carries the signing key and constructor's private state. Nothing was stored.
+ * @throws {Ledger9NotStoredError | Ledger10NotStoredError} When a confirmed deployment could not be
+ *         stored locally. The error carries the signing key and private state.
  * @throws IncompleteDeployContractPrivateStateConfig If `privateStateId` is present without
  *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
  *         Both eras, before any provider is touched.

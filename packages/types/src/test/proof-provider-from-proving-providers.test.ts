@@ -494,6 +494,23 @@ describe('createProofProviderFromProvingProviders', () => {
       );
     });
 
+    it('rejects a ledger 9 cost model in the ledger 10 slot at construction', () => {
+      const act = () =>
+        createProofProviderFromProvingProviders({
+          v8: undefined,
+          v9: undefined,
+          v10: inertLedger10ProvingProvider,
+          costModels: { v10: ledger.CostModel.initialCostModel() }
+        });
+
+      expect(act).toThrow(
+        expect.objectContaining({
+          code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+          message: expect.stringContaining('@midnightntwrk/midnight-js-protocol/v10')
+        })
+      );
+    });
+
     it('refuses a costModels that is not an object at all', () => {
       const act = () =>
         createProofProviderFromProvingProviders({

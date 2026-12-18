@@ -15,6 +15,8 @@
 
 import { COMMON_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { CostModel, Transaction } from '@midnightntwrk/midnight-js-protocol/v9';
+import { CostModel as RuntimeCostModel } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { CostModel as Ledger10CostModel } from '@midnightntwrk/midnight-js-protocol/v10';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { InvalidTransactionHandleError, PROVIDER_ERROR_CODES, ProviderEraUnsupportedError } from '../errors';
@@ -49,6 +51,36 @@ describe('createLedger9ProofProvider', () => {
     expect([result.era, result.stage]).toEqual(['v9', 'Unbound']);
     const proven = await prove.mock.results[0].value;
     expect(result.serialize()).toEqual(proven.serialize());
+  });
+
+  it.each([
+    ['null', null],
+    ['missing check', { prove: vi.fn() }],
+    ['non-callable prove', { check: vi.fn(), prove: true }]
+  ])('rejects a proving provider with %s at construction', (_label, provider) => {
+    // @ts-expect-error Invalid JavaScript input must fail before a proof is requested.
+    expect(() => createLedger9ProofProvider(provider)).toThrow(
+      expect.objectContaining({ code: PROVIDER_ERROR_CODES.UNUSABLE_ERA_ENTRY, era: 'v9', expected: 'proving-provider' })
+    );
+  });
+
+  it.each([null, 'initial'])('rejects %s as a cost model at construction', (costModel) => {
+    // @ts-expect-error Invalid JavaScript input must fail before a proof is requested.
+    expect(() => createLedger9ProofProvider(inertProvingProvider, costModel)).toThrow(
+      expect.objectContaining({ code: COMMON_ERROR_CODES.INVALID_ARGUMENT, message: expect.stringContaining('costModels.v9') })
+    );
+  });
+
+  it.each([
+    ['the Compact runtime', RuntimeCostModel.initialCostModel()],
+    ['ledger 10', Ledger10CostModel.initialCostModel()]
+  ])('rejects a cost model from %s before proving', (_source, costModel) => {
+    expect(() => createLedger9ProofProvider(inertProvingProvider, costModel)).toThrow(
+      expect.objectContaining({
+        code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+        message: expect.stringContaining('@midnightntwrk/midnight-js-protocol/v9')
+      })
+    );
   });
 
   it('declares exactly v9', () => {

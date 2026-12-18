@@ -59,6 +59,8 @@ const RUNTIME_EXPORTS: readonly string[] = [
   'Ledger8UnconfirmedError',
   'Ledger9NotStoredError',
   'Ledger9UnconfirmedError',
+  'Ledger10NotStoredError',
+  'Ledger10UnconfirmedError',
   'LedgerParametersUnservedError',
   'NetworkVersionReadFailedError',
   'NetworkVersionStateMismatchError',
