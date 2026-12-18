@@ -28,8 +28,11 @@ const words = (name) =>
 const RULES = [
   ['says "seam"', (name) => /seam/i.test(name)],
   ['says "arm"', (name) => words(name).some((word) => word === 'arm' || word === 'arms')],
-  ['spells the era V8 / V9 instead of Ledger8 / Ledger9', (name) => /V[89](?![0-9])|v[89](?=[A-Z_]|$)/.test(name)],
-  ['ends a type or class name with the era', (name) => /^[A-Z].*[a-z]Ledger[89]$/.test(name)]
+  // `\d+` rather than a class over the eras that existed when these were
+  // written: `[89]` could not match a two-digit era, so every ledger 10 name
+  // slipped both rules silently. Same fix, and same reason, as LEDGER_PREFIX below.
+  ['spells the era VN instead of LedgerN', (name) => /V\d+(?![0-9])|v\d+(?=[A-Z_]|$)/.test(name)],
+  ['ends a type or class name with the era', (name) => /^[A-Z].*[a-z]Ledger\d+$/.test(name)]
 ];
 
 const sourceOf = (packageRoot, subpath, types) => {

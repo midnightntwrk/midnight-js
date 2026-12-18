@@ -15,7 +15,7 @@ TypeScript application development framework for the Midnight blockchain. Simila
 yarn add @midnightntwrk/midnight-js
 ```
 
-The barrel package covers contracts, types, utilities and the protocol re-exports, through the subpaths `@midnightntwrk/midnight-js/contracts`, `/types`, `/utils` and `/protocol/v9`. Providers are separate packages. Add the ones you use, for example those in the Quick Start below:
+The barrel package covers contracts, types, utilities and the protocol re-exports, through the subpaths `@midnightntwrk/midnight-js/contracts`, `/types`, `/utils`, `/protocol/v9` and `/protocol/v10`. Providers are separate packages. Add the ones you use, for example those in the Quick Start below:
 
 ```bash
 yarn add @midnightntwrk/midnight-js-level-private-state-provider \

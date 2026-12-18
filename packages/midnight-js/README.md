@@ -29,11 +29,16 @@ const deployed = await contracts.deployContract(providers, {
 | `types`      | `@midnightntwrk/midnight-js-types`      | Shared types, interfaces, and provider contracts|
 | `utils`      | `@midnightntwrk/midnight-js-utils`      | Hex encoding, address validation, and utilities |
 | `ledger9Protocol` | `@midnightntwrk/midnight-js-protocol/v9/compact-js` (part) | Ledger 9 `CompiledContract`, `ContractExecutable` and the `Contract` type |
+| `ledger10Protocol` | `@midnightntwrk/midnight-js-protocol/v10/compact-js` (part) | Ledger 10 `CompiledContract`, `ContractExecutable` and the `Contract` type |
+
+The two protocol namespaces carry the same names. Pick the one that matches the
+Compact toolchain the contract was compiled with: an executable from the wrong
+namespace is bound to the wrong on-chain runtime.
 
 ## Ledger Era Vocabulary
 
-The network runs one of two ledger eras, `v8` or `v9`. The names for saying
-which era produced a payload or a record are re-exported from the barrel
+The network runs one of three ledger eras, `v8`, `v9` or `v10`. The names for
+saying which era produced a payload or a record are re-exported from the barrel
 directly, alongside the namespaces above:
 
 ```typescript
@@ -142,14 +147,14 @@ Each module is also available as a sub-path import for tree-shaking:
 import { deployContract, findDeployedContract } from '@midnightntwrk/midnight-js/contracts';
 import { type ProofProvider, type WalletProvider } from '@midnightntwrk/midnight-js/types';
 import { toHex, fromHex } from '@midnightntwrk/midnight-js/utils';
-import { CompiledContract } from '@midnightntwrk/midnight-js/protocol/v9';
+import { CompiledContract } from '@midnightntwrk/midnight-js/protocol/v10';
 ```
 
 ## Exports
 
 ```typescript
 // Namespace imports (all modules)
-import { contracts, ledger9Protocol, types, utils } from '@midnightntwrk/midnight-js';
+import { contracts, ledger9Protocol, ledger10Protocol, types, utils } from '@midnightntwrk/midnight-js';
 
 // Ledger era vocabulary (named, not namespaced)
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js';
@@ -159,6 +164,7 @@ import { ... } from '@midnightntwrk/midnight-js/contracts';
 import { ... } from '@midnightntwrk/midnight-js/types';
 import { ... } from '@midnightntwrk/midnight-js/utils';
 import { ... } from '@midnightntwrk/midnight-js/protocol/v9';
+import { ... } from '@midnightntwrk/midnight-js/protocol/v10';
 ```
 
 ## Resources

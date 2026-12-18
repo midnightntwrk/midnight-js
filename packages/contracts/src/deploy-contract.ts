@@ -360,20 +360,26 @@ export async function deployContract<C extends Contract.Any>(
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`), before
  *         anything is built. Only the ZK config provider is asked; any other failure of it propagates unchanged.
- * @throws EraMismatchError With reason `'ledger8-deploy-on-ledger9-network'` for a ledger 8 artifact
- *         after the fork, before the constructor runs or any verifier key is fetched.
- * @throws EraMismatchError With reason `'ledger9-artifact-on-ledger8-network'` for a ledger 9 artifact
- *         before the fork, after one network version read and before the constructor runs.
+ * @throws EraMismatchError With reason `'ledger8-deploy-on-ledger9-network'`,
+ *         `'ledger8-deploy-on-ledger10-network'` or `'ledger9-deploy-on-ledger10-network'` for an
+ *         artifact of an era older than the head: a deploy has no earlier history to preserve, so
+ *         only a current-era artifact may deploy. Raised before the constructor runs or any verifier
+ *         key is fetched. The reason names the PAIR, and `detail` carries both eras.
+ * @throws EraMismatchError With reason `'ledger9-artifact-on-ledger8-network'`,
+ *         `'ledger10-artifact-on-ledger8-network'` or `'ledger10-artifact-on-ledger9-network'` for an
+ *         artifact newer than the head, after one network version read and before the constructor runs.
  * @throws Ledger8SigningKeyError With reason `'unusable'` if a ledger 8 deploy is given a `signingKey`
  *         that is not a `schnorr` key of 64 hex characters, before anything is composed.
  * @throws Ledger8UnconfirmedError With operation `'deploy'` if what the chain did with a submitted
  *         ledger 8 deployment cannot be confirmed (the record is unreadable, or from an era the head
  *         it composed on cannot have recorded). Carries the signing key; the failure is on `cause`.
- * @throws Ledger9UnconfirmedError With operation `'deploy'` if a submitted ledger 9 deployment cannot
+ * @throws Ledger9UnconfirmedError With operation `'deploy'` if a submitted post-fork deployment cannot
  *         be confirmed (the `submitTx` call failed, or the record could not be read). Carries the signing key
- *         and the constructor's private state; nothing is stored.
- * @throws Ledger9NotStoredError With operation `'deploy'` if a confirmed ledger 9 deployment could not
- *         be stored locally. Carries the signing key and the private state.
+ *         and the constructor's private state; nothing is stored. Raised by the ledger 9 AND the ledger 10
+ *         pipelines — its `Ledger9` name predates ledger 10; `era` on the result says which ran.
+ * @throws Ledger9NotStoredError With operation `'deploy'` if a confirmed post-fork deployment could not
+ *         be stored locally. Carries the signing key and the private state. Raised by both post-fork
+ *         pipelines, as above.
  * @throws IncompleteDeployContractPrivateStateConfig If `privateStateId` is present without
  *         `initialPrivateState`, or `initialPrivateState` holds a value without `privateStateId`.
  *         Both eras, before any provider is touched.

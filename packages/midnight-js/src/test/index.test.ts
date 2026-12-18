@@ -33,6 +33,7 @@ import type {
 } from '../index';
 import * as midnightJs from '../index';
 import * as ledger9Protocol from '../protocol/v9';
+import * as ledger10Protocol from '../protocol/v10';
 import * as types from '../types';
 import * as utils from '../utils';
 
@@ -69,6 +70,7 @@ const EXPECTED_BARREL_EXPORTS = [
   'UnknownProtocolVersionError',
   'contracts',
   'latestNetworkLedgerVersion',
+  'ledger10Protocol',
   'ledger9Protocol',
   'types',
   'utils',
@@ -317,11 +319,46 @@ describe('sub-path exports', () => {
     expect(Object.keys(ledger9Protocol).sort()).toEqual(['CompiledContract', 'ContractExecutable']);
   });
 
+  it('should export the protocol/v10 sub-path with same members as the ledger10Protocol namespace', () => {
+    expect(ledger10Protocol).toBeDefined();
+    const namespaceKeys = Object.keys(midnightJs.ledger10Protocol).sort();
+    const subpathKeys = Object.keys(ledger10Protocol).sort();
+    expect(subpathKeys).toEqual(namespaceKeys);
+  });
+
+  it('should carry only the protocol/v10 names that exist at runtime', () => {
+    expect(Object.keys(ledger10Protocol).sort()).toEqual(['CompiledContract', 'ContractExecutable']);
+  });
+
+  // The two eras' sub-paths carry the same NAMES, so only object identity says
+  // which era each one is bound to. `ContractExecutable` is the era-bound half:
+  // `/v10/compact-js` resolves to compact-js's era-pinned `/v10` entry while
+  // `/v9` stays on the default entry, which compact-js still binds to ledger 9.
+  // Pointing the v10 sub-path back at the default entry would compile, pass
+  // every other test here, and silently hand a consumer a ledger 9 executable.
+  //
+  // `CompiledContract` is the era-FREE half and is the same object by design --
+  // asserted so, so that a future compact-js splitting it per era is a failure
+  // here rather than a surprise at a consumer.
+  it('binds the two protocol sub-paths to different eras', () => {
+    expect(Object.keys(ledger10Protocol).sort()).toEqual(Object.keys(ledger9Protocol).sort());
+    expect(ledger10Protocol.ContractExecutable).not.toBe(ledger9Protocol.ContractExecutable);
+    expect(ledger10Protocol.CompiledContract).toBe(ledger9Protocol.CompiledContract);
+  });
+
   it('publishes exactly the documented sub-paths', () => {
     const subpaths = Object.keys(
       (JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as { exports: Record<string, unknown> }).exports
     );
 
-    expect(subpaths.sort()).toEqual(['.', './contracts', './package.json', './protocol/v9', './types', './utils']);
+    expect(subpaths.sort()).toEqual([
+      '.',
+      './contracts',
+      './package.json',
+      './protocol/v10',
+      './protocol/v9',
+      './types',
+      './utils'
+    ]);
   });
 });

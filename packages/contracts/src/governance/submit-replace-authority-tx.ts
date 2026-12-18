@@ -155,7 +155,13 @@ const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
  *
  * @throws {TxFailedError} When the chain records the update with a non-success status; the update
  *         was not applied. Raised by both eras; `record.era` tells which. The error carries the new key as `signingKey`.
- * @throws {EraMismatchError} with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
+ * @throws {EraMismatchError} with reason `'ledger8-maintenance-on-ledger9-network'`,
+ *         `'ledger8-maintenance-on-ledger10-network'` or `'ledger9-maintenance-on-ledger10-network'`
+ *         When the artifact's era is older than the head: maintenance is composed by the artifact's
+ *         own era, so it must match the head. The reason names the PAIR, and `detail` carries both eras.
+ * @throws {EraMismatchError} with reason `'ledger9-artifact-on-ledger8-network'`,
+ *         `'ledger10-artifact-on-ledger8-network'` or `'ledger10-artifact-on-ledger9-network'` When
+ *         the artifact's era is newer than the head.
  * @throws {Ledger8SigningKeyError} with reason `'unusable'` When the ledger 8 overload is given a new key that era
  *         cannot sign with. Raised before anything is composed.
  * @throws {Ledger8SigningKeyError} with reason `'unavailable'` When the ledger 8 overload finds no usable current key.
@@ -165,10 +171,12 @@ const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
  *         store then refused the new key. It carries the key.
  * @throws {Ledger8UnconfirmedError} with operation `'replace-authority'` When a ledger 8 replacement was submitted but
  *         whether it landed could not be confirmed. It carries the new key, which was not stored.
- * @throws {Ledger9UnconfirmedError} with operation `'replace-authority'` When a ledger 9 replacement was submitted
+ * @throws {Ledger9UnconfirmedError} with operation `'replace-authority'` When a post-fork replacement was submitted
  *         but whether it landed could not be confirmed. It carries the new key, which was not stored.
- * @throws {Ledger9NotStoredError} with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
- *         the store then refused the new key. It carries the key.
+ *         Raised by the ledger 9 AND the ledger 10 pipelines — its `Ledger9` name predates ledger 10;
+ *         `era` on the result says which ran.
+ * @throws {Ledger9NotStoredError} with operation `'replace-authority'` When a post-fork replacement was confirmed and
+ *         the store then refused the new key. It carries the key. Raised by both post-fork pipelines, as above.
  *
  * TODO: support replacing the authority without keeping the key, and adding authorities.
  */

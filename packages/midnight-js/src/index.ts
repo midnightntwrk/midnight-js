@@ -18,6 +18,7 @@
  */
 
 export * as ledger9Protocol from './protocol/v9';
+export * as ledger10Protocol from './protocol/v10';
 export * as contracts from '@midnightntwrk/midnight-js-contracts';
 export * as types from '@midnightntwrk/midnight-js-types';
 export * as utils from '@midnightntwrk/midnight-js-utils';
