@@ -295,7 +295,7 @@ describe('Contracts API', () => {
       contractAddress: deployTxData.public.contractAddress,
       circuitId: 'noop'
     } as const;
-    const callTxData = await submitCallTx(reducedProviders, callTxOptions);
+    const callTxData = atLedger9(await submitCallTx(reducedProviders, callTxOptions));
     await expectSuccessfulCallTx(providers, callTxData, callTxOptions);
 
     // If there is a private state ID, we should not be able to leave out the private state provider

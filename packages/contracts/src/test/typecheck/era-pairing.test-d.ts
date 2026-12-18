@@ -85,8 +85,12 @@ describe('one row must rule every head era', () => {
   it('refuses a ruling outside the closed verdict set', () => {
     // Without this the table would type-check with a verdict `assertEraCompatible` never reads,
     // which is a cell that silently falls through to its unreachable closing case.
+    //
+    // EVERY head era is spelled, deliberately: with `v10` missing, the missing KEY is what satisfied
+    // the `@ts-expect-error`, and the assertion then held whether or not `'maybe'` was a verdict.
+    // The row above already covers a missing column, so this one must not repeat it.
     // @ts-expect-error - `'maybe'` is not an era pairing verdict
-    const unknownVerdict: EraRulings = { v8: 'run', v9: 'maybe' };
+    const unknownVerdict: EraRulings = { v8: 'run', v9: 'maybe', v10: 'run' };
     void unknownVerdict;
   });
 });

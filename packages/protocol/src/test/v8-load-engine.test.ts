@@ -103,7 +103,7 @@ describe('createLedger8Engine', () => {
     );
     contractState.setOperation('increment', op);
 
-    const prototype = engine.wrapKeepStateCall({
+    const prototype = await engine.wrapKeepStateCall({
       transcript: {
         circuitId: 'increment',
         result: [],
@@ -208,7 +208,7 @@ describe('createLedger8Engine', () => {
     );
     contractState.setOperation('increment', op);
 
-    const prototype = engine.wrapKeepStateCall({ transcript, contractAddress: address, contractState, ledgerParametersBytes: 'initial' });
+    const prototype = await engine.wrapKeepStateCall({ transcript, contractAddress: address, contractState, ledgerParametersBytes: 'initial' });
     const ttl = new Date(Date.now() + 3_600_000);
 
     expect(prototype).toBeInstanceOf(ContractCallPrototype);

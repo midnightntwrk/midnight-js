@@ -1,0 +1,209 @@
+# The ledger 9 -> ledger 10 fork-crossing e2e stack: a chain whose genesis carries the ledger-v9
+# runtime, running on the ledger-v10 node binary, with the node toolkit on hand to enact the fork
+# through governance.
+#
+# A SIBLING of `compose-fork.yml` rather than a mode of it. The two stacks differ in more than image
+# tags: indexer 4.5 renamed the image (`indexer-standalone` -> `midnight-indexer`), replaced
+# PostgreSQL and NATS with one SQLite process, changed every storage setting and gained a container
+# healthcheck. Compose cannot express "this service definition OR that one" behind a variable, and
+# folding both into one definition would put the v8 -> v9 lane -- which is green today -- at risk of
+# a change meant for this one. Everything the two stacks genuinely share is the SHAPE, which is why
+# this file reads as a near-copy; see `docs/architecture/fork-e2e-environment.md`.
+#
+# Every image tag has a default here and is overridable from the environment, so a workflow input
+# reaches compose without editing this file.
+services:
+  # One-shot. The OLD release writes the genesis, so the chain starts on the runtime the fork moves
+  # off -- ledger 9 here, where the v8 -> v9 stack starts on ledger 8.
+  chainspec:
+    image: 'midnightntwrk/midnight-node:${FORK_FROM_NODE_TAG:-2.1.101}'
+    container_name: chainspec_$TESTCONTAINERS_UID
+    user: '0:0'
+    entrypoint: ['/bin/bash', '-c']
+    command:
+      - 'test -s /chainspec/chainspec.json || /midnight-node build-spec > /chainspec/chainspec.json'
+    environment:
+      CFG_PRESET: 'dev'
+    volumes:
+      - chainspec:/chainspec
+    cap_drop:
+      - ALL
+    # `build-spec` writes through the image's own data path before emitting the spec on stdout, and
+    # cannot do it as root on an appuser-owned tree without these. The node needs the same three.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+
+  # One-shot. Lifts the new runtime blob out of the new node image into a volume the toolkit can read,
+  # in place of a `docker create` + `docker cp` on the host.
+  runtime-blob:
+    image: 'midnightntwrk/midnight-node:${NODE_TAG:-3.0.0-beta.1}'
+    container_name: runtime-blob_$TESTCONTAINERS_UID
+    user: '0:0'
+    entrypoint: ['/bin/bash', '-c']
+    command:
+      # `$$` escapes compose interpolation, so the shell sees `$`. The image ships one
+      # `/artifacts-<arch>` directory, named for the architecture of the image that was pulled.
+      - >
+        set -eu; wasm=midnight_node_runtime.compact.compressed.wasm; case "$$(uname -m)" in x86_64) arch=amd64 ;;
+        aarch64|arm64) arch=arm64 ;; *) echo "unsupported architecture $$(uname -m)" >&2; exit 1 ;; esac; test -s
+        "/runtime/$$wasm" || cp "/artifacts-$$arch/$$wasm" "/runtime/$$wasm"; chmod 644 "/runtime/$$wasm"; ls -l
+        "/runtime/$$wasm"
+    volumes:
+      - runtime:/runtime
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # New binary, old chain. `restart: "no"` on purpose: if the boundary breaks the node, the test
+  # should show that rather than paper over it with a restart.
+  node:
+    image: 'midnightntwrk/midnight-node:${NODE_TAG:-3.0.0-beta.1}'
+    container_name: node_$TESTCONTAINERS_UID
+    # NO `command:` here, deliberately. Indexer 4.5 sources blocks over the archive JSON-RPC methods
+    # and refuses to index without them, but the image's own wrapper already passes
+    # `--state-pruning archive --blocks-pruning archive` -- along with `--dev`, which is what makes
+    # the node an AUTHORITY. A `command:` replaces that whole argv rather than adding to it, so
+    # spelling the pruning flags out here costs the node its ability to author at all: it comes up
+    # `Role: FULL` and sits at block #0 forever, which reads as a fork-boundary failure and is not
+    # one. Verified against this image: `SHOW_CONFIG=true` prints the argv it builds.
+    depends_on:
+      chainspec:
+        condition: service_completed_successfully
+      runtime-blob:
+        condition: service_completed_successfully
+    restart: 'no'
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - '9944'
+    volumes:
+      - chainspec:/chainspec:ro
+      - node-data:/node
+    environment:
+      CFG_PRESET: 'dev'
+      CHAIN: '/chainspec/chainspec.json'
+      SHOW_CONFIG: 'false'
+      # The same beneficiary `compose.yml` sets. Without it the node authors
+      # blocks with no reward beneficiary, and a syncing wallet never sees the
+      # ledger events it expects.
+      SIDECHAIN_BLOCK_BENEFICIARY: '04bcf7ad3be7a5c790460be82a713af570f22e0f801f6659ab8e84a52be6969e'
+    # `/health` is not a truthful readiness signal for a new binary on an old chain: it answers
+    # before the node has authored anything. Asking for block #1 proves the chain is authoring.
+    #
+    # `retries` has to outlast `ForkTestEnvironment`'s 5-minute wait strategy, for the reason
+    # `compose-fork.yml` records: Docker marking the container `unhealthy` first makes
+    # testcontainers give up immediately instead of waiting out its own budget.
+    healthcheck:
+      test:
+        - 'CMD-SHELL'
+        - >
+          curl -fs -H 'Content-Type: application/json' -d
+          '{"id":1,"jsonrpc":"2.0","method":"chain_getBlockHash","params":[1]}' http://localhost:9944 | grep -q
+          '"result":"0x'
+      interval: 2s
+      timeout: 5s
+      retries: 200
+      start_period: 10s
+
+  # Indexer 4.5: ONE process on SQLite, under a new image name. None of the 4.4 stack's storage
+  # settings survive -- `APP__INFRA__STORAGE__PASSWORD`, `PUB_SUB__PASSWORD` and
+  # `LEDGER_STATE_STORAGE__PASSWORD` were PostgreSQL and NATS credentials, and both are gone.
+  indexer:
+    image: 'midnightntwrk/midnight-indexer:${INDEXER_TAG:-4.5.0-rc.0}'
+    container_name: indexer_$TESTCONTAINERS_UID
+    # The indexer's own shutdown grace is 60s; Docker's default 10s would kill it mid-drain.
+    stop_grace_period: '65s'
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - '8088'
+    volumes:
+      - indexer-data:/data
+    environment:
+      RUST_LOG: 'midnight_indexer=debug,chain_indexer=debug,indexer_api=debug,wallet_indexer=debug,spo_indexer=debug,indexer_common=debug,fastrace_opentelemetry=off,info'
+      # Plain `ws` is the only option on this network: the node serves no TLS and
+      # there is no terminator in front of it. Same for SPO_NODE__URL below, which
+      # dials the same node.
+      # nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
+      APP__INFRA__NODE__URL: 'ws://node:9944'
+      APP__APPLICATION__NETWORK_ID: 'undeployed'
+      # A fixed test constant, the same value `compose.yml` carries: the indexer
+      # requires the variable to be set, and the chain it protects is created and
+      # destroyed inside one test run.
+      # nosemgrep: generic.secrets.security.detected-generic-secret.detected-generic-secret
+      APP__INFRA__SECRET: '303132333435363738393031323334353637383930313233343536373839303132'
+      # nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
+      APP__INFRA__SPO_NODE__URL: 'ws://node:9944'
+      APP__INFRA__SPO_NODE__BLOCKFROST_ID: 'dummy-not-using-spo'
+    # Unlike the 4.4 stack, this image ships a readiness file, so the container can answer for
+    # itself. `ForkTestEnvironment` still probes `/ready` over the mapped port -- that proves the
+    # API is serving, which a liveness file does not.
+    healthcheck:
+      test: ['CMD-SHELL', 'cat /var/run/midnight-indexer/running']
+      start_interval: '2s'
+      start_period: '30s'
+      interval: '5s'
+      timeout: '2s'
+      retries: 2
+    depends_on:
+      node:
+        condition: service_healthy
+
+  proof-server:
+    image: 'midnightntwrk/proof-server:${PROOF_SERVER_TAG:-10.0.0-rc.1}'
+    container_name: proof-server_$TESTCONTAINERS_UID
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - '6300'
+    environment:
+      RUST_BACKTRACE: 'full'
+
+  # The proof server of the epoch before the boundary -- ledger 9 here, where the v8 -> v9 stack
+  # runs 8.1.3. It runs from the start, because ledger 9 operation happens before the fork is
+  # enacted. Why there are two rather than one dual-capable endpoint:
+  # `docs/architecture/fork-e2e-environment.md`.
+  proof-server-v9:
+    image: 'midnightntwrk/proof-server:${PROOF_SERVER_V9_TAG:-9.0.2}'
+    container_name: proof-server-v9_$TESTCONTAINERS_UID
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - '6300'
+    environment:
+      RUST_BACKTRACE: 'full'
+
+  # Never started by `up` -- `ForkTestEnvironment.enactFork()` drives it with
+  # `docker compose ... --profile tools run --rm toolkit runtime-upgrade ...`, which joins the
+  # project network so the node's `node:9944` address resolves. No `container_name`: `compose run`
+  # names its own.
+  toolkit:
+    profiles: ['tools']
+    image: 'midnightntwrk/midnight-node-toolkit:${TOOLKIT_TAG:-3.0.0-beta.1}'
+    volumes:
+      - runtime:/runtime:ro
+    environment:
+      RUST_BACKTRACE: '1'
+
+volumes:
+  chainspec:
+  runtime:
+  node-data:
+  indexer-data:

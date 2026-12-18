@@ -15,6 +15,7 @@
 
 
 import * as ocrt3 from '@midnight-ntwrk/onchain-runtime-v3';
+import * as ledgerV9 from '@midnightntwrk/ledger-v9';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -23,7 +24,16 @@ import {
   StateConversionFailedError,
   UnknownLedgerEraError
 } from '../errors';
-import { extractEncodedStateValue, extractLedger9EncodedStateValue } from '../lib/era/envelope';
+import {
+  extractEncodedStateValue,
+  extractLedger9EncodedStateValue,
+  type RetainedContractStates
+} from '../lib/era/envelope';
+
+// The retained eras' readers, injected rather than imported by the module under test: both eras'
+// WASM is lazily loaded in the build, and a test is free to import it directly.
+const RETAINED_STATES: RetainedContractStates = { v8: ocrt3.ContractState, v9: ledgerV9.ContractState };
+const LEDGER9_CONTRACT_STATE = ledgerV9.ContractState;
 import { structurallyEqual } from '../lib/v8/executable';
 import { readHexFixture } from './fixtures';
 
@@ -54,8 +64,8 @@ describe('reading a real migrated state', () => {
   // pin is the property that comparison exists to protect -- that both
   // envelopes carry the SAME primary state.
   it('reads a migrated post-fork envelope to the pre-migration v8 state', () => {
-    const ledger9Encoded = extractEncodedStateValue(readHexFixture('state-migrated-v9.hex'), 'v9', ocrt3.ContractState);
-    const ledger8Encoded = extractEncodedStateValue(readHexFixture('state-v8.hex'), 'v8', ocrt3.ContractState);
+    const ledger9Encoded = extractEncodedStateValue(readHexFixture('state-migrated-v9.hex'), 'v9', RETAINED_STATES);
+    const ledger8Encoded = extractEncodedStateValue(readHexFixture('state-v8.hex'), 'v8', RETAINED_STATES);
 
     expect(ledger9Encoded).toEqual(ledger8Encoded);
   });
@@ -73,7 +83,7 @@ describe('reading a real migrated state', () => {
     'decodes %s with the ledger 8 runtime and re-encodes it to the same bytes',
     (fixture) => {
       // Arrange. Extracted by the era that WROTE it, as the pipeline does.
-      const ledger9Encoded = extractEncodedStateValue(readHexFixture(fixture), 'v9', ocrt3.ContractState);
+      const ledger9Encoded = extractEncodedStateValue(readHexFixture(fixture), 'v9', RETAINED_STATES);
 
       // Act. Decoded by the ledger 8 runtime, which is the other codec.
       const decoded = ocrt3.StateValue.decode(ledger9Encoded);
@@ -84,8 +94,8 @@ describe('reading a real migrated state', () => {
   );
 
   it('reads the pre-fork tag-v6 envelope to the same state the post-fork envelope carries', () => {
-    const fromLedger8 = extractEncodedStateValue(readHexFixture('state-v8-v6-envelope.hex'), 'v8', ocrt3.ContractState);
-    const fromLedger9 = extractEncodedStateValue(readHexFixture('state-migrated-v9.hex'), 'v9', ocrt3.ContractState);
+    const fromLedger8 = extractEncodedStateValue(readHexFixture('state-v8-v6-envelope.hex'), 'v8', RETAINED_STATES);
+    const fromLedger9 = extractEncodedStateValue(readHexFixture('state-migrated-v9.hex'), 'v9', RETAINED_STATES);
 
     expect(fromLedger8).toEqual(fromLedger9);
   });
@@ -99,7 +109,7 @@ describe('the envelope reader refuses before it decodes', () => {
   it('refuses a ledger era it has no decoder for, naming the value it was given', () => {
     expect(() =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the caller this guards is an untyped JavaScript one
-      extractEncodedStateValue(readHexFixture('state-v8.hex'), 'v7' as any, ocrt3.ContractState)
+      extractEncodedStateValue(readHexFixture('state-v8.hex'), 'v7' as any, RETAINED_STATES)
     ).toThrow(UnknownLedgerEraError);
   });
 
@@ -110,7 +120,7 @@ describe('the envelope reader refuses before it decodes', () => {
 
     let caught: unknown;
     try {
-      extractEncodedStateValue(readHexFixture('state-v8.hex'), 'v8', withoutDeserialize);
+      extractEncodedStateValue(readHexFixture('state-v8.hex'), 'v8', { ...RETAINED_STATES, v8: withoutDeserialize });
     } catch (error) {
       caught = error;
     }
@@ -123,13 +133,13 @@ describe('the envelope reader refuses before it decodes', () => {
 describe('tampered goldens', () => {
   it('rejects an envelope whose bytes were corrupted', () => {
     expect(() =>
-      extractEncodedStateValue(readHexFixture('state-tampered-bytes.hex'), 'v9', ocrt3.ContractState)
+      extractEncodedStateValue(readHexFixture('state-tampered-bytes.hex'), 'v9', RETAINED_STATES)
     ).toThrowError(expect.objectContaining({ code: PROTOCOL_ERROR_CODES.STATE_CONVERSION_FAILED }));
   });
 
   it('never leaks a raw hex/byte dump when it rejects one', () => {
     try {
-      extractEncodedStateValue(readHexFixture('state-tampered-bytes.hex'), 'v9', ocrt3.ContractState);
+      extractEncodedStateValue(readHexFixture('state-tampered-bytes.hex'), 'v9', RETAINED_STATES);
       expect.unreachable('extraction of tampered bytes must throw');
     } catch (error) {
       expect(error).toBeInstanceOf(StateConversionFailedError);
@@ -144,7 +154,7 @@ describe('tampered goldens', () => {
     { fixture: 'state-tampered-keyset-v8to9.hex', version: 'v9' as const },
     { fixture: 'state-tampered-keyset-v9to8.hex', version: 'v8' as const }
   ])('rejects $fixture read as $version', ({ fixture, version }) => {
-    expect(() => extractEncodedStateValue(readHexFixture(fixture), version, ocrt3.ContractState)).toThrowError(
+    expect(() => extractEncodedStateValue(readHexFixture(fixture), version, RETAINED_STATES)).toThrowError(
       expect.objectContaining({ code: PROTOCOL_ERROR_CODES.STATE_CONVERSION_FAILED })
     );
   });
@@ -159,13 +169,13 @@ describe('extractLedger9EncodedStateValue', () => {
   it('reads a real migrated envelope to exactly what the dispatching entry produces', () => {
     const raw = readHexFixture('state-migrated-v9.hex');
 
-    expect(extractLedger9EncodedStateValue(raw)).toEqual(extractEncodedStateValue(raw, 'v9', ocrt3.ContractState));
+    expect(extractLedger9EncodedStateValue(raw, LEDGER9_CONTRACT_STATE)).toEqual(extractEncodedStateValue(raw, 'v9', RETAINED_STATES));
   });
 
   it('rejects a corrupted envelope with the same code and stage the dispatching entry reports', () => {
     let caught: unknown;
     try {
-      extractLedger9EncodedStateValue(readHexFixture('state-tampered-bytes.hex'));
+      extractLedger9EncodedStateValue(readHexFixture('state-tampered-bytes.hex'), LEDGER9_CONTRACT_STATE);
     } catch (error) {
       caught = error;
     }
@@ -182,7 +192,7 @@ describe('extractLedger9EncodedStateValue', () => {
   it('is not double-wrapped when reached through the dispatching entry', () => {
     let caught: unknown;
     try {
-      extractEncodedStateValue(readHexFixture('state-tampered-bytes.hex'), 'v9', ocrt3.ContractState);
+      extractEncodedStateValue(readHexFixture('state-tampered-bytes.hex'), 'v9', RETAINED_STATES);
     } catch (error) {
       caught = error;
     }

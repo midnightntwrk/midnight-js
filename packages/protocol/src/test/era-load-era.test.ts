@@ -15,10 +15,14 @@
 
 
 import * as ocrt3 from '@midnight-ntwrk/onchain-runtime-v3';
+import * as ledgerV9 from '@midnightntwrk/ledger-v9';
 import { describe, expect, it } from 'vitest';
 
 import { PROTOCOL_ERROR_CODES, UnknownLedgerEraError } from '../errors';
-import { extractEncodedStateValue } from '../lib/era/envelope';
+import { extractEncodedStateValue, type RetainedContractStates } from '../lib/era/envelope';
+
+// Injected rather than imported by the module under test: both retained eras are lazily loaded.
+const RETAINED_STATES: RetainedContractStates = { v8: ocrt3.ContractState, v9: ledgerV9.ContractState };
 import { loadLedgerEra } from '../lib/era/load-era';
 import { readHexFixture } from './fixtures';
 
@@ -91,7 +95,7 @@ describe('loadLedgerEra', () => {
     const raw = stateFor(version);
     const era = await loadLedgerEra(version);
 
-    expect(era.extractState(raw)).toEqual(extractEncodedStateValue(raw, version, ocrt3.ContractState));
+    expect(era.extractState(raw)).toEqual(extractEncodedStateValue(raw, version, RETAINED_STATES));
   });
 
   it.each(['v8', 'v9', 'v10'] as const)('decodes the %s state to its declared entry points', async (version) => {

@@ -56,7 +56,12 @@ import {
 import { Option } from 'effect';
 
 import { BlankVerifierKeySlotError, TxNotWellFormedError, ZswapOutputResolutionError } from '../../errors';
-import { type EncryptionPublicKeyResolver, zswapCallsToSegmentedOffer, zswapStateToOffer } from './zswap10-utils';
+import {
+  type EncryptionPublicKeyResolver,
+  type ZswapCallContribution,
+  zswapCallsToSegmentedOffer,
+  zswapStateToOffer
+} from './zswap10-utils';
 
 const PKG = '@midnightntwrk/midnight-js-contracts';
 
@@ -117,7 +122,7 @@ export const extractUserAddressedOutputs = (
 // Offer count must equal claim count per contract-addressed coin. The chain checks it only after
 // proving, naming neither side (verify.rs:1499-1560), so it is checked here first (see CrossContractOffers).
 const assertReceivesMatchClaims = (
-  calls: readonly ContractExecutable.ContractExecutable.ContractCall[],
+  calls: readonly ZswapCallContribution[],
   segmentedOffers: { guaranteed: UnprovenOffer | undefined; fallible: UnprovenOffer | undefined }
 ): void => {
   const tally = (entries: readonly string[]): Map<string, number> => {
@@ -142,7 +147,7 @@ const assertReceivesMatchClaims = (
 
   const claimed: string[] = [];
   for (const call of calls) {
-    call.public.partitionedTranscript.forEach((half, segment) => {
+    call.partitionedTranscript.forEach((half, segment) => {
       if (half === undefined) return;
       for (const commitment of half.effects.claimedShieldedReceives) {
         claimed.push(key(segment, String(commitment), String(call.contractAddress)));
@@ -165,6 +170,15 @@ const assertReceivesMatchClaims = (
         .map(({ entry, offered: o, claimed: c }) => `  ${entry}: offered ${o}, claimed ${c}`)
         .join('\n')
   );
+};
+
+export const buildCheckedCallOffers = (
+  contributions: readonly ZswapCallContribution[],
+  encryptionPublicKey: EncPublicKey | EncryptionPublicKeyResolver
+): ReturnType<typeof zswapCallsToSegmentedOffer> => {
+  const offers = zswapCallsToSegmentedOffer(contributions, encryptionPublicKey);
+  assertReceivesMatchClaims(contributions, offers);
+  return offers;
 };
 
 // One unproven call transaction from every call in the tree (see CrossContractOffers). Precondition:
@@ -234,7 +248,7 @@ export const createUnprovenLedgerCallTx = (
   }
 
   // Shielded coins also come from every call, each input bound to its spender (see CrossContractOffers).
-  const segmentedOffers = zswapCallsToSegmentedOffer(
+  const segmentedOffers = buildCheckedCallOffers(
     calls.map((call) => ({
       contractAddress: call.contractAddress,
       zswapLocalState: call.private.zswapLocalState,
@@ -243,8 +257,6 @@ export const createUnprovenLedgerCallTx = (
     })),
     encryptionPublicKey
   );
-
-  assertReceivesMatchClaims(calls, segmentedOffers);
 
   return Transaction.fromPartsRandomized(
     networkId,

@@ -23,7 +23,12 @@ import { describe, expect, it } from 'vitest';
 
 import { ComposeFailedError, ComposeOptionError, PROTOCOL_ERROR_CODES } from '../errors';
 import type { ComposeCallEntry, ComposeCallOptions, ComposeDeployOptions } from '../lib/shared/compose-types';
-import { composeLedger9CallTx, composeLedger9DeployTx } from '../lib/v9/compose';
+import { composeLedger9CallTx as composeLedger9CallTxWith, composeLedger9DeployTx as composeLedger9DeployTxWith } from '../lib/v9/compose';
+
+// The ledger 9 module is INJECTED in production, because its WASM is lazily loaded; a test imports
+// it directly and binds it once, so every call site below reads as the production caller does.
+const composeLedger9CallTx = (options: ComposeCallOptions) => composeLedger9CallTxWith(options, ledgerV9);
+const composeLedger9DeployTx = (options: ComposeDeployOptions) => composeLedger9DeployTxWith(options, ledgerV9);
 import { emptyPartitionContext } from './fixtures';
 
 const FIELD_ALIGNMENT: ocrt3.Alignment = [{ tag: 'atom', value: { tag: 'field' } }];

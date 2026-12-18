@@ -85,6 +85,8 @@ const RUNTIME_EXPORTS: readonly string[] = [
   'createLedger9UnprovenDeployTx',
   'createLedger9UnprovenCallTxFromInitialStates',
   'createLedger9UnprovenCallTx',
+  'createLedger10UnprovenCallTx',
+  'createLedger10UnprovenCallTxFromInitialStates',
   'createLedger8UnprovenCallTx',
   'createLedger8UnprovenCallTxFromInitialStates',
   'createLedger8UnprovenDeployTx',

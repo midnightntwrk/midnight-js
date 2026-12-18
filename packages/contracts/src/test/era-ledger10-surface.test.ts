@@ -104,19 +104,36 @@ describe('resolving an artifact that declares the ledger 10 on-chain runtime', (
     );
   });
 
-  // The on-chain runtime line only ever NARROWS: when it says nothing this build understands, the
-  // era falls back to `runtime-version` rather than guessing the newest era. A v10 reached by
-  // guessing would compose against the wrong ledger with no refusal anywhere.
+  // Declaring NO line is every bundle built before compactc 0.38, so it must resolve exactly as it
+  // did before ledger 10 existed. This is the ONLY case that falls back.
+  it('falls back to runtime-version when no on-chain runtime line is declared at all', async () => {
+    const bundle = {
+      getArtifactRuntimeVersion: (): Promise<string> => Promise.resolve('0.23.0'),
+      getArtifactOnchainRuntimeVersion: (): Promise<string | undefined> => Promise.resolve(undefined)
+    };
+
+    await expect(resolveArtifactEra(createMockCompiledContract(), bundle)).resolves.toBe('v9' satisfies LedgerEra);
+  });
+
+  // A bundle that DOES declare a line this build knows no era for is a toolchain from the future.
+  // Falling back would read it as ledger 9, because `0.23` is the line both eras share -- and the
+  // mismatch would then surface as a WASM pointer error, not as a refusal naming the cause.
   it.each([
-    ['names a line this build places on no era', '9.9.0'],
+    ['names a line this build places on no era', '6.0.0'],
     ['is not a version at all', 'not-a-version']
-  ])('falls back to runtime-version when the on-chain runtime line %s', async (_label, declared) => {
+  ])('refuses the artifact when the on-chain runtime line %s', async (_label, declared) => {
     const bundle = {
       getArtifactRuntimeVersion: (): Promise<string> => Promise.resolve('0.23.0'),
       getArtifactOnchainRuntimeVersion: (): Promise<string> => Promise.resolve(declared)
     };
 
-    await expect(resolveArtifactEra(createMockCompiledContract(), bundle)).resolves.toBe('v9' satisfies LedgerEra);
+    const rejection = await resolveArtifactEra(createMockCompiledContract(), bundle).catch((error: unknown) => error);
+
+    expect(rejection).toBeInstanceOf(EraMismatchError);
+    expect(rejection).toMatchObject({ reason: 'unknown-artifact-runtime-version' });
+    // The detail names the on-chain line, so this refusal is told apart from the `runtime-version`
+    // one that shares its reason.
+    expect((rejection as EraMismatchError).detail).toBe(`The artifacts declare on-chain runtime ${declared}.`);
   });
 
   it('tags a routed request with the era its artifacts declare', async () => {

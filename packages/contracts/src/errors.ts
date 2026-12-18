@@ -164,6 +164,8 @@ export type EraMismatchReason =
   | 'ledger9-maintenance-on-ledger10-network'
   /** Ledger 8 artifacts given for a contract held on chain in a ledger 9 state they do not describe. `detail` carries the contract address; `cause` the key mismatch. */
   | 'ledger8-artifact-on-ledger9-contract'
+  /** Ledger 8 artifacts given for a contract held on chain in a ledger 10 state they do not describe. `detail` carries the contract address; `cause` the key mismatch. */
+  | 'ledger8-artifact-on-ledger10-contract'
   /** A read that handles only ledger 9 states met a state the v8 ledger wrote. `detail` carries the contract address and the operation. */
   | 'ledger8-contract-state-unsupported'
   /**
@@ -179,6 +181,8 @@ export type EraMismatchReason =
   | 'older-contract-state-unsupported'
   /** A contract-scoped transaction function bound to one ledger, run on a network of another ledger. `detail` carries the function and the network version. */
   | 'scope-era-mismatch'
+  /** A contract-scoped transaction asked for on a ledger 10 head or context, which no scope function serves yet. `detail` carries the function. */
+  | 'ledger10-scopes-unsupported'
   /** A call against a ledger 8 (pre-fork) contract given a ledger 9 contract-scoped transaction to join. `detail` carries the circuit id. */
   | 'ledger8-call-in-scope'
   /** A contract whose artifacts declare an era the low-level function does not serve. `detail` carries the function name and that era. */
@@ -288,18 +292,32 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'translates its state, so this is not that case: it is a contract built with ledger 9 Compact toolchain ' +
     'artifacts. Re-run the operation with the artifacts the ledger 9 Compact toolchain produced for it. Retrying ' +
     'with the same artifacts cannot succeed.',
+  // The ledger 10 twin. A contract deployed before either fork keeps its ledger 8 keys through both
+  // state translations, so a MISMATCH here still means the contract was never a ledger 8 one.
+  'ledger8-artifact-on-ledger10-contract':
+    'The contract is held on chain in a ledger 10 state whose verifier key ' +
+    'for this circuit is not the one the supplied artifacts carry, so those artifacts do not describe ' +
+    'this contract. A contract deployed before the first fork keeps its ledger 8 keys even after the ' +
+    'state is translated, so this is not that case: it is a contract built with artifacts of a later ' +
+    'Compact toolchain. Re-run the operation with the artifacts that toolchain produced for it. Retrying ' +
+    'with the same artifacts cannot succeed.',
   'ledger8-contract-state-unsupported':
     'The contract is held on chain in a state written by the v8 ledger, and ' +
     'the operation runs only against states written by the v9 ledger. Before the hard fork, run the ' +
     'operation through the contract the ledger 8 (pre-fork) Compact toolchain produced. After the fork, the ' +
     'indexer serves every contract\'s state translated to v9 from version 4.4.0-rc.6 on: upgrade an ' +
     'older indexer.',
+  // The remediation must NOT name the era-routing functions: they pick by the ARTIFACT'S era, not
+  // the head's, so a contract whose artifacts name the older era routes straight back to this
+  // refusal. What has to change is the artifacts.
   'newer-contract-state-unsupported':
     'The contract is held on chain in a state written by a ledger newer than the one this operation ' +
     'is pinned to, so that operation cannot read it. This is the normal shape of the window after a ' +
-    'hard fork: the network head has moved on while the call site still names the older era. Use the ' +
-    'function of the era the head is on, or the era-routing function that picks it for you. See this ' +
-    'refusal\'s detail for both eras.',
+    'hard fork: the network head has moved on while these artifacts still name the older era. ' +
+    'Recompile the contract with the Compact toolchain of the era the head is on and re-run with ' +
+    'those artifacts; the era-routing functions will then pick that era, because they pick by the ' +
+    'artifacts\' era rather than the head\'s. Running an older era\'s artifacts against a newer head ' +
+    'is tracked as midnightntwrk/midnight-js#1872. See this refusal\'s detail for both eras.',
   'older-contract-state-unsupported':
     'The contract is held on chain in a state written by a ledger older than the one this operation ' +
     'is pinned to, so that operation cannot read it. Either the network head has not crossed the ' +
@@ -310,6 +328,15 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'the function and the network era are named below. withLedger8ContractScopedTransaction runs only before the hard fork and ' +
     'withLedger9ContractScopedTransaction only after it. Use withContractScopedTransaction, which ' +
     'runs the scope of the era the network is on.',
+  // Separate from `scope-era-mismatch` so the remediation can be true: there, another scope function
+  // serves the era and the caller is pointed at it. Here NO scope function does, so pointing at
+  // `withContractScopedTransaction` would name the function that just refused.
+  'ledger10-scopes-unsupported':
+    'A ledger 10 contract-scoped transaction CONTEXT was supplied, and no scope produces one: the ' +
+    'scope machinery composes ledger 9 calls, against whichever head the network is on. A ledger 10 ' +
+    'HEAD is served — withContractScopedTransaction runs the ledger 9 scope there, composing each ' +
+    'call for ledger 10 — so this refusal is about the context handed in, not about the network. ' +
+    'Pass the context the scope handed your function, or none at all.',
   'ledger8-call-in-scope':
     'A circuit of a contract produced by the ledger 8 (pre-fork) Compact toolchain cannot ' +
     'join a contract-scoped transaction after the hard fork: there a scope merges its calls into one ' +
@@ -1621,14 +1648,14 @@ export class Ledger8NotStoredError extends MidnightJsError {
 const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authority', (contractAddress: string) => string>> =
   Object.freeze({
     deploy: (contractAddress) =>
-      `The ledger 9 deployment of the contract at '${contractAddress}' was submitted, but whether it landed ` +
+      `The deployment of the contract at '${contractAddress}' was submitted, but whether it landed ` +
       "could not be confirmed - see this error's cause. Nothing was stored. Keep this error's 'signingKey' " +
       "and, if the deploy has one, 'privateState': they may be the only copies. Look up the contract at this " +
       'address before deploying again; a second deploy lands at a different address. If it exists, store the ' +
       'key with `privateStateProvider.setSigningKey(address, error.signingKey)` and, under the ' +
       '`privateStateId` you deployed with, the state with `forContract(address).set(id, error.privateState)`.',
     'replace-authority': (contractAddress) =>
-      `The maintenance authority replacement for the ledger 9 contract at '${contractAddress}' was submitted, ` +
+      `The maintenance authority replacement for the contract at '${contractAddress}' was submitted, ` +
       "but whether it landed could not be confirmed - see this error's cause. The new key was NOT stored. Keep " +
       "this error's 'signingKey': if the replacement landed, it is the only key that authorizes the contract. " +
       "Read the contract's maintenance authority from its on-chain state " +
@@ -1637,9 +1664,14 @@ const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authorit
   });
 
 /**
- * An error indicating that a ledger 9 deploy or maintenance authority replacement was submitted, but
+ * An error indicating that a post-fork deploy or maintenance authority replacement was submitted, but
  * whether it landed could not be confirmed: the `submitTx` call failed (the node may still have the
  * transaction), the wait for the record failed, or the record came from another era. Nothing was stored. The failure is on `cause`.
+ *
+ * @remarks Raised by the ledger 9 AND the ledger 10 pipelines. One class, not one per era, because it
+ * carries the only copy of a signing key: a second class would need a second catch in every recovery
+ * handler, and a handler that missed it would lose the key. Its `Ledger9` name predates ledger 10 and
+ * is kept rather than broken; renaming it belongs with the rest of the era-naming pass (ADR 0018).
  *
  * {@link Ledger9UnconfirmedError.signingKey} and, for a deploy with a private state,
  * {@link Ledger9UnconfirmedError.privateState} are never rendered into the message and are not enumerable.
@@ -1675,7 +1707,7 @@ const LEDGER9_NOT_STORED_MESSAGES: Readonly<
   Record<'deploy' | 'replace-authority', (contractAddress: string, stage: 'signing-key' | 'private-state') => string>
 > = Object.freeze({
   deploy: (contractAddress, stage) =>
-    `The ledger 9 deployment of the contract at '${contractAddress}' was CONFIRMED on chain, but the ` +
+    `The deployment of the contract at '${contractAddress}' was CONFIRMED on chain, but the ` +
     'private-state provider refused to record it locally. ' +
     (stage === 'signing-key'
       ? "The SIGNING KEY was not stored, so this error's 'signingKey' is the only copy. Fix what the store " +
@@ -1687,16 +1719,20 @@ const LEDGER9_NOT_STORED_MESSAGES: Readonly<
         'this contract.') +
     ' Do NOT deploy again: this contract exists, and a second deploy lands at a different address.',
   'replace-authority': (contractAddress) =>
-    `The maintenance authority of the ledger 9 contract at '${contractAddress}' was REPLACED on chain, but the ` +
+    `The maintenance authority of the contract at '${contractAddress}' was REPLACED on chain, but the ` +
     "private-state provider refused to store the new key, so this error's 'signingKey' is the only copy. The " +
     "key held before no longer authorizes anything on that contract. Fix what the store refused - see this error's " +
     'cause - and write it back with `privateStateProvider.setSigningKey(address, error.signingKey)`.'
 });
 
 /**
- * An error indicating that a ledger 9 deploy or maintenance authority replacement was CONFIRMED on
+ * An error indicating that a post-fork deploy or maintenance authority replacement was CONFIRMED on
  * chain, but the private-state provider refused to record it. `stage` says which write was refused;
  * the signing key is always written first. The store's failure is on `cause`.
+ *
+ * @remarks Raised by the ledger 9 AND the ledger 10 pipelines, for the same reason as
+ * {@link Ledger9UnconfirmedError}: it carries the only copy of a signing key, so there is one class
+ * and one catch rather than one per era.
  *
  * {@link Ledger9NotStoredError.signingKey} and, for a deploy with a private state,
  * {@link Ledger9NotStoredError.privateState} are never rendered into the message and are not enumerable.

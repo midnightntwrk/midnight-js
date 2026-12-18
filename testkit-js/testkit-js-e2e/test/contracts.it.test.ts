@@ -514,7 +514,7 @@ describe('Contracts API', () => {
       circuitId: CIRCUIT_ID_INCREMENT,
       privateStateId: CounterPrivateStateId
     } as const;
-    const callTxData = await submitCallTx(providers, callTxOptions);
+    const callTxData = atLedger9(await submitCallTx(providers, callTxOptions));
     await expectSuccessfulCallTx(providers, callTxData, callTxOptions, createPrivateState(1));
   });
 
@@ -540,7 +540,7 @@ describe('Contracts API', () => {
       circuitId: CIRCUIT_ID_INCREMENT,
       privateStateId: CounterPrivateStateId
     } as const;
-    const callTxData = await submitCallTx(providers, callTxOptions);
+    const callTxData = atLedger9(await submitCallTx(providers, callTxOptions));
     await expectSuccessfulCallTx(
       providers,
       callTxData,

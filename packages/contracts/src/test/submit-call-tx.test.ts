@@ -17,6 +17,7 @@ import { COMMON_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type AlignedValue, type ContractAddress, type IntentHash, type PartitionedTranscript, type RawTokenType } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type CompiledContract, type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { StateValue } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { StateValue as StateValue10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import {
   type AnyPrivateState,
   type AnyProvableCircuitId,
@@ -33,10 +34,16 @@ import { isLedger8Result } from '../era-results';
 import { IncompleteCallTxPrivateStateConfig, TxFailedError } from '../errors';
 import { resolveArtifactEra } from '../internal/era';
 import { submitCallTx, submitCallTxAsync } from '../submit-call-tx';
-import { submitLedger9Payload, submitLedger9PayloadAsync } from '../submit-tx';
+import {
+  submitLedger9Payload,
+  submitLedger9PayloadAsync,
+  submitLedger10Payload,
+  submitLedger10PayloadAsync
+} from '../submit-tx';
 import { withContractScopedTransaction } from '../transaction';
-import type { Ledger9FinalizedCallTxData, Ledger9UnsubmittedCallTxData } from '../tx-model';
-import { createLedger9UnprovenCallTx,type Ledger9CallTxOptions } from '../unproven-call-tx';
+import type { Ledger9FinalizedCallTxData, Ledger9UnsubmittedCallTxData, Ledger10FinalizedCallTxData } from '../tx-model';
+import { createLedger9UnprovenCallTx, createLedger10UnprovenCallTx, type Ledger9CallTxOptions } from '../unproven-call-tx';
+import { handles } from './ledger-transaction-fixtures';
 import {
   contractStatesOf,
   createMockCoinInfo,
@@ -44,6 +51,7 @@ import {
   createMockContractAddress,
   createMockContractCall,
   createMockFinalizedTxData,
+  createMockLedger10FinalizedTxData,
   createMockPrivateStateId,
   createMockProviders,
   createMockUnprovenCallTxData,
@@ -118,7 +126,7 @@ describe('submit-call-tx', () => {
   const verifySuccessfulCall = (
     mockUnprovenCallTxData: Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>,
     mockFinalizedTxData: Ledger9FinalizedTxData,
-    result: Ledger9FinalizedCallTxData<Contract.Any, AnyProvableCircuitId>,
+    result: Ledger9FinalizedCallTxData<Contract.Any, AnyProvableCircuitId> | Ledger10FinalizedCallTxData<Contract.Any, AnyProvableCircuitId>,
     options: Ledger9CallTxOptions<Contract.Any, AnyProvableCircuitId>
   ) => {
     expect(createLedger9UnprovenCallTx).toHaveBeenCalledWith(
@@ -674,6 +682,157 @@ describe('submit-call-tx', () => {
         await submitCallTxAsync(mockProviders, options);
 
         expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+      });
+    });
+
+    it('submits a ledger 9 execution through the ledger 10 async submitter after the fork', async () => {
+      const call = createMockUnprovenCallTxData();
+      const unprovenTx = handles.v10.Unproven();
+      vi.mocked(createLedger9UnprovenCallTx).mockResolvedValue({ ...call, private: { ...call.private, unprovenTx } });
+      vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('after-fork');
+
+      const result = await submitCallTxAsync(mockProviders, createBasicCallOptions());
+
+      expect(result.era).toBe('v9');
+      expect(result.txId).toBe('after-fork');
+      expect(result.callTxData.private.unprovenTx).toBe(unprovenTx);
+      expect(submitLedger10PayloadAsync).toHaveBeenCalledWith(mockProviders, { unprovenTx, circuitId: 'testCircuit' });
+      expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
+    });
+
+    describe('ledger 10 contracts', () => {
+      // The on-chain runtime line is the only thing that separates the eras: compactc 0.38 declares
+      // `runtime-version 0.23.0` for both.
+      const declareLedger10Artifacts = (): void => {
+        mockProviders.zkConfigProvider.getArtifactOnchainRuntimeVersion = vi.fn().mockResolvedValue('5.0');
+      };
+
+      it('routes an async call to the ledger 10 builder and the ledger 10 submitter', async () => {
+        declareLedger10Artifacts();
+        const options = createBasicCallOptions();
+        const mockUnprovenCallTxData = createMockUnprovenCallTxData();
+        const mockTxId = 'ledger10-tx-id';
+        vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue(mockUnprovenCallTxData as never);
+        vi.mocked(submitLedger10PayloadAsync).mockResolvedValue(mockTxId);
+
+        const result = await submitCallTxAsync(mockProviders, options);
+
+        expect(result).toEqual({
+          era: 'v10',
+          circuitId: 'testCircuit',
+          txId: mockTxId,
+          callTxData: mockUnprovenCallTxData
+        });
+        // The ledger 9 pair is NOT reached: routing to it would compose the call against the wrong
+        // ledger, which is the failure this branch exists to prevent.
+        expect(createLedger9UnprovenCallTx).not.toHaveBeenCalled();
+        expect(submitLedger9PayloadAsync).not.toHaveBeenCalled();
+      });
+
+      it('submits the handle the ledger 10 builder produced, through the ledger 10 submitter', async () => {
+        declareLedger10Artifacts();
+        const options = createBasicCallOptions();
+        const mockUnprovenCallTxData = createMockUnprovenCallTxData();
+        vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue(mockUnprovenCallTxData as never);
+        vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('ledger10-tx-id');
+
+        await submitCallTxAsync(mockProviders, options);
+
+        expect(submitLedger10PayloadAsync).toHaveBeenCalledWith(mockProviders, {
+          unprovenTx: mockUnprovenCallTxData.private.unprovenTx,
+          circuitId: 'testCircuit'
+        });
+      });
+
+      // The ledger 9 `contractModuleProvider` cannot resolve a ledger 10 callee module, and dropping
+      // it would fail later as though none had been configured -- a silent drop in disguise.
+      it('refuses a ledger 9 contractModuleProvider by name rather than dropping it', async () => {
+        declareLedger10Artifacts();
+        const options = createBasicCallOptions();
+
+        await expect(
+          submitCallTxAsync({ ...mockProviders, contractModuleProvider: { resolve: () => undefined } }, options)
+        ).rejects.toMatchObject({
+          name: 'InvalidArgumentError',
+          code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
+          message: expect.stringContaining('createLedger10UnprovenCallTx') as unknown as string
+        });
+
+        expect(createLedger10UnprovenCallTx).not.toHaveBeenCalled();
+        expect(submitLedger10PayloadAsync).not.toHaveBeenCalled();
+      });
+
+      // The positive half of the refusal above: the member being ABSENT is the ordinary case and
+      // must not be mistaken for one that was supplied.
+      it('accepts a provider set that declares no contractModuleProvider at all', async () => {
+        declareLedger10Artifacts();
+        vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue(createMockUnprovenCallTxData() as never);
+        vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('ledger10-tx-id');
+
+        await expect(
+          submitCallTxAsync({ ...mockProviders, contractModuleProvider: undefined }, createBasicCallOptions())
+        ).resolves.toMatchObject({ era: 'v10' });
+      });
+
+      const buildLedger10Call = () => {
+        declareLedger10Artifacts();
+        const call = createMockUnprovenCallTxData();
+        const nextContractState = StateValue10.newNull();
+        const privateData = { ...call.private, unprovenTx: handles.v10.Unproven() };
+        vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue({
+          era: 'v10',
+          public: { ...call.public, nextContractState, nextContractStateEncoded: nextContractState.encode() },
+          private: privateData,
+          calls: []
+        });
+        return privateData;
+      };
+
+      it('saves the next private state once a ledger 10 call succeeds', async () => {
+        const { nextPrivateState } = buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+
+        await submitCallTx(mockProviders, createBasicCallOptions({ privateStateId: mockPrivateStateId }));
+
+        expect(contractStatesOf(mockProviders.privateStateProvider).set).toHaveBeenCalledExactlyOnceWith(
+          mockPrivateStateId, nextPrivateState
+        );
+      });
+
+      it.each([FailEntirely, FailFallible])('throws and stores nothing on ledger 10 status %s', async (status) => {
+        buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData(status));
+
+        await expect(submitCallTx(mockProviders, createBasicCallOptions({ privateStateId: mockPrivateStateId })))
+          .rejects.toThrow(TxFailedError);
+        expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+      });
+
+      it('serves the finalizing submitCallTx, through the ledger 10 builder and submitter', async () => {
+        buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+
+        const result = await submitCallTx(mockProviders, createBasicCallOptions());
+
+        expect(createLedger10UnprovenCallTx).toHaveBeenCalledTimes(1);
+        expect(submitLedger10Payload).toHaveBeenCalledTimes(1);
+        expect(result).toMatchObject({ era: 'v10', circuitId: 'testCircuit' });
+        // The ledger 9 scope is NOT entered: a v10 artifact yields v2-runtime objects a ledger 9
+        // execution cannot take, so routing it there would be the misroute this branch prevents.
+        expect(createLedger9UnprovenCallTx).not.toHaveBeenCalled();
+      });
+
+      // Batching several ledger 10 calls is #1871; a context handed in is refused by name rather
+      // than ignored, which would submit the call on its own without saying so.
+      it('refuses a scope context for a ledger 10 contract rather than silently ignoring it', async () => {
+        declareLedger10Artifacts();
+
+        await expect(
+          submitCallTx(mockProviders, createBasicCallOptions(), {} as never)
+        ).rejects.toMatchObject({
+          name: 'InvalidArgumentError',
+          message: expect.stringContaining('1871') as unknown as string
+        });
       });
     });
 
