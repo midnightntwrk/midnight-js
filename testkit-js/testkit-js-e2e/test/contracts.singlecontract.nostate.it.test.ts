@@ -284,7 +284,7 @@ describe('Contracts API', () => {
       compiledContract: api.CompiledSimpleContract,
       signingKey: sampleSigningKey()
     };
-    const deployTxData = await submitDeployTx(providers, deployTxOptions);
+    const deployTxData = atLedger9(await submitDeployTx(providers, deployTxOptions));
     await expectSuccessfulDeployTx(providers, deployTxData, deployTxOptions);
 
     // If there is no private state ID, we should be able to leave out the private state provider
