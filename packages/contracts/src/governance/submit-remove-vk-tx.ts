@@ -193,7 +193,7 @@ export async function submitRemoveVerifierKeyTx<C extends Contract.Any>(
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress,
   circuitId: Contract.ProvableCircuitId<C>
-): Promise<Ledger9FinalizedMaintenanceTxData>;
+): Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData>;
 export async function submitRemoveVerifierKeyTx<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any

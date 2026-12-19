@@ -131,9 +131,11 @@ failure and its payload.
 
 ### What importing the barrel loads
 
-The root package exports both `ledger9Protocol` and `ledger10Protocol`, so importing
-it loads both runtimes. Import `/protocol/v9` or `/protocol/v10` directly when you
-only need one executable. Ledger 8 loads on demand.
+The root package exports `ledger9Protocol` and `ledger10Protocol` and loads both
+runtimes. Each of `/contracts`, `/types` and `/utils` also loads both on its own.
+For a single executable, import `/protocol/v9` or `/protocol/v10` directly.
+Importing `/contracts` alongside `/protocol/v10` still loads ledger 9.
+Ledger 8 loads on demand.
 
 ## Sub-path Imports
 

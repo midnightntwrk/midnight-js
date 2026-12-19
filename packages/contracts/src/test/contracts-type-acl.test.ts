@@ -141,6 +141,7 @@ describe('Contracts type ACL', () => {
       'Ledger10FindDeployedContractOptionsStorePrivateState',
       'Ledger10FoundContract',
       'Ledger10FoundDeployTxData',
+      'Ledger10LogEvent',
       'Ledger10SubmitCallTxProviders',
       'Ledger10SubmittedCallTx',
       'Ledger10SubmitTxProviders',

@@ -160,10 +160,11 @@ they are not re-exported by name. See
 The vocabulary comes off the `protocol/version` and `protocol/errors` leaf
 subpaths. `version` reaches exactly `errors` and the `ledger-version`
 declaration the two share, and neither pulls anything further at runtime.
-The protocol root loads ledger 10. Importing `@midnightntwrk/midnight-js`
-also loads ledger 9 through its `ledger9Protocol` namespace. Import
-`@midnightntwrk/midnight-js/protocol/v10` directly to use the ledger 10
-executable without the ledger 9 namespace.
+The protocol root loads ledger 10. The `@midnightntwrk/midnight-js` root
+exports both protocol namespaces. Its `/contracts`, `/types` and `/utils`
+entry points each load both ledger 9 and ledger 10 independently. Importing
+`@midnightntwrk/midnight-js/protocol/v10` on its own keeps ledger 9 out
+of the process. Adding any of those three entry points loads it again.
 
 The pre-fork ledger 8 runtime is a different matter, and the promise there
 is absolute: it is absent from the barrel's static closure entirely, reached

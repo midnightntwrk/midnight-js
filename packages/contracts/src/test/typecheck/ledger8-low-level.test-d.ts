@@ -31,6 +31,7 @@ import {
   type Ledger9CallOptionsWithPrivateState,
   type Ledger9CallTxOptionsWithPrivateStateId,
   type Ledger9ContractProviders,
+  type Ledger9DeployTxOptionsBase,
   type Ledger9DeployTxOptionsWithPrivateState,
   type Ledger9DeployTxOptionsWithPrivateStateId,
   type Ledger9FinalizedDeployTxData,
@@ -38,6 +39,7 @@ import {
   type Ledger9UnprovenDeployTxProviders,
   type Ledger9UnsubmittedCallTxData,
   type Ledger9UnsubmittedDeployTxData,
+  type Ledger10FinalizedDeployTxData,
   submitDeployTx
 } from '../../index';
 // Through the module, not the barrel: the ledger 10 result types are not re-exported from
@@ -184,6 +186,9 @@ declare const callOptions018: Ledger9CallTxOptionsWithPrivateStateId<Twin018, 'i
 declare const statesOptions018: Ledger9CallOptionsWithPrivateState<Twin018, 'increment'>;
 declare const deployProviders018: Ledger9UnprovenDeployTxProviders<Twin018>;
 declare const deployOptions018: Ledger9DeployTxOptionsWithPrivateState<Twin018>;
+type PublicTwin = Twin018Contract<undefined>;
+declare const publicSubmitProviders: Ledger9ContractProviders<PublicTwin, 'increment', unknown>;
+declare const publicSubmitOptions: Ledger9DeployTxOptionsBase<PublicTwin>;
 declare const submitProviders018: Ledger9ContractProviders<Twin018>;
 declare const submitOptions018: Ledger9DeployTxOptionsWithPrivateStateId<Twin018>;
 
@@ -221,7 +226,10 @@ describe('the unprefixed routers answer a post-fork contract with both post-fork
 
   it('submitDeployTx', () => {
     expectTypeOf(submitDeployTx(submitProviders018, submitOptions018)).resolves.toEqualTypeOf<
-      Ledger9FinalizedDeployTxData<Twin018>
+      Ledger9FinalizedDeployTxData<Twin018> | Ledger10FinalizedDeployTxData<Twin018>
+    >();
+    expectTypeOf(submitDeployTx(publicSubmitProviders, publicSubmitOptions)).resolves.toEqualTypeOf<
+      Ledger9FinalizedDeployTxData<PublicTwin> | Ledger10FinalizedDeployTxData<PublicTwin>
     >();
   });
 });

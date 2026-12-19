@@ -189,7 +189,7 @@ export function submitReplaceAuthorityTx<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): (newAuthority: SigningKey) => Promise<Ledger9FinalizedMaintenanceTxData>;
+): (newAuthority: SigningKey) => Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData>;
 export function submitReplaceAuthorityTx<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any

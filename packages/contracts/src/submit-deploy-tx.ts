@@ -279,12 +279,12 @@ export async function submitDeployTx<C extends Ledger8Contract>(
 export async function submitDeployTx<C extends Contract<undefined>>(
   providers: Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9DeployTxOptionsBase<C>
-): Promise<Ledger9FinalizedDeployTxData<C>>;
+): Promise<Ledger9FinalizedDeployTxData<C> | Ledger10FinalizedDeployTxData<C>>;
 
 export async function submitDeployTx<C extends Contract.Any>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9DeployTxOptionsWithPrivateStateId<C>
-): Promise<Ledger9FinalizedDeployTxData<C>>;
+): Promise<Ledger9FinalizedDeployTxData<C> | Ledger10FinalizedDeployTxData<C>>;
 
 /**
  * Creates and submits a deploy transaction for a contract of the era its artifacts declare. A

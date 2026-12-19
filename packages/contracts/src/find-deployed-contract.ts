@@ -49,6 +49,8 @@ import {
   createContractMaintenanceTxInterface,
   type Ledger9CircuitMaintenanceTxInterfaces,
   type Ledger9ContractMaintenanceTxInterface,
+  type Ledger10CircuitMaintenanceTxInterfaces,
+  type Ledger10ContractMaintenanceTxInterface
 } from './governance/tx-interfaces';
 import { type BreadcrumbSink, emitLedger8SigningKeyEntry } from './internal/breadcrumbs';
 import {
@@ -67,6 +69,7 @@ import {
   toStoredLedger8SigningKey
 } from './internal/ledger8-signing-key';
 import { requireDeployedContract } from './internal/required-reads';
+import { createResolvedMaintenance } from './internal/resolved-maintenance';
 import {
   type AnyLedger8FindDeployedContractOptions,
   type AnyLedger8FoundContract,
@@ -600,7 +603,6 @@ const ledger9FindFlow = async <C extends Contract.Any>(
   );
 
   return {
-    era: 'v9',
     compiledContract,
     contractAddress,
     deployTxData: {
@@ -612,8 +614,7 @@ const ledger9FindFlow = async <C extends Contract.Any>(
       public: deployPublicData
     },
     callTx: requestedCircuitIds === undefined ? callTx : refuseUncheckedCircuits(callTx, checkedCircuitIds),
-    circuitMaintenanceTx: createCircuitMaintenanceTxInterfaces(providers, compiledContract, contractAddress),
-    contractMaintenanceTx: createContractMaintenanceTxInterface(providers, compiledContract, contractAddress)
+    ...createResolvedMaintenance('v9', providers, compiledContract, contractAddress)
   };
 };
 
@@ -724,12 +725,12 @@ export interface Ledger10FoundContract<C extends Contract.Any> {
    * An interface for creating maintenance transactions for circuits defined in the
    * contract that was deployed.
    */
-  readonly circuitMaintenanceTx: Ledger9CircuitMaintenanceTxInterfaces<C>;
+  readonly circuitMaintenanceTx: Ledger10CircuitMaintenanceTxInterfaces<C>;
   /**
    * Interface for creating maintenance transactions for the contract that was
    * deployed.
    */
-  readonly contractMaintenanceTx: Ledger9ContractMaintenanceTxInterface;
+  readonly contractMaintenanceTx: Ledger10ContractMaintenanceTxInterface;
 }
 const ledger10FindFlow = async <C extends Contract.Any>(
   providers: Ledger10ContractProviders<C>,
@@ -777,7 +778,6 @@ const ledger10FindFlow = async <C extends Contract.Any>(
   );
 
   return {
-    era: 'v10',
     compiledContract,
     contractAddress,
     deployTxData: {
@@ -789,8 +789,7 @@ const ledger10FindFlow = async <C extends Contract.Any>(
       public: deployPublicData
     },
     callTx: requestedCircuitIds === undefined ? callTx : refuseUncheckedCircuits(callTx, checkedCircuitIds),
-    circuitMaintenanceTx: createCircuitMaintenanceTxInterfaces(providers, compiledContract, contractAddress),
-    contractMaintenanceTx: createContractMaintenanceTxInterface(providers, compiledContract, contractAddress)
+    ...createResolvedMaintenance('v10', providers, compiledContract, contractAddress)
   };
 };
 

@@ -340,9 +340,8 @@ export {
   Ledger10DeployTxOptionsWithPrivateStateId,
   Ledger10UnprovenDeployTxOptions,
   Ledger10UnprovenDeployTxProviders} from './unproven-deploy-tx';
-// Event type and decoder for `Ledger9CallResultPublic.logEvents` (MIP-0002), re-exported so consumers can name
-// the events (`Ledger9LogEvent`) and decode them (`Ledger9ContractLog.decodeAll`) without depending on
-// compact-js/compact-runtime directly. `ContractEvent` (the decoded shape) is reachable as
-// `Ledger9ContractLog.ContractEvent`.
+// Use the decoder for the artifact that emitted the events (MIP-0002).
 export { ContractLog as Ledger9ContractLog } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 export type { LogEvent as Ledger9LogEvent } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+export { ContractLog as Ledger10ContractLog } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
+export type { LogEvent as Ledger10LogEvent } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';

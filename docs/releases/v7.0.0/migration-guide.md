@@ -271,6 +271,12 @@ A missing runtime rejects with `Ledger9RuntimeMissingError`.
 const prototype = await engine.wrapKeepStateCall(options);
 ```
 
+For a compiled container, `submitDeployTx` and the standalone maintenance
+functions return a `v9 | v10` result. Narrow on `result.era`. When
+you already have a found or deployed handle, narrow on `handle.era` before
+calling `circuitMaintenanceTx` or `contractMaintenanceTx` to get that era's
+maintenance result.
+
 For unscoped `submitCallTx` and `submitCallTxAsync` with a compiled container,
 narrow the result on `era` to distinguish ledger 9 and ledger 10 execution.
 Use the transaction handle's own era to choose a decoder. A ledger 9 call

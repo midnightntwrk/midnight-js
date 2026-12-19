@@ -41,6 +41,7 @@ const DIST_INDEX_PATH = 'dist/index.js';
 const RUNTIME_EXPORTS: readonly string[] = [
   'BlankVerifierKeySlotError',
   'Ledger9ContractLog',
+  'Ledger10ContractLog',
   'ContractNotFoundError',
   'ContractTypeError',
   'DISPATCH_BREADCRUMB_MESSAGE',

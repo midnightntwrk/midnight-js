@@ -28,6 +28,7 @@
  * the same class of invariant for the v8 and engine chunks.
  */
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
@@ -107,6 +108,23 @@ describe('dist laziness gate', () => {
     for (const subpath of LEDGER8_SUBPATHS) {
       expect(content).not.toContain(subpath);
     }
+  });
+
+  it('imports /protocol/v10 without loading the ledger 9 runtime', () => {
+    const hook = `
+      export function load(url, context, next) {
+        if (url.includes('/ledger-v9/') || url.includes('/onchain-runtime-v4/')) {
+          throw new Error('Unexpected ledger 9 import: ' + url);
+        }
+        return next(url, context);
+      }
+    `;
+    const script = `
+      import { register } from 'node:module';
+      register("data:text/javascript,${encodeURIComponent(hook)}");
+      await import('@midnightntwrk/midnight-js/protocol/v10');
+    `;
+    execFileSync(process.execPath, ['--input-type=module', '--eval', script], { cwd: PKG_ROOT, stdio: 'pipe' });
   });
 
   it('maps each published protocol subpath to its own executable', async () => {

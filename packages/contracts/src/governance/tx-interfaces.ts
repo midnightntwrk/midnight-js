@@ -55,8 +55,7 @@ export interface Ledger9CircuitMaintenanceTxInterface {
 }
 
 /**
- * Creates a {@link Ledger9CircuitMaintenanceTxInterface}, or ledger 8's
- * `Ledger8CircuitMaintenanceTxInterface` for a contract the ledger 8 Compact toolchain produced.
+ * Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
  *
  * The contract's shape only picks which overload each method calls; the era itself is resolved by
  * that call, when the method runs.
@@ -80,13 +79,13 @@ export function createCircuitMaintenanceTxInterface<C extends Contract.Any, PCK 
   circuitId: PCK,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): Ledger9CircuitMaintenanceTxInterface;
+): Ledger9CircuitMaintenanceTxInterface | Ledger10CircuitMaintenanceTxInterface;
 export function createCircuitMaintenanceTxInterface<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   circuitId: Contract.ProvableCircuitId<C>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): Ledger9CircuitMaintenanceTxInterface | Ledger8CircuitMaintenanceTxInterface {
+) {
   assertIsContractAddress(contractAddress);
   // Both branches are the same expression: the narrowing is what lets each call resolve an overload.
   if (hasLedger8ContractShape(compiledContract)) {
@@ -110,8 +109,7 @@ export function createCircuitMaintenanceTxInterface<C extends Contract.Any>(
 export type Ledger9CircuitMaintenanceTxInterfaces<C extends Contract.Any> = Record<Contract.ProvableCircuitId<C>, Ledger9CircuitMaintenanceTxInterface>;
 
 /**
- * Creates a {@link Ledger9CircuitMaintenanceTxInterfaces}, or ledger 8's
- * `Ledger8CircuitMaintenanceTxInterfaces` for a contract the ledger 8 Compact toolchain produced.
+ * Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
  *
  * @param providers The providers to use to build transactions.
  * @param compiledContract The contract to use to execute circuits.
@@ -128,12 +126,12 @@ export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
   providers: Ledger10ContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): Ledger9CircuitMaintenanceTxInterfaces<C>;
+): Ledger9CircuitMaintenanceTxInterfaces<C> | Ledger10CircuitMaintenanceTxInterfaces<C>;
 export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
   providers: Ledger10ContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): Ledger9CircuitMaintenanceTxInterfaces<C> | Ledger8CircuitMaintenanceTxInterfaces<Ledger8Contract> {
+) {
   assertIsContractAddress(contractAddress);
   if (hasLedger8ContractShape(compiledContract)) {
     return Object.fromEntries(
@@ -149,7 +147,7 @@ export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
       [circuitId]: createCircuitMaintenanceTxInterface(providers, circuitId, compiledContract, contractAddress)
     }),
     {}
-  ) as Ledger9CircuitMaintenanceTxInterfaces<C>;
+  ) as Ledger9CircuitMaintenanceTxInterfaces<C> | Ledger10CircuitMaintenanceTxInterfaces<C>;
 }
 
 /**
@@ -167,8 +165,7 @@ export interface Ledger9ContractMaintenanceTxInterface {
 }
 
 /**
- * Creates a {@link Ledger9ContractMaintenanceTxInterface}, or ledger 8's
- * `Ledger8ContractMaintenanceTxInterface` for a contract the ledger 8 Compact toolchain produced.
+ * Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
  *
  * @param providers The providers to use to build transactions.
  * @param compiledContract The contract the interface is for.
@@ -185,12 +182,12 @@ export function createContractMaintenanceTxInterface<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): Ledger9ContractMaintenanceTxInterface;
+): Ledger9ContractMaintenanceTxInterface | Ledger10ContractMaintenanceTxInterface;
 export function createContractMaintenanceTxInterface<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
-): Ledger9ContractMaintenanceTxInterface | Ledger8ContractMaintenanceTxInterface {
+) {
   assertIsContractAddress(contractAddress);
   // Both branches are the same expression: the narrowing is what lets the call resolve an overload.
   if (hasLedger8ContractShape(compiledContract)) {

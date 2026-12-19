@@ -189,7 +189,7 @@ export async function submitInsertVerifierKeyTx<C extends Contract.Any>(
   contractAddress: ContractAddress,
   circuitId: Contract.ProvableCircuitId<C>,
   newVk: VerifierKey
-): Promise<Ledger9FinalizedMaintenanceTxData>;
+): Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData>;
 export async function submitInsertVerifierKeyTx<C extends Contract.Any>(
   providers: Ledger9ContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any

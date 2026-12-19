@@ -29,6 +29,7 @@ import {
 import { resolveEraRequest } from './internal/era';
 import { deployLedger8Contract, toLedger8DeployEntryOptions } from './internal/ledger8-entry';
 import { assertDeployPrivateStatePairing } from './internal/private-state-pairing';
+import { createResolvedMaintenance } from './internal/resolved-maintenance';
 import {
   type AnyLedger8DeployContractOptions,
   type AnyLedger8DeployedContract,
@@ -182,7 +183,6 @@ const ledger9DeployFlow = async <C extends Contract.Any>(
 ): Promise<Ledger9DeployedContract<C>> => {
   const deployTxData = await submitLedger9DeployTx(providers, createDeployTxOptions(options));
   return {
-    era: 'v9',
     compiledContract: options.compiledContract,
     contractAddress: deployTxData.public.contractAddress,
     deployTxData,
@@ -192,16 +192,7 @@ const ledger9DeployFlow = async <C extends Contract.Any>(
       deployTxData.public.contractAddress,
       'privateStateId' in options ? options.privateStateId : undefined
     ),
-    circuitMaintenanceTx: createCircuitMaintenanceTxInterfaces(
-      providers,
-      options.compiledContract,
-      deployTxData.public.contractAddress
-    ),
-    contractMaintenanceTx: createContractMaintenanceTxInterface(
-      providers,
-      options.compiledContract,
-      deployTxData.public.contractAddress
-    )
+    ...createResolvedMaintenance(deployTxData.era, providers, options.compiledContract, deployTxData.public.contractAddress)
   };
 };
 
@@ -282,7 +273,6 @@ const ledger10DeployFlow = async <C extends Contract.Any>(
 ): Promise<Ledger10DeployedContract<C>> => {
   const deployTxData = await submitLedger10DeployTx(providers, createDeployTxOptions(options));
   return {
-    era: 'v10',
     compiledContract: options.compiledContract,
     contractAddress: deployTxData.public.contractAddress,
     deployTxData,
@@ -292,16 +282,7 @@ const ledger10DeployFlow = async <C extends Contract.Any>(
       deployTxData.public.contractAddress,
       'privateStateId' in options ? options.privateStateId : undefined
     ),
-    circuitMaintenanceTx: createCircuitMaintenanceTxInterfaces(
-      providers,
-      options.compiledContract,
-      deployTxData.public.contractAddress
-    ),
-    contractMaintenanceTx: createContractMaintenanceTxInterface(
-      providers,
-      options.compiledContract,
-      deployTxData.public.contractAddress
-    )
+    ...createResolvedMaintenance(deployTxData.era, providers, options.compiledContract, deployTxData.public.contractAddress)
   };
 };
 
