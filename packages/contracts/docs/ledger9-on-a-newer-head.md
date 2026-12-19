@@ -102,7 +102,10 @@ A mismatch fails before proving.
 can batch ledger 9 calls on a ledger 10 head. The scope merges ledger 10
 transactions and submits once. `getCurrentStates()` returns the running
 contract state tagged `v9`, alongside the original block's parameters and
-Zswap state tagged `v10`.
+Zswap state tagged `v10`. You can inspect each value with its own decoder.
+For another call using the running state, pass the same transaction context to
+`callTx`. The `FromInitialStates` builders require the three states from one
+block in the same era and reject this mixed snapshot.
 
 - A ledger 8 scope on this head fails with `scope-era-mismatch`. Use
   `withContractScopedTransaction` for a ledger 9 contract.

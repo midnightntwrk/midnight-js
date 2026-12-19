@@ -36,10 +36,10 @@ import { type MidnightConfig } from '@midnightntwrk/midnight-js-types';
 import { Option } from 'effect';
 import { beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { Contract as Shielded } from '../../../../testkit-js/testkit-js-e2e/src/contract/compiled/shielded/contract/index.js';
 import { TxNotWellFormedError, ZswapOutputResolutionError } from '../errors';
 import { composeLedger9CallOntoNewerHead, type NewerHeadComposeTarget } from '../internal/ledger9-on-newer-head';
 import { createEncryptionPublicKeyResolver } from '../internal/utils/zswap10-utils';
+import { Contract as Shielded } from './resources/compiled/shielded/contract/index.js';
 import { Contract as ShieldedMap } from './resources/compiled/shielded-map/contract/index.js';
 
 type Call = ContractExecutable.ContractExecutable.ContractCall;
@@ -132,7 +132,7 @@ describe('a ledger 9 call composed onto a ledger 10 head', () => {
     spend = await execute(
       'mintAndSendShielded',
       (await shielded.initialState(initialState())).currentContractState,
-      new URL('../../../../testkit-js/testkit-js-e2e/src/contract/compiled/shielded/keys/mintAndSendShielded.verifier', import.meta.url),
+      new URL('./resources/compiled/shielded/keys/mintAndSendShielded.verifier', import.meta.url),
       (ctx) => shielded.circuits.mintAndSendShielded(
         ctx, new Uint8Array(32), 100n, new Uint8Array(32).fill(7), { bytes: Buffer.from(COIN_PUBLIC_KEY, 'hex') }, 100n
       )

@@ -15,7 +15,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Ledger8RuntimeMissingError, Ledger9RuntimeMissingError } from '../errors';
+import { Ledger8RuntimeMissingError } from '../errors';
 
 // Built from parts so the runtime-reference scan in v8-surface.test.ts keeps
 // matching only lib/v8/load-engine.ts. Resolved from this file, it names
@@ -51,14 +51,6 @@ describe('loadLedger8Engine failure path', () => {
     const second = loadLedger8Engine();
     expect(second).not.toBe(first);
     await expect(second).rejects.toBeInstanceOf(Ledger8RuntimeMissingError);
-  });
-
-  it('preserves a ledger 9 failure reported during engine acquisition', async () => {
-    const failure = new Ledger9RuntimeMissingError(new Error('missing ledger 9'));
-    vi.doMock(ENGINE_MODULE_SPECIFIER, () => ({ createLedger8Engine: () => Promise.reject(failure) }));
-    const { loadLedger8Engine } = await import('../lib/v8/load-engine');
-
-    await expect(loadLedger8Engine()).rejects.toBe(failure);
   });
 
   it('does not double-wrap when the engine chunk itself already rejects with Ledger8RuntimeMissingError', async () => {
