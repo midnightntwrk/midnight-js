@@ -16,14 +16,16 @@
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { ContractExecutable } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
+import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9CallResult } from './call';
 import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
-import { EraMismatchError, IncompleteCallTxPrivateStateConfig } from './errors';
+import { EraMismatchError, IncompleteCallTxPrivateStateConfig, TxFailedError } from './errors';
 import { resolveEraRequest } from './internal/era';
 import { submitLedger8CallTx, submitLedger8CallTxAsync, toLedger8CallEntryOptions } from './internal/ledger8-entry';
 import { joinLedger8Scope, ledger8ScopeOf } from './internal/ledger8-scope';
+import { toLedger10CallProviders } from './internal/ledger10-providers';
 import { assertCallPrivateStateIdNamed } from './internal/private-state-pairing';
 import * as Transaction from './internal/transaction';
 import {
@@ -40,14 +42,21 @@ import {
   type Ledger8UnsubmittedCallTxData
 } from './ledger8-contract';
 import type { Ledger9SubmitTxProviders, Ledger10SubmitTxProviders } from './submit-tx';
-import { submitLedger9PayloadAsync } from './submit-tx';
+import { submitLedger9PayloadAsync, submitLedger10Payload, submitLedger10PayloadAsync } from './submit-tx';
 import { type AnyLedger8TransactionContext, type Ledger8TransactionContext, type Ledger9TransactionContext } from './transaction';
-import type { Ledger9FinalizedCallTxData, Ledger9SubmittedCallTx, Ledger10SubmittedCallTx } from './tx-model';
+import type {
+  Ledger9FinalizedCallTxData,
+  Ledger9SubmittedCallTx,
+  Ledger10FinalizedCallTxData,
+  Ledger10SubmittedCallTx
+} from './tx-model';
 import {
   createLedger9UnprovenCallTx,
+  createLedger10UnprovenCallTx,
   type Ledger9CallTxOptions,
   type Ledger9CallTxOptionsBase,
-  type Ledger9CallTxOptionsWithPrivateStateId} from './unproven-call-tx';
+  type Ledger9CallTxOptionsWithPrivateStateId,
+  type Ledger10CallTxOptions} from './unproven-call-tx';
 
 /**
  * The provider set a ledger 9 call accepts.
@@ -70,16 +79,68 @@ export type Ledger10SubmitCallTxProviders<C extends Contract.Any, PCK extends Co
   | Ledger10ContractProviders<C>
   | Ledger10SubmitTxProviders<C, PCK>;
 
-// Ledger 10 has no scoped-transaction machinery yet, and `submitCallTx`'s unscoped path is itself
-// implemented through it (`Transaction.scoped` with no context). Refused by name rather than routed
-// into the ledger 9 scope, which would compose the call for the wrong era. Build and submit a
-// ledger 10 call with `createLedger10UnprovenCallTx` and `submitTx` until the scope lands.
-const ledger10CallsUnsupported = (entryPoint: 'submitCallTx' | 'submitCallTxAsync'): InvalidArgumentError =>
-  new InvalidArgumentError(
-    `${entryPoint} does not serve ledger 10 contracts yet: it runs every call through the ` +
-      'scoped-transaction machinery, which is still ledger 9 only. Build the call with ' +
-      'createLedger10UnprovenCallTx and submit it with submitTx.'
+// A LEDGER 10 artifact, which executes and composes on ledger 10 alike. No scope: the scope
+// machinery runs ledger 9 executions (it builds through `createLedger9UnprovenCallTx`), and a v10
+// artifact cannot join one -- a v10 container yields v2-runtime objects. A context handed in is
+// refused by name rather than ignored, which would submit the call on its own without saying so.
+// Batching several ledger 10 calls into one transaction is #1871.
+const ledger10CallFlow = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
+  providers: Ledger10SubmitCallTxProviders<C, PCK>,
+  options: Ledger10CallTxOptions<C, PCK>,
+  transactionContext: Ledger9TransactionContext<C, PCK> | AnyLedger8TransactionContext | undefined
+): Promise<Ledger10FinalizedCallTxData<C, PCK>> => {
+  if (transactionContext !== undefined) {
+    throw new InvalidArgumentError(
+      'submitCallTx was given a transaction context for a ledger 10 contract. A scope composes ' +
+        'ledger 9 executions, which a ledger 10 artifact is not; call without a scope. Batching ' +
+        'ledger 10 calls is tracked as midnightntwrk/midnight-js#1871.'
+    );
+  }
+  assertIsContractAddress(options.contractAddress);
+  const declaredCircuitId = ContractExecutable.make(options.compiledContract)
+    .getProvableCircuitIds()
+    .find((circuitId) => circuitId as unknown as PCK === options.circuitId); // eslint-disable-line no-restricted-syntax
+  if (declaredCircuitId === undefined) {
+    throw new InvalidArgumentError(`Circuit '${options.circuitId}' is undefined`);
+  }
+
+  const hasPrivateStateProvider = 'privateStateProvider' in providers;
+  const hasPrivateStateId = 'privateStateId' in options;
+  if (hasPrivateStateId && !hasPrivateStateProvider) {
+    throw new IncompleteCallTxPrivateStateConfig();
+  }
+  if (hasPrivateStateId) {
+    assertCallPrivateStateIdNamed(options.privateStateId);
+  }
+
+  const unprovenCallTxData = await createLedger10UnprovenCallTx(
+    toLedger10CallProviders(providers, 'submitCallTx'),
+    options
   );
+  const finalizedTxData = await submitLedger10Payload(providers, {
+    unprovenTx: unprovenCallTxData.private.unprovenTx,
+    circuitId: options.circuitId
+  });
+  if (finalizedTxData.status !== SucceedEntirely) {
+    throw new TxFailedError('call', finalizedTxData, {
+      circuitId: options.circuitId,
+      privateState: unprovenCallTxData.private.nextPrivateState
+    });
+  }
+  // Stored only after the chain confirms, exactly as the ledger 9 scope does: a private state
+  // written for a call that failed would be read back as the contract's by the next call.
+  if (hasPrivateStateId && 'privateStateProvider' in providers) {
+    await providers.privateStateProvider
+      .forContract(options.contractAddress)
+      .set(options.privateStateId, unprovenCallTxData.private.nextPrivateState);
+  }
+
+  return {
+    ...unprovenCallTxData,
+    circuitId: options.circuitId,
+    public: { ...unprovenCallTxData.public, ...finalizedTxData }
+  };
+};
 
 const ledger8CallFlow = <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
@@ -168,7 +229,7 @@ export async function submitCallTx<C extends Ledger8Contract, PCK extends Ledger
 export async function submitCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK>,
   options: Ledger9CallTxOptionsBase<C, PCK>
-): Promise<Ledger9FinalizedCallTxData<C, PCK>>;
+): Promise<Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>>;
 
 /**
  * Calls a circuit on a contract that declares private state, naming where that state is stored.
@@ -176,7 +237,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9ContractProviders<C>,
   options: Ledger9CallTxOptionsWithPrivateStateId<C, PCK>
-): Promise<Ledger9FinalizedCallTxData<C, PCK>>;
+): Promise<Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>>;
 
 /**
  * Calls a circuit inside a scoped transaction, on a contract that declares private state. The
@@ -220,15 +281,18 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  *         failure of it propagates unchanged.
  *
  * @remarks
- * The returned {@link Ledger9FinalizedCallTxData} (and the {@link Ledger9CallResult} variant) is
- * privacy-sensitive; see those types.
+ * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK> | AnyLedger8CallTxOptions,
   transactionContext?: Ledger9TransactionContext<C, PCK> | AnyLedger8TransactionContext
 ): Promise<
-  Ledger9FinalizedCallTxData<C, PCK> | Ledger9CallResult<C, PCK> | AnyLedger8FinalizedCallTxData | AnyLedger8UnsubmittedCallTxData
+  | Ledger9FinalizedCallTxData<C, PCK>
+  | Ledger9CallResult<C, PCK>
+  | Ledger10FinalizedCallTxData<C, PCK>
+  | AnyLedger8FinalizedCallTxData
+  | AnyLedger8UnsubmittedCallTxData
 > {
   assertValidMidnightConfig(providers.config);
   const request = await resolveEraRequest<AnyLedger8CallTxOptions, Ledger9CallTxOptions<C, PCK>>(
@@ -241,7 +305,7 @@ export async function submitCallTx<C extends Contract.Any, PCK extends Contract.
     case 'v9':
       return ledger9CallFlow(providers, request.options, transactionContext);
     case 'v10':
-      throw ledger10CallsUnsupported('submitCallTx');
+      return ledger10CallFlow(providers, request.options, transactionContext);
     default:
       return assertNever(request, 'submitCallTx');
   }
@@ -275,14 +339,66 @@ const ledger9CallAsyncFlow = async <C extends Contract.Any, PCK extends Contract
   }
 
   const unprovenCallTxData = await createLedger9UnprovenCallTx(providers, options);
+  const { unprovenTx } = unprovenCallTxData.private;
 
-  const txId = await submitLedger9PayloadAsync(providers, {
+  // Routed by the HANDLE's era, not by the artifact's. A ledger 9 contract keeps working after the
+  // ledger 10 fork (#1872) and its call is then composed BY ledger 10, so the submitter has to be
+  // ledger 10's -- the ledger 9 one refuses a v10 handle, by design, before anything is proved.
+  const submitPayload = (): Promise<string> => {
+    const payload = { unprovenTx, circuitId: options.circuitId };
+    switch (unprovenTx.era) {
+      case 'v9':
+        return submitLedger9PayloadAsync(providers, payload);
+      case 'v10':
+        return submitLedger10PayloadAsync(providers, payload);
+      default:
+        return assertNever(unprovenTx.era, 'submitCallTxAsync');
+    }
+  };
+  const txId = await submitPayload();
+
+  return {
+    era: 'v9',
+    circuitId: options.circuitId,
+    txId,
+    callTxData: unprovenCallTxData
+  };
+};
+
+const ledger10CallAsyncFlow = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
+  providers: Ledger10SubmitCallTxProviders<C, PCK>,
+  options: Ledger10CallTxOptions<C, PCK>
+): Promise<Ledger10SubmittedCallTx<C, PCK>> => {
+  assertIsContractAddress(options.contractAddress);
+  const declaredCircuitId = ContractExecutable.make(options.compiledContract)
+    .getProvableCircuitIds()
+    .find((circuitId) => circuitId as unknown as PCK === options.circuitId); // eslint-disable-line no-restricted-syntax
+  if (declaredCircuitId === undefined) {
+    throw new InvalidArgumentError(`Circuit '${options.circuitId}' is undefined`);
+  }
+
+  const hasPrivateStateProvider = 'privateStateProvider' in providers;
+  const hasPrivateStateId = 'privateStateId' in options;
+
+  if (hasPrivateStateId && !hasPrivateStateProvider) {
+    throw new IncompleteCallTxPrivateStateConfig();
+  }
+  if (hasPrivateStateId) {
+    assertCallPrivateStateIdNamed(options.privateStateId);
+  }
+
+  const unprovenCallTxData = await createLedger10UnprovenCallTx(
+    toLedger10CallProviders(providers, 'submitCallTxAsync'),
+    options
+  );
+
+  const txId = await submitLedger10PayloadAsync(providers, {
     unprovenTx: unprovenCallTxData.private.unprovenTx,
     circuitId: options.circuitId
   });
 
   return {
-    era: 'v9',
+    era: 'v10',
     circuitId: options.circuitId,
     txId,
     callTxData: unprovenCallTxData
@@ -327,12 +443,12 @@ export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends L
  *         failure of it propagates unchanged.
  *
  * @remarks
- * The returned {@link Ledger9SubmittedCallTx} is privacy-sensitive; see that type.
+ * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
  */
 export async function submitCallTxAsync<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK>
-): Promise<Ledger9SubmittedCallTx<C, PCK>>;
+): Promise<Ledger9SubmittedCallTx<C, PCK> | Ledger10SubmittedCallTx<C, PCK>>;
 
 // The summary sits on the implementation signature: see OverloadTyping.
 /**
@@ -354,7 +470,7 @@ export async function submitCallTxAsync<C extends Contract.Any, PCK extends Cont
     case 'v9':
       return ledger9CallAsyncFlow(providers, request.options);
     case 'v10':
-      throw ledger10CallsUnsupported('submitCallTxAsync');
+      return ledger10CallAsyncFlow(providers, request.options);
     default:
       return assertNever(request, 'submitCallTxAsync');
   }

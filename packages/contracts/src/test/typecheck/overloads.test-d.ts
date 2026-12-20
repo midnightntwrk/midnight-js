@@ -116,7 +116,10 @@ import type {
   Ledger9FinalizedCallTxData,
   Ledger9FinalizedDeployTxPublicData,
   Ledger9FinalizedMaintenanceTxData,
-  Ledger9SubmittedCallTx
+  Ledger9FoundDeployTxPublicData,
+  Ledger9SubmittedCallTx,
+  Ledger10FinalizedCallTxData,
+  Ledger10SubmittedCallTx
 } from '../../tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsBase, Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
 import type {
@@ -1064,9 +1067,9 @@ describe('submitCallTx resolves a ledger 8 call to the ledger 8 return type', ()
     >();
   });
 
-  it('still picks the current-era overload for current-era options', () => {
+  it('allows either container era when submitting a call', () => {
     expectTypeOf(submitCallTx(providers018, options018)).toEqualTypeOf<
-      Promise<Ledger9FinalizedCallTxData<Twin018, 'increment'>>
+      Promise<Ledger9FinalizedCallTxData<Twin018, 'increment'> | Ledger10FinalizedCallTxData<Twin018, 'increment'>>
     >();
   });
 });
@@ -1078,8 +1081,10 @@ describe('submitCallTxAsync, deployContract and findDeployedContract resolve bot
     >();
   });
 
-  it('resolves a current-era submitCallTxAsync to the current-era submitted-tx type', () => {
-    expectTypeOf(submitCallTxAsync(providers018, options018)).toEqualTypeOf<Promise<Ledger9SubmittedCallTx<Twin018, 'increment'>>>();
+  it('allows either container era when submitting asynchronously', () => {
+    expectTypeOf(submitCallTxAsync(providers018, options018)).toEqualTypeOf<
+      Promise<Ledger9SubmittedCallTx<Twin018, 'increment'> | Ledger10SubmittedCallTx<Twin018, 'increment'>>
+    >();
   });
 
   // The ledger 8 DEPLOYED-contract type, not `never`: the path composes and
@@ -1215,8 +1220,10 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
     expectTypeOf(callAsync).toBeFunction();
   });
 
-  it('leaves ReturnType<typeof submitCallTxAsync> reporting Ledger9SubmittedCallTx', () => {
-    expectTypeOf<ReturnType<typeof submitCallTxAsync>>().toEqualTypeOf<Promise<Ledger9SubmittedCallTx<Contract.Any, string>>>();
+  it('includes both container eras in ReturnType<typeof submitCallTxAsync>', () => {
+    expectTypeOf<ReturnType<typeof submitCallTxAsync>>().toEqualTypeOf<
+      Promise<Ledger9SubmittedCallTx<Contract.Any, string> | Ledger10SubmittedCallTx<Contract.Any, string>>
+    >();
   });
 
   it('leaves Parameters<typeof submitCallTxAsync> reporting the current-era call', () => {
@@ -1309,8 +1316,13 @@ describe('a found contract may have been deployed in either ledger era', () => {
 
   it('carries the deploy-time state as a serialized contract state on both variants', () => {
     expectTypeOf<FoundPublic['initialContractState']>().toExtend<SerializedContractState>();
-    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>>().toEqualTypeOf<Ledger9FinalizedDeployTxPublicData>();
-    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>['initialContractState']>().toEqualTypeOf<SerializedContractState<'v9'>>();
+    // A FOUND deploy's state is read back from chain, so its era follows the HEAD rather than the
+    // record: a contract deployed on v9 is served translated to v10 once the head crosses (#1872).
+    // That is why this is its own type and not the FINALIZED one, which is built here and is v9.
+    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>>().toEqualTypeOf<Ledger9FoundDeployTxPublicData>();
+    expectTypeOf<Extract<FoundPublic, { era: 'v9' }>['initialContractState']>().toEqualTypeOf<
+      SerializedContractState<'v9' | 'v10'>
+    >();
     expectTypeOf<Extract<FoundPublic, { era: 'v8' }>>().toEqualTypeOf<Ledger8FoundDeployTxPublicData>();
     expectTypeOf<Ledger8FoundDeployTxPublicData['initialContractState']>().toEqualTypeOf<SerializedContractState>();
   });

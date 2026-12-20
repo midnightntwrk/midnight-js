@@ -25,7 +25,7 @@ import type { Ledger8CallTxOptions } from '../../ledger8-contract';
 import { submitCallTx } from '../../submit-call-tx';
 import type { Ledger9TransactionContext } from '../../transaction';
 import { createCallTxOptions, createCircuitCallTxInterface,type Ledger9CircuitCallTxInterface } from '../../tx-interfaces';
-import type { Ledger9FinalizedCallTxData } from '../../tx-model';
+import type { Ledger9FinalizedCallTxData, Ledger10FinalizedCallTxData } from '../../tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
 import type {
   CoinReceiver016Coin,
@@ -213,7 +213,10 @@ describe('createCircuitCallTxInterface', () => {
     >;
 
     expectTypeOf(submitCallTx(providers, scopedOptions)).toEqualTypeOf<
-      Promise<Ledger9FinalizedCallTxData<CoinReceiver016Contract, ReceiveCoinBrandedId>>
+      Promise<
+        Ledger9FinalizedCallTxData<CoinReceiver016Contract, ReceiveCoinBrandedId> |
+        Ledger10FinalizedCallTxData<CoinReceiver016Contract, ReceiveCoinBrandedId>
+      >
     >();
     expectTypeOf(submitCallTx(providers, scopedOptions, transactionContext)).toEqualTypeOf<
       Promise<Ledger9CallResult<CoinReceiver016Contract, ReceiveCoinBrandedId>>

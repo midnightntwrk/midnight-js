@@ -23,7 +23,6 @@ import type {
   Transaction as Ledger9TransactionAt,
   UnprovenTransaction
 } from '@midnightntwrk/ledger-v9';
-import { Transaction as Ledger9Transaction } from '@midnightntwrk/ledger-v9';
 import type {
   Binding as Binding10,
   FinalizedTransaction as FinalizedTransaction10,
@@ -44,6 +43,7 @@ import {
 } from '../../errors';
 import type * as Ledger8 from '../../v8.js';
 import { type Ledger8Protocol, loadedLedger8Protocol, loadLedger8Protocol } from '../v8/load';
+import { type Ledger9Protocol, loadedLedger9Protocol, loadLedger9Protocol } from '../v9/load';
 import { LEDGER_ERAS, type LedgerEra } from './ledger-version';
 import { TRANSACTION_STAGES, type TransactionStage } from './transaction-tags';
 
@@ -73,10 +73,15 @@ export interface LedgerTransactionTypes {
  * `'own'` when it is, `'foreign-instance'` when it is a transaction object of
  * another WASM instance of the same package, `'not-a-transaction'` when it is
  * not a transaction object at all (bytes, `undefined`, a plain object), and
- * `'ledger8-not-loaded'` when the v8 ledger has not been loaded yet, so no
- * answer is possible.
+ * `'ledger8-not-loaded'` / `'ledger9-not-loaded'` when that RETAINED era's ledger has not been
+ * loaded yet, so no answer is possible. Only the current era can always answer.
  */
-export type FrameworkInstanceCheck = 'own' | 'foreign-instance' | 'not-a-transaction' | 'ledger8-not-loaded';
+export type FrameworkInstanceCheck =
+  | 'own'
+  | 'foreign-instance'
+  | 'not-a-transaction'
+  | 'ledger8-not-loaded'
+  | 'ledger9-not-loaded';
 
 type Assert<T extends true> = T;
 type _EveryEraHasTransactionTypes = Assert<
@@ -90,13 +95,11 @@ type StageDecoders<E extends LedgerEra> = {
   readonly [S in TransactionStage]: (bytes: Uint8Array) => LedgerTransactionTypes[E][S];
 };
 
-const ledger9Decoders: StageDecoders<'v9'> = Object.freeze({
+const ledger9DecodersOf = ({ Transaction }: Ledger9Protocol): StageDecoders<'v9'> => ({
   Unproven: (bytes) =>
-    Ledger9Transaction.deserialize<SignatureEnabled, PreProof, PreBinding>('signature', 'pre-proof', 'pre-binding', bytes),
-  Unbound: (bytes) =>
-    Ledger9Transaction.deserialize<SignatureEnabled, Proof, PreBinding>('signature', 'proof', 'pre-binding', bytes),
-  Finalized: (bytes) =>
-    Ledger9Transaction.deserialize<SignatureEnabled, Proof, Binding>('signature', 'proof', 'binding', bytes)
+    Transaction.deserialize<SignatureEnabled, PreProof, PreBinding>('signature', 'pre-proof', 'pre-binding', bytes),
+  Unbound: (bytes) => Transaction.deserialize<SignatureEnabled, Proof, PreBinding>('signature', 'proof', 'pre-binding', bytes),
+  Finalized: (bytes) => Transaction.deserialize<SignatureEnabled, Proof, Binding>('signature', 'proof', 'binding', bytes)
 });
 
 const ledger10Decoders: StageDecoders<'v10'> = Object.freeze({
@@ -139,7 +142,7 @@ const ledger8DecodersOf = ({ Transaction }: Ledger8Protocol): StageDecoders<'v8'
 
 const decodersOf: { readonly [E in LedgerEra]: () => Promise<StageDecoders<E>> } = Object.freeze({
   v8: async () => ledger8DecodersOf(await loadLedger8Protocol()),
-  v9: () => Promise.resolve(ledger9Decoders),
+  v9: async () => ledger9DecodersOf(await loadLedger9Protocol()),
   v10: () => Promise.resolve(ledger10Decoders)
 });
 
@@ -219,8 +222,13 @@ export const isFrameworkLedgerTransaction = (era: LedgerEra, value: unknown): Fr
   switch (era) {
     case 'v10':
       return value instanceof Ledger10Transaction ? 'own' : 'foreign-instance';
-    case 'v9':
-      return value instanceof Ledger9Transaction ? 'own' : 'foreign-instance';
+    case 'v9': {
+      const v9 = loadedLedger9Protocol();
+      if (v9 === undefined) {
+        return 'ledger9-not-loaded';
+      }
+      return value instanceof v9.Transaction ? 'own' : 'foreign-instance';
+    }
     case 'v8': {
       const v8 = loadedLedger8Protocol();
       if (v8 === undefined) {

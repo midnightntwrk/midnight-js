@@ -204,7 +204,7 @@ Artifact era: 'v9'. Network head era: 'v10'.
 If you match on `reason`, the three pre-existing members still mean exactly the pairs they name, so
 a handler for them keeps working. Add arms for the new members where you want ledger 10 covered.
 
-## Step 6: `httpClientProvingProvider` takes the ledger era first
+## Step 7: `httpClientProvingProvider` takes the ledger era first
 
 Only the low-level, circuit-level provider. `httpClientProofProvider` is unchanged — it reads each
 handle's own era and frames accordingly, so if that is what you use, there is nothing to do here.
@@ -241,6 +241,21 @@ preimage types are structurally identical. Nothing at compile time can tell a le
 from a ledger 10 one, so an era defaulted or guessed here would compile and then raise that same
 error at the first call. Pass the era of the runtime that produced your preimages; `'v8'` and
 `'v9'` are interchangeable.
+
+## Step 8: Await ledger 9 wrapping and narrow call results
+
+If you use the ledger 8 engine directly, await the call that creates a
+ledger 9 prototype. This is the point where the engine loads ledger 9.
+A missing runtime rejects with `Ledger9RuntimeMissingError`.
+
+```typescript
+const prototype = await engine.wrapKeepStateCall(options);
+```
+
+For unscoped `submitCallTx` and `submitCallTxAsync` with a compiled container,
+narrow the result on `era` to distinguish ledger 9 and ledger 10 execution.
+Use the transaction handle's own era to choose a decoder. A ledger 9 call
+on a ledger 10 head has a ledger 10 transaction.
 
 ## Reading records of the retained eras
 
@@ -304,6 +319,7 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 - [ ] `dappConnectorProofProvider` is passed `{ v9, v10 }` rather than a bare `CostModel`
 - [ ] Every provider you build either serves `v10` or declares `v10: undefined` deliberately
 - [ ] Every `httpClientProvingProvider` call names the era of the preimages it will be handed
+- [ ] Direct callers await `engine.wrapKeepStateCall` and decode transactions using the handle's era
 - [ ] Unit and integration tests pass
 - [ ] `findDeployedContract` attaches to every contract already on chain
 

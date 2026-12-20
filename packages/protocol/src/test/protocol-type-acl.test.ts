@@ -128,6 +128,7 @@ describe('Protocol type ACL', () => {
       // reusing the current-era one.
       'Ledger8SigningKey',
       'Ledger8Subpath',
+      'Ledger9Protocol',
       'LedgerEra',
       'LedgerEraFacade',
       'LedgerParametersOption',

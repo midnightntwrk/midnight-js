@@ -188,9 +188,31 @@ export interface Ledger8FoundDeployTxPublicData extends Ledger8FinalizedTxData {
  * `tx`. `contractAddress` and `initialContractState` are present on both
  * variants; the era of `initialContractState` is its own, read it from the state.
  */
+/**
+ * The public data of a deployment found on chain whose deploy transaction was recorded by the
+ * ledger-9 runtime.
+ *
+ * @remarks Separate from {@link Ledger9FinalizedDeployTxPublicData} for the reason
+ * {@link Ledger8FoundDeployTxPublicData} is separate from its own finalized twin: the state is read
+ * back from chain rather than built here, so its era follows the HEAD and not the deploy. Once the
+ * head crosses the ledger 10 fork the indexer serves this contract's deploy state translated to
+ * v10, while the deploy record that found it stays `era: 'v9'`.
+ *
+ * @see ADR 0018 for how the `Ledger9` names are used.
+ */
+export interface Ledger9FoundDeployTxPublicData extends Ledger9FinalizedTxData {
+  /** The ledger address of the contract that was deployed. */
+  readonly contractAddress: ContractAddress;
+  /**
+   * The initial public state of the contract, as bytes. Narrow on `.era` before decoding it with
+   * your own runtime: `initialContractState.deserialize({ v9: ContractState, v10: ContractState10 })`.
+   */
+  readonly initialContractState: SerializedContractState<'v9' | 'v10'>;
+}
+
 export type FoundDeployTxPublicData =
   | Ledger8FoundDeployTxPublicData
-  | Ledger9FinalizedDeployTxPublicData
+  | Ledger9FoundDeployTxPublicData
   | Ledger10FinalizedDeployTxPublicData;
 
 /**
@@ -255,7 +277,22 @@ export interface Ledger9FinalizedDeployTxData<C extends Contract.Any> extends Le
  */
 export interface Ledger9UnsubmittedCallTxPrivateData<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>
   extends Ledger9CallResultPrivate<C, PCK>,
-    Ledger9UnsubmittedTxData {}
+    Omit<Ledger9UnsubmittedTxData, 'unprovenTx'> {
+  /**
+   * The unproven transaction produced, as a handle of the era the NETWORK HEAD is on: v9 before the
+   * ledger 10 fork and v10 after it.
+   *
+   * A ledger 9 contract keeps being CALLABLE across that fork (#1872), and the transaction then has
+   * to be one the new head can read — so a call's handle follows the head where a
+   * {@link Ledger9UnsubmittedDeployTxData}'s stays v9, a ledger 9 DEPLOY being refused outright on a
+   * ledger 10 head. The artifact's own era is still `era: 'v9'` on the result around this (ADR 0011);
+   * only the transaction moves.
+   *
+   * Narrow on `unprovenTx.era` before decoding it with your own ledger copy:
+   * `unprovenTx.deserialize({ v9: Transaction, v10: Transaction10 })`.
+   */
+  readonly unprovenTx: LedgerTransaction<'Unproven', 'v9' | 'v10'>;
+}
 
 /**
  * Data for an unsubmitted call transaction.
@@ -280,7 +317,18 @@ export interface Ledger9UnsubmittedCallTxData<C extends Contract.Any, PCK extend
  * public result ({@link Ledger9CallResultPublic}) combined with the finalized
  * transaction data ({@link Ledger9FinalizedTxData}).
  */
-export interface Ledger9FinalizedCallTxPublicData extends Ledger9CallResultPublic, Ledger9FinalizedTxData {}
+/**
+ * The public half of a finalized ledger 9 call.
+ *
+ * @remarks A UNION, one member per era the record can be in, so `era` and `tx` stay correlated:
+ * narrowing on `era` gives the matching handle, where a widened `tx` field would let a `'v9'`
+ * record carry a v10 transaction. It is a union at all because a ledger 9 contract stays callable
+ * across the ledger 10 fork (#1872) and the transaction carrying its call is then a v10 one. The
+ * result around this still reports `era: 'v9'` for the PIPELINE (ADR 0011).
+ */
+export type Ledger9FinalizedCallTxPublicData =
+  | (Ledger9CallResultPublic & Ledger9FinalizedTxData)
+  | (Ledger9CallResultPublic & Ledger10FinalizedTxData);
 
 /**
  * Data for a submitted, finalized call transaction.

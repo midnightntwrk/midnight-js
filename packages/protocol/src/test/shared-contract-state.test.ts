@@ -22,6 +22,9 @@ import { describe, expect, it } from 'vitest';
 
 import { PROTOCOL_ERROR_CODES, StateDecodeFailedError, StateInconsistentError } from '../errors';
 import { extractLedger9EncodedStateValue } from '../lib/era/envelope';
+
+// Injected rather than imported by the module under test: ledger 9 is lazily loaded in the build.
+const LEDGER9_CONTRACT_STATE = ledgerV9.ContractState;
 import {
   type ContractBalance,
   type ContractStateDecoder,
@@ -70,7 +73,7 @@ describe('decodeContractStateWith', () => {
   it('carries exactly the encoded state the envelope reader produces', () => {
     const raw = readHexFixture('state-migrated-v9.hex');
 
-    expect(decodeContractStateWith(raw, 'v9', ledgerV9).state).toEqual(extractLedger9EncodedStateValue(raw));
+    expect(decodeContractStateWith(raw, 'v9', ledgerV9).state).toEqual(extractLedger9EncodedStateValue(raw, LEDGER9_CONTRACT_STATE));
   });
 
   // A blank slot is not a key of zero bytes: hashing nothing would produce a

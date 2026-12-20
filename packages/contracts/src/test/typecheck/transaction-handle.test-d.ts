@@ -25,6 +25,7 @@ import type {
   Ledger8Contract,
   Ledger8FinalizedCallTxData,
   Ledger8UnsubmittedDeployTxData,
+  Ledger9UnsubmittedCallTxData,
   Ledger9UnsubmittedDeployTxData,
   Ledger9UnsubmittedTxData,
   SubmitTxOptions,
@@ -35,9 +36,15 @@ type AnyLedger8CircuitId = Ledger8CircuitId<Ledger8Contract>;
 describe('every transaction the contracts barrel publishes is a handle', () => {
   it('carries the unproven transaction of a v9 build as a v9 handle', () => {
     expectTypeOf<Ledger9UnsubmittedTxData['unprovenTx']>().toEqualTypeOf<LedgerTransaction<'Unproven', 'v9'>>();
+    // A ledger 9 CALL follows the head across the ledger 10 fork (#1872), so its handle spans both
+    // post-fork eras even though the result's own `era` stays `'v9'`. The deploy below does not:
+    // a ledger 9 deploy is refused outright on a ledger 10 head.
+    expectTypeOf<
+      Ledger9UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>['private']['unprovenTx']
+    >().toEqualTypeOf<LedgerTransaction<'Unproven', 'v9' | 'v10'>>();
     // The flat name spans both post-fork eras, so its handle does too.
     expectTypeOf<UnsubmittedCallTxData<Contract.Any, AnyProvableCircuitId>['private']['unprovenTx']>().toEqualTypeOf<
-      LedgerTransaction<'Unproven', 'v9'> | LedgerTransaction<'Unproven', 'v10'>
+      LedgerTransaction<'Unproven', 'v9' | 'v10'> | LedgerTransaction<'Unproven', 'v10'>
     >();
     expectTypeOf<Ledger9UnsubmittedDeployTxData<Contract.Any>['private']['unprovenTx']>().toEqualTypeOf<
       LedgerTransaction<'Unproven', 'v9'>
@@ -60,6 +67,8 @@ describe('every transaction the contracts barrel publishes is a handle', () => {
   });
 
   it('carries the finalized record as a FinalizedTx of the record era', () => {
+    // A ledger 9 call's record follows the HEAD across the ledger 10 fork (#1872), so its own
+    // member already spans both post-fork eras rather than being v9 alone.
     expectTypeOf<FinalizedCallTxData<Contract.Any, AnyProvableCircuitId>['public']['tx']>().toEqualTypeOf<
       LedgerTransaction<'Finalized', 'v9'> | LedgerTransaction<'Finalized', 'v10'>
     >();

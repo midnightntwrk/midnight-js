@@ -18,9 +18,11 @@ import { resolve } from 'node:path';
 
 import * as ocrt3 from '@midnight-ntwrk/onchain-runtime-v3';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { TranscriptPojo } from '../lib/v8/executable';
+import type { Ledger9Protocol } from '../lib/v9/load';
+import { wrapKeepStateCall } from '../lib/v9/wrap';
 import { emptyPartitionContext, emptyZswapLocalState } from './fixtures';
 
 // A REGISTERED key, not a blank operation: assembleCallPrototype rejects a
@@ -56,16 +58,11 @@ const buildTranscript = (): TranscriptPojo => ({
 // (vitest isolates module state per test file) — same isolation precedent as
 // v8-load-failure.test.ts.
 describe('wrapKeepStateCall defensive guard', () => {
-  afterEach(() => {
-    vi.doUnmock('@midnightntwrk/ledger-v9');
-  });
-
-  it('throws when partitionTranscripts returns no result for the single call submitted', async () => {
-    vi.doMock('@midnightntwrk/ledger-v9', async (importOriginal) => {
-      const actual = await importOriginal<typeof LedgerV9>();
-      return { ...actual, partitionTranscripts: () => [] };
-    });
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+  it('throws when partitionTranscripts returns no result for the single call submitted', () => {
+    // Passed IN rather than swapped into the module registry: `wrapKeepStateCall` takes the ledger 9
+    // module as an argument, because ledger 9 is lazily loaded. Nothing global is mutated, so this
+    // suite no longer needs file-level isolation to keep a poisoned registry off its neighbours.
+    const ledger9 = { ...LedgerV9, partitionTranscripts: () => [] } as unknown as Ledger9Protocol;
     // A real verifier key, not a blank operation: the verifier-key guard in
     // assemble-call.ts runs first and would otherwise short-circuit this test
     // before partitionTranscripts is ever reached.
@@ -79,7 +76,7 @@ describe('wrapKeepStateCall defensive guard', () => {
     contractState.setOperation('increment', operation);
 
     expect(() =>
-      wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: LedgerV9.sampleContractAddress(), contractState, ledgerParametersBytes: 'initial' })
+      wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: LedgerV9.sampleContractAddress(), contractState, ledgerParametersBytes: 'initial' }, ledger9)
     ).toThrow(/partitionTranscripts returned no result/);
   });
 });

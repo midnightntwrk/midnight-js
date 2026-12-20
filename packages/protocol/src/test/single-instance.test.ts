@@ -142,7 +142,13 @@ const resolvedVersionsOf = (packageName: string): string[] =>
     .map((record) => record.children.Version)
     .sort(byVersion);
 
-describe('installed ledger and runtime instances', () => {
+// Every case here SPAWNS `yarn info`, once per package it asks about, and the last one asks twice.
+// That cost is external process startup, not work this suite does, and it scales with how loaded
+// the machine is -- under `yarn test:unit`, seven other packages' suites run alongside it. The
+// default 5s budget is sized for in-process tests and is the wrong one here, so the suite states
+// its own. This is NOT padding around a slow assertion: there is no assertion to speed up, only
+// subprocesses to wait for.
+describe('installed ledger and runtime instances', { timeout: 60_000 }, () => {
   it('resolves exactly one @midnightntwrk/ledger-v9, at the pinned version', () => {
     const pinned = versionOf(manifestEntry('package.json', 'resolutions', '@midnightntwrk/ledger-v9'));
 

@@ -32,7 +32,38 @@ import { TestEnvironment } from './test-environment';
 
 const execFileAsync = promisify(execFile);
 
-const FORK_COMPOSE_FILE = 'compose-fork.yml';
+/**
+ * Which ledger boundary a stack enacts.
+ *
+ * Two lanes, not one parameterised stack: the indexer was renamed and moved from PostgreSQL to
+ * SQLite between the releases that serve the two crossings, so the compose SERVICE definitions
+ * differ, not just the tags. See `testkit-js/compose-fork-v10.yml`.
+ */
+export type ForkCrossing = 'v8-to-v9' | 'v9-to-v10';
+
+/** Everything that differs between the crossings, so nothing else in this file names an era. */
+interface ForkCrossingStack {
+  readonly composeFile: string;
+  /** The proof server of the era BELOW the boundary, which proves calls built before the fork. */
+  readonly preForkProofServerService: string;
+  /** The tag variable that points that proof server at a release. */
+  readonly preForkProofServerTagVariable: string;
+}
+
+const FORK_CROSSINGS: Readonly<Record<ForkCrossing, ForkCrossingStack>> = Object.freeze({
+  'v8-to-v9': {
+    composeFile: 'compose-fork.yml',
+    preForkProofServerService: 'proof-server-v8',
+    preForkProofServerTagVariable: 'PROOF_SERVER_V8_TAG'
+  },
+  'v9-to-v10': {
+    composeFile: 'compose-fork-v10.yml',
+    preForkProofServerService: 'proof-server-v9',
+    preForkProofServerTagVariable: 'PROOF_SERVER_V9_TAG'
+  }
+});
+
+const DEFAULT_FORK_CROSSING: ForkCrossing = 'v8-to-v9';
 
 /** The runtime blob the `runtime-blob` service lifts out of the new node image, as the toolkit sees it. */
 const RUNTIME_WASM_PATH = '/runtime/midnight_node_runtime.compact.compressed.wasm';
@@ -42,14 +73,19 @@ const RUNTIME_WASM_PATH = '/runtime/midnight_node_runtime.compact.compressed.was
  * has a default in `compose-fork.yml`; only variables set to a non-empty value are forwarded, so an
  * unset (or blanked) variable keeps the pinned default rather than resolving to an empty tag.
  */
-const IMAGE_TAG_VARIABLES = [
+const SHARED_IMAGE_TAG_VARIABLES = [
   'FORK_FROM_NODE_TAG',
   'NODE_TAG',
   'TOOLKIT_TAG',
   'INDEXER_TAG',
-  'PROOF_SERVER_TAG',
-  'PROOF_SERVER_V8_TAG'
+  'PROOF_SERVER_TAG'
 ] as const;
+
+/** The crossing's own pre-fork proof-server variable, beside the five every stack shares. */
+const imageTagVariablesFor = (crossing: ForkCrossing): readonly string[] => [
+  ...SHARED_IMAGE_TAG_VARIABLES,
+  FORK_CROSSINGS[crossing].preForkProofServerTagVariable
+];
 
 const NODE_PORT = 9944;
 const INDEXER_PORT = 8088;
@@ -85,7 +121,12 @@ const STACK_SHUTDOWN_TIMEOUT = 30_000;
  * Both proof servers are included: which one served a call is decided by the head, and a rejection
  * blamed on the chain has been a prover fault before.
  */
-const LOGGED_SERVICES = ['node', 'indexer', 'proof-server', 'proof-server-v8'] as const;
+const loggedServicesFor = (crossing: ForkCrossing): readonly string[] => [
+  'node',
+  'indexer',
+  'proof-server',
+  FORK_CROSSINGS[crossing].preForkProofServerService
+];
 
 /**
  * One service's log dump ceiling.
@@ -272,9 +313,9 @@ const findApplyingBlock = async (url: string, oldSpecVersion: number, lo: number
   return low;
 };
 
-const imageTagOverrides = (): Record<string, string> => {
+const imageTagOverrides = (crossing: ForkCrossing): Record<string, string> => {
   const overrides: Record<string, string> = {};
-  for (const name of IMAGE_TAG_VARIABLES) {
+  for (const name of imageTagVariablesFor(crossing)) {
     const value = process.env[name];
     if (value !== undefined && value !== '') {
       overrides[name] = value;
@@ -363,17 +404,24 @@ export class ForkTestEnvironment extends TestEnvironment {
   private dockerEnv: StartedDockerComposeEnvironment | undefined;
   private environmentConfiguration: EnvironmentConfiguration | undefined;
   private forkEnactment: ForkEnactment | undefined;
+  private readonly stack: ForkCrossingStack;
   private readonly composeDirectory: string;
   private readonly composeFile: string;
   private readonly projectName: string;
   private readonly composeEnvironment: Record<string, string>;
 
-  constructor(logger: Logger) {
+  /**
+   * @param logger Where the stack reports its progress.
+   * @param crossing Which ledger boundary this stack enacts. Defaults to the ledger 8 to ledger 9
+   * crossing, which is the lane every existing caller means.
+   */
+  constructor(logger: Logger, readonly crossing: ForkCrossing = DEFAULT_FORK_CROSSING) {
     super(logger);
+    this.stack = FORK_CROSSINGS[crossing];
     this.composeDirectory = getContainersConfiguration().standalone.path;
-    this.composeFile = path.join(this.composeDirectory, FORK_COMPOSE_FILE);
+    this.composeFile = path.join(this.composeDirectory, this.stack.composeFile);
     this.projectName = `fork-${randomUUID()}`;
-    this.composeEnvironment = { TESTCONTAINERS_UID: this.uid, ...imageTagOverrides() };
+    this.composeEnvironment = { TESTCONTAINERS_UID: this.uid, ...imageTagOverrides(crossing) };
   }
 
   /**
@@ -413,7 +461,7 @@ export class ForkTestEnvironment extends TestEnvironment {
    * @returns {string} The pre-fork (ledger-8) proof server's URL.
    */
   getPreForkProofServer(): string {
-    return `http://127.0.0.1:${this.mappedPort('proof-server-v8', PROOF_SERVER_PORT)}`;
+    return `http://127.0.0.1:${this.mappedPort(this.stack.preForkProofServerService, PROOF_SERVER_PORT)}`;
   }
 
   /**
@@ -457,11 +505,11 @@ export class ForkTestEnvironment extends TestEnvironment {
     // The resolved tags are the load-bearing fact about a version-boundary test, and a mistyped
     // variable name is otherwise indistinguishable from an unset one -- both leave the default.
     this.logger.info(
-      `Fork stack image tags: ${IMAGE_TAG_VARIABLES.map(
+      `Fork stack (${this.crossing}) image tags: ${imageTagVariablesFor(this.crossing).map(
         (name) => `${name}=${this.composeEnvironment[name] ?? '<compose default>'}`
       ).join(' ')}`
     );
-    this.dockerEnv = await new DockerComposeEnvironment(this.composeDirectory, FORK_COMPOSE_FILE)
+    this.dockerEnv = await new DockerComposeEnvironment(this.composeDirectory, this.stack.composeFile)
       // Named so `enactFork`'s `compose run` targets this same project, and so a leftover stack is
       // identifiable rather than anonymous.
       .withProjectName(this.projectName)
@@ -481,7 +529,7 @@ export class ForkTestEnvironment extends TestEnvironment {
         Wait.forListeningPorts().withStartupTimeout(SERVICE_STARTUP_TIMEOUT)
       )
       .withWaitStrategy(
-        `proof-server-v8_${this.uid}`,
+        `${this.stack.preForkProofServerService}_${this.uid}`,
         Wait.forListeningPorts().withStartupTimeout(SERVICE_STARTUP_TIMEOUT)
       )
       // Deliberately no environment-level `withStartupTimeout`: testcontainers applies it to every
@@ -575,7 +623,7 @@ export class ForkTestEnvironment extends TestEnvironment {
     }
     await mkdir(directory, { recursive: true });
     const written: string[] = [];
-    for (const service of LOGGED_SERVICES) {
+    for (const service of loggedServicesFor(this.crossing)) {
       const destination = path.join(directory, `${service}.log`);
       try {
         const { stdout, stderr } = await execFileAsync(

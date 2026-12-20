@@ -15,7 +15,7 @@
 
 import { ContractExecutionError, InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { ContractAddress } from '@midnightntwrk/midnight-js-protocol/platform-js/effect/ContractAddress';
-import { type EncPublicKey, type ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
+import { type EncPublicKey, type LedgerParameters, type ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v9';
 import { ContractExecutable } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { type Contract, ProvableCircuitId } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
 import { type CoinPublicKey, type ContractModuleProvider, type ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
@@ -45,6 +45,7 @@ import {
   decodeLedger9PublicStates,
   decodeLedger10InitialStates,
   decodeLedger10PublicStates,
+  type Ledger9ComposeTarget,
   type Ledger9ContractStates,
   type Ledger9PublicStates,
   type Ledger10ContractStates,
@@ -61,6 +62,8 @@ import {
   toLedger8CallEntryOptions
 } from './internal/ledger8-entry';
 import { ledger8ScopeOf } from './internal/ledger8-scope';
+import { composeLedger9CallOntoNewerHead } from './internal/ledger9-on-newer-head';
+import { toLedger10CallProviders } from './internal/ledger10-providers';
 import { assertCallPrivateStateIdNamed } from './internal/private-state-pairing';
 import * as Transaction from './internal/transaction';
 import {
@@ -136,10 +139,28 @@ type Ledger9CallRequest<C extends Contract.Any, PCK extends Contract.ProvableCir
 type Ledger10CallRequest<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>> = Ledger10CallOptionsWithArguments<C, PCK> &
   Pick<Ledger10CallOptionsProviderDataDependencies, 'coinPublicKey' | 'config'>;
 
+// The ledger 9 composition, unchanged: `createUnprovenLedgerCallTx` builds straight from the live
+// v9 call objects, which is only possible when the head is v9 too.
+const sealLedger9CallTx = (
+  calls: readonly ContractExecutable.ContractExecutable.ContractCall[],
+  contractStateFor: (address: ContractExecutable.ContractExecutable.ContractCall['contractAddress']) => ContractState | undefined,
+  chainStateFor: (address: ContractExecutable.ContractExecutable.ContractCall['contractAddress']) => ZswapChainState | undefined,
+  encryptionPublicKeyResolver: ReturnType<typeof encryptionPublicKeyResolverForZswapState>,
+  config: MidnightConfig,
+  networkId: string,
+  ledgerParameters: LedgerParameters
+): LedgerTransaction<'Unproven', 'v9'> => {
+  const unprovenTx = createUnprovenLedgerCallTx(calls, contractStateFor, chainStateFor, encryptionPublicKeyResolver, config);
+  assertCallTxWellFormed(unprovenTx, networkId, ledgerParameters);
+
+  return LedgerTransaction.seal('v9', 'Unproven', unprovenTx);
+};
+
 const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger9CallRequest<C, PCK>,
   states: Ledger9PublicStates,
+  composeTarget: Ledger9ComposeTarget,
   initialPrivateState: Contract.PrivateState<C> | undefined,
   walletEncryptionPublicKey: EncPublicKey,
   crossContract?: Ledger9CrossContractConfig
@@ -221,20 +242,39 @@ const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.Prova
         ? initialZswapChainState
         : calleeResolver?.resolvedStates.get(String(address))?.zswapChainState;
 
-    const unprovenTx = createUnprovenLedgerCallTx(
-      calls,
-      contractStateFor,
-      chainStateFor,
-      encryptionPublicKeyResolverForZswapState(
-        networkId,
-        zswapLocalState,
-        options.coinPublicKey,
-        walletEncryptionPublicKey,
-        options.additionalCoinEncPublicKeyMappings
-      ),
-      config
+    const encryptionPublicKeyResolver = encryptionPublicKeyResolverForZswapState(
+      networkId,
+      zswapLocalState,
+      options.coinPublicKey,
+      walletEncryptionPublicKey,
+      options.additionalCoinEncPublicKeyMappings
     );
-    assertCallTxWellFormed(unprovenTx, networkId, ledgerParameters);
+
+    // The ONE place the fork window changes a ledger 9 call, and the only branch in this function.
+    // Execution above is untouched whatever the head is -- a compiled contract binds its on-chain
+    // runtime at module scope, so a ledger 9 artifact yields ledger 9 objects either way -- but the
+    // transaction has to be built by the ledger that will read it. A v9 head falls through to the
+    // code below unchanged, byte for byte. See Ledger9OnANewerHead.
+    const composeFor = (): Promise<LedgerTransaction<'Unproven', 'v9' | 'v10'>> => {
+      switch (composeTarget.era) {
+        case 'v9':
+          return Promise.resolve(
+            sealLedger9CallTx(calls, contractStateFor, chainStateFor, encryptionPublicKeyResolver, config, networkId, ledgerParameters)
+          );
+        case 'v10':
+          return composeLedger9CallOntoNewerHead({
+            calls,
+            composeTarget: { ...composeTarget, era: composeTarget.era },
+            contractStateFor,
+            chainStateFor,
+            encryptionPublicKeyResolver,
+            config
+          });
+        default:
+          return assertNever(composeTarget.era, 'runLedger9Call');
+      }
+    };
+    const unprovenTx = await composeFor();
 
     return {
       era: 'v9',
@@ -252,7 +292,7 @@ const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.Prova
         nextPrivateState: privateState,
         nextZswapLocalState: zswapLocalState,
         privateTranscriptOutputs: rootCall.private.privateTranscriptOutputs,
-        unprovenTx: LedgerTransaction.seal('v9', 'Unproven', unprovenTx),
+        unprovenTx,
         // Every call, not just the root: the offers are assembled from the whole tree, so a coin a
         // callee addresses to this wallet is genuinely created and belongs in what the caller is
         // handed. `calls` carries the root as its last entry.
@@ -321,9 +361,13 @@ export async function createLedger9UnprovenCallTxFromInitialStates<C extends Con
   crossContract?: Ledger9CrossContractConfig
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK>> {
   await requireLedger9Contract(options.compiledContract, zkConfigProvider, 'createLedger9UnprovenCallTxFromInitialStates');
-  const states = decodeLedger9InitialStates(options, options.contractAddress, 'createLedger9UnprovenCallTxFromInitialStates');
+  const { states, composeTarget } = await decodeLedger9InitialStates(
+    options,
+    options.contractAddress,
+    'createLedger9UnprovenCallTxFromInitialStates'
+  );
   const initialPrivateState = 'initialPrivateState' in options ? options.initialPrivateState : undefined;
-  return runLedger9Call(zkConfigProvider, options, states, initialPrivateState, walletEncryptionPublicKey, crossContract);
+  return runLedger9Call(zkConfigProvider, options, states, composeTarget, initialPrivateState, walletEncryptionPublicKey, crossContract);
 }
 
 
@@ -394,12 +438,20 @@ const getContractStates = async <C extends Contract.Any, PCK extends Contract.Pr
   providers: Ledger9UnprovenCallTxProvidersWithPrivateState<C>,
   options: Ledger9CallTxOptionsWithPrivateStateId<C, PCK>,
   transactionContext?: Ledger9TransactionContext<C, PCK>
-): Promise<{ readonly states: Ledger9ContractStates<Contract.PrivateState<C>>; readonly blockHash: string }> => {
+): Promise<{
+  readonly states: Ledger9ContractStates<Contract.PrivateState<C>>;
+  readonly composeTarget: Ledger9ComposeTarget;
+  readonly blockHash: string;
+}> => {
   const identity = { contractAddress: options.contractAddress, privateStateId: options.privateStateId };
   const cache = Transaction.scopeStateCacheOf(transactionContext);
   const cached = cache?.[Transaction.GetCurrentStatesForIdentity](identity);
   if (cached) {
-    return { states: cached.states as Ledger9ContractStates<Contract.PrivateState<C>>, blockHash: cached.blockHash };
+    return {
+      states: cached.states as Ledger9ContractStates<Contract.PrivateState<C>>,
+      composeTarget: cached.composeTarget,
+      blockHash: cached.blockHash
+    };
   }
   const blockHash = await pinLatestBlockHash(providers.publicDataProvider);
   const { privateState, ...publicStates } = await getStates(
@@ -409,30 +461,32 @@ const getContractStates = async <C extends Contract.Any, PCK extends Contract.Pr
     options.privateStateId,
     blockHash
   );
-  const states = {
-    ...decodeLedger9PublicStates(publicStates, options.contractAddress, 'createUnprovenCallTx'),
-    privateState
-  };
-  cache?.[Transaction.CacheStates](states, publicStates, identity, blockHash);
-  return { states, blockHash };
+  const decoded = await decodeLedger9PublicStates(publicStates, options.contractAddress, 'createUnprovenCallTx');
+  const states = { ...decoded.states, privateState };
+  cache?.[Transaction.CacheStates](states, decoded.composeTarget, publicStates, identity, blockHash);
+  return { states, composeTarget: decoded.composeTarget, blockHash };
 };
 
 const getContractPublicStates = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: UnprovenCallTxProvidersBase,
   options: Ledger9CallTxOptionsBase<C, PCK>,
   transactionContext?: Ledger9TransactionContext<C, PCK>
-): Promise<{ readonly states: Ledger9PublicStates; readonly blockHash: string }> => {
+): Promise<{
+  readonly states: Ledger9PublicStates;
+  readonly composeTarget: Ledger9ComposeTarget;
+  readonly blockHash: string;
+}> => {
   const identity = { contractAddress: options.contractAddress };
   const cache = Transaction.scopeStateCacheOf(transactionContext);
   const cached = cache?.[Transaction.GetCurrentStatesForIdentity](identity);
   if (cached) {
-    return { states: cached.states, blockHash: cached.blockHash };
+    return { states: cached.states, composeTarget: cached.composeTarget, blockHash: cached.blockHash };
   }
   const blockHash = await pinLatestBlockHash(providers.publicDataProvider);
   const read = await getPublicStates(providers.publicDataProvider, options.contractAddress, blockHash);
-  const states = decodeLedger9PublicStates(read, options.contractAddress, 'createUnprovenCallTx');
-  cache?.[Transaction.CacheStates]({ ...states, privateState: undefined }, read, identity, blockHash);
-  return { states, blockHash };
+  const { states, composeTarget } = await decodeLedger9PublicStates(read, options.contractAddress, 'createUnprovenCallTx');
+  cache?.[Transaction.CacheStates]({ ...states, privateState: undefined }, composeTarget, read, identity, blockHash);
+  return { states, composeTarget, blockHash };
 };
 
 /**
@@ -518,6 +572,7 @@ export type UnprovenCallTxProviders<C extends Contract.Any> =
   | UnprovenCallTxProvidersBase
   | Ledger9UnprovenCallTxProvidersWithPrivateState<C>;
 
+
 export async function createLedger9UnprovenCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
   providers: UnprovenCallTxProvidersBase,
   options: Ledger9CallTxOptionsBase<C, PCK>,
@@ -588,7 +643,7 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
   // (the current latest block on a fresh read, or the scope's original block on a cache hit) and
   // returns it, and that same block is used for `parentBlockHash` and cross-contract callee reads.
   if (hasPrivateStateId && hasPrivateStateProvider) {
-    const { states, blockHash } = await getContractStates(providers, options, scope);
+    const { states, composeTarget, blockHash } = await getContractStates(providers, options, scope);
     return runLedger9Call(
       providers.zkConfigProvider,
       createCallRequest(
@@ -597,13 +652,14 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
         providers.config
       ),
       states,
+      composeTarget,
       states.privateState,
       providers.walletProvider.getEncryptionPublicKey(),
       { publicDataProvider: providers.publicDataProvider, blockHash, moduleProvider: providers.contractModuleProvider }
     );
   }
 
-  const { states, blockHash } = await getContractPublicStates(providers, options, scope);
+  const { states, composeTarget, blockHash } = await getContractPublicStates(providers, options, scope);
   return runLedger9Call(
     providers.zkConfigProvider,
     createCallRequest(
@@ -612,6 +668,7 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
       providers.config
     ),
     states,
+    composeTarget,
     undefined,
     providers.walletProvider.getEncryptionPublicKey(),
     { publicDataProvider: providers.publicDataProvider, blockHash, moduleProvider: providers.contractModuleProvider }
@@ -1144,12 +1201,10 @@ export async function createUnprovenCallTx<C extends Contract.Any, PCK extends C
             'transactions are not available on ledger 10 yet; call without a scope.'
         );
       }
-      // `contractModuleProvider` is typed by the era's own runtime -- a `compact-runtime-v1` module
-      // is not one the v2 executor can bind -- and this router is reached with the ledger 9 view of
-      // it. Dropped rather than passed through: a ledger 10 cross-contract call goes through
-      // `createLedger10UnprovenCallTx` directly, where the module provider is typed for its era.
-      const { contractModuleProvider: _ledger9ModuleProvider, ...ledger10Providers } = providers;
-      return createLedger10UnprovenCallTx(ledger10Providers, request.options);
+      return createLedger10UnprovenCallTx(
+        toLedger10CallProviders(providers, 'createUnprovenCallTx'),
+        request.options
+      );
     }
     case 'v8': {
       const scope = ledger8ScopeOf(request.options.circuitId, transactionContext, 'createUnprovenCallTx');

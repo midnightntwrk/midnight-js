@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-import * as ledgerV9 from '@midnightntwrk/ledger-v9';
 import * as ledgerV10 from '@midnightntwrk/ledger-v10';
 
 import { UnknownLedgerEraError } from '../../errors';
@@ -22,8 +21,9 @@ import type { LedgerEra } from '../shared/ledger-version';
 import { composeEraLedger8CallTx, composeEraLedger8DeployTx } from '../v8/adapt';
 import { loadLedger8Protocol } from '../v8/load';
 import { composeLedger9CallTx, composeLedger9DeployTx } from '../v9/compose';
+import { loadLedger9Protocol } from '../v9/load';
 import { composeLedger10CallTx, composeLedger10DeployTx } from '../v10/compose';
-import { extractEncodedStateValue, extractLedger9EncodedStateValue,extractLedger10EncodedStateValue } from './envelope';
+import { extractLedger8EncodedStateValue, extractLedger9EncodedStateValue,extractLedger10EncodedStateValue } from './envelope';
 import type { LedgerEraFacade } from './era';
 
 // The compose vocabulary travels with the facade; adds no eager graph (see ModuleGraphAndLazyLoading).
@@ -62,14 +62,17 @@ const createLedger10Era = (): LedgerEraFacade => {
   return Object.freeze(era);
 };
 
-/** The v9 era. Wholly synchronous -- see the EraBoundary document. */
-const createLedger9Era = (): LedgerEraFacade => {
+// Acquires ledger 9 up front so the era's methods stay synchronous; see EraBoundary. Ledger 9 is a
+// RETAINED era since v10 was bound, so it loads on first use exactly as ledger 8 does.
+const createLedger9Era = async (): Promise<LedgerEraFacade> => {
+  const v9 = await loadLedger9Protocol();
+
   const era: LedgerEraFacade = {
     version: 'v9',
-    extractState: (raw) => extractStateWith(raw, 'v9', extractLedger9EncodedStateValue),
-    decodeContractState: (raw) => decodeContractStateWith(raw, 'v9', ledgerV9),
-    composeCallTx: composeLedger9CallTx,
-    composeDeployTx: composeLedger9DeployTx
+    extractState: (raw) => extractStateWith(raw, 'v9', (bytes) => extractLedger9EncodedStateValue(bytes, v9.ContractState)),
+    decodeContractState: (raw) => decodeContractStateWith(raw, 'v9', v9),
+    composeCallTx: (options) => composeLedger9CallTx(options, v9),
+    composeDeployTx: (options) => composeLedger9DeployTx(options, v9)
   };
 
   return Object.freeze(era);
@@ -81,7 +84,7 @@ const createLedger8Era = async (): Promise<LedgerEraFacade> => {
 
   const era: LedgerEraFacade = {
     version: 'v8',
-    extractState: (raw) => extractStateWith(raw, 'v8', (bytes) => extractEncodedStateValue(bytes, 'v8', v8.ContractState)),
+    extractState: (raw) => extractStateWith(raw, 'v8', (bytes) => extractLedger8EncodedStateValue(bytes, v8.ContractState)),
     decodeContractState: (raw) => decodeContractStateWith(raw, 'v8', v8),
     composeCallTx: (options) => composeEraLedger8CallTx(options, v8),
     composeDeployTx: (options) => composeEraLedger8DeployTx(options, v8)
@@ -94,12 +97,13 @@ const createLedger8Era = async (): Promise<LedgerEraFacade> => {
  * Resolves one ledger era to a {@link LedgerEraFacade} bound to it. Pass the
  * era resolved from a record (`versionOfRecord`) or the network head
  * (`latestNetworkLedgerVersion`).
- * Memoised per era; a failed v8 acquisition is not memoised.
+ * Memoised per era; a failed acquisition of a RETAINED era (v8, v9) is not memoised.
  *
  * @param version The era to resolve.
  * @returns The frozen facade, the same object on every call for that era.
  * @throws UnknownLedgerEraError (as a rejection) if `version` is not in `LEDGER_ERAS`.
  * @throws Ledger8RuntimeMissingError (as a rejection) if ledger 8 cannot be acquired.
+ * @throws Ledger9RuntimeMissingError (as a rejection) if ledger 9 cannot be acquired.
  * @see {@link EraBoundary}
  * @see {@link SharedTableDiscipline}
  */
@@ -108,7 +112,10 @@ export const loadLedgerEra = (version: LedgerEra): Promise<LedgerEraFacade> => {
     case 'v10':
       return (ledger10EraPromise ??= Promise.resolve(createLedger10Era()));
     case 'v9':
-      return (ledger9EraPromise ??= Promise.resolve(createLedger9Era()));
+      return (ledger9EraPromise ??= createLedger9Era().catch((error: unknown) => {
+        ledger9EraPromise = undefined;
+        throw error;
+      }));
     case 'v8':
       return (ledger8EraPromise ??= createLedger8Era().catch((error: unknown) => {
         ledger8EraPromise = undefined;

@@ -18,9 +18,11 @@ import { readFileSync } from 'node:fs';
 import * as ocrt3 from '@midnight-ntwrk/onchain-runtime-v3';
 import { encodeContractKeyLocation, hashVerifierKey } from '@midnightntwrk/compact-js';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { TranscriptPojo } from '../lib/v8/executable';
+import type { Ledger9Protocol } from '../lib/v9/load';
+import { wrapKeepStateCall } from '../lib/v9/wrap';
 import { emptyPartitionContext, emptyZswapLocalState, fixturePath, readHexFixture } from './fixtures';
 
 // See v9-wrap.test.ts: `ContractOperation.verifierKey`'s setter
@@ -85,59 +87,50 @@ interface CapturedCall {
   keyLocation: unknown;
 }
 
-// Lives in its own file — the doMock'd `@midnightntwrk/ledger-v9` registry
-// cannot leak into v9-wrap.test.ts's happy-path suite (same isolation
-// precedent as v8-load-failure.test.ts). Everything else in the module stays
-// real (spread from importOriginal); only the pieces each test inspects are
-// intercepted, because `ContractCallPrototype` exposes no getter to read
+// `wrapKeepStateCall` takes the ledger 9 module as an argument, because ledger 9 is lazily loaded,
+// so a capturing stand-in is PASSED IN rather than swapped into the module registry. That also means
+// this suite no longer needs file-level isolation: nothing global is mutated. Everything but the one
+// intercepted class is the real module, because `ContractCallPrototype` exposes no getter to read
 // back after construction.
 describe('wrapKeepStateCall call-prototype assembly', () => {
-  afterEach(() => {
-    vi.doUnmock('@midnightntwrk/ledger-v9');
-    vi.resetModules();
-  });
-
-  const mockCapturingPrototype = (captured: CapturedCall[]): void => {
-    vi.doMock('@midnightntwrk/ledger-v9', async (importOriginal) => {
-      const actual = await importOriginal<typeof LedgerV9>();
-      class CapturingContractCallPrototype {
-        constructor(
-          address: unknown,
-          entryPoint: unknown,
-          op: LedgerV9.ContractOperation,
-          guaranteed: unknown,
-          fallible: unknown,
-          privateTranscriptOutputs: unknown,
-          input: unknown,
-          output: unknown,
-          commCommRand: unknown,
-          keyLocation: unknown
-        ) {
-          captured.push({
-            address,
-            entryPoint,
-            op,
-            guaranteed,
-            fallible,
-            privateTranscriptOutputs,
-            input,
-            output,
-            commCommRand,
-            keyLocation
-          });
-        }
+  const capturingLedger9 = (captured: CapturedCall[]): Ledger9Protocol => {
+    class CapturingContractCallPrototype {
+      constructor(
+        address: unknown,
+        entryPoint: unknown,
+        op: LedgerV9.ContractOperation,
+        guaranteed: unknown,
+        fallible: unknown,
+        privateTranscriptOutputs: unknown,
+        input: unknown,
+        output: unknown,
+        commCommRand: unknown,
+        keyLocation: unknown
+      ) {
+        captured.push({
+          address,
+          entryPoint,
+          op,
+          guaranteed,
+          fallible,
+          privateTranscriptOutputs,
+          input,
+          output,
+          commCommRand,
+          keyLocation
+        });
       }
-      return { ...actual, ContractCallPrototype: CapturingContractCallPrototype };
-    });
+    }
+
+    return { ...LedgerV9, ContractCallPrototype: CapturingContractCallPrototype } as unknown as Ledger9Protocol;
   };
 
-  it('passes the operation resolved from contractState.operation(circuitId) into ContractCallPrototype', async () => {
+  it('passes the operation resolved from contractState.operation(circuitId) into ContractCallPrototype', () => {
     const captured: CapturedCall[] = [];
-    mockCapturingPrototype(captured);
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    const ledger9 = capturingLedger9(captured);
     const contractState = registeredContractState();
 
-    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: LedgerV9.sampleContractAddress(), contractState, ledgerParametersBytes: 'initial' });
+    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress: LedgerV9.sampleContractAddress(), contractState, ledgerParametersBytes: 'initial' }, ledger9);
 
     // `ContractState.operation()` is a WASM-bound getter: it returns a fresh
     // JS wrapper object each call (confirmed empirically — two calls never
@@ -148,14 +141,13 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
     expect(captured[0]?.op.serialize()).toEqual(contractState.operation('increment')?.serialize());
   });
 
-  it('places the address, entry point and transcript payloads at their own positions', async () => {
+  it('places the address, entry point and transcript payloads at their own positions', () => {
     const captured: CapturedCall[] = [];
-    mockCapturingPrototype(captured);
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    const ledger9 = capturingLedger9(captured);
     const transcript = buildTranscript();
     const contractAddress = LedgerV9.sampleContractAddress();
 
-    wrapKeepStateCall({ transcript, contractAddress, contractState: registeredContractState(), ledgerParametersBytes: 'initial' });
+    wrapKeepStateCall({ transcript, contractAddress, contractState: registeredContractState(), ledgerParametersBytes: 'initial' }, ledger9);
 
     // input/output/privateTranscriptOutputs carry distinct fixture bytes, so a
     // transposition of any pair fails here rather than composing a valid-looking
@@ -168,13 +160,12 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
     expect(call?.privateTranscriptOutputs).toBe(transcript.privateTranscriptOutputs);
   });
 
-  it('derives the key location in this framework canonical, contract-qualified form', async () => {
+  it('derives the key location in this framework canonical, contract-qualified form', () => {
     const captured: CapturedCall[] = [];
-    mockCapturingPrototype(captured);
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    const ledger9 = capturingLedger9(captured);
     const contractAddress = LedgerV9.sampleContractAddress();
 
-    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState: registeredContractState(), ledgerParametersBytes: 'initial' });
+    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState: registeredContractState(), ledgerParametersBytes: 'initial' }, ledger9);
 
     // A bare circuit id is ambiguous across contracts and is rejected by
     // parseContractKeyLocation, so a prover resolving through ZKConfigRegistry
@@ -188,15 +179,14 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
     );
   });
 
-  it('samples fresh communication commitment randomness for every call', async () => {
+  it('samples fresh communication commitment randomness for every call', () => {
     const captured: CapturedCall[] = [];
-    mockCapturingPrototype(captured);
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    const ledger9 = capturingLedger9(captured);
     const contractAddress = LedgerV9.sampleContractAddress();
     const contractState = registeredContractState();
 
-    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState, ledgerParametersBytes: 'initial' });
-    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState, ledgerParametersBytes: 'initial' });
+    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState, ledgerParametersBytes: 'initial' }, ledger9);
+    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState, ledgerParametersBytes: 'initial' }, ledger9);
 
     // Reusing one commitment across calls is a privacy regression that nothing
     // downstream would surface, so it has to be pinned here.
@@ -204,29 +194,19 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
     expect(captured[0]?.commCommRand).not.toBe(captured[1]?.commCommRand);
   });
 
-  it('bridges the PRE-call contract state into the query context, not the post-call one', async () => {
+  it('bridges the PRE-call contract state into the query context, not the post-call one', () => {
     const decoded: LedgerV9.EncodedStateValue[] = [];
     const captured: CapturedCall[] = [];
-    vi.doMock('@midnightntwrk/ledger-v9', async (importOriginal) => {
-      const actual = await importOriginal<typeof LedgerV9>();
-      class CapturingContractCallPrototype {
-        constructor() {
-          captured.push({} as CapturedCall);
+    const ledger9 = {
+      ...capturingLedger9(captured),
+      StateValue: {
+        ...LedgerV9.StateValue,
+        decode: (value: LedgerV9.EncodedStateValue) => {
+          decoded.push(value);
+          return LedgerV9.StateValue.decode(value);
         }
       }
-      return {
-        ...actual,
-        ContractCallPrototype: CapturingContractCallPrototype,
-        StateValue: {
-          ...actual.StateValue,
-          decode: (value: LedgerV9.EncodedStateValue) => {
-            decoded.push(value);
-            return actual.StateValue.decode(value);
-          }
-        }
-      };
-    });
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    } as unknown as Ledger9Protocol;
     const transcript = buildTranscript();
 
     wrapKeepStateCall({
@@ -234,7 +214,7 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
       contractAddress: LedgerV9.sampleContractAddress(),
       contractState: registeredContractState(),
       ledgerParametersBytes: 'initial'
-    });
+    }, ledger9);
 
     expect(decoded).toHaveLength(1);
     expect(decoded[0]).toEqual(transcript.preContractState.encode());
@@ -251,10 +231,9 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
   // valid-looking artifact through ZKConfigRegistry, and push the failure past
   // the last point that can explain it. Carrying the foreign hash through is
   // what keeps the mis-dispatch detectable at artifact resolution.
-  it('carries a foreign registered key into the key location instead of normalising it to the expected one', async () => {
+  it('carries a foreign registered key into the key location instead of normalising it to the expected one', () => {
     const captured: CapturedCall[] = [];
-    mockCapturingPrototype(captured);
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    const ledger9 = capturingLedger9(captured);
     const contractAddress = LedgerV9.sampleContractAddress();
     const contractState = LedgerV9.ContractState.deserialize(readHexFixture(FOREIGN_KEY_STATE_FIXTURE));
     const foreignKey = contractState.operation('increment')?.verifierKey;
@@ -262,7 +241,7 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
       throw new Error(`fixture invariant violated: ${FOREIGN_KEY_STATE_FIXTURE} has no keyed 'increment' operation`);
     }
 
-    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState, ledgerParametersBytes: 'initial' });
+    wrapKeepStateCall({ transcript: buildTranscript(), contractAddress, contractState, ledgerParametersBytes: 'initial' }, ledger9);
 
     // Guards the fixture itself: if a re-mint ever made this key equal to the
     // twin contract's, the two assertions below would agree for the wrong
@@ -280,37 +259,21 @@ describe('wrapKeepStateCall call-prototype assembly', () => {
     );
   });
 
-  it('keeps the guaranteed and fallible partitions in their own argument positions', async () => {
+  it('keeps the guaranteed and fallible partitions in their own argument positions', () => {
     const captured: CapturedCall[] = [];
     const guaranteedSentinel = Symbol('guaranteed');
     const fallibleSentinel = Symbol('fallible');
-    vi.doMock('@midnightntwrk/ledger-v9', async (importOriginal) => {
-      const actual = await importOriginal<typeof LedgerV9>();
-      class CapturingContractCallPrototype {
-        constructor(
-          address: unknown,
-          entryPoint: unknown,
-          op: LedgerV9.ContractOperation,
-          guaranteed: unknown,
-          fallible: unknown
-        ) {
-          captured.push({ address, entryPoint, op, guaranteed, fallible } as CapturedCall);
-        }
-      }
-      return {
-        ...actual,
-        ContractCallPrototype: CapturingContractCallPrototype,
-        partitionTranscripts: () => [[guaranteedSentinel, fallibleSentinel]]
-      };
-    });
-    const { wrapKeepStateCall } = await import('../lib/v9/wrap');
+    const ledger9 = {
+      ...capturingLedger9(captured),
+      partitionTranscripts: () => [[guaranteedSentinel, fallibleSentinel]]
+    } as unknown as Ledger9Protocol;
 
     wrapKeepStateCall({
       transcript: buildTranscript(),
       contractAddress: LedgerV9.sampleContractAddress(),
       contractState: registeredContractState(),
       ledgerParametersBytes: 'initial'
-    });
+    }, ledger9);
 
     // Transposing these two composes a structurally valid prototype that
     // Intent.addCall accepts and only a real ledger rejects.

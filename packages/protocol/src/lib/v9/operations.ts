@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import * as ledgerV9 from '@midnightntwrk/ledger-v9';
+import type * as LedgerV9 from '@midnightntwrk/ledger-v9';
 
 import { ComposeOptionError, StateConversionFailedError } from '../../errors';
 import {
@@ -22,16 +22,23 @@ import {
   describeValue,
   isContractBalance
 } from '../shared/contract-state';
+import { type Ledger9Protocol, loadLedger9Protocol } from './load';
+
+const LEDGER10_KEY_TAG = new TextEncoder().encode('midnight:verifier-key[v8]:');
 
 // Shared by the two builders below so a registry is registered one way only. Answers how many slots
 // carried a key; a BLANK slot is skipped rather than refused (see CrossEraOperationRegistry).
-const registerOperations = (state: ledgerV9.ContractState, entryPoints: readonly ContractEntryPointPojo[]): number => {
+const registerOperations = (
+  state: LedgerV9.ContractState,
+  entryPoints: readonly ContractEntryPointPojo[],
+  v9: Ledger9Protocol
+): number => {
   let registered = 0;
   for (const entryPoint of entryPoints) {
     if (entryPoint.verifierKey === undefined) {
       continue;
     }
-    const operation = new ledgerV9.ContractOperation();
+    const operation = new v9.ContractOperation();
     operation.verifierKey = entryPoint.verifierKey;
     state.setOperation(entryPoint.circuitId, operation);
     registered += 1;
@@ -42,25 +49,18 @@ const registerOperations = (state: ledgerV9.ContractState, entryPoints: readonly
 /**
  * Rebuilds the contract state a ledger 9 circuit executes against, from state a LATER ledger wrote.
  *
- * Needed because the contract-state tag is distinct per era — ledger 9 writes
- * `contract-state[v8]` and ledger 10 writes `contract-state[v9]`, asserted distinct at compile time
- * in `../shared/state-tags.ts` — so a ledger 9 runtime cannot read a ledger 10 state's bytes
- * directly. Its ledger parameters and zswap chain state need no such rebuild: those two tags ARE
- * shared across the eras.
- *
- * Returns bytes rather than a handle, so the caller decodes with its own runtime (ADR 0020) — in
- * practice `compact-runtime-v1`, which reads this ledger's contract-state serialization.
- *
- * The rebuilt state carries the data, the balances and the operation registry. It does NOT carry
- * the maintenance authority, which `ContractStatePojo` does not record: this state is for EXECUTING
- * a circuit, never for signing a maintenance update.
+ * Carries the data, the balances and the operation registry, but NOT the maintenance authority, and
+ * is asynchronous because ledger 9's WASM loads on first use — see
+ * {@link CrossEraOperationRegistry}.
  *
  * @param contractState The state as the serving era's facade decoded it.
- * @returns The serialized ledger 9 contract state.
+ * @returns The serialized ledger 9 contract state, for the caller to decode with its own runtime
+ * (ADR 0020).
  * @throws StateConversionFailedError at stage `'state conversion'` if the state carries no usable
  * balance, or if the ledger 9 runtime refuses the decoded state value or a verifier key blob.
+ * @throws Ledger9RuntimeMissingError If the `./v9` chunk cannot be imported.
  */
-export const rebuildLedger9ExecutableState = (contractState: ContractStatePojo): Uint8Array => {
+export const rebuildLedger9ExecutableState = async (contractState: ContractStatePojo): Promise<Uint8Array> => {
   // Read once and guarded, never defaulted: an empty map would read as a contract holding nothing.
   const { balance } = contractState;
   if (!isContractBalance(balance)) {
@@ -74,15 +74,22 @@ export const rebuildLedger9ExecutableState = (contractState: ContractStatePojo):
     );
   }
 
+  // Loaded AFTER the balance guard above, so a call that is about to be refused never pays to
+  // instantiate ledger 9's WASM.
+  const v9 = await loadLedger9Protocol();
   try {
-    const state = new ledgerV9.ContractState();
-    state.data = new ledgerV9.ChargedState(ledgerV9.StateValue.decode(contractState.state));
+    const state = new v9.ContractState();
+    state.data = new v9.ChargedState(v9.StateValue.decode(contractState.state));
     // Copied rather than shared, so an entry the caller adds or removes afterwards cannot reach a
     // running circuit.
     state.balance = new Map(balance);
     // No refusal on an empty registry, unlike `reexpressOperationsForLedger9`: a state whose slots
     // are all blank is a real state to execute against, and refusing one belongs to composition.
-    registerOperations(state, contractState.entryPoints);
+    // An upgraded circuit cannot execute on ledger 9. Keep the other keys and reject malformed ones.
+    const compatible = contractState.entryPoints.filter(
+      ({ verifierKey }) => !LEDGER10_KEY_TAG.every((byte, index) => verifierKey?.[index] === byte)
+    );
+    registerOperations(state, compatible, v9);
     return state.serialize();
   } catch (cause) {
     // Every throw inside the block above comes from WASM — the state-value decoder, the two setters
@@ -98,16 +105,22 @@ export const rebuildLedger9ExecutableState = (contractState: ContractStatePojo):
  *
  * Named by the era it WRITES; the entry points it takes are era-neutral.
  *
+ * Asynchronous because ledger 9 is a RETAINED era and its WASM loads on first use.
+ *
  * @param entryPoints The entry points the contract declares, as the serving era's facade decoded them.
  * @returns The serialized ledger 9 contract state carrying the registry, and nothing else.
  * @throws ComposeOptionError Naming `'contractStateBytes'` when no entry point carries a key.
+ * @throws Ledger9RuntimeMissingError If the `./v9` chunk cannot be imported.
  * @see {@link CrossEraOperationRegistry}
  */
 // The operation registry crosses the fork, not the state; see CrossEraOperationRegistry.
-export const reexpressOperationsForLedger9 = (entryPoints: readonly ContractEntryPointPojo[]): Uint8Array => {
-  const state = new ledgerV9.ContractState();
+export const reexpressOperationsForLedger9 = async (
+  entryPoints: readonly ContractEntryPointPojo[]
+): Promise<Uint8Array> => {
+  const v9 = await loadLedger9Protocol();
+  const state = new v9.ContractState();
 
-  if (registerOperations(state, entryPoints) === 0) {
+  if (registerOperations(state, entryPoints, v9) === 0) {
     throw new ComposeOptionError('v9', 'contractStateBytes');
   }
 

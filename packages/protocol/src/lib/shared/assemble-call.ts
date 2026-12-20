@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { encodeContractKeyLocation, hashVerifierKey } from '@midnightntwrk/compact-js';
+import { encodeContractKeyLocation, hashVerifierKey } from '@midnightntwrk/compact-js/effect/ContractKeyLocation';
 import type {
   AlignedValue,
   CallContext,
