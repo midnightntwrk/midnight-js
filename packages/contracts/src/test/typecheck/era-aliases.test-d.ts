@@ -86,6 +86,7 @@ import type {
   Ledger10CallResultPrivate,
   Ledger10CircuitCallTxInterface,
   Ledger10CircuitMaintenanceTxInterfaces,
+  Ledger10ContractProviders,
   Ledger10DeployedContract,
   Ledger10FinalizedCallTxData,
   Ledger10FinalizedDeployTxData,
@@ -93,6 +94,7 @@ import type {
   Ledger10FoundContract,
   Ledger10FoundDeployTxData,
   Ledger10SubmittedCallTx,
+  Ledger10SubmitTxProviders,
   Ledger10UnsubmittedCallTxData,
   SubmittedCallTx,
   SubmitTxOptions,
@@ -145,7 +147,7 @@ describe('a flat name picks the variant of the era that compiled the contract', 
     expectTypeOf<CircuitMaintenanceTxInterfaces<V9>>().toEqualTypeOf<
       Ledger9CircuitMaintenanceTxInterfaces<V9> | Ledger10CircuitMaintenanceTxInterfaces<V9>
     >();
-    expectTypeOf<ContractProviders<V9, K>>().toEqualTypeOf<Ledger9ContractProviders<V9, K>>();
+    expectTypeOf<ContractProviders<V9, K>>().toEqualTypeOf<Ledger9ContractProviders<V9, K> | Ledger10ContractProviders<V9, K>>();
   });
 
   it('resolves to the ledger 8 variant for a ledger 8 artifact', () => {
@@ -336,7 +338,9 @@ describe('a concrete contract with a generic circuit id', () => {
       const flat: CallTxOptionsWithPrivateStateId<V9, PCK> = value;
       return flat;
     };
-    const contractProviders = <PCK extends CircuitIdOf<V9>>(value: Ledger9ContractProviders<V9, PCK>): Ledger9ContractProviders<V9, PCK> => {
+    const contractProviders = <PCK extends CircuitIdOf<V9>>(
+      value: Ledger9ContractProviders<V9, PCK> | Ledger10ContractProviders<V9, PCK>
+    ): Ledger9ContractProviders<V9, PCK> | Ledger10ContractProviders<V9, PCK> => {
       const flat: ContractProviders<V9, PCK> = value;
       return flat;
     };
@@ -414,7 +418,7 @@ describe('generic code names an era', () => {
 
 describe('the providers that submit a transaction', () => {
   it('are the provider set of the era that compiled the contract, without a private state provider', () => {
-    expectTypeOf<SubmitTxProviders<V9, K>>().toEqualTypeOf<Ledger9SubmitTxProviders<V9, K>>();
+    expectTypeOf<SubmitTxProviders<V9, K>>().toEqualTypeOf<Ledger9SubmitTxProviders<V9, K> | Ledger10SubmitTxProviders<V9, K>>();
     expectTypeOf<SubmitTxProviders<V8, K>>().toEqualTypeOf<
       Omit<Ledger8ContractProviders<V8, K>, 'privateStateProvider'>
     >();

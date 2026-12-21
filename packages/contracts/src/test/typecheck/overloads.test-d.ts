@@ -20,9 +20,11 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import type {
   CoinPublicKey,
   ContractAddress,
+  ContractModuleProvider,
   LogEvent,
   SigningKey
 } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { ContractModuleProvider as ContractModuleProvider10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import type { CurrentLedgerEra, LedgerEra } from '@midnightntwrk/midnight-js-protocol/version';
 import type { FinalizedTxRead, PrivateStateId, SerializedContractState, UnprovenTx, VerifierKey } from '@midnightntwrk/midnight-js-types';
 import { describe, expectTypeOf, it } from 'vitest';
@@ -40,7 +42,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 // regenerated, the identifiers named `Twin018*` should be renamed with it.
 import type { Contract as Twin018Contract } from '../../../../../testkit-js/testkit-js/src/fixtures/hf/twin-contract/compiled/contract/index.js';
 import type { Ledger9CallResult } from '../../call';
-import type { Ledger9ContractProviders } from '../../contract-providers';
+import type { Ledger9ContractProviders, Ledger10ContractProviders } from '../../contract-providers';
 import {
   deployContract,
   type Ledger9DeployContractOptionsWithPrivateState,
@@ -102,8 +104,8 @@ import {
   type NeitherContractShape,
   type NeitherEraContractOptions
 } from '../../ledger8-contract';
-import { type Ledger9SubmitCallTxProviders,submitCallTx, submitCallTxAsync } from '../../submit-call-tx';
-import type { Ledger9SubmitTxProviders } from '../../submit-tx';
+import { type Ledger9SubmitCallTxProviders, type Ledger10SubmitCallTxProviders, submitCallTx, submitCallTxAsync } from '../../submit-call-tx';
+import type { Ledger9SubmitTxProviders, Ledger10SubmitTxProviders } from '../../submit-tx';
 import {
   type Ledger8TransactionContext,
   type Ledger9TransactionContext,
@@ -123,7 +125,7 @@ import type {
   Ledger10FinalizedMaintenanceTxData,
   Ledger10SubmittedCallTx
 } from '../../tx-model';
-import type { Ledger9CallTxOptions, Ledger9CallTxOptionsBase, Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
+import { createUnprovenCallTx, type Ledger9CallTxOptions, type Ledger9CallTxOptionsBase, type Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
 import type {
   CoinReceiver016Coin,
   CoinReceiver016Contract,
@@ -168,6 +170,7 @@ declare const optionsCoin: Ledger8CallTxOptionsBase<CoinReceiver016Contract, 're
 
 // Current-era call-site material, typed off the real generated declaration file.
 declare const providers018: Ledger9ContractProviders<Twin018, 'increment'>;
+declare const ledger10Providers: Ledger10ContractProviders<Twin018, 'increment'>;
 declare const currentCallTx: Ledger9FoundContract<Twin018>['callTx']['increment'];
 declare const ledger8CallTx: Ledger8FoundContract<Counter016Contract>['callTx']['increment'];
 declare const options018: Ledger9CallTxOptionsWithPrivateStateId<Twin018, 'increment'>;
@@ -188,6 +191,28 @@ declare const currentSigningKey: SigningKey;
 // family must still not claim such a circuit takes no arguments.
 type NotTupleShapedCircuits = { readonly odd: (...args: never[]) => Ledger8CircuitResult };
 type NotTupleShaped = Ledger8Contract & { readonly impureCircuits: NotTupleShapedCircuits };
+
+describe('cross-contract module providers', () => {
+  it('binds each provider set to the matching Compact runtime', () => {
+    expectTypeOf(providers018.contractModuleProvider).toEqualTypeOf<ContractModuleProvider | undefined>();
+    expectTypeOf(ledger10Providers.contractModuleProvider).toEqualTypeOf<ContractModuleProvider10 | undefined>();
+    expectTypeOf(ledger10Providers).not.toExtend<typeof providers018>();
+    expectTypeOf(providers018).not.toExtend<typeof ledger10Providers>();
+  });
+
+  it('accepts the ledger 10 provider set throughout the contract lifecycle', () => {
+    const options = { compiledContract: compiledContract018, privateStateId: 'counter', initialPrivateState: { round: 0n } };
+    void deployContract(ledger10Providers, options);
+    void findDeployedContract(ledger10Providers, { ...options, contractAddress });
+    const calls = createCircuitCallTxInterface(ledger10Providers, compiledContract018, contractAddress, 'counter');
+    expectTypeOf(calls.increment()).resolves.toEqualTypeOf<
+      Ledger9FinalizedCallTxData<Twin018, 'increment'> | Ledger10FinalizedCallTxData<Twin018, 'increment'>
+    >();
+    void createUnprovenCallTx(ledger10Providers, options018);
+    void submitCallTx(ledger10Providers, options018);
+    void submitCallTxAsync(ledger10Providers, options018);
+  });
+});
 
 describe('the ledger 8 contract type family pins the real 0.16 artifact shape', () => {
   it('accepts a REAL generated ledger 8 contract, which is what #1312 found it did not', () => {
@@ -1201,7 +1226,7 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
   it('leaves Parameters<typeof submitCallTx> reporting the scoped current-era call', () => {
     expectTypeOf<Parameters<typeof submitCallTx>>().toEqualTypeOf<
       [
-        providers: Ledger9SubmitTxProviders<Contract<undefined>, string>,
+        providers: Ledger9SubmitTxProviders<Contract<undefined>, string> | Ledger10SubmitTxProviders<Contract<undefined>, string>,
         options: Ledger9CallTxOptionsBase<Contract<undefined>, string>,
         transactionContext: Ledger9TransactionContext<Contract<undefined>, string>
       ]
@@ -1230,7 +1255,10 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
 
   it('leaves Parameters<typeof submitCallTxAsync> reporting the current-era call', () => {
     expectTypeOf<Parameters<typeof submitCallTxAsync>>().toEqualTypeOf<
-      [providers: Ledger9SubmitCallTxProviders<Contract.Any, string>, options: Ledger9CallTxOptions<Contract.Any, string>]
+      [
+        providers: Ledger9SubmitCallTxProviders<Contract.Any, string> | Ledger10SubmitCallTxProviders<Contract.Any, string>,
+        options: Ledger9CallTxOptions<Contract.Any, string>
+      ]
     >();
   });
 
@@ -1242,7 +1270,7 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
 
   it('leaves Parameters<typeof deployContract> reporting the current-era private-state deploy', () => {
     expectTypeOf<Parameters<typeof deployContract>>().toEqualTypeOf<
-      [providers: Ledger9ContractProviders<Contract.Any>, options: Ledger9DeployContractOptionsWithPrivateState<Contract.Any>]
+      [providers: Ledger9ContractProviders | Ledger10ContractProviders, options: Ledger9DeployContractOptionsWithPrivateState<Contract.Any>]
     >();
   });
 
@@ -1254,7 +1282,7 @@ describe('adding era overloads leaves the pre-existing entry points public surfa
 
   it('leaves Parameters<typeof findDeployedContract> reporting the current-era store-private-state find', () => {
     expectTypeOf<Parameters<typeof findDeployedContract>>().toEqualTypeOf<
-      [providers: Ledger9ContractProviders<Contract.Any>, options: Ledger9FindDeployedContractOptionsStorePrivateState<Contract.Any>]
+      [providers: Ledger9ContractProviders | Ledger10ContractProviders, options: Ledger9FindDeployedContractOptionsStorePrivateState<Contract.Any>]
     >();
   });
 });

@@ -14,6 +14,7 @@
  */
 
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
+import type { ContractModuleProvider as ContractModuleProvider10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import type {
   MidnightProviders,
   PrivateStateId
@@ -33,13 +34,18 @@ export type Ledger9ContractProviders<
  * Convenience type for representing the set of providers necessary to use
  * a given ledger 10 contract.
  *
- * Structurally the same as {@link Ledger9ContractProviders}: every provider in the set is
- * era-routing. Named per era so a call site reads which era it is wiring (ADR 0018). The one member
- * that IS era-bound — `contractModuleProvider`, which resolves a cross-contract callee to a module
- * of the era's own runtime — is overridden where it is used, on the call path.
+ * Supply a `contractModuleProvider` for the ledger 10 Compact runtime when the
+ * contract calls other contracts. See ADR 0033.
  */
 export type Ledger10ContractProviders<
   C extends Contract.Any = Contract.Any,
   PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>,
   PS = Contract.PrivateState<C>
-> = MidnightProviders<PCK, PrivateStateId, PS>;
+> = MidnightProviders<PCK, PrivateStateId, PS, ContractModuleProvider10>;
+
+/** Providers accepted before a compiled contract's artifacts distinguish ledger 9 from ledger 10. */
+export type ContainerContractProviders<
+  C extends Contract.Any = Contract.Any,
+  PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>,
+  PS = Contract.PrivateState<C>
+> = Ledger9ContractProviders<C, PCK, PS> | Ledger10ContractProviders<C, PCK, PS>;

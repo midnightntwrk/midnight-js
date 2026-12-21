@@ -37,7 +37,7 @@ import {
   toHex
 } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import {
   ContractTypeError,
   EraInvariantViolationError,
@@ -52,6 +52,7 @@ import {
   type Ledger10CircuitMaintenanceTxInterfaces,
   type Ledger10ContractMaintenanceTxInterface
 } from './governance/tx-interfaces';
+import { providersForArtifact } from './internal/artifact-providers';
 import { type BreadcrumbSink, emitLedger8SigningKeyEntry } from './internal/breadcrumbs';
 import {
   ownContractState,
@@ -534,10 +535,10 @@ const selectCircuitIds = <C extends Contract.Any>(
   return selected;
 };
 
-const refuseUncheckedCircuits = <C extends Contract.Any>(
-  callTx: Ledger9CircuitCallTxInterface<C>,
+const refuseUncheckedCircuits = <C extends Contract.Any, Calls extends ContainerCircuitCallTxInterface<C>>(
+  callTx: Calls,
   checked: readonly Contract.ProvableCircuitId<C>[]
-): Ledger9CircuitCallTxInterface<C> => {
+): Calls => {
   const checkedSet = new Set<string>(checked);
   return Object.fromEntries(
     Object.entries(callTx).map(([circuitId, call]) => [
@@ -552,7 +553,7 @@ const refuseUncheckedCircuits = <C extends Contract.Any>(
               )
             )
     ])
-  ) as Ledger9CircuitCallTxInterface<C>;
+  ) as Calls;
 };
 
 const ledger9FindFlow = async <C extends Contract.Any>(
@@ -823,7 +824,7 @@ export async function findDeployedContract<C extends Ledger8Contract>(
  * Attaches to a deployed contract that declares no private state.
  */
 export async function findDeployedContract<C extends Contract<undefined>>(
-  providers: Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
+  providers: ContainerContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9FindDeployedContractOptionsBase<C>
 ): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C>>;
 
@@ -831,7 +832,7 @@ export async function findDeployedContract<C extends Contract<undefined>>(
  * Attaches to a deployed contract, reusing the private state already stored at `privateStateId`.
  */
 export async function findDeployedContract<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9FindDeployedContractOptionsExistingPrivateState<C>
 ): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C>>;
 
@@ -839,7 +840,7 @@ export async function findDeployedContract<C extends Contract.Any>(
  * Attaches to a deployed contract, storing the given `initialPrivateState` at `privateStateId`.
  */
 export async function findDeployedContract<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9FindDeployedContractOptionsStorePrivateState<C>
 ): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C>>;
 
@@ -874,7 +875,7 @@ export async function findDeployedContract<C extends Contract.Any>(
  *         of it propagates unchanged.
  */
 export async function findDeployedContract<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9FindDeployedContractOptions<C> | AnyLedger8FindDeployedContractOptions
 ): Promise<Ledger9FoundContract<C> | Ledger10FoundContract<C> | AnyLedger8FoundContract> {
   const request = await resolveEraRequest<AnyLedger8FindDeployedContractOptions, Ledger9FindDeployedContractOptions<C>>(
@@ -883,11 +884,11 @@ export async function findDeployedContract<C extends Contract.Any>(
   );
   switch (request.era) {
     case 'v8':
-      return ledger8FindFlow(providers, request.options);
+      return ledger8FindFlow(providersForArtifact(request.era, providers), request.options);
     case 'v9':
-      return ledger9FindFlow(providers, request.options);
+      return ledger9FindFlow(providersForArtifact(request.era, providers), request.options);
     case 'v10':
-      return ledger10FindFlow(providers, request.options);
+      return ledger10FindFlow(providersForArtifact(request.era, providers), request.options);
     default:
       return assertNever(request, 'findDeployedContract');
   }

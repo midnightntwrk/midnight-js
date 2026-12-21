@@ -20,12 +20,12 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9CallResult } from './call';
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import { EraMismatchError, IncompleteCallTxPrivateStateConfig, TxFailedError } from './errors';
+import { providersForArtifact } from './internal/artifact-providers';
 import { resolveEraRequest } from './internal/era';
 import { submitLedger8CallTx, submitLedger8CallTxAsync, toLedger8CallEntryOptions } from './internal/ledger8-entry';
 import { joinLedger8Scope, ledger8ScopeOf } from './internal/ledger8-scope';
-import { toLedger10CallProviders } from './internal/ledger10-providers';
 import { assertCallPrivateStateIdNamed } from './internal/private-state-pairing';
 import * as Transaction from './internal/transaction';
 import {
@@ -113,10 +113,7 @@ const ledger10CallFlow = async <C extends Contract.Any, PCK extends Contract.Pro
     assertCallPrivateStateIdNamed(options.privateStateId);
   }
 
-  const unprovenCallTxData = await createLedger10UnprovenCallTx(
-    toLedger10CallProviders(providers, 'submitCallTx'),
-    options
-  );
+  const unprovenCallTxData = await createLedger10UnprovenCallTx(providers, options);
   const finalizedTxData = await submitLedger10Payload(providers, {
     unprovenTx: unprovenCallTxData.private.unprovenTx,
     circuitId: options.circuitId
@@ -227,7 +224,7 @@ export async function submitCallTx<C extends Ledger8Contract, PCK extends Ledger
  * Calls a circuit on a contract that declares no private state.
  */
 export async function submitCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9SubmitTxProviders<C, PCK>,
+  providers: Ledger9SubmitTxProviders<C, PCK> | Ledger10SubmitTxProviders<C, PCK>,
   options: Ledger9CallTxOptionsBase<C, PCK>
 ): Promise<Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>>;
 
@@ -235,7 +232,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  * Calls a circuit on a contract that declares private state, naming where that state is stored.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9CallTxOptionsWithPrivateStateId<C, PCK>
 ): Promise<Ledger9FinalizedCallTxData<C, PCK> | Ledger10FinalizedCallTxData<C, PCK>>;
 
@@ -244,7 +241,7 @@ export async function submitCallTx<C extends Contract.Any, PCK extends Contract.
  * call is added to the scope rather than submitted on its own.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9CallTxOptionsWithPrivateStateId<C, PCK>,
   transactionContext: Ledger9TransactionContext<C, PCK>
 ): Promise<Ledger9CallResult<C, PCK>>;
@@ -253,7 +250,7 @@ export async function submitCallTx<C extends Contract.Any, PCK extends Contract.
  * Calls a circuit inside a scoped transaction, on a contract that declares no private state.
  */
 export async function submitCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9SubmitTxProviders<C, PCK>,
+  providers: Ledger9SubmitTxProviders<C, PCK> | Ledger10SubmitTxProviders<C, PCK>,
   options: Ledger9CallTxOptionsBase<C, PCK>,
   transactionContext: Ledger9TransactionContext<C, PCK>
 ): Promise<Ledger9CallResult<C, PCK>>;
@@ -284,7 +281,7 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9SubmitCallTxProviders<C, PCK>,
+  providers: Ledger9SubmitCallTxProviders<C, PCK> | Ledger10SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK> | AnyLedger8CallTxOptions,
   transactionContext?: Ledger9TransactionContext<C, PCK> | AnyLedger8TransactionContext
 ): Promise<
@@ -301,11 +298,11 @@ export async function submitCallTx<C extends Contract.Any, PCK extends Contract.
   );
   switch (request.era) {
     case 'v8':
-      return ledger8CallFlow(providers, request.options, transactionContext);
+      return ledger8CallFlow(providersForArtifact(request.era, providers), request.options, transactionContext);
     case 'v9':
-      return ledger9CallFlow(providers, request.options, transactionContext);
+      return ledger9CallFlow(providersForArtifact(request.era, providers), request.options, transactionContext);
     case 'v10':
-      return ledger10CallFlow(providers, request.options, transactionContext);
+      return ledger10CallFlow(providersForArtifact(request.era, providers), request.options, transactionContext);
     default:
       return assertNever(request, 'submitCallTx');
   }
@@ -387,10 +384,7 @@ const ledger10CallAsyncFlow = async <C extends Contract.Any, PCK extends Contrac
     assertCallPrivateStateIdNamed(options.privateStateId);
   }
 
-  const unprovenCallTxData = await createLedger10UnprovenCallTx(
-    toLedger10CallProviders(providers, 'submitCallTxAsync'),
-    options
-  );
+  const unprovenCallTxData = await createLedger10UnprovenCallTx(providers, options);
 
   const txId = await submitLedger10PayloadAsync(providers, {
     unprovenTx: unprovenCallTxData.private.unprovenTx,
@@ -446,7 +440,7 @@ export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends L
  * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
  */
 export async function submitCallTxAsync<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9SubmitCallTxProviders<C, PCK>,
+  providers: Ledger9SubmitCallTxProviders<C, PCK> | Ledger10SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK>
 ): Promise<Ledger9SubmittedCallTx<C, PCK> | Ledger10SubmittedCallTx<C, PCK>>;
 
@@ -456,7 +450,7 @@ export async function submitCallTxAsync<C extends Contract.Any, PCK extends Cont
  * returning immediately after submission without waiting for finalization.
  */
 export async function submitCallTxAsync<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9SubmitCallTxProviders<C, PCK>,
+  providers: Ledger9SubmitCallTxProviders<C, PCK> | Ledger10SubmitCallTxProviders<C, PCK>,
   options: Ledger9CallTxOptions<C, PCK> | AnyLedger8CallTxOptions
 ): Promise<Ledger9SubmittedCallTx<C, PCK> | Ledger10SubmittedCallTx<C, PCK> | AnyLedger8SubmittedCallTx> {
   assertValidMidnightConfig(providers.config);
@@ -466,11 +460,11 @@ export async function submitCallTxAsync<C extends Contract.Any, PCK extends Cont
   );
   switch (request.era) {
     case 'v8':
-      return ledger8CallAsyncFlow(providers, request.options);
+      return ledger8CallAsyncFlow(providersForArtifact(request.era, providers), request.options);
     case 'v9':
-      return ledger9CallAsyncFlow(providers, request.options);
+      return ledger9CallAsyncFlow(providersForArtifact(request.era, providers), request.options);
     case 'v10':
-      return ledger10CallAsyncFlow(providers, request.options);
+      return ledger10CallAsyncFlow(providersForArtifact(request.era, providers), request.options);
     default:
       return assertNever(request, 'submitCallTxAsync');
   }

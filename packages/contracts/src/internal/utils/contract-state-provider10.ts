@@ -16,11 +16,13 @@
 import type { ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v10';
 import type {
   ContractAddress,
+  ContractModuleProvider,
   ContractState,
   ContractStateProvider
 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import type { PublicDataProvider } from '@midnightntwrk/midnight-js-types';
 
+import { EraMismatchError } from '../../errors';
 import { decodeLedger10PublicStates } from '../era';
 
 /**
@@ -80,3 +82,43 @@ export const makeCalleeStateResolver = (
   };
   return { stateProvider, resolvedStates, blockHash };
 };
+
+/**
+ * Compact fetches the state before loading the module. Bind the generated ledger view to that
+ * same snapshot before any callee circuit runs (ADR 0033).
+ */
+export const checkedLedger10ModuleProvider = (
+  provider: ContractModuleProvider,
+  resolvedStates: CalleeStateResolver['resolvedStates']
+): ContractModuleProvider => ({
+  resolve: (address) => {
+    const load = provider.resolve(address);
+    if (load === undefined) return undefined;
+    return async () => {
+      const module = await load();
+      if (!module || typeof module !== 'object' || !('ledger' in module) || typeof module.ledger !== 'function') {
+        throw new EraMismatchError('incompatible-callee-module', {
+          contractAddress: address,
+          detail: `The module for '${address}' is missing its ledger export.`
+        });
+      }
+      const state = resolvedStates.get(address);
+      if (!state) {
+        throw new EraMismatchError('incompatible-callee-module', {
+          contractAddress: address,
+          detail: `No ledger 10 state was resolved for '${address}'.`
+        });
+      }
+      try {
+        module.ledger(state.contractState.data);
+      } catch (cause) {
+        throw new EraMismatchError('incompatible-callee-module', {
+          contractAddress: address,
+          detail: `Callee '${address}'.`,
+          cause
+        });
+      }
+      return module;
+    };
+  }
+});
