@@ -386,7 +386,36 @@ export interface Ledger9ComposeTarget {
 export interface Ledger9StatesForCall {
   readonly states: Ledger9PublicStates;
   readonly composeTarget: Ledger9ComposeTarget;
+  readonly blockHash?: string;
 }
+
+interface Ledger9ScopeOrigin {
+  readonly contractAddress: string;
+  readonly blockHash: string;
+  readonly composeTarget: Ledger9ComposeTarget;
+}
+
+// The builder receives three separate handles. Only the running contract state is fresh on
+// every snapshot, so use it to remember which two block values belong with it.
+const scopeOrigins = new WeakMap<
+  SerializedContractState,
+  Ledger9ScopeOrigin & Pick<PublicStatesRead, 'ledgerParameters' | 'zswapChainState'>
+>();
+
+/** Serializes a scope's running state and keeps its block available to initial-state builders. */
+export const ledger9ScopeSnapshot = (
+  runningState: ContractState,
+  read: PublicStatesRead,
+  origin: Ledger9ScopeOrigin
+): PublicStatesRead => {
+  const snapshot = { ...read, contractState: SerializedContractState.fromBytes('v9', runningState.serialize()) };
+  scopeOrigins.set(snapshot.contractState, {
+    ...origin,
+    ledgerParameters: snapshot.ledgerParameters,
+    zswapChainState: snapshot.zswapChainState
+  });
+  return snapshot;
+};
 
 /**
  * A contract state the LEDGER 9 runtime can execute against, whichever era wrote it.
@@ -423,7 +452,8 @@ const decodeLedger9States = async (
   era: Exclude<LedgerEra, 'v8'>,
   ledgerParameters: SerializedLedgerParameters,
   zswapChainState: SerializedZswapChainState,
-  operation: string
+  operation: string,
+  scope?: Ledger9ScopeOrigin
 ): Promise<Ledger9StatesForCall> => {
   const caller = `${CONTRACTS_PACKAGE}:${operation}`;
   const parametersBytes = ledgerParameters.serialize();
@@ -438,8 +468,9 @@ const decodeLedger9States = async (
       ledgerParameters: deserializeLedger9Parameters(parametersBytes, { caller }),
       zswapChainState: deserializeLedger9ZswapChainState(zswapChainState.serialize(), { caller })
     },
-    // Dated by the CONTRACT state, the one kind whose tag still identifies an era (#1865).
-    composeTarget: { era, ledgerParametersBytes: parametersBytes }
+    // The running state is always v9. Its scope already dated the original block's contract state.
+    composeTarget: scope?.composeTarget ?? { era, ledgerParametersBytes: parametersBytes },
+    blockHash: scope?.blockHash
   };
 };
 
@@ -452,7 +483,7 @@ const decodeLedger9States = async (
  *   shape of a pre-5.0.0 provider.
  * @throws InvalidSerializedStateError if a state does not serialize to bytes of its kind and era.
  * @throws PublicStatesEraMismatchError if the ledger parameters or the zswap chain state are missing
- *   or were not written by the v9 ledger.
+ *   or disagree with the contract state's era.
  */
 export const decodeLedger9PublicStates = async (
   read: PublicStatesRead,
@@ -526,10 +557,7 @@ const requireLedger10OptionEra = <T extends { readonly era: LedgerEra }>(
   return state;
 };
 
-// Paired against the CONTRACT state's era rather than pinned to `'v9'`, for the reason
-// `requireLedger9Companion` gives: after the 9 -> 10 fork a ledger 9 call reads a v10 head's
-// states, and all three carry that era. States of DIFFERENT eras are still refused -- that is a
-// read spanning two blocks, which is what this guard exists for.
+// Both companions must match the era of the original block.
 const requireLedger9OptionEra = <T extends { readonly era: LedgerEra }>(
   state: T,
   option: keyof Ledger9InitialStates,
@@ -550,8 +578,8 @@ const requireLedger9OptionEra = <T extends { readonly era: LedgerEra }>(
  * is accepted. The zswap chain state has the same tag in both eras, so its era is the one it names.
  *
  * @throws UnknownLedgerEraError if a state names an era this build does not know.
- * @throws InvalidArgumentError if a state is not a serialized state, or the ledger parameters or the
- *   zswap chain state were not written by the v9 ledger.
+ * @throws InvalidArgumentError if a state is not a serialized state, the eras disagree on a chain
+ *   read, or a running state is used with a different contract or different block values.
  * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` if the v8 ledger wrote
  *   the contract state.
  * @throws InvalidSerializedStateError if a state's bytes are not of its kind and era.
@@ -563,25 +591,38 @@ export const decodeLedger9InitialStates = async (
   contractAddress: string,
   operation: string
 ): Promise<Ledger9StatesForCall> => {
+  const { initialContractState } = states;
   const contractState = requireStateOption(
-    states.initialContractState,
+    initialContractState,
     ownContractState,
     'initialContractState',
     'SerializedContractState'
   );
   // Narrowed FIRST, for the reason `decodeLedger9PublicStates` gives.
   const era = requireLedger9ComposableEra(contractState, contractAddress, operation);
+  const { initialZswapChainState, ledgerParameters: parameters } = states;
+  const scope = scopeOrigins.get(initialContractState);
+  if (
+    scope && (scope.contractAddress !== contractAddress ||
+      scope.zswapChainState !== initialZswapChainState ||
+      scope.ledgerParameters !== parameters)
+  ) {
+    throw new InvalidArgumentError(
+      'Pass all three values from getCurrentStates() together for the contract that owns the scope.'
+    );
+  }
+  const blockEra = scope?.composeTarget.era ?? era;
   const zswapChainState = requireLedger9OptionEra(
-    requireStateOption(states.initialZswapChainState, ownZswapChainState, 'initialZswapChainState', 'SerializedZswapChainState'),
+    requireStateOption(initialZswapChainState, ownZswapChainState, 'initialZswapChainState', 'SerializedZswapChainState'),
     'initialZswapChainState',
-    era
+    blockEra
   );
   const ledgerParameters = requireLedger9OptionEra(
-    requireStateOption(states.ledgerParameters, ownLedgerParameters, 'ledgerParameters', 'SerializedLedgerParameters'),
+    requireStateOption(parameters, ownLedgerParameters, 'ledgerParameters', 'SerializedLedgerParameters'),
     'ledgerParameters',
-    era
+    blockEra
   );
-  return decodeLedger9States(contractState, era, ledgerParameters, zswapChainState, operation);
+  return decodeLedger9States(contractState, era, ledgerParameters, zswapChainState, operation, scope);
 };
 
 const requireRecordHandle = <R extends FinalizedTxRead>(

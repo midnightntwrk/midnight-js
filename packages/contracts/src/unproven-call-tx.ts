@@ -48,6 +48,7 @@ import {
   type Ledger9ComposeTarget,
   type Ledger9ContractStates,
   type Ledger9PublicStates,
+  type Ledger9StatesForCall,
   type Ledger10ContractStates,
   type Ledger10PublicStates,
   requireLedger8Contract,
@@ -159,8 +160,7 @@ const sealLedger9CallTx = (
 const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger9CallRequest<C, PCK>,
-  states: Ledger9PublicStates,
-  composeTarget: Ledger9ComposeTarget,
+  { states, composeTarget, blockHash }: Ledger9StatesForCall,
   initialPrivateState: Contract.PrivateState<C> | undefined,
   walletEncryptionPublicKey: EncPublicKey,
   crossContract?: Ledger9CrossContractConfig
@@ -196,7 +196,7 @@ const runLedger9Call = async <C extends Contract.Any, PCK extends Contract.Prova
     ledgerParameters,
     // The block reaches the VM's block context whether or not anything is called, so it is set here
     // rather than only alongside the providers.
-    parentBlockHash: crossContract?.blockHash
+    parentBlockHash: blockHash ?? crossContract?.blockHash
   };
   // Both providers or neither, so a missing module provider is what the failure names.
   const moduleProvider = crossContract?.moduleProvider;
@@ -338,8 +338,8 @@ export function createLedger9UnprovenCallTxFromInitialStates<C extends Contract.
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contract, and
  *         `'ledger8-artifacts-in-ledger9-container'` for a ledger 9 container whose artifacts declare
  *         ledger 8, before anything else.
- * @throws InvalidArgumentError If a state is not a serialized state, or the ledger parameters or the
- *         zswap chain state were not written by the v9 ledger.
+ * @throws InvalidArgumentError If the states are not from one read, or a snapshot from
+ *         `getCurrentStates()` is used with another contract or block.
  * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` If the v8 ledger wrote
  *         the contract state.
  * @throws UnknownLedgerEraError If a state names an era this build does not know.
@@ -361,13 +361,16 @@ export async function createLedger9UnprovenCallTxFromInitialStates<C extends Con
   crossContract?: Ledger9CrossContractConfig
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK>> {
   await requireLedger9Contract(options.compiledContract, zkConfigProvider, 'createLedger9UnprovenCallTxFromInitialStates');
-  const { states, composeTarget } = await decodeLedger9InitialStates(
+  const initial = await decodeLedger9InitialStates(
     options,
     options.contractAddress,
     'createLedger9UnprovenCallTxFromInitialStates'
   );
+  if (initial.blockHash !== undefined && crossContract !== undefined && crossContract.blockHash !== initial.blockHash) {
+    throw new InvalidArgumentError('crossContract.blockHash must match the block of the getCurrentStates() snapshot.');
+  }
   const initialPrivateState = 'initialPrivateState' in options ? options.initialPrivateState : undefined;
-  return runLedger9Call(zkConfigProvider, options, states, composeTarget, initialPrivateState, walletEncryptionPublicKey, crossContract);
+  return runLedger9Call(zkConfigProvider, options, initial, initialPrivateState, walletEncryptionPublicKey, crossContract);
 }
 
 
@@ -643,7 +646,7 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
   // (the current latest block on a fresh read, or the scope's original block on a cache hit) and
   // returns it, and that same block is used for `parentBlockHash` and cross-contract callee reads.
   if (hasPrivateStateId && hasPrivateStateProvider) {
-    const { states, composeTarget, blockHash } = await getContractStates(providers, options, scope);
+    const initial = await getContractStates(providers, options, scope);
     return runLedger9Call(
       providers.zkConfigProvider,
       createCallRequest(
@@ -651,15 +654,14 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
         parseCoinPublicKeyToHex(providers.walletProvider.getCoinPublicKey(), providers.config.networkId),
         providers.config
       ),
-      states,
-      composeTarget,
-      states.privateState,
+      initial,
+      initial.states.privateState,
       providers.walletProvider.getEncryptionPublicKey(),
-      { publicDataProvider: providers.publicDataProvider, blockHash, moduleProvider: providers.contractModuleProvider }
+      { publicDataProvider: providers.publicDataProvider, blockHash: initial.blockHash, moduleProvider: providers.contractModuleProvider }
     );
   }
 
-  const { states, composeTarget, blockHash } = await getContractPublicStates(providers, options, scope);
+  const initial = await getContractPublicStates(providers, options, scope);
   return runLedger9Call(
     providers.zkConfigProvider,
     createCallRequest(
@@ -667,11 +669,10 @@ export async function createLedger9UnprovenCallTx<C extends Contract.Any, PCK ex
       parseCoinPublicKeyToHex(providers.walletProvider.getCoinPublicKey(), providers.config.networkId),
       providers.config
     ),
-    states,
-    composeTarget,
+    initial,
     undefined,
     providers.walletProvider.getEncryptionPublicKey(),
-    { publicDataProvider: providers.publicDataProvider, blockHash, moduleProvider: providers.contractModuleProvider }
+    { publicDataProvider: providers.publicDataProvider, blockHash: initial.blockHash, moduleProvider: providers.contractModuleProvider }
   );
 }
 

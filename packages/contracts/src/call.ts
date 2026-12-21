@@ -78,7 +78,8 @@ export type Ledger9CallOptionsWithArguments<C extends Contract.Any, PCK extends 
   };
 
 /**
- * Data retrieved via providers that should be included in the call options.
+ * Data needed to build a ledger 9 call. Pass all three state values together from one
+ * provider read or one `getCurrentStates()` snapshot for the same contract.
  */
 export interface Ledger9CallOptionsProviderDataDependencies {
   /**
@@ -86,18 +87,15 @@ export interface Ledger9CallOptionsProviderDataDependencies {
    */
   readonly coinPublicKey: CoinPublicKey;
   /**
-   * The initial public state of the contract to run the circuit against, as read: pass
-   * `read.contractState` of a `PublicDataProvider` read. It must be written by the v9 ledger.
+   * The contract state from the block or the running state of the scope.
    */
   readonly initialContractState: SerializedContractState;
   /**
-   * The initial public Zswap state of the contract to run the circuit against, as read: pass
-   * `read.zswapChainState`. It must be written by the v9 ledger.
+   * The Zswap chain state from the original block.
    */
   readonly initialZswapChainState: SerializedZswapChainState;
   /**
-   * The ledger parameters to use when executing the circuit, as read: pass `read.ledgerParameters`.
-   * They must be written by the v9 ledger.
+   * The ledger parameters from the original block.
    */
   readonly ledgerParameters: SerializedLedgerParameters;
   /**

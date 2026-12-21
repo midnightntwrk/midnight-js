@@ -103,9 +103,18 @@ can batch ledger 9 calls on a ledger 10 head. The scope merges ledger 10
 transactions and submits once. `getCurrentStates()` returns the running
 contract state tagged `v9`, alongside the original block's parameters and
 Zswap state tagged `v10`. You can inspect each value with its own decoder.
-For another call using the running state, pass the same transaction context to
-`callTx`. The `FromInitialStates` builders require the three states from one
-block in the same era and reject this mixed snapshot.
+
+To add another call to the scope, pass the same transaction context to
+`callTx`. To build a call without adding it to the scope, pass the three
+objects from `ctx.getCurrentStates()` directly to
+`createLedger9UnprovenCallTxFromInitialStates` or `createUnprovenCallTxFromInitialStates`
+for the same contract. The builder uses the running state and keeps the
+scope's original block and transaction era. If you supply `crossContract`,
+its `blockHash` must match that block.
+
+The contracts package recognizes the snapshot by object identity. Rebuilding
+the values from bytes loses that association, so the usual rule for provider
+reads applies again. All three values must come from one block in the same era.
 
 - A ledger 8 scope on this head fails with `scope-era-mismatch`. Use
   `withContractScopedTransaction` for a ledger 9 contract.
