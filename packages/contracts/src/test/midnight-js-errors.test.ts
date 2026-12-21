@@ -149,9 +149,9 @@ describe('contracts error classes', () => {
     expect(concrete.filter((name) => !covered.has(name))).toEqual([]);
   });
 
-  it.each(cases)('%s is a MidnightJsError with its code and category', (_name, error, code, category) => {
+  it.each(cases)('%s is a MidnightJsError with its name, code and category', (name, error, code, category) => {
     expect(error).toBeInstanceOf(MidnightJsError);
-    expect(error).toMatchObject({ code, category });
+    expect(error).toMatchObject({ name, code, category });
     expect(CONTRACTS_ERROR_CATEGORIES[code]).toBe(category);
   });
 

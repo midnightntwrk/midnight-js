@@ -1793,7 +1793,8 @@ export class Ledger10NotStoredError extends KeyedOperationNotStoredError {
   readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED];
 }
 
-type ContractRecoveryError =
+/** A deployment or authority replacement whose signing key may need to be recovered. */
+export type ContractRecoveryError =
   | Ledger8UnconfirmedError
   | Ledger8NotStoredError
   | Ledger9UnconfirmedError

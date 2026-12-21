@@ -30,6 +30,7 @@ import {
   IncompleteDeployContractPrivateStateConfig,
   Ledger9NotStoredError,
   Ledger9UnconfirmedError,
+  Ledger10UnconfirmedError,
   ProviderFailedError,
   TxFailedError
 } from '../errors';
@@ -101,6 +102,36 @@ describe('submit-deploy-tx', () => {
       vi.mocked(watchLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
     });
 
+    const deployWithState = () =>
+      submitDeployTx(mockProviders, {
+        compiledContract: mockCompiledContract,
+        signingKey: mockSigningKey,
+        privateStateId: mockPrivateStateId,
+        initialPrivateState
+      });
+
+    it('returns the key and private state when submitTx fails before returning a transaction ID', async () => {
+      vi.mocked(submitLedger10PayloadAsync).mockImplementationOnce((_providers, _options, submit = (call) => call()) =>
+        submit(() => Promise.reject(new Error('connection reset')))
+      );
+
+      const failure = await deployWithState().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(Ledger10UnconfirmedError);
+      expect(failure).toMatchObject({
+        code: CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED,
+        operation: 'deploy',
+        contractAddress,
+        cause: expect.any(ProviderFailedError),
+        signingKey: mockSigningKey,
+        privateState: initialPrivateState
+      });
+      expect(failure).toHaveProperty('cause.method', 'submitTx');
+      expect(watchLedger10Payload).not.toHaveBeenCalled();
+      expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+      expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+    });
+
     it.each(['confirmation', 'signing-key', 'private-state'] as const)(
       'preserves the key and initial state when %s fails',
       async (step) => {
@@ -111,12 +142,7 @@ describe('submit-deploy-tx', () => {
         if (step === 'signing-key') vi.mocked(store.setSigningKey).mockRejectedValue(cause);
         if (step === 'private-state') vi.mocked(states.set).mockRejectedValue(cause);
 
-        const failure = await submitDeployTx(mockProviders, {
-          compiledContract: mockCompiledContract,
-          signingKey: mockSigningKey,
-          privateStateId: mockPrivateStateId,
-          initialPrivateState
-        }).catch((error: unknown) => error);
+        const failure = await deployWithState().catch((error: unknown) => error);
 
         expect(failure).toMatchObject({
           code: step === 'confirmation' ? CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED : CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED,

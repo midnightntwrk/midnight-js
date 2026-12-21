@@ -69,9 +69,8 @@ finer code.
 
 ## Which errors carry a registered code, and which do not
 
-Every class here carries a registered code (ADR 0017). The ledger 8 and
-ledger 9 classes below carry one each, and they describe what the caller must do next, not
-the record:
+Every class here carries a registered code (ADR 0017). The codes for ledgers 8, 9
+and 10 tell the caller how to handle each failure.
 
 - `Ledger8SigningKeyError` (`LEDGER8_SIGNING_KEY`, USAGE), `reason` `'unusable'`
   or `'unavailable'`.

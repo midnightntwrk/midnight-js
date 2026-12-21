@@ -81,6 +81,7 @@ describe('Contracts type ACL', () => {
       'CircuitMaintenanceTxInterfaces',
       'ContractConstructorOptionsProviderDataDependencies',
       'ContractProviders',
+      'ContractRecoveryError',
       'ContractStates',
       'ContractTypeMismatch',
       'DeployContractOptions',

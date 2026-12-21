@@ -55,6 +55,7 @@ export { DISPATCH_BREADCRUMB_MESSAGE } from './internal/breadcrumbs';
 export {
   BlankVerifierKeySlotError,
   ContractNotFoundError,
+  type ContractRecoveryError,
   ContractTypeError,
   ContractTypeMismatch,
   EraInvariantViolationError,
