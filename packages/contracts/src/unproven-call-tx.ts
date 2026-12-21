@@ -338,8 +338,9 @@ export function createLedger9UnprovenCallTxFromInitialStates<C extends Contract.
  * @throws EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contract, and
  *         `'ledger8-artifacts-in-ledger9-container'` for a ledger 9 container whose artifacts declare
  *         ledger 8, before anything else.
- * @throws InvalidArgumentError If the states are not from one read, or a snapshot from
- *         `getCurrentStates()` is used with another contract or block.
+ * @throws InvalidArgumentError If a state is not a serialized state, a provider read mixes eras,
+ *         or a running state from `getCurrentStates()` is paired with the wrong contract, block,
+ *         ledger parameters or Zswap chain state.
  * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` If the v8 ledger wrote
  *         the contract state.
  * @throws UnknownLedgerEraError If a state names an era this build does not know.

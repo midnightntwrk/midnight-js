@@ -87,11 +87,11 @@ export interface Ledger9CallOptionsProviderDataDependencies {
    */
   readonly coinPublicKey: CoinPublicKey;
   /**
-   * The contract state from the block or the running state of the scope.
+   * The contract state to run the circuit against. Use the state from the block or the scope's running state.
    */
   readonly initialContractState: SerializedContractState;
   /**
-   * The Zswap chain state from the original block.
+   * The Zswap chain state to run the circuit against. Use the state from the original block.
    */
   readonly initialZswapChainState: SerializedZswapChainState;
   /**
