@@ -1,0 +1,15 @@
+// Ledger 10 only (`--feature-ledger-10`). The key and proof in `inner-proofs/` are copied unchanged
+// from compact-js (`compact-js/test/contract/inner-proofs/`). The key is compiled in: if either file
+// is replaced, run `yarn compact-ledger10-verify-proof` again.
+
+import CompactStandardLibrary;
+
+witness innerProof(): Opaque<"Uint8Array">;
+
+export ledger attestedValue: Field;
+
+export circuit verify(value: Field): Field {
+  attestedValue = disclose(value);
+  verifyProof("inner-proofs/simple_constraint.verifier", [attestedValue], disclose(innerProof()));
+  return attestedValue;
+}

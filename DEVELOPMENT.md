@@ -8,7 +8,7 @@ Guide for local development environment setup and IDE configuration. For basic c
 |------|----------|---------|
 | [nvm](https://github.com/nvm-sh/nvm) | Yes | Node.js version management |
 | [Yarn](https://yarnpkg.com/) | Yes | Package manager (managed by corepack, see `package.json`) |
-| [Git LFS](https://git-lfs.com/) | Yes | Stores the e2e prover keys (`testkit-js/testkit-js-e2e/src/contract/compiled/**/*.prover`) |
+| [Git LFS](https://git-lfs.com/) | Yes | Stores the e2e prover keys (`*.prover` under `testkit-js/testkit-js-e2e/src/contract/compiled/` and `compiled-ledger10/`) |
 | [direnv](https://direnv.net/) | No | Automatic environment setup |
 | [Docker](https://www.docker.com/) | No | Required only for integration tests |
 

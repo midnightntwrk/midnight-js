@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "file": "index.js",
+  "sourceRoot": "../../../../../",
+  "sources": ["src/contract/verify-proof.compact", "compiler/ledger-10/standard-library.compact"],
+  "names": [],
+  "mappings": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;EAIA;;;;;;;;;;;;;MAMA,AAAA,MAIC;;;;;cAJqB,OAAY;;;;;;;;;;;;;;;;;;yCAAZ,OAAY;;;;;;;;yEAAZ,OAAY;;;;OAIjC;;;;GACA;EAXD;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;IAIA;;;;;;;;;yEAAmC;;;;;;;GAOlC;ECfD,AAAA,qBAAA;wDAAA;;;EDMA,AAAA,aAA2C;;0DAA3C,UAA2C;;;;;;;;;;;;;;GAAA;EAI3C,AAAA,eAIC,4BAJqB,OAAY;IAChC;;;;;;;2HAAyB,OAAK;;yEAAjB;;;wHAC2C;;;;;;;;;;;6LAAa;;;mCAC9D;;;;;;;;;;;wGAAa;GACrB;;;;;;;;;;;;;;;;;IAND;qCAAA;;;;;;;;;;;0GAAmC;KAAA;;;;;;;;;;;;;;;;;;"
+}

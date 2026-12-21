@@ -50,8 +50,9 @@
     "compact-ledger8-unshielded": "COMPACTC_VERSION=0.31.1 run-compactc src/contract/unshielded.compact ./src/contract/compiled-ledger8/unshielded",
     "compact-ledger8-block-time": "COMPACTC_VERSION=0.31.1 run-compactc src/contract/block-time.compact ./src/contract/compiled-ledger8/block-time",
     "compact-ledger8-double-counter": "COMPACTC_VERSION=0.31.1 run-compactc src/contract/double-counter.compact ./src/contract/compiled-ledger8/double-counter",
-    "compact-ledger10": "rimraf ./src/contract/compiled-ledger10 && yarn fetch-compactc && yarn compact-ledger10-counter",
-    "compact-ledger10-counter": "run-compactc --feature-ledger-10 src/contract/counter.compact ./src/contract/compiled-ledger10/counter"
+    "compact-ledger10": "rimraf ./src/contract/compiled-ledger10 && yarn fetch-compactc && yarn compact-ledger10-counter && yarn compact-ledger10-verify-proof",
+    "compact-ledger10-counter": "run-compactc --feature-ledger-10 src/contract/counter.compact ./src/contract/compiled-ledger10/counter",
+    "compact-ledger10-verify-proof": "run-compactc --feature-ledger-10 src/contract/verify-proof.compact ./src/contract/compiled-ledger10/verify-proof"
   },
   "dependencies": {
     "@midnightntwrk/midnight-js-bundled-contract-module-provider": "workspace:*",
