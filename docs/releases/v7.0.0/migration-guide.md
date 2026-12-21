@@ -47,7 +47,26 @@ const summarize = (record: types.FinalizedTxRead): string => {
 };
 ```
 
-The same applies to any `switch` over `record.era`, `handle.era` or a transaction handle's era.
+### Contract handles and call results
+
+For a `CompiledContract`, `deployContract` and `findDeployedContract` now return a union of
+ledger 9 and ledger 10 handles. Narrow on `handle.era` before passing a handle to an
+era-specific helper. An unscoped `handle.callTx` result also has a `'v9' | 'v10'` union.
+Its `era` identifies the execution runtime. The transaction follows the network head.
+
+For example, when a ledger 9 counter is called after the fork, `result.era` is `'v9'`
+and `result.public.era` is `'v10'`. Select the decoder using the public record.
+
+```ts
+import { Transaction as Transaction9 } from '@midnightntwrk/ledger-v9';
+import { Transaction as Transaction10 } from '@midnightntwrk/ledger-v10';
+
+const result = await counter.callTx.increment();
+const record = result.public;
+const tx = record.era === 'v10'
+  ? record.tx.deserialize({ v10: Transaction10 })
+  : record.tx.deserialize({ v9: Transaction9 });
+```
 
 ## Step 3: Add a `v10` handler wherever you build a provider
 
@@ -251,6 +270,12 @@ A missing runtime rejects with `Ledger9RuntimeMissingError`.
 ```typescript
 const prototype = await engine.wrapKeepStateCall(options);
 ```
+
+For a compiled container, `submitDeployTx` and the standalone maintenance
+functions return a `v9 | v10` result. Narrow on `result.era`. When
+you already have a found or deployed handle, narrow on `handle.era` before
+calling `circuitMaintenanceTx` or `contractMaintenanceTx` to get that era's
+maintenance result.
 
 For unscoped `submitCallTx` and `submitCallTxAsync` with a compiled container,
 narrow the result on `era` to distinguish ledger 9 and ledger 10 execution.

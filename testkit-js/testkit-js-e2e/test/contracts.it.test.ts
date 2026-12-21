@@ -506,7 +506,7 @@ describe('Contracts API', () => {
       privateStateId: CounterPrivateStateId,
       initialPrivateState: privateStateZero
     };
-    const deployTxData = await submitDeployTx(providers, deployTxOptions);
+    const deployTxData = atLedger9(await submitDeployTx(providers, deployTxOptions));
     await expectSuccessfulDeployTx(providers, deployTxData, deployTxOptions);
     const callTxOptions = {
       compiledContract: CompiledCounterContract,

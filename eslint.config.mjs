@@ -148,22 +148,25 @@ const protocolImportPatterns = [
   {
     group: ['@midnight-ntwrk/ledger-v*', '@midnightntwrk/ledger-v*'],
     message:
-      'Import from @midnightntwrk/midnight-js-protocol/v9 (or `import type` from /v8 for ledger 8) instead. Only packages/protocol/src/ may import from ledger directly.'
+      'Import from @midnightntwrk/midnight-js-protocol/v10 (or /v9 for ledger 9, or `import type` from /v8 for ledger 8) instead. Only packages/protocol/src/ may import from ledger directly.'
   },
   {
-    group: ['@midnight-ntwrk/compact-runtime'],
+    // The eras' runtimes are separate PACKAGES, so the group has to name them:
+    // the bare `@midnight-ntwrk/compact-runtime` was retired when ledger 9 moved
+    // to `compact-runtime-v1`, and naming it alone gated nothing that still exists.
+    group: ['@midnight-ntwrk/compact-runtime', '@midnightntwrk/compact-runtime-v*'],
     message:
-      'Import from @midnightntwrk/midnight-js-protocol/v9/compact-runtime instead. Only packages/protocol/src/ may import from compact-runtime directly.'
+      'Import from @midnightntwrk/midnight-js-protocol/v10/compact-runtime (or /v9/compact-runtime for ledger 9) instead. Only packages/protocol/src/ may import from compact-runtime directly.'
   },
   {
     group: ['@midnight-ntwrk/compact-js', '@midnight-ntwrk/compact-js/*', '@midnightntwrk/compact-js', '@midnightntwrk/compact-js/*'],
     message:
-      'Import from @midnightntwrk/midnight-js-protocol/v9/compact-js instead. Only packages/protocol/src/ may import from compact-js directly.'
+      'Import from @midnightntwrk/midnight-js-protocol/v10/compact-js (or /v9/compact-js for ledger 9) instead. Only packages/protocol/src/ may import from compact-js directly.'
   },
   {
     group: ['@midnight-ntwrk/onchain-runtime-v*', '@midnightntwrk/onchain-runtime-v*'],
     message:
-      'Import from @midnightntwrk/midnight-js-protocol/v9/onchain-runtime instead. Only packages/protocol/src/ may import from onchain-runtime directly.'
+      'Import from @midnightntwrk/midnight-js-protocol/v10/onchain-runtime (or /v9/onchain-runtime for ledger 9) instead. Only packages/protocol/src/ may import from onchain-runtime directly.'
   },
   {
     group: ['@midnight-ntwrk/platform-js', '@midnight-ntwrk/platform-js/*', '@midnightntwrk/platform-js', '@midnightntwrk/platform-js/*'],

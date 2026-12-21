@@ -22,6 +22,9 @@ export {
   createContractMaintenanceTxInterface,
   type Ledger9CircuitMaintenanceTxInterface,
   type Ledger9CircuitMaintenanceTxInterfaces,
-  type Ledger9ContractMaintenanceTxInterface} from './tx-interfaces';
+  type Ledger9ContractMaintenanceTxInterface,
+  type Ledger10CircuitMaintenanceTxInterface,
+  type Ledger10CircuitMaintenanceTxInterfaces,
+  type Ledger10ContractMaintenanceTxInterface} from './tx-interfaces';
 // Note: ./unproven-tx is intentionally NOT re-exported.
 // Its helpers are package-private (only consumed by the submit-*.ts files in this directory).

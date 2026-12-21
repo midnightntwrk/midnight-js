@@ -36,10 +36,17 @@ export {
   Ledger9ContractConstructorOptionsWithArguments,
   Ledger9ContractConstructorOptionsWithPrivateState,
   Ledger9ContractConstructorOptionsWithProviderDataDependencies,
-  Ledger9ContractConstructorResult} from './call-constructor';
+  Ledger9ContractConstructorResult,
+  Ledger10ContractConstructorOptions,
+  Ledger10ContractConstructorOptionsBase,
+  Ledger10ContractConstructorOptionsWithArguments,
+  Ledger10ContractConstructorOptionsWithPrivateState,
+  Ledger10ContractConstructorOptionsWithProviderDataDependencies,
+  Ledger10ContractConstructorResult} from './call-constructor';
 export {
   deployContract,
-  Ledger9DeployContractOptionsShared
+  Ledger9DeployContractOptionsShared,
+  Ledger10DeployContractOptionsShared
 } from './deploy-contract';
 // Consumer-facing so an aggregator imports the fixed message; the breadcrumb types stay internal.
 export { DISPATCH_BREADCRUMB_MESSAGE } from './internal/breadcrumbs';
@@ -83,6 +90,9 @@ export {
   Ledger9FindDeployedContractOptionsBase,
   Ledger9FindDeployedContractOptionsExistingPrivateState,
   Ledger9FindDeployedContractOptionsStorePrivateState,
+  Ledger10FindDeployedContractOptionsBase,
+  Ledger10FindDeployedContractOptionsExistingPrivateState,
+  Ledger10FindDeployedContractOptionsStorePrivateState,
   verifierKeysEqual,
   verifyContractState} from './find-deployed-contract';
 export {
@@ -167,12 +177,15 @@ export type {
   Ledger10CallResultPrivate,
   Ledger10CallResultPublic
 } from './call';
-export type { Ledger9ContractProviders } from './contract-providers';
+export type { Ledger9ContractProviders, Ledger10ContractProviders } from './contract-providers';
 export type {
   Ledger9DeployContractOptions,
   Ledger9DeployContractOptionsBase,
   Ledger9DeployContractOptionsWithPrivateState,
   Ledger9DeployedContract,
+  Ledger10DeployContractOptions,
+  Ledger10DeployContractOptionsBase,
+  Ledger10DeployContractOptionsWithPrivateState,
   Ledger10DeployedContract
 } from './deploy-contract';
 export type {
@@ -206,22 +219,39 @@ export type {
 export type {
   Ledger9FindDeployedContractOptions,
   Ledger9FoundContract,
+  Ledger10FindDeployedContractOptions,
   Ledger10FoundContract
 } from './find-deployed-contract';
 export type {
   Ledger9CircuitMaintenanceTxInterface,
   Ledger9CircuitMaintenanceTxInterfaces,
-  Ledger9ContractMaintenanceTxInterface
+  Ledger9ContractMaintenanceTxInterface,
+  Ledger10CircuitMaintenanceTxInterface,
+  Ledger10CircuitMaintenanceTxInterfaces,
+  Ledger10ContractMaintenanceTxInterface
 } from './governance';
-export { type Ledger9SubmitCallTxProviders,submitCallTx, submitCallTxAsync } from './submit-call-tx';
-export { Ledger9DeployTxOptions, submitDeployTx, submitLedger8DeployTx, submitLedger9DeployTx } from './submit-deploy-tx';
-export { Ledger9SubmitTxProviders, submitTx, submitTxAsync, SubmitTxOptions } from './submit-tx';
+export {
+  type Ledger9SubmitCallTxProviders,
+  type Ledger10SubmitCallTxProviders,
+  submitCallTx,
+  submitCallTxAsync
+} from './submit-call-tx';
+export {
+  Ledger9DeployTxOptions,
+  Ledger10DeployTxOptions,
+  submitDeployTx,
+  submitLedger8DeployTx,
+  submitLedger9DeployTx,
+  submitLedger10DeployTx
+} from './submit-deploy-tx';
+export { Ledger9SubmitTxProviders, Ledger10SubmitTxProviders, submitTx, submitTxAsync, SubmitTxOptions } from './submit-tx';
 export {
   type AnyLedger8TransactionContext,
   isLedger8TransactionContext,
   isLedger9TransactionContext,
   type Ledger8TransactionContext,
   Ledger9TransactionContext,
+  Ledger10TransactionContext,
   ScopedTransactionOptions,
   withContractScopedTransaction,
   withLedger8ContractScopedTransaction,
@@ -258,7 +288,15 @@ export {
   Ledger9UnsubmittedDeployTxPrivateData,
   Ledger9UnsubmittedDeployTxPrivateDataFull,
   Ledger9UnsubmittedDeployTxPublicData,
-  Ledger9UnsubmittedTxData
+  Ledger9UnsubmittedTxData,
+  Ledger10FinalizedDeployTxDataBase,
+  Ledger10UnsubmittedCallTxPrivateData,
+  Ledger10UnsubmittedDeployTxData,
+  Ledger10UnsubmittedDeployTxDataBase,
+  Ledger10UnsubmittedDeployTxPrivateData,
+  Ledger10UnsubmittedDeployTxPrivateDataFull,
+  Ledger10UnsubmittedDeployTxPublicData,
+  Ledger10UnsubmittedTxData
 } from './tx-model';
 export type {
   Ledger9CallTxOptions,
@@ -288,16 +326,22 @@ export {
   createLedger8UnprovenDeployTxFromVerifierKeys,
   createLedger9UnprovenDeployTx,
   createLedger9UnprovenDeployTxFromVerifierKeys,
+  createLedger10UnprovenDeployTx,
+  createLedger10UnprovenDeployTxFromVerifierKeys,
   createUnprovenDeployTx,
   createUnprovenDeployTxFromVerifierKeys,
   Ledger9DeployTxOptionsBase,
   Ledger9DeployTxOptionsWithPrivateState,
   Ledger9DeployTxOptionsWithPrivateStateId,
   Ledger9UnprovenDeployTxOptions,
-  Ledger9UnprovenDeployTxProviders} from './unproven-deploy-tx';
-// Event type and decoder for `Ledger9CallResultPublic.logEvents` (MIP-0002), re-exported so consumers can name
-// the events (`Ledger9LogEvent`) and decode them (`Ledger9ContractLog.decodeAll`) without depending on
-// compact-js/compact-runtime directly. `ContractEvent` (the decoded shape) is reachable as
-// `Ledger9ContractLog.ContractEvent`.
+  Ledger9UnprovenDeployTxProviders,
+  Ledger10DeployTxOptionsBase,
+  Ledger10DeployTxOptionsWithPrivateState,
+  Ledger10DeployTxOptionsWithPrivateStateId,
+  Ledger10UnprovenDeployTxOptions,
+  Ledger10UnprovenDeployTxProviders} from './unproven-deploy-tx';
+// Use the decoder for the artifact that emitted the events (MIP-0002).
 export { ContractLog as Ledger9ContractLog } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 export type { LogEvent as Ledger9LogEvent } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+export { ContractLog as Ledger10ContractLog } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
+export type { LogEvent as Ledger10LogEvent } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';

@@ -33,6 +33,7 @@ import type {
 } from '../index';
 import * as midnightJs from '../index';
 import * as ledger9Protocol from '../protocol/v9';
+import * as ledger10Protocol from '../protocol/v10';
 import * as types from '../types';
 import * as utils from '../utils';
 
@@ -58,6 +59,7 @@ const EXPECTED_BARREL_EXPORTS = [
   'InvariantViolationError',
   'LEDGER_ERAS',
   'Ledger8RuntimeMissingError',
+  'Ledger9RuntimeMissingError',
   'MIDNIGHT_JS_ERROR_CATEGORIES',
   'MidnightJsError',
   'NO_CIRCUIT',
@@ -69,6 +71,7 @@ const EXPECTED_BARREL_EXPORTS = [
   'UnknownProtocolVersionError',
   'contracts',
   'latestNetworkLedgerVersion',
+  'ledger10Protocol',
   'ledger9Protocol',
   'types',
   'utils',
@@ -198,7 +201,16 @@ describe('ledger era failures', () => {
   });
 });
 
-describe('ledger 8 error classes', () => {
+describe('protocol error classes', () => {
+  it('exposes a missing ledger 9 runtime with the failed subpath and original cause', () => {
+    const cause = new Error('resolution failed');
+    const error = new midnightJs.Ledger9RuntimeMissingError(cause);
+
+    expect(error.code).toBe(midnightJs.PROTOCOL_ERROR_CODES.LEDGER9_RUNTIME_MISSING);
+    expect(error.subpath).toBe('/v9');
+    expect(error.cause).toBe(cause);
+  });
+
   // These codes were already reachable through `utils.MIDNIGHT_JS_ERROR_CODES`
   // before the classes were published; what a barrel consumer could not do was
   // `instanceof` the class or read its payload without a cast. Both halves are
@@ -317,11 +329,46 @@ describe('sub-path exports', () => {
     expect(Object.keys(ledger9Protocol).sort()).toEqual(['CompiledContract', 'ContractExecutable']);
   });
 
+  it('should export the protocol/v10 sub-path with same members as the ledger10Protocol namespace', () => {
+    expect(ledger10Protocol).toBeDefined();
+    const namespaceKeys = Object.keys(midnightJs.ledger10Protocol).sort();
+    const subpathKeys = Object.keys(ledger10Protocol).sort();
+    expect(subpathKeys).toEqual(namespaceKeys);
+  });
+
+  it('should carry only the protocol/v10 names that exist at runtime', () => {
+    expect(Object.keys(ledger10Protocol).sort()).toEqual(['CompiledContract', 'ContractExecutable']);
+  });
+
+  // The two eras' sub-paths carry the same NAMES, so only object identity says
+  // which era each one is bound to. `ContractExecutable` is the era-bound half:
+  // `/v10/compact-js` resolves to compact-js's era-pinned `/v10` entry while
+  // `/v9` stays on the default entry, which compact-js still binds to ledger 9.
+  // Pointing the v10 sub-path back at the default entry would compile, pass
+  // every other test here, and silently hand a consumer a ledger 9 executable.
+  //
+  // `CompiledContract` is the era-FREE half and is the same object by design --
+  // asserted so, so that a future compact-js splitting it per era is a failure
+  // here rather than a surprise at a consumer.
+  it('binds the two protocol sub-paths to different eras', () => {
+    expect(Object.keys(ledger10Protocol).sort()).toEqual(Object.keys(ledger9Protocol).sort());
+    expect(ledger10Protocol.ContractExecutable).not.toBe(ledger9Protocol.ContractExecutable);
+    expect(ledger10Protocol.CompiledContract).toBe(ledger9Protocol.CompiledContract);
+  });
+
   it('publishes exactly the documented sub-paths', () => {
     const subpaths = Object.keys(
       (JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as { exports: Record<string, unknown> }).exports
     );
 
-    expect(subpaths.sort()).toEqual(['.', './contracts', './package.json', './protocol/v9', './types', './utils']);
+    expect(subpaths.sort()).toEqual([
+      '.',
+      './contracts',
+      './package.json',
+      './protocol/v10',
+      './protocol/v9',
+      './types',
+      './utils'
+    ]);
   });
 });

@@ -29,7 +29,7 @@ import type {
   Ledger9FoundContract,
   Ledger10FoundContract
 } from './find-deployed-contract';
-import type { Ledger9CircuitMaintenanceTxInterfaces } from './governance';
+import type { Ledger9CircuitMaintenanceTxInterfaces, Ledger10CircuitMaintenanceTxInterfaces } from './governance';
 import type {
   Ledger8CallResultPrivate,
   Ledger8CallTxOptions,
@@ -284,7 +284,7 @@ export type CircuitCallTxInterface<C extends AnyContract> = C extends Ledger8Con
 export type CircuitMaintenanceTxInterfaces<C extends AnyContract> = C extends Ledger8Contract
   ? Ledger8CircuitMaintenanceTxInterfaces<C>
   : C extends Ledger9Contract
-    ? Ledger9CircuitMaintenanceTxInterfaces<C>
+    ? Ledger9CircuitMaintenanceTxInterfaces<C> | Ledger10CircuitMaintenanceTxInterfaces<C>
     : never;
 
 /** The providers a contract needs. Generic code names an era: `Ledger9ContractProviders<C, PCK>`. */

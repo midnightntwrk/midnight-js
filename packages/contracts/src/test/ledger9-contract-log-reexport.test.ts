@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Ledger9ContractLog, type Ledger9LogEvent } from '../index';
+import { Ledger9ContractLog, type Ledger9LogEvent, Ledger10ContractLog, type Ledger10LogEvent } from '../index';
 
 describe('Ledger9ContractLog re-export', () => {
   it('exposes compact-js decodeAll so consumers decode Ledger9CallResult events without reaching into compact-js', () => {
@@ -26,5 +26,12 @@ describe('Ledger9ContractLog re-export', () => {
   it('re-exports the Ledger9LogEvent type so consumers can name Ledger9CallResult events without importing compact-runtime', () => {
     const events: readonly Ledger9LogEvent[] = [];
     expect(Ledger9ContractLog.decodeAll(events)).toEqual([]);
+  });
+});
+
+describe('Ledger10ContractLog re-export', () => {
+  it('decodes Ledger10CallResult events through the contracts package', () => {
+    const events: readonly Ledger10LogEvent[] = [];
+    expect(Ledger10ContractLog.decodeAll(events)).toEqual([]);
   });
 });

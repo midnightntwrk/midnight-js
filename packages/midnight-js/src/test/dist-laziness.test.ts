@@ -16,21 +16,10 @@
 /**
  * Guards which protocol entry points the barrel's own module reaches for.
  *
- * The era vocabulary comes off the `protocol/version` and `protocol/errors`
- * leaf subpaths. Those two reach one another and a shared leaf declaration and
- * nothing else at runtime, whereas protocol's ROOT barrel eagerly pulls the
- * v9 ledger, onchain-runtime, compact-js, compact-runtime and platform
- * bindings. Repointing the re-exports at the root would look identical in
- * review, typecheck clean, and leave every test green -- which is what this
- * suite is for.
- *
- * What this suite does NOT claim: that importing the barrel is cheap.
- * `midnight-js-contracts`, which the barrel re-exports, statically imports
- * protocol's root today, so the root and the v9 runtime are already on every
- * barrel consumer's eager path. The gate below is narrower and still worth
- * having -- it stops the barrel adding a second, direct pin of its own, and
- * keeps the option of shaking that cost out later open rather than
- * load-bearing. See BarrelPublishedSurface.
+ * The era vocabulary comes from protocol/version and protocol/errors. Keep
+ * these exports independent of the protocol root, which loads ledger 10.
+ * The top-level package separately exposes both ledger 9 and ledger 10
+ * executables. Consumers that need only one can import its protocol subpath.
  *
  * The pre-fork ledger 8 runtime is a separate matter: it stays off the
  * eager path entirely, and the second assertion holds that.
@@ -39,6 +28,7 @@
  * the same class of invariant for the v8 and engine chunks.
  */
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
@@ -118,6 +108,33 @@ describe('dist laziness gate', () => {
     for (const subpath of LEDGER8_SUBPATHS) {
       expect(content).not.toContain(subpath);
     }
+  });
+
+  it('imports /protocol/v10 without loading the ledger 9 runtime', () => {
+    const hook = `
+      export function load(url, context, next) {
+        if (url.includes('/ledger-v9/') || url.includes('/onchain-runtime-v4/')) {
+          throw new Error('Unexpected ledger 9 import: ' + url);
+        }
+        return next(url, context);
+      }
+    `;
+    const script = `
+      import { register } from 'node:module';
+      register("data:text/javascript,${encodeURIComponent(hook)}");
+      await import('@midnightntwrk/midnight-js/protocol/v10');
+    `;
+    execFileSync(process.execPath, ['--input-type=module', '--eval', script], { cwd: PKG_ROOT, stdio: 'pipe' });
+  });
+
+  it('maps each published protocol subpath to its own executable', async () => {
+    const barrel = await import('@midnightntwrk/midnight-js');
+    const v9 = await import('@midnightntwrk/midnight-js/protocol/v9');
+    const v10 = await import('@midnightntwrk/midnight-js/protocol/v10');
+
+    expect(v9.ContractExecutable).toBe(barrel.ledger9Protocol.ContractExecutable);
+    expect(v10.ContractExecutable).toBe(barrel.ledger10Protocol.ContractExecutable);
+    expect(v10.ContractExecutable).not.toBe(v9.ContractExecutable);
   });
 
   it('still exports the era vocabulary from the built package', async () => {

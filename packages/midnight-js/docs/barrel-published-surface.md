@@ -12,11 +12,12 @@ and which protocol entry points the barrel is allowed to reach for.
 
 ## The namespaces, plus a named vocabulary
 
-The bulk of the surface is three namespaces — `contracts`, `types`, `utils` —
-each a whole package, and `ledger9Protocol`, which holds the ledger 9
-`CompiledContract`, `ContractExecutable` and `Contract` (also published as the
-`/protocol/v9` subpath). Alongside them sits one group of *named* exports: the
-ledger era vocabulary.
+The `contracts`, `types` and `utils` namespaces each expose one package.
+`ledger9Protocol` and `ledger10Protocol` expose `CompiledContract`,
+`ContractExecutable` and the `Contract` type through `/protocol/v9` and
+`/protocol/v10`. The two subpaths share `CompiledContract` and bind
+`ContractExecutable` to the selected era. The package also exports the ledger
+era vocabulary by name.
 
 The reason it is named rather than namespaced is not import cost. Measured on
 the checkout that introduced it, the barrel took ~148.0 ms to import before the
@@ -58,7 +59,7 @@ carries when the refusal names no circuit. That rule is why
 classes whose payloads name them. `CURRENT_LEDGER_ERA` and
 `CurrentLedgerEra` qualify the same way: a current-era result's `era` (on
 the `contracts` results) is compared against them, and without them a barrel
-consumer would have to write `'v9'` by hand and update it at the next fork.
+consumer would have to write `'v10'` by hand and update it at the next fork.
 
 Two deliberate exclusions:
 
@@ -76,7 +77,7 @@ Two deliberate exclusions:
   they were declared as the wide alias until they were narrowed to make this
   paragraph true — they are examples, not the whole set, which also includes
   `UnknownProtocolVersionError` (a two-member union), `Ledger8RuntimeMissingError`,
-  `UnknownLedgerEraError` and `PayloadNotATransactionError`. Declaring `code`
+  `Ledger9RuntimeMissingError`, `UnknownLedgerEraError` and `PayloadNotATransactionError`. Declaring `code`
   as the alias on any class published here breaks the rule again. A consumer who wants the union as a *declaration* can reach
   `utils.MidnightJsErrorCode`, which is already published and is a strict
   superset.
@@ -88,13 +89,12 @@ did not already have — `utils.MIDNIGHT_JS_ERROR_CODES` already aggregates ever
 protocol code, and `utils` is one of the namespaces — but it gives named
 members to discriminate on instead of hand-written strings.
 
-Publishing codes alone was not enough. `contracts` calls into the ledger 8
-pipeline from public entry points without wrapping what it throws, so these
-protocol errors reach a barrel consumer directly:
+These protocol errors can reach an application through the public contract API.
 
 | Class | Raised from | Payload the consumer needs |
 |---|---|---|
 | `Ledger8RuntimeMissingError` | `lib/v8/load.ts`, `lib/v8/load-engine.ts`, via `contracts/src/internal/ledger8-entry.ts` | `subpath` — which chunk failed |
+| `Ledger9RuntimeMissingError` | `lib/v9/load.ts` | `subpath` (`/v9`) and the original `cause` |
 | `ComposeFailedError` | `lib/shared/assemble-call.ts` and the era compose legs | `version`, `stage`, `circuitId` |
 | `ComposeOptionError` | `lib/shared/compose-options.ts` and the era adapt legs | `version`, `option` |
 | `StateDecodeFailedError` | `lib/shared/contract-state.ts` | `version` |
@@ -160,15 +160,11 @@ they are not re-exported by name. See
 The vocabulary comes off the `protocol/version` and `protocol/errors` leaf
 subpaths. `version` reaches exactly `errors` and the `ledger-version`
 declaration the two share, and neither pulls anything further at runtime.
-Protocol's root barrel by contrast eagerly pulls the v9 ledger,
-onchain-runtime, compact-js, compact-runtime and platform bindings.
-
-Stated plainly, because the distinction is easy to lose: **importing the barrel
-is not cheap today.** It loads on the order of a hundred modules and
-instantiates the v9 ledger and onchain-runtime WASM artifacts, because
-`contracts` pulls protocol's root. What the leaf subpaths buy is that the
-*barrel itself* does not add a second, direct pin of that cost — so shaking it
-out later stays possible instead of becoming a breaking change.
+The protocol root loads ledger 10. The `@midnightntwrk/midnight-js` root
+exports both protocol namespaces. Its `/contracts`, `/types` and `/utils`
+entry points each load both ledger 9 and ledger 10 independently. Importing
+`@midnightntwrk/midnight-js/protocol/v10` on its own keeps ledger 9 out
+of the process. Adding any of those three entry points loads it again.
 
 The pre-fork ledger 8 runtime is a different matter, and the promise there
 is absolute: it is absent from the barrel's static closure entirely, reached

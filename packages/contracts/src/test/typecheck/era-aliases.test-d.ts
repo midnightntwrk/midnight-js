@@ -85,6 +85,7 @@ import type {
   Ledger9UnsubmittedCallTxData,
   Ledger10CallResultPrivate,
   Ledger10CircuitCallTxInterface,
+  Ledger10CircuitMaintenanceTxInterfaces,
   Ledger10DeployedContract,
   Ledger10FinalizedCallTxData,
   Ledger10FinalizedDeployTxData,
@@ -141,7 +142,9 @@ describe('a flat name picks the variant of the era that compiled the contract', 
       Ledger9DeployContractOptionsWithPrivateState<V9>
     >();
     expectTypeOf<FindDeployedContractOptions<V9>>().toEqualTypeOf<Ledger9FindDeployedContractOptions<V9>>();
-    expectTypeOf<CircuitMaintenanceTxInterfaces<V9>>().toEqualTypeOf<Ledger9CircuitMaintenanceTxInterfaces<V9>>();
+    expectTypeOf<CircuitMaintenanceTxInterfaces<V9>>().toEqualTypeOf<
+      Ledger9CircuitMaintenanceTxInterfaces<V9> | Ledger10CircuitMaintenanceTxInterfaces<V9>
+    >();
     expectTypeOf<ContractProviders<V9, K>>().toEqualTypeOf<Ledger9ContractProviders<V9, K>>();
   });
 

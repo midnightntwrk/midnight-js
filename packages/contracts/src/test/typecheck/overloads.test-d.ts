@@ -63,6 +63,7 @@ import {
   type Ledger10FoundContract
 } from '../../find-deployed-contract';
 import {
+  createCircuitMaintenanceTxInterface,
   createCircuitMaintenanceTxInterfaces,
   createContractMaintenanceTxInterface,
   submitInsertVerifierKeyTx,
@@ -119,6 +120,7 @@ import type {
   Ledger9FoundDeployTxPublicData,
   Ledger9SubmittedCallTx,
   Ledger10FinalizedCallTxData,
+  Ledger10FinalizedMaintenanceTxData,
   Ledger10SubmittedCallTx
 } from '../../tx-model';
 import type { Ledger9CallTxOptions, Ledger9CallTxOptionsBase, Ledger9CallTxOptionsWithPrivateStateId } from '../../unproven-call-tx';
@@ -1351,13 +1353,48 @@ describe('the maintenance functions select their era by the artifact, and answer
     expectTypeOf<Ledger8FinalizedMaintenanceTxData['public']['era']>().toEqualTypeOf<'v8'>();
   });
 
-  it('answers a current-era artifact with the current record', () => {
+  it('returns either maintenance result until the compiled artifact era is known', async () => {
+    type Result = Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData;
     expectTypeOf(
       submitInsertVerifierKeyTx(providersAny, compiledContract018, contractAddress, 'increment', verifierKey)
-    ).resolves.toEqualTypeOf<Ledger9FinalizedMaintenanceTxData>();
+    ).resolves.toEqualTypeOf<Result>();
+    expectTypeOf(
+      submitRemoveVerifierKeyTx(providersAny, compiledContract018, contractAddress, 'increment')
+    ).resolves.toEqualTypeOf<Result>();
     expectTypeOf(
       submitReplaceAuthorityTx(providersAny, compiledContract018, contractAddress)(currentSigningKey)
-    ).resolves.toEqualTypeOf<Ledger9FinalizedMaintenanceTxData>();
+    ).resolves.toEqualTypeOf<Result>();
+    const circuit = createCircuitMaintenanceTxInterface(providers018, 'increment', compiledContract018, contractAddress);
+    const circuits = createCircuitMaintenanceTxInterfaces(providers018, compiledContract018, contractAddress);
+    const contract = createContractMaintenanceTxInterface(providers018, compiledContract018, contractAddress);
+    expectTypeOf(await circuit.insertVerifierKey(verifierKey)).toEqualTypeOf<Result>();
+    expectTypeOf(await circuits.increment.removeVerifierKey()).toEqualTypeOf<Result>();
+    expectTypeOf(await contract.replaceAuthority(currentSigningKey)).toEqualTypeOf<Result>();
+  });
+
+  it('pins maintenance to the era of a found or deployed handle', () => {
+    type V10 = Ledger10FoundContract<Twin018> | Ledger10DeployedContract<Twin018>;
+    type V9 = Ledger9FoundContract<Twin018> | Ledger9DeployedContract<Twin018>;
+    type V10Circuit = V10['circuitMaintenanceTx']['increment'];
+    type V9Circuit = V9['circuitMaintenanceTx']['increment'];
+    expectTypeOf<V10Circuit['insertVerifierKey']>().returns.resolves.toEqualTypeOf<
+      Ledger10FinalizedMaintenanceTxData
+    >();
+    expectTypeOf<V10Circuit['removeVerifierKey']>().returns.resolves.toEqualTypeOf<
+      Ledger10FinalizedMaintenanceTxData
+    >();
+    expectTypeOf<V10['contractMaintenanceTx']['replaceAuthority']>().returns.resolves.toEqualTypeOf<
+      Ledger10FinalizedMaintenanceTxData
+    >();
+    expectTypeOf<V9Circuit['insertVerifierKey']>().returns.resolves.toEqualTypeOf<
+      Ledger9FinalizedMaintenanceTxData
+    >();
+    expectTypeOf<V9Circuit['removeVerifierKey']>().returns.resolves.toEqualTypeOf<
+      Ledger9FinalizedMaintenanceTxData
+    >();
+    expectTypeOf<V9['contractMaintenanceTx']['replaceAuthority']>().returns.resolves.toEqualTypeOf<
+      Ledger9FinalizedMaintenanceTxData
+    >();
   });
 
   it('refuses a circuit the ledger 8 artifact does not declare', () => {

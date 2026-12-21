@@ -17,6 +17,10 @@
       "types": "./dist/protocol/v9.d.ts",
       "default": "./dist/protocol/v9.js"
     },
+    "./protocol/v10": {
+      "types": "./dist/protocol/v10.d.ts",
+      "default": "./dist/protocol/v10.js"
+    },
     "./types": {
       "types": "./dist/types.d.ts",
       "default": "./dist/types.js"
