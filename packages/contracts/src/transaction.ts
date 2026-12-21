@@ -76,7 +76,8 @@ export interface Ledger9TransactionContext<
    * ledger parameters and the zswap chain state are those of the block the scope was first read at. The
    * running private state is `getLastUnsubmittedCallTxDataToTransact()?.[0].private.nextPrivateState`.
    * On a ledger 10 head the running contract state is v9 and the two block values are v10.
-   * Pass this context to the next call. Initial-state builders reject mixed-era values.
+   * To build a call for the same contract, pass all three returned objects unchanged to
+   * `createLedger9UnprovenCallTxFromInitialStates`. To add a call to the scope, pass this context to `callTx`.
    */
   getCurrentStates(): PublicStatesRead | undefined;
 

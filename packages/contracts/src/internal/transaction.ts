@@ -32,7 +32,6 @@ import {
   type LoggerProvider,
   type PrivateStateId,
   type PublicStatesRead,
-  SerializedContractState,
   SucceedEntirely,
   type UnprovenTx} from '@midnightntwrk/midnight-js-types';
 import { assertNever } from '@midnightntwrk/midnight-js-utils';
@@ -55,6 +54,7 @@ import {
   type Ledger9ComposeTarget,
   type Ledger9ContractStates,
   type Ledger9PublicStates,
+  ledger9ScopeSnapshot,
   readHeadEra,
   type ResolvedOperationEra
 } from './era';
@@ -332,12 +332,8 @@ export class TransactionContextImpl<
     if (!this.cachedStates) {
       return undefined;
     }
-    const { read, states } = this.cachedStates;
-    // The running state is serialized by the execution runtime, even when the head composes for ledger 10.
-    return {
-      ...read,
-      contractState: SerializedContractState.fromBytes('v9', states.contractState.serialize())
-    };
+    const { read, states, identity, blockHash, composeTarget } = this.cachedStates;
+    return ledger9ScopeSnapshot(states.contractState, read, { contractAddress: identity.contractAddress, blockHash, composeTarget });
   }
 
   [GetCurrentStatesForIdentity](

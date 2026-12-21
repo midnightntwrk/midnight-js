@@ -310,7 +310,8 @@ export const separateContractStates = (provider: PrivateStateProvider): Map<stri
   return stored;
 };
 
-export const createMockProviders = (): Ledger9ContractProviders<Contract.Any, AnyProvableCircuitId, AnyPrivateState> => ({
+export const createMockProviders = <PCK extends AnyProvableCircuitId = AnyProvableCircuitId>():
+  Ledger9ContractProviders<Contract.Any, PCK, AnyPrivateState> => ({
   config: MOCK_CONFIG,
   midnightProvider: {
     supportedEras: MOCK_SUPPORTED_ERAS,
