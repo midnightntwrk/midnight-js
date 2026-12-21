@@ -13,9 +13,6 @@
  * limitations under the License.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
 import { type Ledger8Protocol, loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 import type { LedgerTransactionTypes } from '@midnightntwrk/midnight-js-protocol/transaction';
 import {
@@ -33,7 +30,7 @@ import {
   LedgerTransaction,
   type UnboundTx
 } from '@midnightntwrk/midnight-js-types';
-import { hasErrorCode, PROVIDER_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
+import { assertNever, hasErrorCode, PROVIDER_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import {
   type BalancingRecipe,
   ProtocolVersion,
@@ -44,6 +41,7 @@ import {
 } from '@midnightntwrk/wallet-sdk';
 import * as walletSdkLedger8 from '@midnightntwrk/wallet-sdk/ledger/v8';
 import * as walletSdkLedger9 from '@midnightntwrk/wallet-sdk/ledger/v9';
+import * as walletSdkLedger10 from '@midnightntwrk/wallet-sdk/ledger/v10';
 import { pino } from 'pino';
 import * as Rx from 'rxjs';
 
@@ -54,7 +52,8 @@ import { WalletSeeds } from '../src/wallet/wallet-seed';
 import { loadWalletLedger8 } from '../src/wallet/wallet-transaction';
 
 const LEDGER8_VERSION = ProtocolVersion.ProtocolVersion(1_000_000n);
-const CURRENT_VERSION = FORK_SCHEDULE.v9;
+const LEDGER9_VERSION = FORK_SCHEDULE.v9;
+const LEDGER10_VERSION = FORK_SCHEDULE.v10;
 const NETWORK_ID = 'undeployed';
 // The wallet's finalized transaction is built for another network, so its bytes
 // can never equal the caller's input.
@@ -75,13 +74,11 @@ const ledger8Unbound = async (
 ): Promise<LedgerTransactionTypes['v8']['Unbound']> =>
   v8.Transaction.fromParts(networkId).prove(inertProvingProvider, v8.CostModel.initialCostModel());
 
-// Real ledger 10 transactions, so the refusal below is reached with a handle this provider could
-// genuinely be handed -- not with a shape it would reject for some other reason first.
-const ledger10Unbound = (): Promise<LedgerTransactionTypes['v10']['Unbound']> =>
-  Transaction10.fromParts(NETWORK_ID).prove(inertProvingProvider, CostModel10.initialCostModel());
+const ledger10Unbound = (networkId = NETWORK_ID): Promise<LedgerTransactionTypes['v10']['Unbound']> =>
+  Transaction10.fromParts(networkId).prove(inertProvingProvider, CostModel10.initialCostModel());
 
 interface EraFixture {
-  readonly era: 'v8' | 'v9';
+  readonly era: 'v8' | 'v9' | 'v10';
   readonly activeVersion: ProtocolVersion.ProtocolVersion;
   readonly unbound: () => Promise<UnboundTx>;
   readonly finalized: () => Promise<FinalizedTx>;
@@ -92,8 +89,17 @@ interface EraFixture {
 
 const eras: readonly EraFixture[] = [
   {
+    era: 'v10',
+    activeVersion: LEDGER10_VERSION,
+    unbound: async () => LedgerTransaction.seal('v10', 'Unbound', await ledger10Unbound()),
+    finalized: async () => LedgerTransaction.seal('v10', 'Finalized', (await ledger10Unbound()).bind()),
+    walletFinalizedBytes: async () => (await ledger10Unbound(WALLET_NETWORK_ID)).bind().serialize(),
+    walletTransactionClass: () => Promise.resolve(walletSdkLedger10.Transaction),
+    walletCopy: 'a separate object decoded from the bytes (the v10 ledger module is shared today, so not a separate instance)'
+  },
+  {
     era: 'v9',
-    activeVersion: CURRENT_VERSION,
+    activeVersion: LEDGER9_VERSION,
     unbound: async () => LedgerTransaction.seal('v9', 'Unbound', await ledger9Unbound()),
     finalized: async () => LedgerTransaction.seal('v9', 'Finalized', (await ledger9Unbound()).bind()),
     walletFinalizedBytes: async () => (await ledger9Unbound(WALLET_NETWORK_ID)).bind().serialize(),
@@ -128,17 +134,26 @@ interface BalancingWallet {
   readonly signedRecipe: BalancingRecipe;
 }
 
+const walletFinalizedOf = async (era: EraFixture['era'], bytes: Uint8Array) => {
+  switch (era) {
+    case 'v8':
+      return (await loadWalletLedger8()).Transaction.deserialize('signature', 'proof', 'binding', bytes);
+    case 'v9':
+      return walletSdkLedger9.Transaction.deserialize('signature', 'proof', 'binding', bytes);
+    case 'v10':
+      return walletSdkLedger10.Transaction.deserialize('signature', 'proof', 'binding', bytes);
+    default:
+      return assertNever(era, 'walletFinalizedOf');
+  }
+};
+
 // Balance, sign and finalize are stubbed; the recipes are opaque markers. The
 // finalized stage is a real handle around a transaction of the wallet's own
 // ledger copy, because the provider reads its bytes back.
 const createBalancingWallet = async (fixture: EraFixture = eras[0]): Promise<BalancingWallet> => {
   const recipe = {} as UnboundTransactionRecipe;
   const signedRecipe = {} as BalancingRecipe;
-  const bytes = await fixture.walletFinalizedBytes();
-  const walletFinalized =
-    fixture.era === 'v9'
-      ? walletSdkLedger9.Transaction.deserialize('signature', 'proof', 'binding', bytes)
-      : (await loadWalletLedger8()).Transaction.deserialize('signature', 'proof', 'binding', bytes);
+  const walletFinalized = await walletFinalizedOf(fixture.era, await fixture.walletFinalizedBytes());
   const finalizedHandle = WalletTransaction.adopt('Finalized', walletFinalized, fixture.activeVersion);
   const stub: Partial<WalletFacade> = {
     balanceUnboundTransaction: vi.fn(async () => recipe),
@@ -156,9 +171,6 @@ const createKeystoreStub = (): UnshieldedKeystore => {
   };
   return stub as UnshieldedKeystore;
 };
-
-/** The wallet SDK pin whose `exports` stop at './ledger/v9'. See the era-declaration suite. */
-const WALLET_SDK_WITHOUT_LEDGER10 = '2.0.1';
 
 const SEEDS = WalletSeeds.testWallet();
 
@@ -189,47 +201,11 @@ describe('MidnightWalletProvider', () => {
     // Set equality, not `toContain`: an era wrongly ADDED here is the failure that matters. It is
     // checked before an operation starts, so a declared era the wallet cannot balance admits the
     // call, lets it be proved at full cost, and only then fails.
-    it('declares the two eras the installed wallet SDK ships, and only those', async () => {
+    it('declares the three eras the installed wallet SDK ships, and only those', async () => {
       const provider = await createProvider((await createBalancingWallet()).wallet);
 
-      expect([...provider.supportedEras].sort()).toEqual(['v8', 'v9']);
+      expect([...provider.supportedEras].sort()).toEqual(['v10', 'v8', 'v9']);
     });
-
-    // WHY v10 is undeclared: the pinned wallet SDK publishes './ledger/v8' and './ledger/v9' and
-    // no ledger 10 subpath, so `walletDecoders.v10` can only reject. Tied to the PIN rather than
-    // probed by import -- the module graph resolves a missing subpath at load time, which would
-    // fail this whole file rather than one assertion. Upgrading the SDK fails here and names the
-    // declaration to restore, instead of leaving v10 unserved for nobody to notice.
-    it('is undeclared for v10 because the wallet SDK ships no ledger 10 module', async () => {
-      const provider = await createProvider((await createBalancingWallet()).wallet);
-      const manifest: unknown = JSON.parse(
-        readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')
-      );
-      const pinned = (manifest as { dependencies: Record<string, string> }).dependencies['@midnightntwrk/wallet-sdk'];
-
-      expect(provider.supportedEras).not.toContain('v10');
-      expect(pinned).toBe(WALLET_SDK_WITHOUT_LEDGER10);
-    });
-
-    it.each(['balanceTx', 'submitTx'] as const)(
-      'refuses a v10 handle at %s before the wallet is asked for anything',
-      async (method) => {
-        const { wallet } = await createBalancingWallet();
-        const provider = await createProvider(wallet);
-        const unbound = await ledger10Unbound();
-
-        const rejection = await rejectionOf(
-          method === 'balanceTx'
-            ? provider.balanceTx(LedgerTransaction.seal('v10', 'Unbound', unbound))
-            : provider.submitTx(LedgerTransaction.seal('v10', 'Finalized', unbound.bind()))
-        );
-
-        expect(hasErrorCode(rejection, PROVIDER_ERROR_CODES.PROVIDER_ERA_UNSUPPORTED)).toBe(true);
-        // The point of failing fast: nothing was handed to the wallet, so no proving was paid for.
-        expect(wallet.balanceUnboundTransaction).not.toHaveBeenCalled();
-        expect(wallet.submitTransaction).not.toHaveBeenCalled();
-      }
-    );
   });
 
   // `ledger-v8` is installed twice, under both npm scopes, and the two copies'
@@ -243,18 +219,31 @@ describe('MidnightWalletProvider', () => {
   });
 
   describe('a wallet that finalizes in another epoch than the chain is in', () => {
-    it('is refused with the wallet SDK error, and no handle is sealed', async () => {
-      const { wallet } = await createBalancingWallet(eras[0]);
-      const atLedger8Epoch = { ...wallet, state: walletAt(LEDGER8_VERSION).state } as WalletFacade;
-      const provider = await createProvider(atLedger8Epoch);
-      const unbound = await eras[0].unbound();
-      const fromBytes = vi.spyOn(LedgerTransaction, 'fromBytes');
+    // Every pair of neighbouring epochs, both ways: a boundary the provider does not know of
+    // would let a transaction finalized for one ledger be sealed as another's.
+    it.each([
+      { finalizedAt: 'v9', chainAt: 'v8', chainVersion: LEDGER8_VERSION },
+      { finalizedAt: 'v9', chainAt: 'v10', chainVersion: LEDGER10_VERSION },
+      { finalizedAt: 'v10', chainAt: 'v9', chainVersion: LEDGER9_VERSION }
+    ] as const)(
+      'is refused when finalized for $finalizedAt on a $chainAt chain, and no handle is sealed',
+      async ({ finalizedAt, chainVersion }) => {
+        // Arrange
+        const fixture = eras.find(({ era }) => era === finalizedAt)!;
+        const { wallet } = await createBalancingWallet(fixture);
+        const inAnotherEpoch = { ...wallet, state: walletAt(chainVersion).state } as WalletFacade;
+        const provider = await createProvider(inAnotherEpoch);
+        const unbound = await fixture.unbound();
+        const fromBytes = vi.spyOn(LedgerTransaction, 'fromBytes');
 
-      const rejection = await rejectionOf(provider.balanceTx(unbound));
+        // Act
+        const rejection = await rejectionOf(provider.balanceTx(unbound));
 
-      expect(String(rejection)).toContain('ProtocolVersionMismatchError');
-      expect(fromBytes).not.toHaveBeenCalled();
-    });
+        // Assert
+        expect(String(rejection)).toContain('ProtocolVersionMismatchError');
+        expect(fromBytes).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe.each(eras)('balanceTx with a $era handle', (fixture) => {

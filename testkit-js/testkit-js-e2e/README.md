@@ -170,6 +170,23 @@ Which contracts earn a twin, why the directory is separate, why the emitted
 runtime import is rewritten, and which `ledger-v8` instance the wallet provider uses:
 `docs/architecture/ledger8-coverage.md`.
 
+### Ledger 10 tests
+
+A file named `*.v10era.it.test.ts` is likewise excluded from the default matrix and run by
+its own CI lane against `testkit-js/env/ledger10.env`: node 3.0.0-beta.1, indexer 4.5.0-rc.0
+and proof server 10.0.0-rc.1, a chain born on the ledger-v10 runtime. That image set runs
+`testkit-js/compose-ledger10.yml`, which it names through `TESTKIT_COMPOSE_FILE`, because
+indexer 4.5 is a different image with different settings.
+
+```bash
+export TESTKIT_DOCKER_ENV=ledger10 && direnv reload   # or: set -a; . ../env/ledger10.env; set +a
+MN_TEST_FILE=contracts.v10era.it.test.ts yarn e2e-single
+```
+
+Contracts for those tests are compiled with the current `compactc` and its
+`--feature-ledger-10` flag, and committed under `src/contract/compiled-ledger10/`.
+`yarn compact` rebuilds them with the rest; `yarn compact-ledger10` rebuilds them alone.
+
 ---
 
 ## Writing E2E Tests

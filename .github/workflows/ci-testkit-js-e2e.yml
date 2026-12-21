@@ -17,7 +17,7 @@ on:
         required: true
       testkit_docker_env:
         type: string
-        description: Docker image version set sourced from testkit-js/env/<testkit_docker_env>.env (qanet|preview|preprod|mainnet|devnet). Empty falls back to the .envrc default (devnet).
+        description: Docker image version set sourced from testkit-js/env/<testkit_docker_env>.env (qanet|preview|preprod|mainnet|devnet|v8era|ledger10). Empty falls back to the .envrc default (devnet).
         required: false
         default: 'devnet'
       build_timeout:
@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6.1.0
         with:
           path: image-cache
-          key: docker-images-zst-${{ inputs.testkit_docker_env }}-${{ hashFiles(format('testkit-js/env/{0}.env', inputs.testkit_docker_env), 'testkit-js/compose.yml') }}
+          key: docker-images-zst-${{ inputs.testkit_docker_env }}-${{ hashFiles(format('testkit-js/env/{0}.env', inputs.testkit_docker_env), 'testkit-js/compose.yml', 'testkit-js/compose-ledger10.yml') }}
 
       # The steps in e2e_tests key the Docker Hub login and the longer job timeout off a `fork.`
       # filename prefix, because the matrix carries filenames and nothing else. Assert the
@@ -82,7 +82,8 @@ jobs:
           . "testkit-js/env/${TESTKIT_DOCKER_ENV}.env"
           set +a
           mkdir -p image-cache
-          docker compose -f testkit-js/compose.yml pull
+          # An image set whose services differ from compose.yml names its own file.
+          docker compose -f "testkit-js/${TESTKIT_COMPOSE_FILE:-compose.yml}" pull
           docker save \
             "midnightntwrk/proof-server:${PROOF_SERVER_VERSION}" \
             "${INDEXER_IMAGE:-midnightntwrk/indexer-standalone}:${INDEXER_VERSION}" \
@@ -150,7 +151,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6.1.0
         with:
           path: image-cache
-          key: docker-images-zst-${{ inputs.testkit_docker_env }}-${{ hashFiles(format('testkit-js/env/{0}.env', inputs.testkit_docker_env), 'testkit-js/compose.yml') }}
+          key: docker-images-zst-${{ inputs.testkit_docker_env }}-${{ hashFiles(format('testkit-js/env/{0}.env', inputs.testkit_docker_env), 'testkit-js/compose.yml', 'testkit-js/compose-ledger10.yml') }}
 
       # The fork stack (compose-fork.yml) pulls its own images, none of them in the cached set.
       # Anonymous pulls from shared runner IPs hit Docker Hub's rate limit, and the pull happens

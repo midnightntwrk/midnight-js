@@ -1,0 +1,67 @@
+# The ledger 10 local stack: a chain born on the ledger-v10 runtime, for wallet-driven tests against
+# a ledger 10 head. Image tags come from `testkit-js/env/ledger10.env`, as `compose.yml` takes its
+# own from the other env files.
+#
+# A SIBLING of `compose.yml` rather than a mode of it, for the reason `compose-fork-v10.yml` records:
+# indexer 4.5 renamed the image, replaced PostgreSQL and NATS with one SQLite process and changed
+# every storage setting, and compose cannot express two service definitions behind a variable.
+# Service and container names match `compose.yml`, so `LocalTestEnvironment` drives either file.
+services:
+  proof-server:
+    image: 'midnightntwrk/proof-server:${PROOF_SERVER_VERSION}'
+    container_name: proof-server_$TESTCONTAINERS_UID
+    ports:
+      - '6300'
+    environment:
+      RUST_BACKTRACE: 'full'
+
+  # Indexer 4.5: one process on SQLite. The settings are the ones `compose-fork-v10.yml` runs.
+  indexer:
+    image: '${INDEXER_IMAGE:-midnightntwrk/midnight-indexer}:${INDEXER_VERSION}'
+    container_name: indexer_$TESTCONTAINERS_UID
+    # The indexer's own shutdown grace is 60s; Docker's default 10s would kill it mid-drain.
+    stop_grace_period: '65s'
+    ports:
+      - '8088'
+    environment:
+      RUST_LOG: 'midnight_indexer=debug,chain_indexer=debug,indexer_api=debug,wallet_indexer=debug,spo_indexer=debug,indexer_common=debug,fastrace_opentelemetry=off,info'
+      # Plain `ws`: the node serves no TLS and nothing terminates it on this network.
+      # nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
+      APP__INFRA__NODE__URL: 'ws://node:9944'
+      APP__APPLICATION__NETWORK_ID: 'undeployed'
+      # A fixed test constant, the same value `compose.yml` carries.
+      # nosemgrep: generic.secrets.security.detected-generic-secret.detected-generic-secret
+      APP__INFRA__SECRET: '303132333435363738393031323334353637383930313233343536373839303132'
+      # nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
+      APP__INFRA__SPO_NODE__URL: 'ws://node:9944'
+      APP__INFRA__SPO_NODE__BLOCKFROST_ID: 'dummy-not-using-spo'
+    healthcheck:
+      test: ['CMD-SHELL', 'cat /var/run/midnight-indexer/running']
+      start_interval: '2s'
+      start_period: '30s'
+      interval: '5s'
+      timeout: '2s'
+      retries: 20
+    depends_on:
+      node:
+        condition: service_healthy
+
+  # No chainspec service: node 3.0 dropped `build-spec`, and the `dev` preset builds its own
+  # genesis, so the chain starts on the ledger-v10 runtime.
+  #
+  # NO `command:` here: the image's own wrapper passes `--dev` and the archive pruning flags
+  # indexer 4.5 requires, and a `command:` would replace them. See `compose-fork-v10.yml`.
+  node:
+    image: 'midnightntwrk/midnight-node:${MIDNIGHT_NODE_VERSION}'
+    container_name: node_$TESTCONTAINERS_UID
+    ports:
+      - '9944'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9944/health']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    environment:
+      CFG_PRESET: 'dev'
+      SIDECHAIN_BLOCK_BENEFICIARY: '04bcf7ad3be7a5c790460be82a713af570f22e0f801f6659ab8e84a52be6969e'

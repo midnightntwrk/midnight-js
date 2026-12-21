@@ -18,6 +18,7 @@ import { ProtocolVersion, type WalletFacade, WalletTransaction } from '@midnight
 // From the same copy `loadWalletLedger8()` loads at runtime.
 import type * as LedgerV8 from '@midnightntwrk/wallet-sdk/ledger/v8';
 import * as WalletLedger9 from '@midnightntwrk/wallet-sdk/ledger/v9';
+import * as WalletLedger10 from '@midnightntwrk/wallet-sdk/ledger/v10';
 import { Either } from 'effect';
 import * as Rx from 'rxjs';
 
@@ -68,19 +69,11 @@ const walletDecoders: Readonly<Record<LedgerEra, () => Promise<WalletDecoders>>>
       Unbound: (bytes: Uint8Array) => WalletLedger9.Transaction.deserialize('signature', 'proof', 'pre-binding', bytes),
       Finalized: (bytes: Uint8Array) => WalletLedger9.Transaction.deserialize('signature', 'proof', 'binding', bytes)
     }),
-  // No `./ledger/v10` subpath exists on `@midnightntwrk/wallet-sdk@2.0.1`, which ships `./ledger/v8`
-  // and `./ledger/v9` only. Everything this file builds is handed to the SDK and must be built with
-  // the SDK's own ledger copy, so there is nothing to substitute: this refuses by name instead of
-  // decoding a v10 transaction with the v9 copy, which would fail inside the wallet with an opaque
-  // class-identity error. Replace this slot once the SDK ships a ledger 10 subpath.
   v10: () =>
-    Promise.reject(
-      new Error(
-        "the wallet SDK installed here ('@midnightntwrk/wallet-sdk') has no ledger 10 module: it exports " +
-          "'./ledger/v8' and './ledger/v9' only, so a ledger 10 transaction cannot be handed to the wallet. " +
-          'Upgrade the wallet SDK to a version that ships a ledger 10 subpath.'
-      )
-    )
+    Promise.resolve({
+      Unbound: (bytes: Uint8Array) => WalletLedger10.Transaction.deserialize('signature', 'proof', 'pre-binding', bytes),
+      Finalized: (bytes: Uint8Array) => WalletLedger10.Transaction.deserialize('signature', 'proof', 'binding', bytes)
+    })
 });
 
 const activeProtocolVersion = async (wallet: VersionedWallet): Promise<ProtocolVersion.ProtocolVersion> =>
@@ -91,12 +84,11 @@ const activeProtocolVersion = async (wallet: VersionedWallet): Promise<ProtocolV
  * unwrap into.
  *
  * Derived from the wallet's own `activeProtocolVersion` rather than pinned to a
- * single era: below the fork version that is the ledger 8 epoch, from it the
- * current one, and a caller that hardcodes either is wrong on one side of the
- * boundary.
+ * single era, and bounded by every fork in the schedule: a caller that hardcodes
+ * an era, or knows only one boundary, is wrong on one side of another.
  */
 const activeEpoch = async (wallet: VersionedWallet): Promise<ProtocolVersion.ProtocolVersion.Range> =>
-  ProtocolVersion.epochOf(await activeProtocolVersion(wallet), FORK_SCHEDULE.v9);
+  ProtocolVersion.epochIn(await activeProtocolVersion(wallet), FORK_SCHEDULE);
 
 /**
  * Hands a transaction handle to the wallet SDK.
