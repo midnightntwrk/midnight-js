@@ -231,7 +231,9 @@ export const createUnprovenLedgerCallTx = (
           contractAddress: String(call.contractAddress),
           circuitId: String(call.circuitId),
           verifierKeyHash: hashVerifierKey(op.verifierKey)
-        })
+        }),
+        // One entry per `inner_proof` instruction, empty ones included: the ledger matches by position.
+        [...call.private.innerProofs]
       )
     );
   }

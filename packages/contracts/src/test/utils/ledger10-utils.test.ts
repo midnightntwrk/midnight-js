@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import * as PlatformContractAddress from '@midnightntwrk/midnight-js-protocol/platform-js/effect/ContractAddress';
 import {
   type AlignedValue,
+  ContractCall,
   type PartitionedTranscript,
   sampleCoinPublicKey,
   sampleContractAddress,
@@ -70,7 +71,12 @@ const makePartitionInputs = (contractState: CompactContractState) => ({
   comIndices: new Map<string, bigint>()
 });
 
-const callWith = (contractState: CompactContractState, circuitId: string, contractAddress: string) => [
+const callWith = (
+  contractState: CompactContractState,
+  circuitId: string,
+  contractAddress: string,
+  innerProofs: readonly Uint8Array[]
+) => [
   {
     contractAddress: PlatformContractAddress.ContractAddress(contractAddress),
     circuitId,
@@ -81,7 +87,7 @@ const callWith = (contractState: CompactContractState, circuitId: string, contra
       partitionInputs: makePartitionInputs(contractState)
     },
     private: {
-      innerProofs: [],
+      innerProofs,
       input: alignedValue,
       output: alignedValue,
       privateTranscriptOutputs: [],
@@ -92,15 +98,38 @@ const callWith = (contractState: CompactContractState, circuitId: string, contra
   }
 ];
 
-const buildCallTx = (contractState: CompactContractState, circuitId: string, contractAddress: string) =>
+const buildCallTx = (
+  contractState: CompactContractState,
+  circuitId: string,
+  contractAddress: string,
+  innerProofs: readonly Uint8Array[] = []
+) =>
   createUnprovenLedgerCallTx(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the call shape is compact-js's, built by hand here
-    callWith(contractState, circuitId, contractAddress) as any,
+    callWith(contractState, circuitId, contractAddress, innerProofs) as any,
     () => contractState,
     () => new ZswapChainState(),
     sampleEncryptionPublicKey(),
     CONFIG
   );
+
+// The inner proofs the built call will be proven with. The ledger exposes them only through the
+// proof preimage's debug text, as one `Direct([bytes])` entry per proof.
+const innerProofsOf = (tx: ReturnType<typeof buildCallTx>): number[][] => {
+  const [intent] = [...(tx.intents?.values() ?? [])];
+  const [call] = intent?.actions ?? [];
+  if (!(call instanceof ContractCall)) {
+    throw new Error('expected the transaction to hold one contract call');
+  }
+  const preimage = call.proof.toString().replace(/\s/g, '');
+  const section = /inner_proofs:\[(.*?)\],binding_input:/.exec(preimage);
+  if (section === null) {
+    throw new Error('the proof preimage lists no inner_proofs field');
+  }
+  return [...section[1].matchAll(/Direct\(\[([\d,]*)\],\)/g)].map(([, bytes]) =>
+    bytes.split(',').filter(Boolean).map(Number)
+  );
+};
 
 describe('ledger10-utils', () => {
   const contractAddress = sampleContractAddress();
@@ -126,6 +155,36 @@ describe('ledger10-utils', () => {
     contractState.setOperation('increment', operation);
 
     expect(buildCallTx(contractState, 'increment', contractAddress)).toBeInstanceOf(Transaction);
+  });
+
+  it('assembles the call with no inner proofs when the circuit verifies none', () => {
+    // Arrange
+    const contractState = new CompactContractState();
+    const operation = new ContractOperation();
+    operation.verifierKey = DUMMY_VERIFIER_KEY;
+    contractState.setOperation('increment', operation);
+
+    // Act
+    const tx = buildCallTx(contractState, 'increment', contractAddress, []);
+
+    // Assert
+    expect(innerProofsOf(tx)).toEqual([]);
+  });
+
+  it('passes every inner proof to the call, in order, keeping an empty entry', () => {
+    // Arrange
+    const contractState = new CompactContractState();
+    const operation = new ContractOperation();
+    operation.verifierKey = DUMMY_VERIFIER_KEY;
+    contractState.setOperation('increment', operation);
+    // The empty entry stands for an `inner_proof` instruction whose guard was false.
+    const innerProofs = [new Uint8Array(4).fill(0xab), new Uint8Array(), new Uint8Array(4).fill(0xcd)];
+
+    // Act
+    const tx = buildCallTx(contractState, 'increment', contractAddress, innerProofs);
+
+    // Assert
+    expect(innerProofsOf(tx)).toEqual([[0xab, 0xab, 0xab, 0xab], [], [0xcd, 0xcd, 0xcd, 0xcd]]);
   });
 
   // The two refusals that keep a call from being assembled against a state that cannot serve it.
