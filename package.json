@@ -1,7 +1,7 @@
 {
   "name": "@midnightntwrk/midnight-js-monorepo",
   "description": "Midnight application development framework",
-  "version": "6.0.0",
+  "version": "7.0.0-rc.0",
   "packageManager": "yarn@4.19.0",
   "repository": {
     "type": "git",
