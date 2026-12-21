@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/midnight-js-contracts",
-  "version": "6.0.0",
+  "version": "7.0.0-rc.0",
   "type": "module",
   "description": "MidnightJS module for interacting with contracts",
   "types": "dist/index.d.ts",
