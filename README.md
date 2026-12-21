@@ -110,7 +110,6 @@ Complete dApps live in separate repositories:
 
 - [create-mn-app](https://github.com/midnightntwrk/create-mn-app): scaffolds a new Midnight project
 - [midnight-examples](https://github.com/midnightntwrk/midnight-examples)
-- [example-hello-world](https://github.com/midnightntwrk/example-hello-world), [example-bboard](https://github.com/midnightntwrk/example-bboard) and [example-battleship](https://github.com/midnightntwrk/example-battleship)
 
 These repositories may track the latest stable release of Midnight.js rather than `main`, so their API calls can differ from the Quick Start above.
 
