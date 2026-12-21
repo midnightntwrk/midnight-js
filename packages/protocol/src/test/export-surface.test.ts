@@ -73,14 +73,16 @@ const entryNamesBySubpath = (): Map<string, string[]> =>
       .map(([subpath, target]) => [subpath, [...new Set(collectTargetPaths(target).map(entryNameOf))]])
   );
 
-const LEDGER9_SUBPATHS: readonly (readonly [subpath: string, load: () => Promise<Record<string, unknown>>])[] = [
+// Each of these re-exports one upstream entry whole.
+const LEDGER9_REEXPORTS: readonly (readonly [subpath: string, load: () => Promise<Record<string, unknown>>])[] = [
   ['./v9', () => import('@midnightntwrk/ledger-v9')],
   ['./v9/compact-runtime', () => import('@midnightntwrk/compact-runtime-v1')],
-  ['./v9/compact-js', () => import('@midnightntwrk/compact-js')],
   ['./v9/compact-js/effect', () => import('@midnightntwrk/compact-js/v9/effect')],
   ['./v9/compact-js/effect/Contract', () => import('@midnightntwrk/compact-js/effect/Contract')],
   ['./v9/onchain-runtime', () => import('@midnightntwrk/onchain-runtime-v4')]
 ];
+
+const LEDGER9_SUBPATHS: readonly string[] = [...LEDGER9_REEXPORTS.map(([subpath]) => subpath), './v9/compact-js'];
 
 const REMOVED_SUBPATHS = [
   './ledger',
@@ -124,7 +126,7 @@ describe('protocol export surface', () => {
   it('publishes exactly the era-named ledger 9 subpaths', () => {
     const eraNamed = [...entryNamesBySubpath().keys()].filter((subpath) => subpath === './v9' || subpath.startsWith('./v9/'));
 
-    expect(eraNamed.sort()).toEqual(LEDGER9_SUBPATHS.map(([subpath]) => subpath).sort());
+    expect(eraNamed.sort()).toEqual([...LEDGER9_SUBPATHS].sort());
   });
 
   it('publishes no subpath that leaves out the ledger it serves', () => {
@@ -137,7 +139,7 @@ describe('protocol export surface', () => {
     expect(entryNamesBySubpath().get('./v8/engine')).toEqual(['engine']);
   });
 
-  it.each(LEDGER9_SUBPATHS)('serves exactly the ledger 9 package from %s', async (subpath, load) => {
+  it.each(LEDGER9_REEXPORTS)('serves exactly the ledger 9 package from %s', async (subpath, load) => {
     const entryName = entryNamesBySubpath().get(subpath)?.[0];
     expect(entryName).toBeTypeOf('string');
     const served: Record<string, unknown> = await import(`../${entryName}.ts`);
@@ -165,6 +167,53 @@ describe('protocol export surface', () => {
     );
 
     expect(shared).toEqual([]);
+  });
+
+  /**
+   * @given the ./v9/compact-js/effect and ./v9/compact-runtime facades
+   * @when the runtime the first one binds is compared with the second
+   * @then they are the same ledger 9 runtime
+   */
+  it('pairs ./v9/compact-js/effect with the runtime ./v9/compact-runtime serves', async () => {
+    const served = await import('../v9-compact-js-effect');
+    const runtime = await import('../v9-compact-runtime');
+
+    expect(served.Ledger.era.runtimePackage).toBe('@midnightntwrk/compact-runtime-v1');
+    expect(served.CompactRuntime.ContractState).toBe(runtime.ContractState);
+  });
+
+  /**
+   * @given the ./v9/compact-js facade, compact-js's unsuffixed entry and its ledger 9 entry
+   * @when the members of the facade are compared with both
+   * @then the facade keeps the names of the unsuffixed entry, and its one era-bound member is the
+   *       ledger 9 one, not the one that follows compact-js's current era (issue #1832)
+   */
+  it('binds ./v9/compact-js to ledger 9 under the names of the unsuffixed entry', async () => {
+    const served: Record<string, unknown> = await import('../v9-compact-js');
+    const unsuffixed: Record<string, unknown> = await import('@midnightntwrk/compact-js');
+    const pinned = await import('@midnightntwrk/compact-js/v9');
+
+    expect(Object.keys(served).sort()).toEqual(Object.keys(unsuffixed).sort());
+    expect(served.ContractExecutable).toBe(pinned.ContractExecutable);
+    // Identity, as above: every other member binds no era, so both entries serve the same object.
+    expect(Object.keys(served).filter((name) => served[name] !== unsuffixed[name])).toEqual(['ContractExecutable']);
+  });
+
+  /**
+   * @given a Contract facade and the Contract namespace of the same era's pinned compact-js entry
+   * @when their members are compared
+   * @then they are the same objects, so the era-free module the facade re-exports is the one the
+   *       pinned entry serves
+   */
+  it.each([
+    ['./v9', () => import('../v9-compact-js-effect-contract'), () => import('@midnightntwrk/compact-js/v9/effect')],
+    ['./v10', () => import('../v10-compact-js-effect-contract'), () => import('@midnightntwrk/compact-js/v10/effect')]
+  ])('serves from %s/compact-js/effect/Contract the Contract module of the pinned entry', async (_era, load, loadPinned) => {
+    const served: Record<string, unknown> = await load();
+    const pinned: Record<string, unknown> = (await loadPinned()).Contract;
+
+    expect(Object.keys(served).sort()).toEqual(Object.keys(pinned).sort());
+    expect(Object.keys(served).filter((name) => served[name] !== pinned[name])).toEqual([]);
   });
 
   it('publishes exactly the deserializer, the instance check and the stage reader from ./transaction', () => {
