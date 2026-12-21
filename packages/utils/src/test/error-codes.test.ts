@@ -60,8 +60,8 @@ describe('MIDNIGHT_JS_ERROR_CODES', () => {
     expect(MIDNIGHT_JS_ERROR_CODES.filter((code) => !code.startsWith('MIDNIGHT_JS_'))).toEqual([]);
   });
 
-  it('names eras LEDGER8 / LEDGER9 and never says SEAM or ARM', () => {
-    expect(MIDNIGHT_JS_ERROR_CODES.filter((code) => /SEAM|(^|_)ARMS?(_|$)|V[89]/.test(code))).toEqual([]);
+  it('names eras LEDGER8, LEDGER9 or LEDGER10 and never says SEAM or ARM', () => {
+    expect(MIDNIGHT_JS_ERROR_CODES.filter((code) => /SEAM|(^|_)ARMS?(_|$)|V\d+/.test(code))).toEqual([]);
   });
 
   it('keys every code by its own name, so the key a consumer types says what the code says', () => {
@@ -281,6 +281,7 @@ describe('error categories', () => {
   it('marks every submission whose outcome is unknown as UNCERTAIN, never as TRANSIENT', () => {
     expect(codesIn('UNCERTAIN')).toEqual([
       'MIDNIGHT_JS_C_FORK_CROSSED_DURING_OPERATION',
+      'MIDNIGHT_JS_C_LEDGER10_UNCONFIRMED',
       'MIDNIGHT_JS_C_LEDGER8_UNCONFIRMED',
       'MIDNIGHT_JS_C_LEDGER9_UNCONFIRMED',
       'MIDNIGHT_JS_C_SUBMIT_REJECTION_UNDIAGNOSED',

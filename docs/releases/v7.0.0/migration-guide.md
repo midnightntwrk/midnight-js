@@ -5,9 +5,9 @@
 v7.0.0 binds **ledger 10** as the current era. `LEDGER_ERAS` becomes `['v8', 'v9', 'v10']` and
 `CURRENT_LEDGER_ERA` becomes `'v10'`.
 
-Most dApps need two changes: handle the new `'v10'` case wherever they switch on an era, and add a
-`v10` entry wherever they build a provider from per-era handlers. Both are compile errors, so the
-compiler finds them for you. The one change the compiler does **not** find is step 4.
+TypeScript flags missing `'v10'` cases in exhaustive era switches and missing `v10` entries
+in provider tables. Even if the build passes, check your custom proving cost models
+(step 5) and the recovery handlers for deployments and authority replacements (step 9).
 
 **Estimated effort:** under an hour for a dApp that already handles two eras.
 
@@ -163,8 +163,8 @@ error TS2559: Type 'CostModel' has no properties in common with type 'DAppConnec
 
 ## Step 5: `ProvingProvidersByEra` takes a cost model per era too
 
-**The step the compiler genuinely cannot find on an existing call** — until you make it, your
-ledger 9 cost model is silently ignored.
+Check existing calls even if they compile. A custom ledger 9 cost model passed through
+the old `costModel` field can be silently ignored.
 
 `costModel` was a single value meaning "the current era's". When ledger 10 became current, that
 value started reaching the v10 `prove` and ledger 9 reverted to its initial model, with nothing
@@ -282,6 +282,19 @@ narrow the result on `era` to distinguish ledger 9 and ledger 10 execution.
 Use the transaction handle's own era to choose a decoder. A ledger 9 call
 on a ledger 10 head has a ledger 10 transaction.
 
+## Step 9: Handle ledger 10 recovery errors
+
+Use `isContractRecoveryError` from `@midnightntwrk/midnight-js-contracts` to narrow
+a caught error to `ContractRecoveryError` across ledgers 8, 9 and 10. A handler that
+checks only ledger 9 codes misses `MIDNIGHT_JS_C_LEDGER10_UNCONFIRMED` and
+`MIDNIGHT_JS_C_LEDGER10_NOT_STORED` after the fork.
+
+If `isContractRecoveryError(error)` returns true, save `error.signingKey` and any
+`error.privateState` securely. The error may hold the only copy of the key.
+If `'stage' in error`, restore the missing local data starting at `error.stage`.
+Otherwise, check the chain before retrying.
+See [transaction recovery](../../guides/submitting-transactions-and-handling-failure.md).
+
 ## Reading records of the retained eras
 
 Ledger 9 is now a retained era. Reading one of its records is unchanged: narrow on `era` first, then
@@ -345,6 +358,7 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 - [ ] Every provider you build either serves `v10` or declares `v10: undefined` deliberately
 - [ ] Every `httpClientProvingProvider` call names the era of the preimages it will be handed
 - [ ] Direct callers await `engine.wrapKeepStateCall` and decode transactions using the handle's era
+- [ ] Deployment and authority-replacement handlers use `isContractRecoveryError` and securely save `signingKey` and any `privateState`
 - [ ] Unit and integration tests pass
 - [ ] `findDeployedContract` attaches to every contract already on chain
 

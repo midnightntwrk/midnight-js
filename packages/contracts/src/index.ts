@@ -55,6 +55,7 @@ export { DISPATCH_BREADCRUMB_MESSAGE } from './internal/breadcrumbs';
 export {
   BlankVerifierKeySlotError,
   ContractNotFoundError,
+  type ContractRecoveryError,
   ContractTypeError,
   ContractTypeMismatch,
   EraInvariantViolationError,
@@ -66,6 +67,7 @@ export {
   IncompleteDeployContractPrivateStateConfig,
   IncompleteFindContractPrivateStateConfig,
   IndexerInconsistencyError,
+  isContractRecoveryError,
   LedgerParametersUnservedError,
   NetworkVersionReadFailedError,
   NetworkVersionStateMismatchError,
@@ -111,7 +113,7 @@ export {
 // The receiving half of the era surface: a caller who RECEIVES a result of either era declares
 // it with a flat name and narrows it with this guard.
 export { isLedger8Result } from './era-results';
-// The ledger 8 refusals and the types on their public fields, flat.
+// Era-specific errors and the types on their public fields.
 export {
   Ledger8AmbiguousEntryPointError,
   Ledger8CallUnsupportedError,
@@ -123,7 +125,9 @@ export {
   type Ledger8SigningKeyReason,
   Ledger8UnconfirmedError,
   Ledger9NotStoredError,
-  Ledger9UnconfirmedError
+  Ledger9UnconfirmedError,
+  Ledger10NotStoredError,
+  Ledger10UnconfirmedError
 } from './errors';
 // The ledger 8 types, flat: a dApp's declaration emit can name only flat exports (TS4023; ADR 0018).
 export type {

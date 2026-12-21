@@ -69,9 +69,8 @@ finer code.
 
 ## Which errors carry a registered code, and which do not
 
-Every class here carries a registered code (ADR 0017). The ledger 8 and
-ledger 9 classes below carry one each, and they describe what the caller must do next, not
-the record:
+Every class here carries a registered code (ADR 0017). The codes for ledgers 8, 9
+and 10 tell the caller how to handle each failure.
 
 - `Ledger8SigningKeyError` (`LEDGER8_SIGNING_KEY`, USAGE), `reason` `'unusable'`
   or `'unavailable'`.
@@ -88,10 +87,18 @@ the record:
   also has `stage`. A ledger 9 deploy carries the constructor's private state as
   `privateState`, and any failure of the `submitTx` call itself counts as
   unconfirmed, because the node may still have the transaction.
+- `Ledger10UnconfirmedError` (`LEDGER10_UNCONFIRMED`, UNCERTAIN) and
+  `Ledger10NotStoredError` (`LEDGER10_NOT_STORED`, ENVIRONMENT) carry the same
+  recovery fields for ledger 10 deployments and authority replacements.
 - `Ledger8CallUnsupportedError` (`LEDGER8_CALL_UNSUPPORTED`, USAGE), `reason`
   `'shielded-spend'` or `'unmappable-recipient'`.
 - `Ledger8AmbiguousEntryPointError` (`LEDGER8_AMBIGUOUS_ENTRY_POINT`,
   INTEGRITY).
+
+Use `isContractRecoveryError(error)` to recognise unconfirmed submissions and
+failed local writes across ledgers 8, 9 and 10. Save the signing key and any
+private state before handling the failure. Handle `TxFailedError` separately
+when the chain reports a failed transaction.
 
 The four reason and stage types are exported flat, next to the classes:
 `Ledger8SigningKeyReason`, `Ledger8KeyedOperation`, `Ledger8NotStoredStage` and
@@ -246,16 +253,16 @@ along.
 `Ledger8UnconfirmedError` is reachable only AFTER submission. Every refusal
 ahead of it is raised with no key having been sampled.
 
-The ledger 9 deploy and authority replacement follow the same rules with
-`Ledger9UnconfirmedError` and `Ledger9NotStoredError`: the key is written first,
-each write is wrapped, and a deploy's errors also carry its private state.
+On ledgers 9 and 10, deployment and authority replacement follow the same rules.
+The key is written first, each write is wrapped, and a deploy's errors also
+carry its private state.
 
 ### The key is named, never rendered
 
 `TxFailedError.signingKey` (after a failed deploy or replacement) and the
-`signingKey` of the `Ledger8*` and `Ledger9*` unconfirmed and not-stored errors are
+`signingKey` of the `Ledger8*`, `Ledger9*` and `Ledger10*` unconfirmed and not-stored errors are
 referenced in their classes' documentation but never interpolated into a
-message. An error message reaches logs and issue trackers. Those `Ledger8*` and `Ledger9*`
+message. An error message reaches logs and issue trackers. Those `Ledger8*`, `Ledger9*` and `Ledger10*`
 keys may be the only copy of the authority over a deployment or a replacement
 that landed. The `TxFailedError` key authorizes nothing when the message says the
 deploy or replacement was not applied: do not store it. When the message says the
