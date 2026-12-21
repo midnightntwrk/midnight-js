@@ -90,6 +90,39 @@ const activeProtocolVersion = async (wallet: VersionedWallet): Promise<ProtocolV
 const activeEpoch = async (wallet: VersionedWallet): Promise<ProtocolVersion.ProtocolVersion.Range> =>
   ProtocolVersion.epochIn(await activeProtocolVersion(wallet), FORK_SCHEDULE);
 
+const eraOfVersion = (version: ProtocolVersion.ProtocolVersion): LedgerEra => {
+  if (version >= FORK_SCHEDULE.v10) return 'v10';
+  return version >= FORK_SCHEDULE.v9 ? 'v9' : 'v8';
+};
+
+type WalletPhase = Rx.ObservedValueOf<ReturnType<WalletFacade['state']>>['protocol'];
+
+const describePhase = (phase: WalletPhase): string =>
+  phase._tag === 'Settled'
+    ? `settled on the ${eraOfVersion(phase.version)} ledger (protocol version ${phase.version})`
+    : `crossing from protocol version ${phase.from} to ${phase.to}, waiting for: ${phase.behind.join(', ')}`;
+
+/** Resolves once every part of the wallet is settled on the ledger `era`; rejects after `timeoutMs`. */
+export const waitForWalletEra = async (wallet: VersionedWallet, era: LedgerEra, timeoutMs: number): Promise<void> => {
+  let lastSeen = 'it reported no state';
+  await Rx.firstValueFrom(
+    wallet.state().pipe(
+      Rx.map((state) => state.protocol),
+      Rx.tap((phase) => {
+        lastSeen = `it was last ${describePhase(phase)}`;
+      }),
+      Rx.filter((phase) => phase._tag === 'Settled' && eraOfVersion(phase.version) === era),
+      Rx.timeout({
+        first: timeoutMs,
+        with: () =>
+          Rx.throwError(
+            () => new Error(`The wallet did not reach the ${era} ledger within ${timeoutMs}ms; ${lastSeen}.`)
+          )
+      })
+    )
+  );
+};
+
 /**
  * Hands a transaction handle to the wallet SDK.
  *

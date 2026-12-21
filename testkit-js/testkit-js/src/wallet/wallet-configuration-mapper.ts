@@ -43,7 +43,15 @@ export function mapEnvironmentToConfiguration(
       indexerHttpUrl: env.indexer,
       indexerWsUrl: env.indexerWS
     },
-    provingServerUrl: new URL(env.proofServer),
+    // One prover per era on a chain that crosses a fork, see ADR 0035.
+    ...(env.proofServerByEra === undefined
+      ? { provingServerUrl: new URL(env.proofServer) }
+      : {
+          provers: {
+            v9: { kind: 'server' as const, url: new URL(env.proofServerByEra.v9) },
+            v10: { kind: 'server' as const, url: new URL(env.proofServerByEra.v10) }
+          }
+        }),
     networkId: env.walletNetworkId,
     relayURL: new URL(env.nodeWS),
     txHistoryStorage: new InMemoryTransactionHistoryStorage(WalletEntrySchema, mergeWalletEntries),

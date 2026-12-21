@@ -21,7 +21,10 @@ import path from 'node:path';
 import pino from 'pino';
 
 import type { ProofServerContainer } from '../src/proof-server-container';
+import type { EnvironmentConfiguration } from '../src/test-environment/environment-configuration';
 import { ForkTestEnvironment } from '../src/test-environment/test-environments/fork-test-environment';
+import { GENESIS_MINT_WALLET_SEEDS } from '../src/test-environment/test-environments/genesis-mint-wallet-seeds';
+import { MidnightWalletProvider } from '../src/wallet/midnight-wallet-provider';
 
 const silentLogger = pino({ level: 'silent' });
 
@@ -86,10 +89,75 @@ describe('[Unit tests] ForkTestEnvironment', () => {
   });
 
   describe('startMidnightWalletProviders', () => {
-    it('should refuse rather than return a wallet that cannot sync across the boundary', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should refuse on the ledger 8 to ledger 9 crossing, where a wallet has not been verified', async () => {
       const environment = new ForkTestEnvironment(silentLogger);
 
-      expect(() => environment.startMidnightWalletProviders()).toThrow('Wallets are not supported');
+      await expect(environment.startMidnightWalletProviders()).rejects.toThrow(
+        'Wallets are supported on the ledger 9 to ledger 10 crossing only'
+      );
+    });
+
+    it('should refuse to start a wallet before the stack is started', async () => {
+      const environment = new ForkTestEnvironment(silentLogger, 'v9-to-v10');
+
+      await expect(environment.startMidnightWalletProviders()).rejects.toThrow('has not been started');
+    });
+
+    it('should refuse more wallets than the genesis block funds', async () => {
+      const environment = new ForkTestEnvironment(silentLogger, 'v9-to-v10');
+
+      await expect(environment.startMidnightWalletProviders(5)).rejects.toThrow(
+        'Maximum supported number of wallets for this environment reached: 4'
+      );
+    });
+
+    it.each([-1, 1.5, Number.NaN])('should refuse to start %s wallets', async (amount) => {
+      const environment = new ForkTestEnvironment(silentLogger, 'v9-to-v10');
+
+      await expect(environment.startMidnightWalletProviders(amount)).rejects.toThrow(
+        `The number of wallets to start must be a whole number, zero or more, not ${amount}`
+      );
+    });
+
+    it('should not hand out a genesis wallet twice after a refused call', async () => {
+      // Arrange
+      const environment = new ForkTestEnvironment(silentLogger, 'v9-to-v10');
+      vi.spyOn(environment, 'getEnvironmentConfiguration').mockReturnValue({} as EnvironmentConfiguration);
+      const seeds: string[] = [];
+      vi.spyOn(MidnightWalletProvider, 'build').mockImplementation(async (_logger, _configuration, seed) => {
+        seeds.push(seed ?? 'no seed');
+        return { start: () => Promise.resolve(), stop: () => Promise.resolve() } as MidnightWalletProvider;
+      });
+
+      // Act
+      await environment.getMidnightWalletProvider();
+      await environment.startMidnightWalletProviders(-1).catch(() => undefined);
+      await environment.getMidnightWalletProvider();
+
+      // Assert
+      expect(seeds).toEqual(GENESIS_MINT_WALLET_SEEDS.slice(0, 2));
+    });
+
+    it('should hand a different genesis wallet to each of two concurrent calls', async () => {
+      // Arrange
+      const environment = new ForkTestEnvironment(silentLogger, 'v9-to-v10');
+      vi.spyOn(environment, 'getEnvironmentConfiguration').mockReturnValue({} as EnvironmentConfiguration);
+      const seeds: string[] = [];
+      vi.spyOn(MidnightWalletProvider, 'build').mockImplementation(async (_logger, _configuration, seed) => {
+        seeds.push(seed ?? 'no seed');
+        return { start: () => Promise.resolve(), stop: () => Promise.resolve() } as MidnightWalletProvider;
+      });
+
+      // Act
+      await Promise.all([environment.getMidnightWalletProvider(), environment.getMidnightWalletProvider()]);
+      await environment.getMidnightWalletProvider();
+
+      // Assert
+      expect(seeds).toEqual(GENESIS_MINT_WALLET_SEEDS.slice(0, 3));
     });
   });
 });

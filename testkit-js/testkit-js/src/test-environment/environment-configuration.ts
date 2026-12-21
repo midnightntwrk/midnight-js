@@ -33,6 +33,8 @@ export interface EnvironmentConfiguration {
   readonly nodeWS: string;
   /** URL of the proof generation server */
   readonly proofServer: string;
+  /** Proof server URL per ledger era, on a chain that crosses a fork; `proofServer` is the current side's */
+  readonly proofServerByEra?: Readonly<{ v9: string; v10: string }>;
   /** Optional URL for the faucet service to obtain test tokens */
   readonly faucet: string | undefined;
 }
