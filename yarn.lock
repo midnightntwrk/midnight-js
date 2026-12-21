@@ -2389,17 +2389,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-address-format@npm:4.0.1":
-  version: 4.0.1
-  resolution: "@midnightntwrk/wallet-sdk-address-format@npm:4.0.1"
-  dependencies:
-    "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@scure/base": "npm:^2.4.0"
-    "@subsquid/scale-codec": "npm:^4.0.1"
-  checksum: 10/2ebb2055dbc3d6de075773da9f44631416a017329f733e32e0562a8ca7e964a97d101cf5e3b2c2a3d490adab3e5118ccda7864cea96becdec456494cdaac4ea1
-  languageName: node
-  linkType: hard
-
 "@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-canary.20261220164936-d1581d7":
   version: 4.0.2-canary.20261220164936-d1581d7
   resolution: "@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-canary.20261220164936-d1581d7"
@@ -4002,32 +3991,6 @@ __metadata:
   version: 1.1.0
   resolution: "@standard-schema/spec@npm:1.1.0"
   checksum: 10/a209615c9e8b2ea535d7db0a5f6aa0f962fd4ab73ee86a46c100fb78116964af1f55a27c1794d4801e534a196794223daa25ff5135021e03c7828aa3d95e1763
-  languageName: node
-  linkType: hard
-
-"@subsquid/scale-codec@npm:^4.0.1":
-  version: 4.0.1
-  resolution: "@subsquid/scale-codec@npm:4.0.1"
-  dependencies:
-    "@subsquid/util-internal-hex": "npm:^1.2.2"
-    "@subsquid/util-internal-json": "npm:^1.2.2"
-  checksum: 10/d0c81f43c6c93d6885baa0992dd170c94e8259b2eb500694b62b8ca25624c78bb7e4815b1120bbb7f3ed0e7eda02cd02233e1d8b5bac903322731ff3c9fb42bc
-  languageName: node
-  linkType: hard
-
-"@subsquid/util-internal-hex@npm:^1.2.2":
-  version: 1.2.2
-  resolution: "@subsquid/util-internal-hex@npm:1.2.2"
-  checksum: 10/4d8f23d1ddcf41829935b59d603666e13485feb59832abd822ee297f4e84e825bc26f153d686dd8380b1665ce2722297e8e609e1c198bb501b1ffd1c75cae38d
-  languageName: node
-  linkType: hard
-
-"@subsquid/util-internal-json@npm:^1.2.2":
-  version: 1.2.3
-  resolution: "@subsquid/util-internal-json@npm:1.2.3"
-  dependencies:
-    "@subsquid/util-internal-hex": "npm:^1.2.2"
-  checksum: 10/9a518c8fc56066778b0535ed243024e17f958d9020d99d5444657fd877d7da3adc1f34b3f0e621cb8365729bc9e10aeb63bb24b91e579eb413ef8cbbab66c81d
   languageName: node
   linkType: hard
 
