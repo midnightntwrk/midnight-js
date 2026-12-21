@@ -18,7 +18,13 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
-import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from './errors';
+import {
+  Ledger9NotStoredError,
+  Ledger9UnconfirmedError,
+  Ledger10NotStoredError,
+  Ledger10UnconfirmedError,
+  TxFailedError
+} from './errors';
 import {
   assertEraCompatible,
   readHeadEra,
@@ -78,8 +84,8 @@ export async function submitLedger10DeployTx<C extends Contract.Any>(
  * @throws {EraMismatchError} With reason `'contract-era-unsupported'` for a contract of another era,
  *         or when the network head has not reached ledger 10. Raised before anything is proven.
  * @throws {TxFailedError} When the chain records the deployment with a non-success status.
- * @throws {Ledger9UnconfirmedError} When submitted but not confirmed; nothing is stored.
- * @throws {Ledger9NotStoredError} When confirmed but the store refused a write.
+ * @throws {Ledger10UnconfirmedError} When submitted but not confirmed; nothing is stored.
+ * @throws {Ledger10NotStoredError} When confirmed but the store refused a write.
  * @throws {IncompleteDeployContractPrivateStateConfig} On a mismatched private-state pairing.
  *
  * @remarks
@@ -100,7 +106,7 @@ export async function submitLedger10DeployTx<C extends Contract.Any>(
   const finalizedTxData = await submitLedger10KeyedPayload(
     providers,
     { unprovenTx: unprovenDeployTxData.private.unprovenTx },
-    (cause) => new Ledger9UnconfirmedError('deploy', contractAddress, signingKey, cause, initialPrivateState)
+    (cause) => new Ledger10UnconfirmedError('deploy', contractAddress, signingKey, cause, initialPrivateState)
   );
   if (finalizedTxData.status !== SucceedEntirely) {
     throw new TxFailedError('deploy', finalizedTxData, {
@@ -112,13 +118,13 @@ export async function submitLedger10DeployTx<C extends Contract.Any>(
   try {
     await providers.privateStateProvider.setSigningKey(contractAddress, signingKey);
   } catch (error) {
-    throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'signing-key', error, initialPrivateState);
+    throw new Ledger10NotStoredError('deploy', contractAddress, signingKey, 'signing-key', error, initialPrivateState);
   }
   if ('privateStateId' in options) {
     try {
       await providers.privateStateProvider.forContract(contractAddress).set(options.privateStateId, initialPrivateState);
     } catch (error) {
-      throw new Ledger9NotStoredError('deploy', contractAddress, signingKey, 'private-state', error, initialPrivateState);
+      throw new Ledger10NotStoredError('deploy', contractAddress, signingKey, 'private-state', error, initialPrivateState);
     }
   }
   return {

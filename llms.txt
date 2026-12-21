@@ -643,7 +643,7 @@ try {
 }
 ```
 
-`UNCERTAIN` (`MIDNIGHT_JS_C_FORK_CROSSED_DURING_OPERATION`, `MIDNIGHT_JS_C_SUBMIT_REJECTION_UNDIAGNOSED`, `MIDNIGHT_JS_C_LEDGER8_UNCONFIRMED`, `MIDNIGHT_JS_C_LEDGER9_UNCONFIRMED`, `MIDNIGHT_JS_PR_WATCH_TIMED_OUT`) means a submitted transaction may already be on chain. Never retry these blindly: follow the code's row first.
+`UNCERTAIN` (`MIDNIGHT_JS_C_FORK_CROSSED_DURING_OPERATION`, `MIDNIGHT_JS_C_SUBMIT_REJECTION_UNDIAGNOSED`, `MIDNIGHT_JS_C_LEDGER8_UNCONFIRMED`, `MIDNIGHT_JS_C_LEDGER9_UNCONFIRMED`, `MIDNIGHT_JS_C_LEDGER10_UNCONFIRMED`, `MIDNIGHT_JS_PR_WATCH_TIMED_OUT`) means a submitted transaction may already be on chain. Never retry these blindly: follow the code's row first.
 
 Use `hasErrorCode`, `isMidnightJsError` and `errorCategory` rather than `instanceof`: two installed copies
 of a package make `instanceof` answer `false`.
@@ -651,11 +651,31 @@ of a package make `instanceof` answer `false`.
 Some errors say which case they are with a field. `TxFailedError` has `operation`, and the chain's own report is on `record`:
 
 ```typescript
-import { TxFailedError, EraMismatchError } from '@midnightntwrk/midnight-js-contracts';
+import {
+  type ContractRecoveryError,
+  deployContract,
+  EraMismatchError,
+  isContractRecoveryError,
+  TxFailedError
+} from '@midnightntwrk/midnight-js-contracts';
+
+// Supply encrypted storage in your application. The key and state are non-enumerable.
+declare function saveRecoveryData(
+  address: string,
+  signingKey: ContractRecoveryError['signingKey'],
+  privateState: unknown
+): Promise<void>;
 
 try {
   await deployContract(providers, options);
 } catch (e) {
+  if (isContractRecoveryError(e)) {
+    // This may be the only copy of the signing key. Save the fields explicitly.
+    await saveRecoveryData(e.contractAddress, e.signingKey, e.privateState);
+    // If 'stage' in e, the deploy succeeded and a local write failed.
+    // Otherwise, check the chain before retrying.
+    throw e;
+  }
   if (e instanceof TxFailedError && e.operation === 'deploy') {
     // e.record.status and e.record.segmentStatusMap say what the chain recorded.
     // Unless the message says it may have landed, the contract was not deployed and e.signingKey

@@ -45,13 +45,13 @@ The blocking entry points (`submitCallTx`, `deployContract`, `submitDeployTx`,
   failed segments. For a call or a deploy it also carries the private state the
   circuit or the constructor computed (`error.privateState`), unstored.
 - On the deploy and authority-replacement paths, an outcome that cannot be
-  confirmed throws `Ledger8UnconfirmedError` or `Ledger9UnconfirmedError`
+  confirmed throws `Ledger8UnconfirmedError`, `Ledger9UnconfirmedError` or `Ledger10UnconfirmedError`
   instead, and nothing is stored. On ledger 8 that is a record that is
-  unreadable or from an era the head could not have recorded; on ledger 9 also
+  unreadable or from an era the head could not have recorded; on ledgers 9 and 10 also
   a failed `submitTx` call. It carries the signing key and, for a deploy, the
   private state (`error.signingKey`, `error.privateState`).
 - On the same paths, a success the store refuses to record throws
-  `Ledger8NotStoredError` or `Ledger9NotStoredError`. `error.stage` says which
+  `Ledger8NotStoredError`, `Ledger9NotStoredError` or `Ledger10NotStoredError`. `error.stage` says which
   write was refused; the signing key is written first. It carries the same
   values. Do not deploy again: the contract exists.
 

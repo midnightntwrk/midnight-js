@@ -20,7 +20,13 @@ import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
-import { Ledger9NotStoredError, Ledger9UnconfirmedError, TxFailedError } from '../errors';
+import {
+  Ledger9NotStoredError,
+  Ledger9UnconfirmedError,
+  Ledger10NotStoredError,
+  Ledger10UnconfirmedError,
+  TxFailedError
+} from '../errors';
 import { resolveContractEraRequest } from '../internal/era';
 import { submitLedger8MaintenanceTx } from '../internal/ledger8-entry';
 import { submitLedger9KeyedPayload, submitLedger10KeyedPayload } from '../internal/ledger9-keyed-submit';
@@ -99,8 +105,8 @@ const ledger9ReplaceAuthorityFlow = async <C extends Contract.Any>(
  * @returns The finalized transaction data under `public`, tagged with the pipeline's `era`.
  * @throws {TxFailedError} When the chain records the update with a non-success status; the update
  *         was not applied. The error carries the new key as `signingKey`.
- * @throws {Ledger9UnconfirmedError} When submitted but not confirmed; the new key was not stored.
- * @throws {Ledger9NotStoredError} When confirmed and the store then refused the new key.
+ * @throws {Ledger10UnconfirmedError} When submitted but not confirmed; the new key was not stored.
+ * @throws {Ledger10NotStoredError} When confirmed and the store then refused the new key.
  */
 const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
   providers: Ledger10ContractProviders,
@@ -124,7 +130,7 @@ const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
   const submitTxResult = await submitLedger10KeyedPayload(
     providers,
     { unprovenTx },
-    (cause) => new Ledger9UnconfirmedError('replace-authority', contractAddress, newAuthority, cause)
+    (cause) => new Ledger10UnconfirmedError('replace-authority', contractAddress, newAuthority, cause)
   );
   if (submitTxResult.status !== SucceedEntirely) {
     throw new TxFailedError('replace-authority', submitTxResult, { contractAddress, signingKey: newAuthority });
@@ -133,7 +139,7 @@ const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
   try {
     await providers.privateStateProvider.setSigningKey(contractAddress, newAuthority);
   } catch (error) {
-    throw new Ledger9NotStoredError('replace-authority', contractAddress, newAuthority, 'signing-key', error);
+    throw new Ledger10NotStoredError('replace-authority', contractAddress, newAuthority, 'signing-key', error);
   }
   return { era: 'v10', public: submitTxResult };
 };
@@ -171,12 +177,10 @@ const ledger10ReplaceAuthorityFlow = async <C extends Contract.Any>(
  *         store then refused the new key. It carries the key.
  * @throws {Ledger8UnconfirmedError} with operation `'replace-authority'` When a ledger 8 replacement was submitted but
  *         whether it landed could not be confirmed. It carries the new key, which was not stored.
- * @throws {Ledger9UnconfirmedError} with operation `'replace-authority'` When a post-fork replacement was submitted
- *         but whether it landed could not be confirmed. It carries the new key, which was not stored.
- *         Raised by the ledger 9 AND the ledger 10 pipelines — its `Ledger9` name predates ledger 10;
- *         `era` on the result says which ran.
- * @throws {Ledger9NotStoredError} with operation `'replace-authority'` When a post-fork replacement was confirmed and
- *         the store then refused the new key. It carries the key. Raised by both post-fork pipelines, as above.
+ * @throws {Ledger9UnconfirmedError | Ledger10UnconfirmedError} When the replacement could not be confirmed.
+ *         The error carries the new key. Check the on-chain authority before storing it.
+ * @throws {Ledger9NotStoredError | Ledger10NotStoredError} When the replacement was confirmed but
+ *         the store refused the new key. The error carries the new key.
  *
  * TODO: support replacing the authority without keeping the key, and adding authorities.
  */

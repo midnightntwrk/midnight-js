@@ -26,7 +26,12 @@ import {
   SegmentFail,
   type SerializedContractState
 } from '@midnightntwrk/midnight-js-types';
-import { CONTRACTS_ERROR_CATEGORIES, CONTRACTS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
+import {
+  CONTRACTS_ERROR_CATEGORIES,
+  CONTRACTS_ERROR_CODES,
+  hasErrorCode,
+  isValidSigningKey
+} from '@midnightntwrk/midnight-js-utils';
 
 import { NEITHER_ERA_CONTRACT_MESSAGE } from './ledger8-contract';
 
@@ -1645,7 +1650,7 @@ export class Ledger8NotStoredError extends MidnightJsError {
   }
 }
 
-const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authority', (contractAddress: string) => string>> =
+const KEYED_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authority', (contractAddress: string) => string>> =
   Object.freeze({
     deploy: (contractAddress) =>
       `The deployment of the contract at '${contractAddress}' was submitted, but whether it landed ` +
@@ -1663,23 +1668,7 @@ const LEDGER9_UNCONFIRMED_MESSAGES: Readonly<Record<'deploy' | 'replace-authorit
       '`privateStateProvider.setSigningKey(address, error.signingKey)`.'
   });
 
-/**
- * An error indicating that a post-fork deploy or maintenance authority replacement was submitted, but
- * whether it landed could not be confirmed: the `submitTx` call failed (the node may still have the
- * transaction), the wait for the record failed, or the record came from another era. Nothing was stored. The failure is on `cause`.
- *
- * @remarks Raised by the ledger 9 AND the ledger 10 pipelines. One class, not one per era, because it
- * carries the only copy of a signing key: a second class would need a second catch in every recovery
- * handler, and a handler that missed it would lose the key. Its `Ledger9` name predates ledger 10 and
- * is kept rather than broken; renaming it belongs with the rest of the era-naming pass (ADR 0018).
- *
- * {@link Ledger9UnconfirmedError.signingKey} and, for a deploy with a private state,
- * {@link Ledger9UnconfirmedError.privateState} are never rendered into the message and are not enumerable.
- */
-export class Ledger9UnconfirmedError extends MidnightJsError {
-  readonly code = CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED;
-  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED];
-
+abstract class UnconfirmedKeyedOperationError extends MidnightJsError {
   declare readonly signingKey: SigningKey;
   declare readonly privateState?: unknown;
 
@@ -1697,13 +1686,32 @@ export class Ledger9UnconfirmedError extends MidnightJsError {
     cause: unknown,
     privateState?: unknown
   ) {
-    super(LEDGER9_UNCONFIRMED_MESSAGES[operation](contractAddress), { cause });
-    this.name = 'Ledger9UnconfirmedError';
+    super(KEYED_UNCONFIRMED_MESSAGES[operation](contractAddress), { cause });
     hideRecoveryData(this, signingKey, privateState);
   }
 }
 
-const LEDGER9_NOT_STORED_MESSAGES: Readonly<
+/**
+ * The ledger 9 operation was submitted but its outcome is unknown. Check the chain before retrying.
+ * Keep `signingKey` and any constructor `privateState` for recovery. Both fields are non-enumerable.
+ */
+export class Ledger9UnconfirmedError extends UnconfirmedKeyedOperationError {
+  override name = 'Ledger9UnconfirmedError';
+  readonly code = CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED];
+}
+
+/**
+ * The ledger 10 operation was submitted but its outcome is unknown. Check the chain before retrying.
+ * Keep `signingKey` and any constructor `privateState` for recovery. Both fields are non-enumerable.
+ */
+export class Ledger10UnconfirmedError extends UnconfirmedKeyedOperationError {
+  override name = 'Ledger10UnconfirmedError';
+  readonly code = CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED];
+}
+
+const KEYED_NOT_STORED_MESSAGES: Readonly<
   Record<'deploy' | 'replace-authority', (contractAddress: string, stage: 'signing-key' | 'private-state') => string>
 > = Object.freeze({
   deploy: (contractAddress, stage) =>
@@ -1725,22 +1733,7 @@ const LEDGER9_NOT_STORED_MESSAGES: Readonly<
     'cause - and write it back with `privateStateProvider.setSigningKey(address, error.signingKey)`.'
 });
 
-/**
- * An error indicating that a post-fork deploy or maintenance authority replacement was CONFIRMED on
- * chain, but the private-state provider refused to record it. `stage` says which write was refused;
- * the signing key is always written first. The store's failure is on `cause`.
- *
- * @remarks Raised by the ledger 9 AND the ledger 10 pipelines, for the same reason as
- * {@link Ledger9UnconfirmedError}: it carries the only copy of a signing key, so there is one class
- * and one catch rather than one per era.
- *
- * {@link Ledger9NotStoredError.signingKey} and, for a deploy with a private state,
- * {@link Ledger9NotStoredError.privateState} are never rendered into the message and are not enumerable.
- */
-export class Ledger9NotStoredError extends MidnightJsError {
-  readonly code = CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED;
-  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED];
-
+abstract class KeyedOperationNotStoredError extends MidnightJsError {
   declare readonly signingKey: SigningKey;
   declare readonly privateState?: unknown;
 
@@ -1775,11 +1768,65 @@ export class Ledger9NotStoredError extends MidnightJsError {
     cause: unknown,
     privateState?: unknown
   ) {
-    super(LEDGER9_NOT_STORED_MESSAGES[operation](contractAddress, stage), { cause });
-    this.name = 'Ledger9NotStoredError';
+    super(KEYED_NOT_STORED_MESSAGES[operation](contractAddress, stage), { cause });
     hideRecoveryData(this, signingKey, privateState);
   }
 }
+
+/**
+ * The ledger 9 operation succeeded on chain but a local write failed. Check `stage` before restoring it.
+ * Keep `signingKey` and any constructor `privateState` for recovery. Both fields are non-enumerable.
+ */
+export class Ledger9NotStoredError extends KeyedOperationNotStoredError {
+  override name = 'Ledger9NotStoredError';
+  readonly code = CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED];
+}
+
+/**
+ * The ledger 10 operation succeeded on chain but a local write failed. Check `stage` before restoring it.
+ * Keep `signingKey` and any constructor `privateState` for recovery. Both fields are non-enumerable.
+ */
+export class Ledger10NotStoredError extends KeyedOperationNotStoredError {
+  override name = 'Ledger10NotStoredError';
+  readonly code = CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED];
+}
+
+/** A deployment or authority replacement whose signing key may need to be recovered. */
+export type ContractRecoveryError =
+  | Ledger8UnconfirmedError
+  | Ledger8NotStoredError
+  | Ledger9UnconfirmedError
+  | Ledger9NotStoredError
+  | Ledger10UnconfirmedError
+  | Ledger10NotStoredError;
+
+/**
+ * Recognises unconfirmed deployments and authority replacements, and failed local writes
+ * after confirmation, across all supported ledgers. Keep the signing key and any private
+ * state for recovery. A `stage` identifies the failed write. Otherwise, check the chain first.
+ */
+export const isContractRecoveryError = (error: unknown): error is ContractRecoveryError => {
+  if (!hasErrorCode(error)) return false;
+  switch (error.code) {
+    case CONTRACTS_ERROR_CODES.LEDGER8_UNCONFIRMED:
+    case CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED:
+    case CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED:
+      if ('stage' in error) return false;
+      break;
+    case CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED:
+    case CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED:
+    case CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED:
+      if (!('stage' in error) || (error.stage !== 'signing-key' && error.stage !== 'private-state')) return false;
+      break;
+    default:
+      return false;
+  }
+  return 'operation' in error && (error.operation === 'deploy' || error.operation === 'replace-authority') &&
+    'contractAddress' in error && typeof error.contractAddress === 'string' &&
+    'signingKey' in error && isValidSigningKey(error.signingKey);
+};
 
 /** Why a ledger 8 call cannot be composed. */
 export type Ledger8CallUnsupportedReason =

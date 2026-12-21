@@ -16,7 +16,7 @@
 import { type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { type Ledger9FinalizedTxData, type Ledger10FinalizedTxData } from '@midnightntwrk/midnight-js-types';
 
-import { type Ledger9UnconfirmedError } from '../errors';
+import { type Ledger9UnconfirmedError, type Ledger10UnconfirmedError } from '../errors';
 import {
   type Ledger9PayloadSubmitOptions,
   type Ledger9SubmitTxProviders,
@@ -55,13 +55,13 @@ export const submitLedger9KeyedPayload = async <C extends Contract.Any, PCK exte
 
 /**
  * @internal Submits a v10 transaction that carries a signing key and waits for its record. Any failure
- * of the `submitTx` call itself, or of the wait, is raised as the {@link Ledger9UnconfirmedError}
+ * of the `submitTx` call itself, or of the wait, is raised as the {@link Ledger10UnconfirmedError}
  * `unconfirmed` builds, because the node may have the transaction; earlier failures propagate unchanged.
  */
 export const submitLedger10KeyedPayload = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger10SubmitTxProviders<C, PCK>,
   options: Ledger10PayloadSubmitOptions<PCK>,
-  unconfirmed: (cause: unknown) => Ledger9UnconfirmedError
+  unconfirmed: (cause: unknown) => Ledger10UnconfirmedError
 ): Promise<Ledger10FinalizedTxData> => {
   const txId = await submitLedger10PayloadAsync(providers, options, async (call) => {
     try {

@@ -71,6 +71,8 @@ const cases: readonly Case[] = [
   ['Ledger8NotStoredError', new errors.Ledger8NotStoredError('deploy', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE), CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED, 'ENVIRONMENT'],
   ['Ledger9UnconfirmedError', new errors.Ledger9UnconfirmedError('deploy', ADDRESS, SIGNING_KEY, CAUSE), CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED, 'UNCERTAIN'],
   ['Ledger9NotStoredError', new errors.Ledger9NotStoredError('deploy', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE), CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED, 'ENVIRONMENT'],
+  ['Ledger10UnconfirmedError', new errors.Ledger10UnconfirmedError('deploy', ADDRESS, SIGNING_KEY, CAUSE), CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED, 'UNCERTAIN'],
+  ['Ledger10NotStoredError', new errors.Ledger10NotStoredError('deploy', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE), CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED, 'ENVIRONMENT'],
   ['Ledger8CallUnsupportedError', new errors.Ledger8CallUnsupportedError('shielded-spend', 'spend'), CONTRACTS_ERROR_CODES.LEDGER8_CALL_UNSUPPORTED, 'USAGE'],
   ['NetworkVersionReadFailedError', new errors.NetworkVersionReadFailedError('network version read failed', { cause: CAUSE }), CONTRACTS_ERROR_CODES.NETWORK_VERSION_READ_FAILED, 'TRANSIENT'],
   ['ZswapOutputResolutionError', new errors.ZswapOutputResolutionError('unresolved', { cause: CAUSE }), CONTRACTS_ERROR_CODES.ZSWAP_OUTPUT_UNRESOLVED, 'USAGE'],
@@ -78,9 +80,61 @@ const cases: readonly Case[] = [
   ['PrivateStateNotFoundError', new errors.PrivateStateNotFoundError('no private state'), CONTRACTS_ERROR_CODES.PRIVATE_STATE_NOT_FOUND, 'USAGE']
 ];
 
+describe('isContractRecoveryError', () => {
+  it.each([
+    ['v8', errors.Ledger8UnconfirmedError, errors.Ledger8NotStoredError],
+    ['v9', errors.Ledger9UnconfirmedError, errors.Ledger9NotStoredError],
+    ['v10', errors.Ledger10UnconfirmedError, errors.Ledger10NotStoredError]
+  ] as const)('recognises both recovery paths on %s', (_era, Unconfirmed, NotStored) => {
+    const failures: unknown[] = [
+      new Unconfirmed('replace-authority', ADDRESS, SIGNING_KEY, CAUSE),
+      new NotStored('replace-authority', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE),
+      new NotStored('deploy', ADDRESS, SIGNING_KEY, 'private-state', CAUSE, { count: 1 })
+    ];
+
+    const recovered = failures.filter(errors.isContractRecoveryError);
+    expect(recovered.map((error) => error.signingKey)).toEqual([SIGNING_KEY, SIGNING_KEY, SIGNING_KEY]);
+    expect(recovered.map((error) => 'stage' in error ? error.stage : undefined)).toEqual([undefined, 'signing-key', 'private-state']);
+    expect(recovered[2]?.privateState).toEqual({ count: 1 });
+  });
+
+  it('recognises a recovery error without relying on the local error class', () => {
+    const failure = Object.assign(new Error('unconfirmed'), {
+      code: CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED,
+      operation: 'deploy',
+      contractAddress: ADDRESS,
+      signingKey: SIGNING_KEY
+    });
+
+    expect(errors.isContractRecoveryError(failure)).toBe(true);
+  });
+
+  it('rejects a failed transaction even when it carries a key', () => {
+    const failure = new errors.TxFailedError('deploy', finalizedTxData, {
+      contractAddress: ADDRESS,
+      signingKey: SIGNING_KEY
+    });
+
+    expect(errors.isContractRecoveryError(failure)).toBe(false);
+  });
+
+  it('rejects incomplete recovery data', () => {
+    const details = { operation: 'deploy', contractAddress: ADDRESS };
+    const missingKey = Object.assign(new Error(), details, { code: CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED });
+    const missingStage = Object.assign(new Error(), details, {
+      code: CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED,
+      signingKey: SIGNING_KEY
+    });
+
+    expect(errors.isContractRecoveryError(missingKey)).toBe(false);
+    expect(errors.isContractRecoveryError(missingStage)).toBe(false);
+    expect(errors.isContractRecoveryError(null)).toBe(false);
+  });
+});
+
 describe('contracts error classes', () => {
   it('every error class in errors.ts extends MidnightJsError', () => {
-    expect(errorClasses.length).toBe(29);
+    expect(errorClasses.length).toBe(31);
     expect(errorClasses.filter((c) => !(c.prototype instanceof MidnightJsError)).map((c) => c.name)).toEqual([]);
   });
 
@@ -95,9 +149,9 @@ describe('contracts error classes', () => {
     expect(concrete.filter((name) => !covered.has(name))).toEqual([]);
   });
 
-  it.each(cases)('%s is a MidnightJsError with its code and category', (_name, error, code, category) => {
+  it.each(cases)('%s is a MidnightJsError with its name, code and category', (name, error, code, category) => {
     expect(error).toBeInstanceOf(MidnightJsError);
-    expect(error).toMatchObject({ code, category });
+    expect(error).toMatchObject({ name, code, category });
     expect(CONTRACTS_ERROR_CATEGORIES[code]).toBe(category);
   });
 

@@ -20,7 +20,8 @@ import {
 } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { FailEntirely, FailFallible, type PrivateStateId } from '@midnightntwrk/midnight-js-types';
+import { ContractState as ContractState10 } from '@midnightntwrk/midnight-js-protocol/v10';
+import { FailEntirely, FailFallible, type PrivateStateId, SerializedContractState } from '@midnightntwrk/midnight-js-types';
 import { CONTRACTS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,17 +30,20 @@ import {
   IncompleteDeployContractPrivateStateConfig,
   Ledger9NotStoredError,
   Ledger9UnconfirmedError,
+  Ledger10UnconfirmedError,
   ProviderFailedError,
   TxFailedError
 } from '../errors';
 import { submitDeployTx } from '../submit-deploy-tx';
-import { submitLedger9PayloadAsync, watchLedger9Payload } from '../submit-tx';
-import { createLedger9UnprovenDeployTx } from '../unproven-deploy-tx';
+import { submitLedger9PayloadAsync, submitLedger10PayloadAsync, watchLedger9Payload, watchLedger10Payload } from '../submit-tx';
+import { createLedger9UnprovenDeployTx, createLedger10UnprovenDeployTx } from '../unproven-deploy-tx';
+import { handles } from './ledger-transaction-fixtures';
 import {
   contractStatesOf,
   createMockCompiledContract,
   createMockContractAddress,
   createMockFinalizedTxData,
+  createMockLedger10FinalizedTxData,
   createMockPrivateStateId,
   createMockProviders,
   createMockSigningKey,
@@ -70,6 +74,87 @@ describe('submit-deploy-tx', () => {
     mockUnprovenTx = createMockUnprovenTx();
     vi.mocked(submitLedger9PayloadAsync).mockResolvedValue('tx-id');
     vi.mocked(watchLedger9Payload).mockResolvedValue(createMockFinalizedTxData());
+  });
+
+  describe('ledger 10 deploy recovery', () => {
+    const initialPrivateState = { secret: 'private-constructor-value' };
+    const contractAddress = 'ab'.repeat(32);
+
+    beforeEach(() => {
+      mockSigningKey = { tag: 'schnorr', value: 'b1'.repeat(32) };
+      mockProviders.zkConfigProvider.getArtifactOnchainRuntimeVersion = vi.fn().mockResolvedValue('5.0');
+      mockProviders.publicDataProvider.queryLatestProtocolVersion = vi.fn().mockResolvedValue(3_000_000);
+      vi.mocked(createLedger10UnprovenDeployTx).mockResolvedValue({
+        era: 'v10',
+        public: {
+          contractAddress,
+          initialContractState: SerializedContractState.fromBytes('v10', new ContractState10().serialize())
+        },
+        private: {
+          unprovenTx: handles.v10.Unproven(),
+          newCoins: [],
+          signingKey: mockSigningKey,
+          initialPrivateState,
+          initialZswapState: createMockZswapLocalState()
+        }
+      });
+      vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('tx-id');
+      vi.mocked(watchLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+    });
+
+    const deployWithState = () =>
+      submitDeployTx(mockProviders, {
+        compiledContract: mockCompiledContract,
+        signingKey: mockSigningKey,
+        privateStateId: mockPrivateStateId,
+        initialPrivateState
+      });
+
+    it('returns the key and private state when submitTx fails before returning a transaction ID', async () => {
+      vi.mocked(submitLedger10PayloadAsync).mockImplementationOnce((_providers, _options, submit = (call) => call()) =>
+        submit(() => Promise.reject(new Error('connection reset')))
+      );
+
+      const failure = await deployWithState().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(Ledger10UnconfirmedError);
+      expect(failure).toMatchObject({
+        code: CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED,
+        operation: 'deploy',
+        contractAddress,
+        cause: expect.any(ProviderFailedError),
+        signingKey: mockSigningKey,
+        privateState: initialPrivateState
+      });
+      expect(failure).toHaveProperty('cause.method', 'submitTx');
+      expect(watchLedger10Payload).not.toHaveBeenCalled();
+      expect(mockProviders.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+      expect(contractStatesOf(mockProviders.privateStateProvider).set).not.toHaveBeenCalled();
+    });
+
+    it.each(['confirmation', 'signing-key', 'private-state'] as const)(
+      'preserves the key and initial state when %s fails',
+      async (step) => {
+        const cause = new Error('unavailable');
+        const store = mockProviders.privateStateProvider;
+        const states = contractStatesOf(store);
+        if (step === 'confirmation') vi.mocked(watchLedger10Payload).mockRejectedValue(cause);
+        if (step === 'signing-key') vi.mocked(store.setSigningKey).mockRejectedValue(cause);
+        if (step === 'private-state') vi.mocked(states.set).mockRejectedValue(cause);
+
+        const failure = await deployWithState().catch((error: unknown) => error);
+
+        expect(failure).toMatchObject({
+          code: step === 'confirmation' ? CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED : CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED,
+          operation: 'deploy', contractAddress, cause, signingKey: mockSigningKey, privateState: initialPrivateState
+        });
+        if (step !== 'confirmation') expect(failure).toHaveProperty('stage', step);
+        expect(store.setSigningKey).toHaveBeenCalledTimes(step === 'confirmation' ? 0 : 1);
+        expect(states.set).toHaveBeenCalledTimes(step === 'private-state' ? 1 : 0);
+        expect(JSON.stringify(failure)).not.toContain(mockSigningKey.value);
+        expect(JSON.stringify(failure)).not.toContain(initialPrivateState.secret);
+      }
+    );
   });
 
   describe('submitDeployTx', () => {
