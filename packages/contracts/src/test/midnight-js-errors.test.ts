@@ -80,6 +80,58 @@ const cases: readonly Case[] = [
   ['PrivateStateNotFoundError', new errors.PrivateStateNotFoundError('no private state'), CONTRACTS_ERROR_CODES.PRIVATE_STATE_NOT_FOUND, 'USAGE']
 ];
 
+describe('isContractRecoveryError', () => {
+  it.each([
+    ['v8', errors.Ledger8UnconfirmedError, errors.Ledger8NotStoredError],
+    ['v9', errors.Ledger9UnconfirmedError, errors.Ledger9NotStoredError],
+    ['v10', errors.Ledger10UnconfirmedError, errors.Ledger10NotStoredError]
+  ] as const)('recognises both recovery paths on %s', (_era, Unconfirmed, NotStored) => {
+    const failures: unknown[] = [
+      new Unconfirmed('replace-authority', ADDRESS, SIGNING_KEY, CAUSE),
+      new NotStored('replace-authority', ADDRESS, SIGNING_KEY, 'signing-key', CAUSE),
+      new NotStored('deploy', ADDRESS, SIGNING_KEY, 'private-state', CAUSE, { count: 1 })
+    ];
+
+    const recovered = failures.filter(errors.isContractRecoveryError);
+    expect(recovered.map((error) => error.signingKey)).toEqual([SIGNING_KEY, SIGNING_KEY, SIGNING_KEY]);
+    expect(recovered.map((error) => 'stage' in error ? error.stage : undefined)).toEqual([undefined, 'signing-key', 'private-state']);
+    expect(recovered[2]?.privateState).toEqual({ count: 1 });
+  });
+
+  it('recognises a recovery error without relying on the local error class', () => {
+    const failure = Object.assign(new Error('unconfirmed'), {
+      code: CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED,
+      operation: 'deploy',
+      contractAddress: ADDRESS,
+      signingKey: SIGNING_KEY
+    });
+
+    expect(errors.isContractRecoveryError(failure)).toBe(true);
+  });
+
+  it('rejects a failed transaction even when it carries a key', () => {
+    const failure = new errors.TxFailedError('deploy', finalizedTxData, {
+      contractAddress: ADDRESS,
+      signingKey: SIGNING_KEY
+    });
+
+    expect(errors.isContractRecoveryError(failure)).toBe(false);
+  });
+
+  it('rejects incomplete recovery data', () => {
+    const details = { operation: 'deploy', contractAddress: ADDRESS };
+    const missingKey = Object.assign(new Error(), details, { code: CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED });
+    const missingStage = Object.assign(new Error(), details, {
+      code: CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED,
+      signingKey: SIGNING_KEY
+    });
+
+    expect(errors.isContractRecoveryError(missingKey)).toBe(false);
+    expect(errors.isContractRecoveryError(missingStage)).toBe(false);
+    expect(errors.isContractRecoveryError(null)).toBe(false);
+  });
+});
+
 describe('contracts error classes', () => {
   it('every error class in errors.ts extends MidnightJsError', () => {
     expect(errorClasses.length).toBe(31);

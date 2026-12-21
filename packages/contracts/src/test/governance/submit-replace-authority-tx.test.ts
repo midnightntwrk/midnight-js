@@ -237,6 +237,7 @@ describe('submitReplaceAuthorityTx', () => {
         code: step === 'confirmation' ? CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED : CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED,
         operation: 'replace-authority', contractAddress: mockContractAddress, cause, signingKey: mockNewAuthority
       });
+      expect(JSON.stringify(failure)).not.toContain(mockNewAuthority.value);
       if (step === 'signing-key') expect(failure).toHaveProperty('stage', 'signing-key');
       expect(store.setSigningKey).toHaveBeenCalledTimes(step === 'confirmation' ? 0 : 1);
     });

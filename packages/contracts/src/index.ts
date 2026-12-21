@@ -66,6 +66,7 @@ export {
   IncompleteDeployContractPrivateStateConfig,
   IncompleteFindContractPrivateStateConfig,
   IndexerInconsistencyError,
+  isContractRecoveryError,
   LedgerParametersUnservedError,
   NetworkVersionReadFailedError,
   NetworkVersionStateMismatchError,

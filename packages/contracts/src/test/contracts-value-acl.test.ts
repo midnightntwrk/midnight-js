@@ -106,6 +106,7 @@ const RUNTIME_EXPORTS: readonly string[] = [
   'getPublicStates',
   'getStates',
   'getUnshieldedBalances',
+  'isContractRecoveryError',
   'isLedger8Result',
   'submitCallTx',
   'submitCallTxAsync',

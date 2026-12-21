@@ -96,6 +96,11 @@ the record:
 - `Ledger8AmbiguousEntryPointError` (`LEDGER8_AMBIGUOUS_ENTRY_POINT`,
   INTEGRITY).
 
+Use `isContractRecoveryError(error)` to recognise unconfirmed submissions and
+failed local writes across ledgers 8, 9 and 10. Save the signing key and any
+private state before handling the failure. Handle `TxFailedError` separately
+when the chain reports a failed transaction.
+
 The four reason and stage types are exported flat, next to the classes:
 `Ledger8SigningKeyReason`, `Ledger8KeyedOperation`, `Ledger8NotStoredStage` and
 `Ledger8CallUnsupportedReason`. There is no `Ledger8` namespace

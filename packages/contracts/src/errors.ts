@@ -26,7 +26,12 @@ import {
   SegmentFail,
   type SerializedContractState
 } from '@midnightntwrk/midnight-js-types';
-import { CONTRACTS_ERROR_CATEGORIES, CONTRACTS_ERROR_CODES } from '@midnightntwrk/midnight-js-utils';
+import {
+  CONTRACTS_ERROR_CATEGORIES,
+  CONTRACTS_ERROR_CODES,
+  hasErrorCode,
+  isValidSigningKey
+} from '@midnightntwrk/midnight-js-utils';
 
 import { NEITHER_ERA_CONTRACT_MESSAGE } from './ledger8-contract';
 
@@ -1787,6 +1792,40 @@ export class Ledger10NotStoredError extends KeyedOperationNotStoredError {
   readonly code = CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED;
   readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED];
 }
+
+type ContractRecoveryError =
+  | Ledger8UnconfirmedError
+  | Ledger8NotStoredError
+  | Ledger9UnconfirmedError
+  | Ledger9NotStoredError
+  | Ledger10UnconfirmedError
+  | Ledger10NotStoredError;
+
+/**
+ * Recognises unconfirmed deployments and authority replacements, and failed local writes
+ * after confirmation, across all supported ledgers. Keep the signing key and any private
+ * state for recovery. A `stage` identifies the failed write. Otherwise, check the chain first.
+ */
+export const isContractRecoveryError = (error: unknown): error is ContractRecoveryError => {
+  if (!hasErrorCode(error)) return false;
+  switch (error.code) {
+    case CONTRACTS_ERROR_CODES.LEDGER8_UNCONFIRMED:
+    case CONTRACTS_ERROR_CODES.LEDGER9_UNCONFIRMED:
+    case CONTRACTS_ERROR_CODES.LEDGER10_UNCONFIRMED:
+      if ('stage' in error) return false;
+      break;
+    case CONTRACTS_ERROR_CODES.LEDGER8_NOT_STORED:
+    case CONTRACTS_ERROR_CODES.LEDGER9_NOT_STORED:
+    case CONTRACTS_ERROR_CODES.LEDGER10_NOT_STORED:
+      if (!('stage' in error) || (error.stage !== 'signing-key' && error.stage !== 'private-state')) return false;
+      break;
+    default:
+      return false;
+  }
+  return 'operation' in error && (error.operation === 'deploy' || error.operation === 'replace-authority') &&
+    'contractAddress' in error && typeof error.contractAddress === 'string' &&
+    'signingKey' in error && isValidSigningKey(error.signingKey);
+};
 
 /** Why a ledger 8 call cannot be composed. */
 export type Ledger8CallUnsupportedReason =

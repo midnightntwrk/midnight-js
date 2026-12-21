@@ -284,11 +284,15 @@ on a ledger 10 head has a ledger 10 transaction.
 
 ## Step 9: Handle ledger 10 recovery errors
 
-If you catch errors by code, handle `MIDNIGHT_JS_C_LEDGER10_UNCONFIRMED` and
-`MIDNIGHT_JS_C_LEDGER10_NOT_STORED` alongside the ledger 9 codes for deploys and
-authority replacements. Save the error's `signingKey` and any `privateState` before
-returning from the handler. For an unconfirmed submission, check the chain first.
-For a confirmed transaction, restore the missing local data starting at `stage`.
+Use `isContractRecoveryError` from `@midnightntwrk/midnight-js-contracts` to handle
+deployments and authority replacements across ledgers 8, 9 and 10. A handler that
+checks only ledger 9 codes misses `MIDNIGHT_JS_C_LEDGER10_UNCONFIRMED` and
+`MIDNIGHT_JS_C_LEDGER10_NOT_STORED` after the fork.
+
+If `isContractRecoveryError(error)` returns true, save `error.signingKey` and any
+`error.privateState` securely. The error may hold the only copy of the key.
+If `'stage' in error`, restore the missing local data starting at `error.stage`.
+Otherwise, check the chain before retrying.
 See [transaction recovery](../../guides/submitting-transactions-and-handling-failure.md).
 
 ## Reading records of the retained eras
