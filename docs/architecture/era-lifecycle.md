@@ -37,8 +37,9 @@ which imports should move to `./v10` and which should load ledger 9 on demand.
 
 So the main work of a fork is a decision, not a table: what the previous current era's pipeline does
 under the new head. Ledger 8 answers it today with its own pipeline (`contracts/src/internal/ledger8-*.ts`)
-that reads the head and runs keep-state. Make this decision before the code work starts, and decide
-at the same time whether the oldest era stays.
+that reads the head and runs keep-state. Ledger 9 answers it as
+[ADR 0034](../adr/0034-execute-a-ledger-9-artifact-on-ledger-9-and-compose-it-for-the-head.md) records.
+Make this decision before the code work starts, and decide at the same time whether the oldest era stays.
 
 ### Checklist
 
