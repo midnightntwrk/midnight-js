@@ -1,7 +1,7 @@
 {
   "manifest-version": "1",
-  "compiler-version": "0.38.0-rc.1",
-  "compiler-commit": "cdf873dcc302ac7f9197df602631086df7cab81f",
+  "compiler-version": "0.38.0",
+  "compiler-commit": "d542da7d7b9ea109ecf73f44eca43e7bdeedcc56",
   "language-version": "0.30.0",
   "runtime-version": "0.23.0",
   "onchain-runtime-version": "4.0",
@@ -10,8 +10,8 @@
     "type": "directory",
     "contract-info.json": {
       "type": "file",
-      "size": 11806,
-      "hash": "f5e2fddf0de0bfa055169c4dc1d02932ad12b91cabb8c98c9039ee0ef8b3da85"
+      "size": 11801,
+      "hash": "88548c076cad180791b17a05b84e047876e0802d773b0caf9d819ab0b4638c71"
     }
   },
   "contract": {
