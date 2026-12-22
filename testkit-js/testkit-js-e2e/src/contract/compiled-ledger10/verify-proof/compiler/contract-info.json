@@ -1,0 +1,48 @@
+{
+  "compiler-version": "0.38.0-rc.1",
+  "compiler-commit": "cdf873dcc302ac7f9197df602631086df7cab81f",
+  "language-version": "0.30.0",
+  "runtime-version": "0.23.0",
+  "circuits": [
+    {
+      "name": "verify",
+      "pure": false,
+      "proof": true,
+      "arguments": [
+        {
+          "name": "value",
+          "type": {
+            "type-name": "Field"
+          }
+        }
+      ],
+      "result-type": {
+        "type-name": "Field"
+      }
+    }
+  ],
+  "witnesses": [
+    {
+      "name": "innerProof",
+      "arguments": [
+      ],
+      "result type": {
+        "type-name": "Opaque",
+        "tsType": "Uint8Array"
+      }
+    }
+  ],
+  "contracts": [
+  ],
+  "ledger": [
+    {
+      "name": "attestedValue",
+      "index": 0,
+      "exported": true,
+      "storage": "Cell",
+      "type": {
+        "type-name": "Field"
+      }
+    }
+  ]
+}

@@ -187,6 +187,11 @@ Contracts for those tests are compiled with the current `compactc` and its
 `--feature-ledger-10` flag, and committed under `src/contract/compiled-ledger10/`.
 `yarn compact` rebuilds them with the rest; `yarn compact-ledger10` rebuilds them alone.
 
+`contracts.verify-proof.v10era.it.test.ts` covers recursive proof verification: the circuit in
+`src/contract/verify-proof.compact` verifies an inner proof with `verifyProof`. The inner proof
+and its verifier key are fixtures in `src/contract/inner-proofs/`, copied from compact-js. The
+key is compiled into the contract, so replacing either file means recompiling it.
+
 ---
 
 ## Writing E2E Tests
