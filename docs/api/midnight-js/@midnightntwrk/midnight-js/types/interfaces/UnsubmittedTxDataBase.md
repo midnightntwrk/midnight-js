@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -18,8 +18,10 @@ fields only that era has.
 
 ## Extended by
 
+- [`Ledger10UnsubmittedTxData`](../../contracts/interfaces/Ledger10UnsubmittedTxData.md)
 - [`Ledger8CallResultPrivate`](../../contracts/interfaces/Ledger8CallResultPrivate.md)
 - [`Ledger9UnsubmittedTxData`](../../contracts/interfaces/Ledger9UnsubmittedTxData.md)
+- [`Ledger10UnsubmittedTxData`](../../../midnight-js-contracts/index/interfaces/Ledger10UnsubmittedTxData.md)
 - [`Ledger8CallResultPrivate`](../../../midnight-js-contracts/index/interfaces/Ledger8CallResultPrivate.md)
 - [`Ledger9UnsubmittedTxData`](../../../midnight-js-contracts/index/interfaces/Ledger9UnsubmittedTxData.md)
 

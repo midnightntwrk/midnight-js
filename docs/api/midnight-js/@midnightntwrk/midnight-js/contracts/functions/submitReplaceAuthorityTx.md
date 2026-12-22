@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -57,7 +57,16 @@ When the chain records the update with a non-success status; the update
 
 ### Throws
 
-with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
+with reason `'ledger8-maintenance-on-ledger9-network'`,
+        `'ledger8-maintenance-on-ledger10-network'` or `'ledger9-maintenance-on-ledger10-network'`
+        When the artifact's era is older than the head: maintenance is composed by the artifact's
+        own era, so it must match the head. The reason names the PAIR, and `detail` carries both eras.
+
+### Throws
+
+with reason `'ledger9-artifact-on-ledger8-network'`,
+        `'ledger10-artifact-on-ledger8-network'` or `'ledger10-artifact-on-ledger9-network'` When
+        the artifact's era is newer than the head.
 
 ### Throws
 
@@ -85,19 +94,19 @@ with operation `'replace-authority'` When a ledger 8 replacement was submitted b
 
 ### Throws
 
-with operation `'replace-authority'` When a ledger 9 replacement was submitted
-        but whether it landed could not be confirmed. It carries the new key, which was not stored.
+When the replacement could not be confirmed.
+        The error carries the new key. Check the on-chain authority before storing it.
 
 ### Throws
 
-with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
-        the store then refused the new key. It carries the key.
+When the replacement was confirmed but
+        the store refused the new key. The error carries the new key.
 
 TODO: support replacing the authority without keeping the key, and adding authorities.
 
 ## Call Signature
 
-> **submitReplaceAuthorityTx**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): (`newAuthority`) => `Promise`\<[`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md)\>
+> **submitReplaceAuthorityTx**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): (`newAuthority`) => `Promise`\<[`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md) \| [`Ledger10FinalizedMaintenanceTxData`](../interfaces/Ledger10FinalizedMaintenanceTxData.md)\>
 
 Constructs and submits a transaction that replaces the contract's maintenance authority, then
 overwrites the stored signing key with the new one. On any status but `SucceedEntirely` the
@@ -115,7 +124,7 @@ segment (the message then says it may have landed); see
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)
+`ContainerContractProviders`
 
 The providers to use to manage the transaction lifecycle.
 
@@ -137,7 +146,7 @@ A function that takes the signing key of the new contract maintenance authority 
          resolves with the finalized transaction data under `public`, tagged with the pipeline's
          `era`, or rejects if an error occurs along the way.
 
-(`newAuthority`) => `Promise`\<[`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md)\>
+(`newAuthority`) => `Promise`\<[`Ledger9FinalizedMaintenanceTxData`](../interfaces/Ledger9FinalizedMaintenanceTxData.md) \| [`Ledger10FinalizedMaintenanceTxData`](../interfaces/Ledger10FinalizedMaintenanceTxData.md)\>
 
 ### Throws
 
@@ -146,7 +155,16 @@ When the chain records the update with a non-success status; the update
 
 ### Throws
 
-with reason `'ledger8-maintenance-on-ledger9-network'` When a ledger 8 artifact is used after the fork.
+with reason `'ledger8-maintenance-on-ledger9-network'`,
+        `'ledger8-maintenance-on-ledger10-network'` or `'ledger9-maintenance-on-ledger10-network'`
+        When the artifact's era is older than the head: maintenance is composed by the artifact's
+        own era, so it must match the head. The reason names the PAIR, and `detail` carries both eras.
+
+### Throws
+
+with reason `'ledger9-artifact-on-ledger8-network'`,
+        `'ledger10-artifact-on-ledger8-network'` or `'ledger10-artifact-on-ledger9-network'` When
+        the artifact's era is newer than the head.
 
 ### Throws
 
@@ -174,12 +192,12 @@ with operation `'replace-authority'` When a ledger 8 replacement was submitted b
 
 ### Throws
 
-with operation `'replace-authority'` When a ledger 9 replacement was submitted
-        but whether it landed could not be confirmed. It carries the new key, which was not stored.
+When the replacement could not be confirmed.
+        The error carries the new key. Check the on-chain authority before storing it.
 
 ### Throws
 
-with operation `'replace-authority'` When a ledger 9 replacement was confirmed and
-        the store then refused the new key. It carries the key.
+When the replacement was confirmed but
+        the store refused the new key. The error carries the new key.
 
 TODO: support replacing the authority without keeping the key, and adding authorities.

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -26,10 +26,10 @@ framework's providers, and what it does not promise from a third party's.
 
 ## Extended by
 
-- [`Ledger9FinalizedCallTxPublicData`](../../contracts/interfaces/Ledger9FinalizedCallTxPublicData.md)
 - [`Ledger9FinalizedDeployTxPublicData`](../../contracts/interfaces/Ledger9FinalizedDeployTxPublicData.md)
-- [`Ledger9FinalizedCallTxPublicData`](../../../midnight-js-contracts/index/interfaces/Ledger9FinalizedCallTxPublicData.md)
+- [`Ledger9FoundDeployTxPublicData`](../../contracts/interfaces/Ledger9FoundDeployTxPublicData.md)
 - [`Ledger9FinalizedDeployTxPublicData`](../../../midnight-js-contracts/index/interfaces/Ledger9FinalizedDeployTxPublicData.md)
+- [`Ledger9FoundDeployTxPublicData`](../../../midnight-js-contracts/index/interfaces/Ledger9FoundDeployTxPublicData.md)
 
 ## Properties
 

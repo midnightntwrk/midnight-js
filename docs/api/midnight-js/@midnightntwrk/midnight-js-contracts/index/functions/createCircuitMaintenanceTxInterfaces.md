@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -10,8 +10,7 @@
 
 > **createCircuitMaintenanceTxInterfaces**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): [`Ledger8CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger8CircuitMaintenanceTxInterfaces.md)\<`C`\>
 
-Creates a [Ledger9CircuitMaintenanceTxInterfaces](../type-aliases/Ledger9CircuitMaintenanceTxInterfaces.md), or ledger 8's
-`Ledger8CircuitMaintenanceTxInterfaces` for a contract the ledger 8 Compact toolchain produced.
+Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
 
 ### Type Parameters
 
@@ -53,10 +52,9 @@ EraMismatchError If `compiledContract` has neither toolchain's shape.
 
 ## Call Signature
 
-> **createCircuitMaintenanceTxInterfaces**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): [`Ledger9CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger9CircuitMaintenanceTxInterfaces.md)\<`C`\>
+> **createCircuitMaintenanceTxInterfaces**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): [`Ledger9CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger9CircuitMaintenanceTxInterfaces.md)\<`C`\> \| [`Ledger10CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger10CircuitMaintenanceTxInterfaces.md)\<`C`\>
 
-Creates a [Ledger9CircuitMaintenanceTxInterfaces](../type-aliases/Ledger9CircuitMaintenanceTxInterfaces.md), or ledger 8's
-`Ledger8CircuitMaintenanceTxInterfaces` for a contract the ledger 8 Compact toolchain produced.
+Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
 
 ### Type Parameters
 
@@ -68,7 +66,7 @@ Creates a [Ledger9CircuitMaintenanceTxInterfaces](../type-aliases/Ledger9Circuit
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 The providers to use to build transactions.
 
@@ -86,7 +84,7 @@ The ledger address of the contract.
 
 ### Returns
 
-[`Ledger9CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger9CircuitMaintenanceTxInterfaces.md)\<`C`\>
+[`Ledger9CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger9CircuitMaintenanceTxInterfaces.md)\<`C`\> \| [`Ledger10CircuitMaintenanceTxInterfaces`](../type-aliases/Ledger10CircuitMaintenanceTxInterfaces.md)\<`C`\>
 
 ### Throws
 

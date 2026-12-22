@@ -1,4 +1,4 @@
-[**@midnightntwrk/testkit-js v6.0.0**](../README.md)
+[**@midnightntwrk/testkit-js v7.0.0-rc.1**](../README.md)
 
 ***
 
@@ -28,13 +28,22 @@ const postFork = environment.getEnvironmentConfiguration(); // now points at the
 
 ### Constructor
 
-> **new ForkTestEnvironment**(`logger`): `ForkTestEnvironment`
+> **new ForkTestEnvironment**(`logger`, `crossing?`): `ForkTestEnvironment`
 
 #### Parameters
 
 ##### logger
 
 `Logger`
+
+Where the stack reports its progress.
+
+##### crossing?
+
+[`ForkCrossing`](../type-aliases/ForkCrossing.md) = `DEFAULT_FORK_CROSSING`
+
+Which ledger boundary this stack enacts. Defaults to the ledger 8 to ledger 9
+crossing, which is the lane every existing caller means.
 
 #### Returns
 
@@ -43,6 +52,15 @@ const postFork = environment.getEnvironmentConfiguration(); // now points at the
 #### Overrides
 
 [`TestEnvironment`](TestEnvironment.md).[`constructor`](TestEnvironment.md#constructor)
+
+## Properties
+
+### crossing
+
+> `readonly` **crossing**: [`ForkCrossing`](../type-aliases/ForkCrossing.md) = `DEFAULT_FORK_CROSSING`
+
+Which ledger boundary this stack enacts. Defaults to the ledger 8 to ledger 9
+crossing, which is the lane every existing caller means.
 
 ## Accessors
 

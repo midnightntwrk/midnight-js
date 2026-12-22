@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -32,7 +32,7 @@
 
 ## Call Signature
 
-> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>
 
 ### Type Parameters
 
@@ -44,7 +44,7 @@
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
+`ContainerContractProviders`\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -52,11 +52,11 @@
 
 ### Returns
 
-`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>
 
 ## Call Signature
 
-> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>
 
 ### Type Parameters
 
@@ -68,7 +68,7 @@
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -76,4 +76,4 @@
 
 ### Returns
 
-`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>

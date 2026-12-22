@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -37,13 +37,17 @@ EraMismatchError With the reasons of the artifact era read (`'unwrapped-ledger9-
 
 ## Throws
 
-EraMismatchError With reason `'ledger8-deploy-on-ledger9-network'` for a ledger 8 artifact
-        after the fork, before the constructor runs or any verifier key is fetched.
+EraMismatchError With reason `'ledger8-deploy-on-ledger9-network'`,
+        `'ledger8-deploy-on-ledger10-network'` or `'ledger9-deploy-on-ledger10-network'` for an
+        artifact of an era older than the head: a deploy has no earlier history to preserve, so
+        only a current-era artifact may deploy. Raised before the constructor runs or any verifier
+        key is fetched. The reason names the PAIR, and `detail` carries both eras.
 
 ## Throws
 
-EraMismatchError With reason `'ledger9-artifact-on-ledger8-network'` for a ledger 9 artifact
-        before the fork, after one network version read and before the constructor runs.
+EraMismatchError With reason `'ledger9-artifact-on-ledger8-network'`,
+        `'ledger10-artifact-on-ledger8-network'` or `'ledger10-artifact-on-ledger9-network'` for an
+        artifact newer than the head, after one network version read and before the constructor runs.
 
 ## Throws
 
@@ -58,14 +62,13 @@ Ledger8UnconfirmedError With operation `'deploy'` if what the chain did with a s
 
 ## Throws
 
-Ledger9UnconfirmedError With operation `'deploy'` if a submitted ledger 9 deployment cannot
-        be confirmed (the `submitTx` call failed, or the record could not be read). Carries the signing key
-        and the constructor's private state; nothing is stored.
+When a submitted deployment cannot be
+        confirmed. The error carries the signing key and constructor's private state. Nothing was stored.
 
 ## Throws
 
-Ledger9NotStoredError With operation `'deploy'` if a confirmed ledger 9 deployment could not
-        be stored locally. Carries the signing key and the private state.
+When a confirmed deployment could not be
+        stored locally. The error carries the signing key and private state.
 
 ## Throws
 
@@ -127,7 +130,7 @@ contract can never be maintained.
 
 ## Call Signature
 
-> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>
 
 Deploys a contract that declares no private state, so no private state id is required.
 
@@ -141,7 +144,7 @@ Deploys a contract that declares no private state, so no private state id is req
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
+`ContainerContractProviders`\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -149,11 +152,11 @@ Deploys a contract that declares no private state, so no private state id is req
 
 ### Returns
 
-`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>
 
 ## Call Signature
 
-> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>
 
 Deploys a contract that declares private state, naming where to store the initial state.
 
@@ -167,7 +170,7 @@ Deploys a contract that declares private state, naming where to store the initia
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -175,4 +178,4 @@ Deploys a contract that declares private state, naming where to store the initia
 
 ### Returns
 
-`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>

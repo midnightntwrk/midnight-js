@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -128,7 +128,7 @@ PrivateStateNotFoundError if a `privateStateId` is given without `initialPrivate
 
 ## Call Signature
 
-> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 Attaches to a deployed contract that declares no private state.
 
@@ -142,7 +142,7 @@ Attaches to a deployed contract that declares no private state.
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
+`ContainerContractProviders`\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -150,11 +150,11 @@ Attaches to a deployed contract that declares no private state.
 
 ### Returns
 
-`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 ## Call Signature
 
-> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 Attaches to a deployed contract, reusing the private state already stored at `privateStateId`.
 
@@ -168,7 +168,7 @@ Attaches to a deployed contract, reusing the private state already stored at `pr
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -176,11 +176,11 @@ Attaches to a deployed contract, reusing the private state already stored at `pr
 
 ### Returns
 
-`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 ## Call Signature
 
-> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+> **findDeployedContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>
 
 Attaches to a deployed contract, storing the given `initialPrivateState` at `privateStateId`.
 
@@ -194,7 +194,7 @@ Attaches to a deployed contract, storing the given `initialPrivateState` at `pri
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -202,4 +202,4 @@ Attaches to a deployed contract, storing the given `initialPrivateState` at `pri
 
 ### Returns
 
-`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9FoundContract`](../interfaces/Ledger9FoundContract.md)\<`C`\> \| [`Ledger10FoundContract`](../interfaces/Ledger10FoundContract.md)\<`C`\>\>

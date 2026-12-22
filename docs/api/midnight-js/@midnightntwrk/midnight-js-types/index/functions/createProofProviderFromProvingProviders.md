@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -18,7 +18,7 @@ needs one instance per era (see ADR 0014 and [ProviderEraDeclarations](../../doc
 
 [`ProvingProvidersByEra`](../interfaces/ProvingProvidersByEra.md)
 
-One entry per ledger era, and an optional v9 cost model.
+One entry per ledger era and optional per-era cost models.
 
 ## Returns
 
@@ -34,8 +34,8 @@ UnusableEraEntryError if an era entry is neither `undefined` nor an
 ## Throws
 
 InvalidArgumentError if `provingProviders` is not an object, has no key
-        for a ledger era, serves no era (every entry `undefined`), or `costModel`
-        is given but is not an object. Raised at construction.
+        for a ledger era, serves no era (every entry `undefined`), or a supplied
+        cost model does not belong to the corresponding ledger. Raised at construction.
 
 ## Throws
 
@@ -53,9 +53,10 @@ Ledger8RuntimeMissingError raised by `proveTx` if a v8 handle arrives
 ```typescript
 const proofProvider = createProofProviderFromProvingProviders({
   v8: prover.asV8ProvingProvider(),
-  v9: prover.asProvingProvider()
+  v9: prover.asV9ProvingProvider(),
+  v10: prover.asProvingProvider()
 });
-// supportedEras is ['v8', 'v9']
+// supportedEras is ['v8', 'v9', 'v10']
 ```
 
 ## See

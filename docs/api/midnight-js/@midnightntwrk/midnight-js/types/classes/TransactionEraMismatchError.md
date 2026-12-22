@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -26,13 +26,13 @@ Catch it via its stable `code`, using `hasErrorCode` from
 
 ##### expected
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era the caller asked for.
 
 ##### actual
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era the handle carries.
 
@@ -48,7 +48,7 @@ The era the handle carries.
 
 ### actual
 
-> `readonly` **actual**: `"v8"` \| `"v9"`
+> `readonly` **actual**: `"v8"` \| `"v9"` \| `"v10"`
 
 ***
 
@@ -74,4 +74,4 @@ The era the handle carries.
 
 ### expected
 
-> `readonly` **expected**: `"v8"` \| `"v9"`
+> `readonly` **expected**: `"v8"` \| `"v9"` \| `"v10"`

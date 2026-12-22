@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,10 +6,9 @@
 
 # Function: createUnprovenCallTxFromInitialStates()
 
-Creates an unproven call transaction from the provided initial states, for a contract of the era
-its artifacts declare. A ledger 9 contract runs [createLedger9UnprovenCallTxFromInitialStates](createLedger9UnprovenCallTxFromInitialStates.md), a
-ledger 8 contract [createLedger8UnprovenCallTxFromInitialStates](createLedger8UnprovenCallTxFromInitialStates.md); their documentation covers
-the parameters and the privacy-sensitive result.
+Creates an unproven call transaction from the supplied initial states using the contract's artifact era.
+See [createLedger8UnprovenCallTxFromInitialStates](createLedger8UnprovenCallTxFromInitialStates.md), [createLedger9UnprovenCallTxFromInitialStates](createLedger9UnprovenCallTxFromInitialStates.md)
+and [createLedger10UnprovenCallTxFromInitialStates](createLedger10UnprovenCallTxFromInitialStates.md) for the parameters and privacy-sensitive result.
 
 ## Throws
 
@@ -17,6 +16,11 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
         of the ZK config provider propagates unchanged.
+
+## Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Throws
 
@@ -56,7 +60,9 @@ InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
 
 ## Call Signature
 
-> **createUnprovenCallTxFromInitialStates**\<`C`, `PCK`\>(`zkConfigProvider`, `options`, `walletEncryptionPublicKey`, `crossContract?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+> **createUnprovenCallTxFromInitialStates**\<`C`, `PCK`\>(`zkConfigProvider`, `options`, `walletEncryptionPublicKey`, `crossContract?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+Builds an unproven call transaction from the supplied public states.
 
 ### Type Parameters
 
@@ -84,15 +90,22 @@ InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
 
 #### crossContract?
 
-[`Ledger9CrossContractConfig`](../interfaces/Ledger9CrossContractConfig.md)
+[`Ledger9CrossContractConfig`](../interfaces/Ledger9CrossContractConfig.md) \| [`Ledger10CrossContractConfig`](../interfaces/Ledger10CrossContractConfig.md)
 
 ### Returns
 
-`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Call Signature
 
-> **createUnprovenCallTxFromInitialStates**\<`C`, `PCK`\>(`zkConfigProvider`, `options`, `walletEncryptionPublicKey`, `crossContract?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+> **createUnprovenCallTxFromInitialStates**\<`C`, `PCK`\>(`zkConfigProvider`, `options`, `walletEncryptionPublicKey`, `crossContract?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+Builds an unproven call transaction from the supplied public and private states.
 
 ### Type Parameters
 
@@ -120,8 +133,13 @@ InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
 
 #### crossContract?
 
-[`Ledger9CrossContractConfig`](../interfaces/Ledger9CrossContractConfig.md)
+[`Ledger9CrossContractConfig`](../interfaces/Ledger9CrossContractConfig.md) \| [`Ledger10CrossContractConfig`](../interfaces/Ledger10CrossContractConfig.md)
 
 ### Returns
 
-`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.

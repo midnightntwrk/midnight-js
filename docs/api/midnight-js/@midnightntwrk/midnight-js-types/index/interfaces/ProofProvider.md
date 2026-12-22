@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -12,7 +12,7 @@ Interface for a proof server running in a trusted environment.
 
 ### supportedEras
 
-> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"`)[]
+> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"` \| `"v10"`)[]
 
 The ledger eras THIS INSTANCE serves.
 

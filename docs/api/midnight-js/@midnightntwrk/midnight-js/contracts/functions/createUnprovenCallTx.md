@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -40,7 +40,9 @@
 
 ## Call Signature
 
-> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+Builds an unproven call transaction for a contract without private state.
 
 ### Type Parameters
 
@@ -56,7 +58,7 @@
 
 #### providers
 
-[`UnprovenCallTxProvidersBase`](../type-aliases/UnprovenCallTxProvidersBase.md)
+[`Ledger10UnprovenCallTxProvidersBase`](../type-aliases/Ledger10UnprovenCallTxProvidersBase.md) \| [`UnprovenCallTxProvidersBase`](../type-aliases/UnprovenCallTxProvidersBase.md)
 
 #### options
 
@@ -68,11 +70,18 @@
 
 ### Returns
 
-`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Call Signature
 
-> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+Builds an unproven call transaction using the named private state.
 
 ### Type Parameters
 
@@ -88,7 +97,7 @@
 
 #### providers
 
-[`Ledger9UnprovenCallTxProvidersWithPrivateState`](../type-aliases/Ledger9UnprovenCallTxProvidersWithPrivateState.md)\<`C`\>
+[`Ledger9UnprovenCallTxProvidersWithPrivateState`](../type-aliases/Ledger9UnprovenCallTxProvidersWithPrivateState.md)\<`C`\> \| [`Ledger10UnprovenCallTxProvidersWithPrivateState`](../type-aliases/Ledger10UnprovenCallTxProvidersWithPrivateState.md)\<`C`\>
 
 #### options
 
@@ -100,4 +109,9 @@
 
 ### Returns
 
-`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.

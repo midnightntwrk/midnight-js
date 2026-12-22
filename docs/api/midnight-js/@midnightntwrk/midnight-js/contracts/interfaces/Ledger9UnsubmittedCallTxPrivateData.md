@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -13,7 +13,7 @@ transaction data ([Ledger9UnsubmittedTxData](Ledger9UnsubmittedTxData.md)).
 ## Extends
 
 - [`Ledger9CallResultPrivate`](../type-aliases/Ledger9CallResultPrivate.md)\<`C`, `PCK`\>
-- [`Ledger9UnsubmittedTxData`](Ledger9UnsubmittedTxData.md)
+- `Omit`\<[`Ledger9UnsubmittedTxData`](Ledger9UnsubmittedTxData.md), `"unprovenTx"`\>
 
 ## Type Parameters
 
@@ -48,7 +48,7 @@ transaction. Empty when the call minted nothing to the caller's own key.
 
 #### Inherited from
 
-[`Ledger9UnsubmittedTxData`](Ledger9UnsubmittedTxData.md).[`newCoins`](Ledger9UnsubmittedTxData.md#newcoins)
+[`UnsubmittedTxDataBase`](../../types/interfaces/UnsubmittedTxDataBase.md).[`newCoins`](../../types/interfaces/UnsubmittedTxDataBase.md#newcoins)
 
 ***
 
@@ -66,9 +66,9 @@ The private state resulting from executing the circuit.
 
 ### nextZswapLocalState
 
-> `readonly` **nextZswapLocalState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **nextZswapLocalState**: `ZswapLocalState`
 
-The Zswap local state resulting from executing the circuit.
+The Zswap local state resulting from executing the circuit, as the era's own runtime types it.
 
 #### Inherited from
 
@@ -114,11 +114,16 @@ The JS representation of the value the circuit returned.
 
 ### unprovenTx
 
-> `readonly` **unprovenTx**: [`LedgerTransaction`](../../types/classes/LedgerTransaction.md)\<`"Unproven"`, `"v9"`\>
+> `readonly` **unprovenTx**: [`LedgerTransaction`](../../types/classes/LedgerTransaction.md)\<`"Unproven"`, `"v9"` \| `"v10"`\>
 
-The unproven transaction produced, as a v9 handle. Read it with your own
-ledger copy: `unprovenTx.deserialize({ v9: Transaction })`.
+The unproven transaction produced, as a handle of the era the NETWORK HEAD is on: v9 before the
+ledger 10 fork and v10 after it.
 
-#### Inherited from
+A ledger 9 contract keeps being CALLABLE across that fork (#1872), and the transaction then has
+to be one the new head can read — so a call's handle follows the head where a
+[Ledger9UnsubmittedDeployTxData](Ledger9UnsubmittedDeployTxData.md)'s stays v9, a ledger 9 DEPLOY being refused outright on a
+ledger 10 head. The artifact's own era is still `era: 'v9'` on the result around this (ADR 0011);
+only the transaction moves.
 
-[`Ledger9UnsubmittedTxData`](Ledger9UnsubmittedTxData.md).[`unprovenTx`](Ledger9UnsubmittedTxData.md#unproventx)
+Narrow on `unprovenTx.era` before decoding it with your own ledger copy:
+`unprovenTx.deserialize({ v9: Transaction, v10: Transaction10 })`.

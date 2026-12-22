@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -15,26 +15,18 @@ this read can raise are four distinct classes rather than one.
 
 ## The version tag is the only authority over the bytes
 
-There are two version tags, and each era reads only its own:
+The contract-state tag identifies the decoder. A block's protocol version
+bounds which states it can contain (ADR 0028).
 
-- `v9` — a post-fork `contract-state[v8]`-tagged state, read via
-  `@midnightntwrk/ledger-v9`.
-- `v8` — a pre-fork `contract-state[v6]`-tagged state, read via
-  `ContractState` from `@midnightntwrk/ledger-v8`.
-
-A reported protocol version selects which of those decoders is used; it does
-not establish what the bytes are. The same bytes are a valid state for one era
-and refuse to decode on the other, which is why the era whose decoder rejected
-the bytes is the first thing a reader of `StateDecodeFailedError` needs: an
-era-less message would send a caller to audit bytes that are fine. Derive the
-era with `protocolVersionToLedger` (`packages/protocol/src/version.ts`) rather
-than constructing the string by hand, and let the decoder have the final word.
+| Era | State tag | Decoder |
+| --- | --- | --- |
+| `v8` | `contract-state[v6]` | Injected ledger 8 `ContractState` |
+| `v9` | `contract-state[v8]` | Injected ledger 9 `ContractState` |
+| `v10` | `contract-state[v9]` | Ledger 10 `ContractState` |
 
 `extractEncodedStateValue` (`packages/protocol/src/lib/era/envelope.ts`)
-therefore validates `version` at runtime before selecting a decoder with it;
-why that guard is not redundant with the type signature, and how much of the
-era dispatch is reachable today, belong with the package-wide table discipline
-— see [SharedTableDiscipline](SharedTableDiscipline.md).
+validates `version` at runtime before selecting a decoder.
+See [SharedTableDiscipline](SharedTableDiscipline.md).
 
 ## A decode never returns a partial or empty state
 
@@ -122,10 +114,8 @@ the omission into `Ledger8RuntimeInvalidError` instead of a `TypeError` wrapped
 as a `StateConversionFailedError` — which would name a read stage and point
 the caller at input bytes that are not the problem.
 
-State conversion is version-agnostic — it consumes an already-extracted
-`EncodedStateValue` whichever era it came from — so its stage carries no
-version, unlike the two read stages (`'v8 state read'` and
-`'v9 state read'`, against `'state conversion'`).
+Converting an extracted `EncodedStateValue` for execution uses the stage
+`'state conversion'` regardless of which runtime read the envelope.
 
 ## Why the facade's two read methods fail the same way
 
@@ -138,59 +128,23 @@ caller handed one era's bytes on the other era's object should learn that from
 `extractState` and `decodeContractState` alike, not have to know which of the
 two it called. The extractor's own diagnosis stays on `cause`.
 
-## Wrapped exactly once, and the stage is checked
+## Each decoder owns its runtime and error stage
 
-`extractLedger9EncodedStateValue` owns the same wrapping the dispatching entry
-applies: rejected bytes (malformed, truncated, over-long, or tagged for
-the other era) leaves as a `StateConversionFailedError` at stage
-`'v9 state read'`, carrying the runtime's own diagnosis on `cause`.
-The dispatching entry delegates here rather than decoding again, so a failure
-is wrapped exactly once. The `v9` slot of the decoder table is a reference to
-that standalone decoder, not a second copy of the same read: the two must not
-be able to drift apart, and the wrapping it already owns is why the dispatch
-re-wraps nothing it raises.
+`extractEncodedStateValue` checks the era and calls the corresponding
+decoder in the frozen `ENVELOPE_DECODERS` table. The dispatcher forwards
+the result or error directly. Only the selected decoder reads its runtime.
 
-Re-wrapping is skipped on an identity check over the *stage*, not just the
-class. A decoder is injectable, so one that wrapped its failure at a different
-stage would otherwise pass straight through and tell a caller who asked for one
-era that the other era's codec rejected their bytes. Re-wrapping an
-already-correct failure would bury the runtime's diagnosis one level deeper for
-no gain.
+- The ledger 8 decoder checks the injected `v8.deserialize`
+  method before reading bytes. An unusable injection raises
+  `Ledger8RuntimeInvalidError`. A failed decode reports `'v8 state read'`.
+- The ledger 9 decoder uses only the injected ledger 9 `ContractState`.
+  A failure in that read reports `'v9 state read'`.
+- The ledger 10 decoder uses its own linked runtime. It can read state even
+  when neither earlier runtime is available. Failures report `'v10 state read'`.
 
-## The pre-fork runtime is required for every era
-
-`extractEncodedStateValue` takes `ledger8ContractState` for every `version`,
-not just `'v8'`. Requiring it unconditionally costs nobody a runtime they would
-not otherwise hold. This decoder is reached only from `createLedger8Era`
-(`lib/era/load-era.ts`), which has already awaited `loadLedger8Protocol()` and hands
-that module's `ContractState` in; the `'v9'` decoder is here so that the
-*bridge* can read post-fork state bytes before converting them, not to serve
-a caller who has no pre-fork runtime at all. Such a caller reads ledger-v9
-directly and never reaches this function. Note this is a statement about the
-call graph, not about bundling — the separate reason the pre-fork types are
-imported with `import type` is unaffected either way.
-
-`Ledger8ContractState` is declared as a `Pick` of the onchain-runtime-v3 class,
-which reads as though the engine's assembled runtime were the argument. It is
-not: the only production caller passes ledger-v8's `ContractState`, and the
-`Pick` holds because the two agree on `deserialize`. The engine's own factory
-never calls this function at all.
-
-That is what makes the unconditional form the cheaper one: a single guard
-covering both eras, with no era-conditional branch to keep correct and no
-optional parameter weakening the one call that genuinely needs the argument. It
-stops being free the moment this function is surfaced beyond the v8 era facade —
-if a v9-only path ever calls it, move the check into the `'v8'` decoder and make
-the parameter optional there.
-
-The standalone `extractLedger9EncodedStateValue` is the release valve that keeps
-that requirement from spreading. It was split out of
-`extractEncodedStateValue`'s decoder table so the v9 read is reachable without
-a pre-fork runtime. The dispatching entry requires that runtime for every
-version on purpose — it is what stops a v9 caller drifting into a v8 read with
-nothing to decode it — but that requirement is not the v9 decode's own, and a
-v9-only consumer should not have to instantiate multi-megabyte pre-fork WASM to
-read a state its own era wrote.
+Each decoder wraps a failed read once in `StateConversionFailedError`.
+Its `cause` preserves the original exception. The dispatcher neither checks
+the stage nor adds another wrapper.
 
 ## These errors never render caller-supplied text
 

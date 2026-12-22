@@ -1,4 +1,4 @@
-**@midnightntwrk/testkit-js v6.0.0**
+**@midnightntwrk/testkit-js v7.0.0-rc.1**
 
 ***
 

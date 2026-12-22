@@ -1,4 +1,4 @@
-[**@midnightntwrk/testkit-js v6.0.0**](../README.md)
+[**@midnightntwrk/testkit-js v7.0.0-rc.1**](../README.md)
 
 ***
 
@@ -8,7 +8,7 @@
 
 ### finalizedTxData
 
-`Ledger9FinalizedTxData`
+`Ledger9FinalizedTxData` \| `Ledger10FinalizedTxData`
 
 ## Returns
 

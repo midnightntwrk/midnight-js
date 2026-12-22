@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -23,6 +23,7 @@ dependency, the platform or user code, and midnight-js passed it through unchang
 - [`InvariantViolationError`](InvariantViolationError.md)
 - [`UnknownProtocolVersionError`](UnknownProtocolVersionError.md)
 - [`Ledger8RuntimeMissingError`](Ledger8RuntimeMissingError.md)
+- [`Ledger9RuntimeMissingError`](Ledger9RuntimeMissingError.md)
 - [`StateConversionFailedError`](StateConversionFailedError.md)
 - [`ComposeFailedError`](ComposeFailedError.md)
 - [`ComposeOptionError`](ComposeOptionError.md)

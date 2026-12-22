@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -51,7 +51,7 @@ contract can never be maintained.
 
 ## Call Signature
 
-> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>
 
 Deploys a contract that declares no private state, so no private state id is required.
 
@@ -65,7 +65,7 @@ Deploys a contract that declares no private state, so no private state id is req
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
+`ContainerContractProviders`\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -73,11 +73,11 @@ Deploys a contract that declares no private state, so no private state id is req
 
 ### Returns
 
-`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>
 
 ## Call Signature
 
-> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+> **deployContract**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>
 
 Deploys a contract that declares private state, naming where to store the initial state.
 
@@ -91,7 +91,7 @@ Deploys a contract that declares private state, naming where to store the initia
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -99,4 +99,4 @@ Deploys a contract that declares private state, naming where to store the initia
 
 ### Returns
 
-`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\>\>
+`Promise`\<[`Ledger9DeployedContract`](../interfaces/Ledger9DeployedContract.md)\<`C`\> \| [`Ledger10DeployedContract`](../interfaces/Ledger10DeployedContract.md)\<`C`\>\>

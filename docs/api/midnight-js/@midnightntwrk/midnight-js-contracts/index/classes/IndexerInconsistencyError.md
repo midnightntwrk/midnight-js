@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -27,13 +27,13 @@ persists. See [EraDispatch](../../documents/EraDispatch.md).
 
 ##### networkVersion
 
-`"v9"` \| `"v8"`
+`"v9"` \| `"v10"` \| `"v8"`
 
 The ledger version the network reported, confirmed by a second read.
 
 ##### stateEra
 
-`"v9"` \| `"v8"`
+`"v9"` \| `"v10"` \| `"v8"`
 
 The ledger era that wrote the fetched state.
 
@@ -69,7 +69,7 @@ The ledger era that wrote the fetched state.
 
 ### networkVersion
 
-> `readonly` **networkVersion**: `"v9"` \| `"v8"`
+> `readonly` **networkVersion**: `"v9"` \| `"v10"` \| `"v8"`
 
 The ledger version the network reported, confirmed by a second read.
 
@@ -77,6 +77,6 @@ The ledger version the network reported, confirmed by a second read.
 
 ### stateEra
 
-> `readonly` **stateEra**: `"v9"` \| `"v8"`
+> `readonly` **stateEra**: `"v9"` \| `"v10"` \| `"v8"`
 
 The ledger era that wrote the fetched state.

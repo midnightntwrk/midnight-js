@@ -1,4 +1,4 @@
-[**@midnightntwrk/testkit-js v6.0.0**](README.md)
+[**@midnightntwrk/testkit-js v7.0.0-rc.1**](README.md)
 
 ***
 
@@ -45,6 +45,7 @@
 ## Type Aliases
 
 - [ComponentPortsConfiguration](type-aliases/ComponentPortsConfiguration.md)
+- [ForkCrossing](type-aliases/ForkCrossing.md)
 
 ## Variables
 
@@ -59,6 +60,7 @@
 
 ## Functions
 
+- [atLedger9](functions/atLedger9.md)
 - [buildUrlWithPath](functions/buildUrlWithPath.md)
 - [createDefaultTestLogger](functions/createDefaultTestLogger.md)
 - [createLogger](functions/createLogger.md)

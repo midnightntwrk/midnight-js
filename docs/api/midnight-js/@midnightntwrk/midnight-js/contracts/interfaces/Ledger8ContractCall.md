@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -32,7 +32,7 @@ See [Ledger8ContractCallPublic](Ledger8ContractCallPublic.md).
 
 ### communicationCommitment
 
-> `readonly` **communicationCommitment**: `Option`\<[`CommunicationCommitmentData`](https://github.com/LFDT-Minokawa/compact)\>
+> `readonly` **communicationCommitment**: `Option`\<`CommunicationCommitmentData`\>
 
 ALWAYS `Option.none()` on this era: the commitment binds a cross-contract
 sub-call to its caller, and a pre-fork contract cannot make one. The member

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -10,8 +10,7 @@
 
 > **createCircuitMaintenanceTxInterface**\<`C`\>(`providers`, `circuitId`, `compiledContract`, `contractAddress`): [`Ledger8CircuitMaintenanceTxInterface`](../interfaces/Ledger8CircuitMaintenanceTxInterface.md)
 
-Creates a [Ledger9CircuitMaintenanceTxInterface](../interfaces/Ledger9CircuitMaintenanceTxInterface.md), or ledger 8's
-`Ledger8CircuitMaintenanceTxInterface` for a contract the ledger 8 Compact toolchain produced.
+Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
 
 The contract's shape only picks which overload each method calls; the era itself is resolved by
 that call, when the method runs.
@@ -63,10 +62,9 @@ EraMismatchError If `compiledContract` has neither toolchain's shape.
 
 ## Call Signature
 
-> **createCircuitMaintenanceTxInterface**\<`C`, `PCK`\>(`providers`, `circuitId`, `compiledContract`, `contractAddress`): [`Ledger9CircuitMaintenanceTxInterface`](../interfaces/Ledger9CircuitMaintenanceTxInterface.md)
+> **createCircuitMaintenanceTxInterface**\<`C`, `PCK`\>(`providers`, `circuitId`, `compiledContract`, `contractAddress`): [`Ledger9CircuitMaintenanceTxInterface`](../interfaces/Ledger9CircuitMaintenanceTxInterface.md) \| [`Ledger10CircuitMaintenanceTxInterface`](../interfaces/Ledger10CircuitMaintenanceTxInterface.md)
 
-Creates a [Ledger9CircuitMaintenanceTxInterface](../interfaces/Ledger9CircuitMaintenanceTxInterface.md), or ledger 8's
-`Ledger8CircuitMaintenanceTxInterface` for a contract the ledger 8 Compact toolchain produced.
+Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
 
 The contract's shape only picks which overload each method calls; the era itself is resolved by
 that call, when the method runs.
@@ -85,7 +83,7 @@ that call, when the method runs.
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, `PCK`\>
+`ContainerContractProviders`\<`C`, `PCK`\>
 
 The providers to use to create and submit transactions.
 
@@ -110,7 +108,7 @@ The address of the deployed contract for which this
 
 ### Returns
 
-[`Ledger9CircuitMaintenanceTxInterface`](../interfaces/Ledger9CircuitMaintenanceTxInterface.md)
+[`Ledger9CircuitMaintenanceTxInterface`](../interfaces/Ledger9CircuitMaintenanceTxInterface.md) \| [`Ledger10CircuitMaintenanceTxInterface`](../interfaces/Ledger10CircuitMaintenanceTxInterface.md)
 
 ### Throws
 

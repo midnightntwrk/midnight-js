@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,9 +6,9 @@
 
 # Variable: deserializeLedger9ZswapChainState
 
-> `const` **deserializeLedger9ZswapChainState**: (`bytes`, `ctx`) => [`ZswapChainState`](https://github.com/midnightntwrk/midnight-ledger)
+> `const` **deserializeLedger9ZswapChainState**: (`bytes`, `ctx`) => [`ZswapChainState$1`](https://github.com/midnightntwrk/midnight-ledger)
 
-Deserialize a ledger [ZswapChainState](https://github.com/midnightntwrk/midnight-ledger) from raw bytes.
+Deserialize a ledger ZswapChainState from raw bytes.
 
 ## Parameters
 
@@ -22,7 +22,7 @@ Deserialize a ledger [ZswapChainState](https://github.com/midnightntwrk/midnight
 
 ## Returns
 
-[`ZswapChainState`](https://github.com/midnightntwrk/midnight-ledger)
+[`ZswapChainState$1`](https://github.com/midnightntwrk/midnight-ledger)
 
 ## Throws
 

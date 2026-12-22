@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,10 +6,10 @@
 
 # Variable: decodeLedger9StateValue
 
-> `const` **decodeLedger9StateValue**: (`encoded`, `ctx`) => [`StateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `const` **decodeLedger9StateValue**: (`encoded`, `ctx`) => [`StateValue$1`](https://github.com/midnightntwrk/midnight-ledger)
 
 Decode an onchain-runtime LedgerStateValue from its
-[EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger) representation (a tagged union, NOT a byte
+EncodedStateValue representation (a tagged union, NOT a byte
 buffer — `StateValue.decode` operates on the structured encoding produced
 by `StateValue.encode()`).
 
@@ -21,7 +21,7 @@ to the underlying runtime package.
 
 ### encoded
 
-[`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+[`EncodedStateValue$1`](https://github.com/midnightntwrk/midnight-ledger)
 
 ### ctx
 
@@ -29,7 +29,7 @@ to the underlying runtime package.
 
 ## Returns
 
-[`StateValue`](https://github.com/midnightntwrk/midnight-ledger)
+[`StateValue$1`](https://github.com/midnightntwrk/midnight-ledger)
 
 ## Throws
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,8 @@
 
 # Interface: Ledger9CallOptionsProviderDataDependencies
 
-Data retrieved via providers that should be included in the call options.
+Data needed to build a ledger 9 call. Pass all three state values together from one
+provider read or one `getCurrentStates()` snapshot for the same contract.
 
 ## Properties
 
@@ -30,8 +31,7 @@ Network and transaction settings, normally `providers.config`.
 
 > `readonly` **initialContractState**: [`SerializedContractState`](../../types/classes/SerializedContractState.md)
 
-The initial public state of the contract to run the circuit against, as read: pass
-`read.contractState` of a `PublicDataProvider` read. It must be written by the v9 ledger.
+The contract state to run the circuit against. Use the state from the block or the scope's running state.
 
 ***
 
@@ -39,8 +39,7 @@ The initial public state of the contract to run the circuit against, as read: pa
 
 > `readonly` **initialZswapChainState**: [`SerializedZswapChainState`](../../types/classes/SerializedZswapChainState.md)
 
-The initial public Zswap state of the contract to run the circuit against, as read: pass
-`read.zswapChainState`. It must be written by the v9 ledger.
+The Zswap chain state to run the circuit against. Use the state from the original block.
 
 ***
 
@@ -48,5 +47,4 @@ The initial public Zswap state of the contract to run the circuit against, as re
 
 > `readonly` **ledgerParameters**: [`SerializedLedgerParameters`](../../types/classes/SerializedLedgerParameters.md)
 
-The ledger parameters to use when executing the circuit, as read: pass `read.ledgerParameters`.
-They must be written by the v9 ledger.
+The ledger parameters from the original block.

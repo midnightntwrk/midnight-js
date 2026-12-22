@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -41,5 +41,5 @@ Executes a function within a contract-scoped transaction on a ledger 9 head. The
 
 ## Throws
 
-with reason `'scope-era-mismatch'` when the network is not on ledger 9.
+with reason `'scope-era-mismatch'` when the network is on ledger 8.
         Raised before `fn` runs.

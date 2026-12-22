@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,16 +6,12 @@
 
 # Class: Ledger9UnconfirmedError
 
-An error indicating that a ledger 9 deploy or maintenance authority replacement was submitted, but
-whether it landed could not be confirmed: the `submitTx` call failed (the node may still have the
-transaction), the wait for the record failed, or the record came from another era. Nothing was stored. The failure is on `cause`.
-
-[Ledger9UnconfirmedError.signingKey](#signingkey) and, for a deploy with a private state,
-[Ledger9UnconfirmedError.privateState](#privatestate) are never rendered into the message and are not enumerable.
+The ledger 9 operation was submitted but its outcome is unknown. Check the chain before retrying.
+Keep `signingKey` and any constructor `privateState` for recovery. Both fields are non-enumerable.
 
 ## Extends
 
-- [`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md)
+- `UnconfirmedKeyedOperationError`
 
 ## Constructors
 
@@ -59,9 +55,9 @@ The constructor's private state, for a deploy that has one.
 
 `Ledger9UnconfirmedError`
 
-#### Overrides
+#### Inherited from
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`constructor`](../../../midnight-js/index/classes/MidnightJsError.md#constructor)
+`UnconfirmedKeyedOperationError.constructor`
 
 ## Properties
 
@@ -71,7 +67,7 @@ The constructor's private state, for a deploy that has one.
 
 #### Overrides
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`category`](../../../midnight-js/index/classes/MidnightJsError.md#category)
+`UnconfirmedKeyedOperationError.category`
 
 ***
 
@@ -81,7 +77,7 @@ The constructor's private state, for a deploy that has one.
 
 #### Overrides
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`code`](../../../midnight-js/index/classes/MidnightJsError.md#code)
+`UnconfirmedKeyedOperationError.code`
 
 ***
 
@@ -91,6 +87,20 @@ The constructor's private state, for a deploy that has one.
 
 The deployed contract's address, or the contract whose authority is replaced.
 
+#### Inherited from
+
+`UnconfirmedKeyedOperationError.contractAddress`
+
+***
+
+### name
+
+> **name**: `string` = `'Ledger9UnconfirmedError'`
+
+#### Overrides
+
+`UnconfirmedKeyedOperationError.name`
+
 ***
 
 ### operation
@@ -99,14 +109,26 @@ The deployed contract's address, or the contract whose authority is replaced.
 
 Which submitted operation could not be confirmed.
 
+#### Inherited from
+
+`UnconfirmedKeyedOperationError.operation`
+
 ***
 
 ### privateState?
 
 > `readonly` `optional` **privateState?**: `unknown`
 
+#### Inherited from
+
+`UnconfirmedKeyedOperationError.privateState`
+
 ***
 
 ### signingKey
 
 > `readonly` **signingKey**: [`SigningKey`](https://github.com/midnightntwrk/midnight-ledger)
+
+#### Inherited from
+
+`UnconfirmedKeyedOperationError.signingKey`

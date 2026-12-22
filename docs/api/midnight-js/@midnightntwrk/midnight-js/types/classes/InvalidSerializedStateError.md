@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -33,7 +33,7 @@ The kind of value the class carries.
 
 ##### era
 
-`"v8"` \| `"v9"` \| `undefined`
+`"v8"` \| `"v9"` \| `"v10"` \| `undefined`
 
 The ledger era the caller named, or `undefined` when the constructor was called
   directly.
@@ -76,7 +76,7 @@ Why the value was refused.
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"` \| `undefined`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"` \| `undefined`
 
 ***
 

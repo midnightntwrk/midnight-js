@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -26,7 +26,7 @@ The circuit the refused call names. Set for `'ledger8-call-in-scope'`, and for `
 
 > `readonly` `optional` **contractAddress?**: `string`
 
-The contract the refused value belongs to. Set for `'ledger8-artifact-on-ledger9-contract'` and `'ledger8-contract-state-unsupported'`.
+The contract the refused value belongs to, including the callee for `'incompatible-callee-module'`.
 
 ***
 

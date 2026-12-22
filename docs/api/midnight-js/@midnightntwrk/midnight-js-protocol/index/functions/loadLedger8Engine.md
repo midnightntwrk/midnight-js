@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -23,7 +23,7 @@ The engine's public surface, memoised after the first successful
 ## Throws
 
 Ledger8RuntimeMissingError If the `./v8/engine` chunk cannot be
-  loaded; the import failure is on `cause`.
+  loaded. The import failure is on `cause`.
 
 ## See
 

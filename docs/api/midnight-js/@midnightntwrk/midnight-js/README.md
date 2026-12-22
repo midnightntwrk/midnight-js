@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../README.md)
 
 ***
 
@@ -35,18 +35,23 @@ const deployed = await contracts.deployContract(providers, {
 | `types`      | `@midnightntwrk/midnight-js-types`      | Shared types, interfaces, and provider contracts|
 | `utils`      | `@midnightntwrk/midnight-js-utils`      | Hex encoding, address validation, and utilities |
 | `ledger9Protocol` | `@midnightntwrk/midnight-js-protocol/v9/compact-js` (part) | Ledger 9 `CompiledContract`, `ContractExecutable` and the `Contract` type |
+| `ledger10Protocol` | `@midnightntwrk/midnight-js-protocol/v10/compact-js` (part) | Ledger 10 `CompiledContract`, `ContractExecutable` and the `Contract` type |
+
+The two protocol namespaces carry the same names. Choose the namespace for
+the contract's compilation target. A ledger 9 contract still uses `ledger9Protocol`
+after the network moves to ledger 10.
 
 ## Ledger Era Vocabulary
 
-The network runs one of two ledger eras, `v8` or `v9`. The names for saying
-which era produced a payload or a record are re-exported from the barrel
+The network runs one of three ledger eras, `v8`, `v9` or `v10`. The names for
+saying which era produced a payload or a record are re-exported from the barrel
 directly, alongside the namespaces above:
 
 ```typescript
 import {
-  LEDGER_ERAS,    // the closed, frozen set: ['v8', 'v9']
-  CURRENT_LEDGER_ERA, // the current era, 'v9': the `era` of every current-era result
-  type LedgerEra, // 'v8' | 'v9'
+  LEDGER_ERAS,    // ['v8', 'v9', 'v10']
+  CURRENT_LEDGER_ERA, // 'v10'
+  type LedgerEra, // 'v8' | 'v9' | 'v10'
   versionOfRecord,    // a record carrying protocolVersion -> LedgerEra
   latestNetworkLedgerVersion  // asks a source for the network's current ledger era -> LedgerEra
 } from '@midnightntwrk/midnight-js';
@@ -113,15 +118,15 @@ if (utils.hasErrorCode(error, PROTOCOL_ERROR_CODES.UNKNOWN_PROTOCOL_VERSION_READ
 }
 ```
 
-### Errors from ledger 8
+### Protocol errors
 
-Deploying to or calling a `v8` contract runs through the pre-fork ledger 8
-pipeline, which raises errors of its own. The barrel publishes those classes
-too, so you can catch them and read their payload without a cast:
+The package exports these error classes so applications can inspect the
+failure and its payload.
 
 | Class | Payload | Means |
 | ----- | ------- | ----- |
 | `Ledger8RuntimeMissingError` | `subpath` | the ledger 8 runtime chunk could not be loaded at all |
+| `Ledger9RuntimeMissingError` | `subpath` | the ledger 9 runtime could not be loaded from `/v9` |
 | `ComposeFailedError` | `version`, `stage`, `circuitId` | a circuit operation is missing or under-registered |
 | `ComposeOptionError` | `version`, `option` | one composition option cannot be used |
 | `StateDecodeFailedError` | `version` | contract-state bytes could not be read as that era |
@@ -132,13 +137,11 @@ too, so you can catch them and read their payload without a cast:
 
 ### What importing the barrel loads
 
-The pre-fork ledger 8 runtime is **not** re-exported here, and it
-is absent from the barrel's static import graph. It is loaded on demand, only
-once you actually touch a `v8` contract.
-
-Importing the barrel is not otherwise free: it pulls the `v9` ledger and
-onchain-runtime, because `contracts` needs them. The sub-path imports below let
-you take one module without the rest.
+The root package exports `ledger9Protocol` and `ledger10Protocol` and loads both
+runtimes. Each of `/contracts`, `/types` and `/utils` also loads both on its own.
+For a single executable, import `/protocol/v9` or `/protocol/v10` directly.
+Importing `/contracts` alongside `/protocol/v10` still loads ledger 9.
+Ledger 8 loads on demand.
 
 ## Sub-path Imports
 
@@ -148,14 +151,14 @@ Each module is also available as a sub-path import for tree-shaking:
 import { deployContract, findDeployedContract } from '@midnightntwrk/midnight-js/contracts';
 import { type ProofProvider, type WalletProvider } from '@midnightntwrk/midnight-js/types';
 import { toHex, fromHex } from '@midnightntwrk/midnight-js/utils';
-import { CompiledContract } from '@midnightntwrk/midnight-js/protocol/v9';
+import { CompiledContract } from '@midnightntwrk/midnight-js/protocol/v10';
 ```
 
 ## Exports
 
 ```typescript
 // Namespace imports (all modules)
-import { contracts, ledger9Protocol, types, utils } from '@midnightntwrk/midnight-js';
+import { contracts, ledger9Protocol, ledger10Protocol, types, utils } from '@midnightntwrk/midnight-js';
 
 // Ledger era vocabulary (named, not namespaced)
 import { LEDGER_ERAS, type LedgerEra } from '@midnightntwrk/midnight-js';
@@ -165,6 +168,7 @@ import { ... } from '@midnightntwrk/midnight-js/contracts';
 import { ... } from '@midnightntwrk/midnight-js/types';
 import { ... } from '@midnightntwrk/midnight-js/utils';
 import { ... } from '@midnightntwrk/midnight-js/protocol/v9';
+import { ... } from '@midnightntwrk/midnight-js/protocol/v10';
 ```
 
 ## Resources
@@ -186,6 +190,7 @@ Licensed under [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
 - [EraDispatch](documents/EraDispatch.md)
 - [ErrorTaxonomy](documents/ErrorTaxonomy.md)
 - [KeepStatePipeline](documents/KeepStatePipeline.md)
+- [Ledger9OnANewerHead](documents/Ledger9OnANewerHead.md)
 - [OverloadTyping](documents/OverloadTyping.md)
 - [PrivateStatePairing](documents/PrivateStatePairing.md)
 - [ForkCrossedRemediation](documents/ForkCrossedRemediation.md)
@@ -195,6 +200,7 @@ Licensed under [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
 
 - [contracts](contracts/README.md)
 - [index](index/README.md)
+- [protocol/v10](protocol/v10/README.md)
 - [protocol/v9](protocol/v9/README.md)
 - [types](types/README.md)
 - [utils](utils/README.md)

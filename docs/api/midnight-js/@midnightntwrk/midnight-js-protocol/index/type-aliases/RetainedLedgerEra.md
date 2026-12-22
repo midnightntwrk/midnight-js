@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -8,7 +8,7 @@
 
 > **RetainedLedgerEra** = `Exclude`\<[`LedgerEra`](LedgerEra.md), [`CurrentLedgerEra`](CurrentLedgerEra.md)\>
 
-Every era except [CURRENT\_LEDGER\_ERA](../variables/CURRENT_LEDGER_ERA.md). Today that is only ledger 8 (`'v8'`).
+Every era except [CURRENT\_LEDGER\_ERA](../variables/CURRENT_LEDGER_ERA.md). Today that is ledger 8 (`'v8'`) and ledger 9 (`'v9'`).
 
 ## Deprecated
 

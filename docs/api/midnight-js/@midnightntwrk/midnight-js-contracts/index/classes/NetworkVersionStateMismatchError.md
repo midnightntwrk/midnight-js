@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -32,13 +32,13 @@ direction.
 
 ##### networkVersion
 
-`"v9"` \| `"v8"`
+`"v9"` \| `"v10"` \| `"v8"`
 
 The ledger version the network reported when the operation started.
 
 ##### stateEra
 
-`"v9"` \| `"v8"`
+`"v9"` \| `"v10"` \| `"v8"`
 
 The ledger era that wrote the fetched state.
 
@@ -74,7 +74,7 @@ The ledger era that wrote the fetched state.
 
 ### networkVersion
 
-> `readonly` **networkVersion**: `"v9"` \| `"v8"`
+> `readonly` **networkVersion**: `"v9"` \| `"v10"` \| `"v8"`
 
 The ledger version the network reported when the operation started.
 
@@ -82,6 +82,6 @@ The ledger version the network reported when the operation started.
 
 ### stateEra
 
-> `readonly` **stateEra**: `"v9"` \| `"v8"`
+> `readonly` **stateEra**: `"v9"` \| `"v10"` \| `"v8"`
 
 The ledger era that wrote the fetched state.

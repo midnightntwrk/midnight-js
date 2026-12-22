@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -121,6 +121,6 @@ Which of the two undiagnosable conditions this is.
 
 ### startEra
 
-> `readonly` **startEra**: `"v9"` \| `"v8"`
+> `readonly` **startEra**: `"v9"` \| `"v10"` \| `"v8"`
 
 The era the operation resolved when it started.

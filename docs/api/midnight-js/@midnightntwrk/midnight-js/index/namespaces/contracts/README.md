@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../../README.md)
 
 ***
 
@@ -98,6 +98,12 @@ Re-exports [ContractProviders](../../../contracts/type-aliases/ContractProviders
 
 ***
 
+### ContractRecoveryError
+
+Re-exports [ContractRecoveryError](../../../contracts/type-aliases/ContractRecoveryError.md)
+
+***
+
 ### ContractStates
 
 Re-exports [ContractStates](../../../contracts/type-aliases/ContractStates.md)
@@ -143,6 +149,30 @@ Re-exports [createCircuitMaintenanceTxInterfaces](../../../contracts/functions/c
 ### createContractMaintenanceTxInterface
 
 Re-exports [createContractMaintenanceTxInterface](../../../contracts/functions/createContractMaintenanceTxInterface.md)
+
+***
+
+### createLedger10UnprovenCallTx
+
+Re-exports [createLedger10UnprovenCallTx](../../../contracts/functions/createLedger10UnprovenCallTx.md)
+
+***
+
+### createLedger10UnprovenCallTxFromInitialStates
+
+Re-exports [createLedger10UnprovenCallTxFromInitialStates](../../../contracts/functions/createLedger10UnprovenCallTxFromInitialStates.md)
+
+***
+
+### createLedger10UnprovenDeployTx
+
+Re-exports [createLedger10UnprovenDeployTx](../../../contracts/functions/createLedger10UnprovenDeployTx.md)
+
+***
+
+### createLedger10UnprovenDeployTxFromVerifierKeys
+
+Re-exports [createLedger10UnprovenDeployTxFromVerifierKeys](../../../contracts/functions/createLedger10UnprovenDeployTxFromVerifierKeys.md)
 
 ***
 
@@ -374,6 +404,12 @@ Re-exports [IndexerInconsistencyError](../../../contracts/classes/IndexerInconsi
 
 ***
 
+### isContractRecoveryError
+
+Re-exports [isContractRecoveryError](../../../contracts/variables/isContractRecoveryError.md)
+
+***
+
 ### isLedger8Result
 
 Re-exports [isLedger8Result](../../../contracts/variables/isLedger8Result.md)
@@ -389,6 +425,384 @@ Re-exports [isLedger8TransactionContext](../../../contracts/variables/isLedger8T
 ### isLedger9TransactionContext
 
 Re-exports [isLedger9TransactionContext](../../../contracts/variables/isLedger9TransactionContext.md)
+
+***
+
+### Ledger10CallOptions
+
+Re-exports [Ledger10CallOptions](../../../contracts/type-aliases/Ledger10CallOptions.md)
+
+***
+
+### Ledger10CallOptionsBase
+
+Re-exports [Ledger10CallOptionsBase](../../../contracts/interfaces/Ledger10CallOptionsBase.md)
+
+***
+
+### Ledger10CallOptionsProviderDataDependencies
+
+Re-exports [Ledger10CallOptionsProviderDataDependencies](../../../contracts/interfaces/Ledger10CallOptionsProviderDataDependencies.md)
+
+***
+
+### Ledger10CallOptionsWithArguments
+
+Re-exports [Ledger10CallOptionsWithArguments](../../../contracts/type-aliases/Ledger10CallOptionsWithArguments.md)
+
+***
+
+### Ledger10CallOptionsWithPrivateState
+
+Re-exports [Ledger10CallOptionsWithPrivateState](../../../contracts/type-aliases/Ledger10CallOptionsWithPrivateState.md)
+
+***
+
+### Ledger10CallOptionsWithProviderDataDependencies
+
+Re-exports [Ledger10CallOptionsWithProviderDataDependencies](../../../contracts/type-aliases/Ledger10CallOptionsWithProviderDataDependencies.md)
+
+***
+
+### Ledger10CallResult
+
+Re-exports [Ledger10CallResult](../../../contracts/interfaces/Ledger10CallResult.md)
+
+***
+
+### Ledger10CallResultPrivate
+
+Re-exports [Ledger10CallResultPrivate](../../../contracts/type-aliases/Ledger10CallResultPrivate.md)
+
+***
+
+### Ledger10CallResultPublic
+
+Re-exports [Ledger10CallResultPublic](../../../contracts/interfaces/Ledger10CallResultPublic.md)
+
+***
+
+### Ledger10CallTxOptions
+
+Re-exports [Ledger10CallTxOptions](../../../contracts/type-aliases/Ledger10CallTxOptions.md)
+
+***
+
+### Ledger10CallTxOptionsBase
+
+Re-exports [Ledger10CallTxOptionsBase](../../../contracts/type-aliases/Ledger10CallTxOptionsBase.md)
+
+***
+
+### Ledger10CallTxOptionsWithPrivateStateId
+
+Re-exports [Ledger10CallTxOptionsWithPrivateStateId](../../../contracts/type-aliases/Ledger10CallTxOptionsWithPrivateStateId.md)
+
+***
+
+### Ledger10CircuitCallTxInterface
+
+Re-exports [Ledger10CircuitCallTxInterface](../../../contracts/type-aliases/Ledger10CircuitCallTxInterface.md)
+
+***
+
+### Ledger10CircuitMaintenanceTxInterface
+
+Re-exports [Ledger10CircuitMaintenanceTxInterface](../../../contracts/interfaces/Ledger10CircuitMaintenanceTxInterface.md)
+
+***
+
+### Ledger10CircuitMaintenanceTxInterfaces
+
+Re-exports [Ledger10CircuitMaintenanceTxInterfaces](../../../contracts/type-aliases/Ledger10CircuitMaintenanceTxInterfaces.md)
+
+***
+
+### Ledger10ContractConstructorOptions
+
+Re-exports [Ledger10ContractConstructorOptions](../../../contracts/type-aliases/Ledger10ContractConstructorOptions.md)
+
+***
+
+### Ledger10ContractConstructorOptionsBase
+
+Re-exports [Ledger10ContractConstructorOptionsBase](../../../contracts/interfaces/Ledger10ContractConstructorOptionsBase.md)
+
+***
+
+### Ledger10ContractConstructorOptionsWithArguments
+
+Re-exports [Ledger10ContractConstructorOptionsWithArguments](../../../contracts/type-aliases/Ledger10ContractConstructorOptionsWithArguments.md)
+
+***
+
+### Ledger10ContractConstructorOptionsWithPrivateState
+
+Re-exports [Ledger10ContractConstructorOptionsWithPrivateState](../../../contracts/type-aliases/Ledger10ContractConstructorOptionsWithPrivateState.md)
+
+***
+
+### Ledger10ContractConstructorOptionsWithProviderDataDependencies
+
+Re-exports [Ledger10ContractConstructorOptionsWithProviderDataDependencies](../../../contracts/type-aliases/Ledger10ContractConstructorOptionsWithProviderDataDependencies.md)
+
+***
+
+### Ledger10ContractConstructorResult
+
+Re-exports [Ledger10ContractConstructorResult](../../../contracts/interfaces/Ledger10ContractConstructorResult.md)
+
+***
+
+### Ledger10ContractMaintenanceTxInterface
+
+Re-exports [Ledger10ContractMaintenanceTxInterface](../../../contracts/interfaces/Ledger10ContractMaintenanceTxInterface.md)
+
+***
+
+### Ledger10ContractProviders
+
+Re-exports [Ledger10ContractProviders](../../../contracts/type-aliases/Ledger10ContractProviders.md)
+
+***
+
+### Ledger10CrossContractConfig
+
+Re-exports [Ledger10CrossContractConfig](../../../contracts/interfaces/Ledger10CrossContractConfig.md)
+
+***
+
+### Ledger10DeployContractOptions
+
+Re-exports [Ledger10DeployContractOptions](../../../contracts/type-aliases/Ledger10DeployContractOptions.md)
+
+***
+
+### Ledger10DeployContractOptionsBase
+
+Re-exports [Ledger10DeployContractOptionsBase](../../../contracts/type-aliases/Ledger10DeployContractOptionsBase.md)
+
+***
+
+### Ledger10DeployContractOptionsShared
+
+Re-exports [Ledger10DeployContractOptionsShared](../../../contracts/type-aliases/Ledger10DeployContractOptionsShared.md)
+
+***
+
+### Ledger10DeployContractOptionsWithPrivateState
+
+Re-exports [Ledger10DeployContractOptionsWithPrivateState](../../../contracts/type-aliases/Ledger10DeployContractOptionsWithPrivateState.md)
+
+***
+
+### Ledger10DeployedContract
+
+Re-exports [Ledger10DeployedContract](../../../contracts/interfaces/Ledger10DeployedContract.md)
+
+***
+
+### Ledger10DeployTxOptions
+
+Re-exports [Ledger10DeployTxOptions](../../../contracts/type-aliases/Ledger10DeployTxOptions.md)
+
+***
+
+### Ledger10DeployTxOptionsBase
+
+Re-exports [Ledger10DeployTxOptionsBase](../../../contracts/type-aliases/Ledger10DeployTxOptionsBase.md)
+
+***
+
+### Ledger10DeployTxOptionsWithPrivateState
+
+Re-exports [Ledger10DeployTxOptionsWithPrivateState](../../../contracts/type-aliases/Ledger10DeployTxOptionsWithPrivateState.md)
+
+***
+
+### Ledger10DeployTxOptionsWithPrivateStateId
+
+Re-exports [Ledger10DeployTxOptionsWithPrivateStateId](../../../contracts/type-aliases/Ledger10DeployTxOptionsWithPrivateStateId.md)
+
+***
+
+### Ledger10FinalizedCallTxData
+
+Re-exports [Ledger10FinalizedCallTxData](../../../contracts/interfaces/Ledger10FinalizedCallTxData.md)
+
+***
+
+### Ledger10FinalizedCallTxPublicData
+
+Re-exports [Ledger10FinalizedCallTxPublicData](../../../contracts/interfaces/Ledger10FinalizedCallTxPublicData.md)
+
+***
+
+### Ledger10FinalizedDeployTxData
+
+Re-exports [Ledger10FinalizedDeployTxData](../../../contracts/interfaces/Ledger10FinalizedDeployTxData.md)
+
+***
+
+### Ledger10FinalizedDeployTxDataBase
+
+Re-exports [Ledger10FinalizedDeployTxDataBase](../../../contracts/interfaces/Ledger10FinalizedDeployTxDataBase.md)
+
+***
+
+### Ledger10FinalizedDeployTxPublicData
+
+Re-exports [Ledger10FinalizedDeployTxPublicData](../../../contracts/interfaces/Ledger10FinalizedDeployTxPublicData.md)
+
+***
+
+### Ledger10FinalizedMaintenanceTxData
+
+Re-exports [Ledger10FinalizedMaintenanceTxData](../../../contracts/interfaces/Ledger10FinalizedMaintenanceTxData.md)
+
+***
+
+### Ledger10FindDeployedContractOptions
+
+Re-exports [Ledger10FindDeployedContractOptions](../../../contracts/type-aliases/Ledger10FindDeployedContractOptions.md)
+
+***
+
+### Ledger10FindDeployedContractOptionsBase
+
+Re-exports [Ledger10FindDeployedContractOptionsBase](../../../contracts/interfaces/Ledger10FindDeployedContractOptionsBase.md)
+
+***
+
+### Ledger10FindDeployedContractOptionsExistingPrivateState
+
+Re-exports [Ledger10FindDeployedContractOptionsExistingPrivateState](../../../contracts/interfaces/Ledger10FindDeployedContractOptionsExistingPrivateState.md)
+
+***
+
+### Ledger10FindDeployedContractOptionsStorePrivateState
+
+Re-exports [Ledger10FindDeployedContractOptionsStorePrivateState](../../../contracts/interfaces/Ledger10FindDeployedContractOptionsStorePrivateState.md)
+
+***
+
+### Ledger10FoundContract
+
+Re-exports [Ledger10FoundContract](../../../contracts/interfaces/Ledger10FoundContract.md)
+
+***
+
+### Ledger10FoundDeployTxData
+
+Re-exports [Ledger10FoundDeployTxData](../../../contracts/interfaces/Ledger10FoundDeployTxData.md)
+
+***
+
+### Ledger10NotStoredError
+
+Re-exports [Ledger10NotStoredError](../../../contracts/classes/Ledger10NotStoredError.md)
+
+***
+
+### Ledger10SubmitCallTxProviders
+
+Re-exports [Ledger10SubmitCallTxProviders](../../../contracts/type-aliases/Ledger10SubmitCallTxProviders.md)
+
+***
+
+### Ledger10SubmittedCallTx
+
+Re-exports [Ledger10SubmittedCallTx](../../../contracts/interfaces/Ledger10SubmittedCallTx.md)
+
+***
+
+### Ledger10SubmitTxProviders
+
+Re-exports [Ledger10SubmitTxProviders](../../../contracts/type-aliases/Ledger10SubmitTxProviders.md)
+
+***
+
+### Ledger10TransactionContext
+
+Re-exports [Ledger10TransactionContext](../../../contracts/interfaces/Ledger10TransactionContext.md)
+
+***
+
+### Ledger10UnconfirmedError
+
+Re-exports [Ledger10UnconfirmedError](../../../contracts/classes/Ledger10UnconfirmedError.md)
+
+***
+
+### Ledger10UnprovenCallTxProvidersBase
+
+Re-exports [Ledger10UnprovenCallTxProvidersBase](../../../contracts/type-aliases/Ledger10UnprovenCallTxProvidersBase.md)
+
+***
+
+### Ledger10UnprovenCallTxProvidersWithPrivateState
+
+Re-exports [Ledger10UnprovenCallTxProvidersWithPrivateState](../../../contracts/type-aliases/Ledger10UnprovenCallTxProvidersWithPrivateState.md)
+
+***
+
+### Ledger10UnprovenDeployTxOptions
+
+Re-exports [Ledger10UnprovenDeployTxOptions](../../../contracts/type-aliases/Ledger10UnprovenDeployTxOptions.md)
+
+***
+
+### Ledger10UnprovenDeployTxProviders
+
+Re-exports [Ledger10UnprovenDeployTxProviders](../../../contracts/type-aliases/Ledger10UnprovenDeployTxProviders.md)
+
+***
+
+### Ledger10UnsubmittedCallTxData
+
+Re-exports [Ledger10UnsubmittedCallTxData](../../../contracts/interfaces/Ledger10UnsubmittedCallTxData.md)
+
+***
+
+### Ledger10UnsubmittedCallTxPrivateData
+
+Re-exports [Ledger10UnsubmittedCallTxPrivateData](../../../contracts/interfaces/Ledger10UnsubmittedCallTxPrivateData.md)
+
+***
+
+### Ledger10UnsubmittedDeployTxData
+
+Re-exports [Ledger10UnsubmittedDeployTxData](../../../contracts/interfaces/Ledger10UnsubmittedDeployTxData.md)
+
+***
+
+### Ledger10UnsubmittedDeployTxDataBase
+
+Re-exports [Ledger10UnsubmittedDeployTxDataBase](../../../contracts/interfaces/Ledger10UnsubmittedDeployTxDataBase.md)
+
+***
+
+### Ledger10UnsubmittedDeployTxPrivateData
+
+Re-exports [Ledger10UnsubmittedDeployTxPrivateData](../../../contracts/interfaces/Ledger10UnsubmittedDeployTxPrivateData.md)
+
+***
+
+### Ledger10UnsubmittedDeployTxPrivateDataFull
+
+Re-exports [Ledger10UnsubmittedDeployTxPrivateDataFull](../../../contracts/interfaces/Ledger10UnsubmittedDeployTxPrivateDataFull.md)
+
+***
+
+### Ledger10UnsubmittedDeployTxPublicData
+
+Re-exports [Ledger10UnsubmittedDeployTxPublicData](../../../contracts/interfaces/Ledger10UnsubmittedDeployTxPublicData.md)
+
+***
+
+### Ledger10UnsubmittedTxData
+
+Re-exports [Ledger10UnsubmittedTxData](../../../contracts/interfaces/Ledger10UnsubmittedTxData.md)
 
 ***
 
@@ -922,7 +1336,7 @@ Re-exports [Ledger9FinalizedCallTxData](../../../contracts/interfaces/Ledger9Fin
 
 ### Ledger9FinalizedCallTxPublicData
 
-Re-exports [Ledger9FinalizedCallTxPublicData](../../../contracts/interfaces/Ledger9FinalizedCallTxPublicData.md)
+Re-exports [Ledger9FinalizedCallTxPublicData](../../../contracts/type-aliases/Ledger9FinalizedCallTxPublicData.md)
 
 ***
 
@@ -983,6 +1397,12 @@ Re-exports [Ledger9FoundContract](../../../contracts/interfaces/Ledger9FoundCont
 ### Ledger9FoundDeployTxData
 
 Re-exports [Ledger9FoundDeployTxData](../../../contracts/interfaces/Ledger9FoundDeployTxData.md)
+
+***
+
+### Ledger9FoundDeployTxPublicData
+
+Re-exports [Ledger9FoundDeployTxPublicData](../../../contracts/interfaces/Ledger9FoundDeployTxPublicData.md)
 
 ***
 
@@ -1157,6 +1577,12 @@ Re-exports [submitDeployTx](../../../contracts/functions/submitDeployTx.md)
 ### submitInsertVerifierKeyTx
 
 Re-exports [submitInsertVerifierKeyTx](../../../contracts/functions/submitInsertVerifierKeyTx.md)
+
+***
+
+### submitLedger10DeployTx
+
+Re-exports [submitLedger10DeployTx](../../../contracts/functions/submitLedger10DeployTx.md)
 
 ***
 

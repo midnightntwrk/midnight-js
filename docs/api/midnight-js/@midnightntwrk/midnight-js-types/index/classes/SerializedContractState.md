@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -50,7 +50,7 @@ Decodes the state with the decoder for its own era.
 
 ##### D
 
-`D` *extends* `Readonly`\<`Partial`\<`Record`\<`"v8"` \| `"v9"`, [`StateDecoder`](../interfaces/StateDecoder.md)\<`unknown`\>\>\>\>
+`D` *extends* `Readonly`\<`Partial`\<`Record`\<`"v8"` \| `"v9"` \| `"v10"`, [`StateDecoder`](../interfaces/StateDecoder.md)\<`unknown`\>\>\>\>
 
 #### Parameters
 
@@ -100,7 +100,7 @@ Wraps the bytes of a contract state the ledger of `era` wrote.
 
 ##### E
 
-`E` *extends* `"v8"` \| `"v9"`
+`E` *extends* `"v8"` \| `"v9"` \| `"v10"`
 
 #### Parameters
 
@@ -129,7 +129,7 @@ the tag that ledger writes for a contract state.
 
 ### isSerializedContractState()
 
-> `static` **isSerializedContractState**(`value`): value is SerializedContractState\<"v8" \| "v9"\>
+> `static` **isSerializedContractState**(`value`): value is SerializedContractState\<"v8" \| "v9" \| "v10"\>
 
 Whether `value` was made by [SerializedContractState.fromBytes](#frombytes) of this copy of the
 package. A look-alike object, or one made by a second installed copy of the package, gives
@@ -143,4 +143,4 @@ package. A look-alike object, or one made by a second installed copy of the pack
 
 #### Returns
 
-value is SerializedContractState\<"v8" \| "v9"\>
+value is SerializedContractState\<"v8" \| "v9" \| "v10"\>

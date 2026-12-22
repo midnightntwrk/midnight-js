@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,9 +6,9 @@
 
 # ~~Variable: RETAINED\_LEDGER\_ERAS~~
 
-> `const` **RETAINED\_LEDGER\_ERAS**: readonly \[`"v8"`\]
+> `const` **RETAINED\_LEDGER\_ERAS**: readonly \[`"v8"`, `"v9"`\]
 
-Every era except [CURRENT\_LEDGER\_ERA](CURRENT_LEDGER_ERA.md). Today that is only ledger 8 (`'v8'`).
+Every era except [CURRENT\_LEDGER\_ERA](CURRENT_LEDGER_ERA.md). Today that is ledger 8 (`'v8'`) and ledger 9 (`'v9'`).
 
 ## Deprecated
 

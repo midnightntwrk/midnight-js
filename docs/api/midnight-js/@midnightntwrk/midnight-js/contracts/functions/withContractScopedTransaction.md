@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -10,9 +10,9 @@
 
 > **withContractScopedTransaction**\<`C`, `PCK`\>(`providers`, `fn`, `options?`): `Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
 
-Executes a function within the context of a contract-scoped transaction, on the ledger era the
-network head is on: a ledger 8 head runs [withLedger8ContractScopedTransaction](withLedger8ContractScopedTransaction.md), a ledger 9 head
-[withLedger9ContractScopedTransaction](../variables/withLedger9ContractScopedTransaction.md).
+Executes a function in a contract-scoped transaction. A ledger 8 head runs
+[withLedger8ContractScopedTransaction](withLedger8ContractScopedTransaction.md). Ledger 9 and 10 heads both run
+[withLedger9ContractScopedTransaction](../variables/withLedger9ContractScopedTransaction.md) for ledger 9 contracts.
 
 ### Type Parameters
 
@@ -68,10 +68,44 @@ a finalized transaction.
 
 ## Call Signature
 
+> **withContractScopedTransaction**\<`C`, `PCK`\>(`providers`, `fn`, `options?`): `Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+
+Accepts the shared provider set for a ledger 9 scope on a ledger 9 or 10 head.
+Each call resolves its own modules. Ledger 10 contracts cannot join a scope.
+
+### Type Parameters
+
+#### C
+
+`C` *extends* [`Any`](https://github.com/midnightntwrk/compact-js)
+
+#### PCK
+
+`PCK` *extends* `string` = [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>
+
+### Parameters
+
+#### providers
+
+`ContainerContractProviders`\<`C`, `PCK`\>
+
+#### fn
+
+(`txCtx`) => `Promise`\<`void`\>
+
+#### options?
+
+[`ScopedTransactionOptions`](../interfaces/ScopedTransactionOptions.md)
+
+### Returns
+
+`Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+
+## Call Signature
+
 > **withContractScopedTransaction**\<`C`, `PCK`\>(`providers`, `fn`, `options?`): `Promise`\<[`Ledger8FinalizedCallTxData`](../interfaces/Ledger8FinalizedCallTxData.md)\<`C`, `PCK`\>\>
 
-Executes a function within a contract-scoped transaction on a ledger 8 (pre-fork) network. The rules
-are those of the overload above.
+Executes a function within a contract-scoped transaction on a ledger 8 (pre-fork) network.
 
 ### Type Parameters
 
