@@ -461,10 +461,15 @@ under investigation, which is the most diagnostic fact available in the fork
 window. So it is rethrown wrapped, naming both eras that disagreed.
 
 The only caller is the ledger 8 pipeline, and its decoder (`decodeLedger8Snapshot`)
-reads only ledger 8 states and states of the head's era. With three eras, a state
-of an era between the two (a ledger 9 state under a ledger 10 head) is accepted
-here and then refused there with `InvariantViolationError`. What the ledger 8
-pipeline does after the next fork is not decided yet.
+reads only ledger 8 states and states of the head's era. Under a ledger 10 head
+that is a `v8` or a `v10` envelope, and the keep-state call is composed for
+ledger 10 directly
+(`docs/adr/0034-execute-a-ledger-9-artifact-on-ledger-9-and-compose-it-for-the-head.md`).
+A state of the era between the two, a ledger 9 envelope under a ledger 10 head,
+is accepted here and then refused there with `InvariantViolationError`, code
+`MIDNIGHT_JS_G_INVARIANT_VIOLATED`. The indexer serves every contract's state as
+ledger 10 once the head has crossed the second fork, so such a state reaches the
+decoder when a caller passes one it read at an earlier block.
 
 ## Refusing an answer in the other era
 

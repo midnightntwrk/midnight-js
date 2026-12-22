@@ -10,7 +10,10 @@ ledger 9 transaction; after it, the same artifact still **executes** on ledger 9
 and its transaction is **composed** by ledger 10.
 
 That split is the whole of this mechanism. Tracked as
-[#1872](https://github.com/midnightntwrk/midnight-js/issues/1872).
+[#1872](https://github.com/midnightntwrk/midnight-js/issues/1872). The decision
+and the alternatives it rejected are in
+`docs/adr/0034-execute-a-ledger-9-artifact-on-ledger-9-and-compose-it-for-the-head.md`;
+this page describes how it works.
 
 ## Why execution cannot move
 
