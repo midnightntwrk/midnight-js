@@ -400,4 +400,41 @@ describe('MidnightWalletProvider', () => {
       expect(wallet.balanceUnboundTransaction).not.toHaveBeenCalled();
     });
   });
+
+  describe('waiting for the wallet to reach an era', () => {
+    const settledAt = (version: ProtocolVersion.ProtocolVersion) => ({
+      protocol: { _tag: 'Settled', version } as const
+    });
+    const crossingToLedger10 = {
+      protocol: { _tag: 'Crossing', from: LEDGER9_VERSION, to: LEDGER10_VERSION, behind: ['unshielded'] } as const
+    };
+    const walletReporting = (...states: readonly object[]): WalletFacade =>
+      ({ state: () => Rx.concat(Rx.from(states), Rx.NEVER) }) as unknown as WalletFacade;
+    const SHORT_WAIT_MS = 30;
+
+    it('resolves once every part of the wallet has crossed to the era', async () => {
+      const provider = await createProvider(
+        walletReporting(settledAt(LEDGER9_VERSION), crossingToLedger10, settledAt(LEDGER10_VERSION))
+      );
+
+      await expect(provider.waitForEra('v10', SHORT_WAIT_MS)).resolves.toBeUndefined();
+    });
+
+    it('keeps waiting while a part of the wallet is behind, and names that part when it gives up', async () => {
+      const provider = await createProvider(walletReporting(settledAt(LEDGER9_VERSION), crossingToLedger10));
+
+      const rejection = await rejectionOf(provider.waitForEra('v10', SHORT_WAIT_MS));
+
+      expect(rejection).toBeInstanceOf(Error);
+      expect(rejection).toHaveProperty('message', expect.stringMatching(/v10.*crossing.*unshielded/s));
+    });
+
+    it('does not take a wallet settled on another era for an arrival', async () => {
+      const provider = await createProvider(walletReporting(settledAt(LEDGER9_VERSION)));
+
+      const rejection = await rejectionOf(provider.waitForEra('v10', SHORT_WAIT_MS));
+
+      expect(rejection).toHaveProperty('message', expect.stringMatching(/v10.*settled on the v9 ledger/s));
+    });
+  });
 });

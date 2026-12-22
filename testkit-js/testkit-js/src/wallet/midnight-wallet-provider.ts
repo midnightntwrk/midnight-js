@@ -34,9 +34,12 @@ import { type UnshieldedKeystore, type WalletFacade, type WalletSeeds } from '@m
 import type { Logger } from 'pino';
 
 import { type EnvironmentConfiguration } from '../index';
+import { MINUTE } from '../utils';
 import { FluentWalletBuilder } from './fluent-wallet-builder';
-import { adoptInWallet, finalizedFromWallet } from './wallet-transaction';
+import { adoptInWallet, finalizedFromWallet, waitForWalletEra } from './wallet-transaction';
 import { getInitialShieldedState, waitForFunds } from './wallet-utils';
+
+const WALLET_ERA_TIMEOUT = 8 * MINUTE;
 
 /**
  * Provider class that implements wallet functionality for the Midnight network.
@@ -132,6 +135,20 @@ export class MidnightWalletProvider implements MidnightProvider, WalletProvider 
 
   async stop(): Promise<void> {
     return this.wallet.stop();
+  }
+
+  /**
+   * Waits until every part of the wallet acts on the ledger `era`. Call it after a fork, before
+   * balancing.
+   *
+   * @param era The ledger era the chain has moved to.
+   * @param timeoutMs How long to wait, in milliseconds. Defaults to 8 minutes.
+   * @throws {Error} If the wallet has not reached `era` in time; the message says where it stopped.
+   * @see docs/adr/0035-wait-for-a-testkit-wallet-to-cross-a-fork.md
+   */
+  async waitForEra(era: LedgerEra, timeoutMs: number = WALLET_ERA_TIMEOUT): Promise<void> {
+    this.logger.info(`Waiting for the wallet to reach the ${era} ledger...`);
+    await waitForWalletEra(this.wallet, era, timeoutMs);
   }
 
   static async build(

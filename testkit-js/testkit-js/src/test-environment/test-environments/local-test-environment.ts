@@ -24,6 +24,7 @@ import type { ProofServerContainer } from '../../proof-server-container';
 import { redactedJson } from '../../utils';
 import { MidnightWalletProvider } from '../../wallet';
 import type { EnvironmentConfiguration } from '..';
+import { GENESIS_MINT_WALLET_SEEDS } from './genesis-mint-wallet-seeds';
 import { TestEnvironment } from './test-environment';
 
 /**
@@ -72,12 +73,7 @@ export class LocalTestConfiguration implements EnvironmentConfiguration {
  */
 export class LocalTestEnvironment extends TestEnvironment {
   static readonly MAX_NUMBER_OF_WALLETS = 4;
-  readonly genesisMintWalletSeed = [
-    '0000000000000000000000000000000000000000000000000000000000000002',
-    '0000000000000000000000000000000000000000000000000000000000000001',
-    '0000000000000000000000000000000000000000000000000000000000000003',
-    '0000000000000000000000000000000000000000000000000000000000000004'
-  ];
+  readonly genesisMintWalletSeed = [...GENESIS_MINT_WALLET_SEEDS];
 
   private config: StandaloneContainersConfiguration;
   private environmentConfiguration: EnvironmentConfiguration;
