@@ -13,10 +13,7 @@
  * limitations under the License.
  */
 
-// The era-pinned entry, NOT the unsuffixed one. `./v9/compact-js` deliberately stays on the
-// default entry because `/v9` is a restructure of it rather than a superset, and moving would
-// change ~16 existing call sites (see issue #1832). Ledger 10 has no such legacy: its code is new,
-// so it takes the entry whose `ContractExecutable` is actually bound to ledger 10. Pointing this
-// at the default entry instead silently yields a ledger 9 executable -- `compact-js@6.2.0-rc.0`
-// still binds its unsuffixed entry to ledger 9.
+// The era-pinned entry, not the unsuffixed one, whose `ContractExecutable` follows compact-js's
+// current era: ledger 9 in `compact-js@6.2.0-rc.0`. `./v9/compact-js` keeps the flat names of the
+// unsuffixed entry for its existing call sites; ledger 10 has none. See issue #1832.
 export * from '@midnightntwrk/compact-js/v10';

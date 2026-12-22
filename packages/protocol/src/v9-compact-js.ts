@@ -13,4 +13,9 @@
  * limitations under the License.
  */
 
-export * from '@midnightntwrk/compact-js';
+// Not the unsuffixed entry: its `ContractExecutable` follows compact-js's current era. The pinned
+// entry nests `Contract` and `ContractKeyLocation`, so their flat names come from the modules
+// themselves, which bind no era. See issue #1832.
+export * from '@midnightntwrk/compact-js/effect/Contract';
+export * from '@midnightntwrk/compact-js/effect/ContractKeyLocation';
+export { CompiledContract, ContractEventStore, ContractExecutable, ContractLog } from '@midnightntwrk/compact-js/v9';

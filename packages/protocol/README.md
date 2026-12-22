@@ -42,15 +42,15 @@ Use `loadLedger8Protocol()` or `loadLedger9Protocol()` when you need a previous 
 | `./v10/compact-runtime` | `@midnightntwrk/compact-runtime-v2` | Compact runtime for ledger 10 |
 | `./v10/compact-js` | `@midnightntwrk/compact-js/v10` | Compact bindings for ledger 10 |
 | `./v10/compact-js/effect` | `@midnightntwrk/compact-js/v10/effect` | Effect bindings for ledger 10 |
-| `./v10/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Contract definitions |
+| `./v10/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Contract definitions; the module binds no era |
 | `./v10/onchain-runtime` | `@midnightntwrk/onchain-runtime-v5` | On-chain runtime for ledger 10 |
 | `./v9` | `@midnightntwrk/ledger-v9` | Ledger 9 — do not import at runtime; use `loadLedger9Protocol()` |
 | `./v8` | `@midnightntwrk/ledger-v8` | Ledger 8 — do not import at runtime; use `loadLedger8Protocol()` |
 | `./v8/engine` | (own) | Ledger 8 execution engine — do not import at runtime; use `loadLedger8Engine()` |
 | `./v9/compact-runtime` | `@midnightntwrk/compact-runtime-v1` | Compact contract runtime utilities for ledger 9 |
-| `./v9/compact-js` | `@midnightntwrk/compact-js` | Compact JS bindings for ledger 9 |
-| `./v9/compact-js/effect` | `@midnightntwrk/compact-js/effect` | Effect-based Compact bindings for ledger 9 |
-| `./v9/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Effect-based Contract module for ledger 9 |
+| `./v9/compact-js` | `@midnightntwrk/compact-js/v9`, under the names of `@midnightntwrk/compact-js` | Compact JS bindings for ledger 9 |
+| `./v9/compact-js/effect` | `@midnightntwrk/compact-js/v9/effect` | Effect-based Compact bindings for ledger 9 |
+| `./v9/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Contract definitions; the module binds no era |
 | `./compact-js/v8/effect` | `@midnightntwrk/compact-js/v8/effect` | Effect-based Compact bindings for ledger 8 |
 | `./v9/onchain-runtime` | `@midnightntwrk/onchain-runtime-v4` | On-chain runtime (Impact VM) for ledger 9 |
 | `./platform-js` | `@midnightntwrk/platform-js` | Platform services |
