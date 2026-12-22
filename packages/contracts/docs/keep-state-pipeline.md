@@ -568,9 +568,9 @@ about blast radius: this read sits on `findDeployedContract`, whose result is us
 to call circuits, and a circuit call never reads the key, so a throw would fail
 every attach to the address over a value none of them reads. The maintenance
 interfaces on the same handle DO read it, and there the same entry is refused
-(`Ledger8SigningKeyError` with reason `'unavailable'`). The remedy is unchanged:
-supply the ledger 8 key on the attach options, or remove the entry with
-`privateStateProvider.removeSigningKey(address)`. Absent is never silent: each case
+(`Ledger8SigningKeyError` with reason `'unavailable'`). The remedy is to supply
+the ledger 8 key on the attach options with `replaceStoredSigningKey: true`, or
+to remove the entry with `privateStateProvider.removeSigningKey(address)`. Absent is never silent: each case
 emits a breadcrumb that names the address and never the stored value. The read half
 is the catch around the lookup.
 
@@ -589,9 +589,14 @@ truthiness. That difference is load-bearing: a falsy supplied key must reach the
 refusal in case 3, not fall through to the read as though nothing had been
 supplied.
 
-A supplied key REPLACES whatever is held for that address rather than falling
-back to it, because replacing is the documented remedy for an entry this
-framework cannot use.
+A supplied key is stored when nothing is held for that address or the same key
+is. A different entry, usable or not, is kept and the attach is refused with
+`StoredSigningKeyConflictError`, unless `replaceStoredSigningKey` is `true`:
+the slot is shared with the current era, so an entry this path cannot use may be
+a current-era key. This is the current era's rule, not a second copy of it
+(see {@link PrivateStatePairing} "The signing key on find"). With a supplied key
+and without the option, an unreadable store rejects the attach instead of
+reading as absent, because the attach is about to write to it.
 
 ### One key shape on the public surface
 

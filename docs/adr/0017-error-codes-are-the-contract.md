@@ -215,6 +215,7 @@ in both directions. Every registered code appears here exactly once, with its ca
 | C | `CONTRACT_NOT_FOUND` | USAGE | `ContractNotFoundError` |
 | C | `PRIVATE_STATE_NOT_FOUND` | USAGE | `PrivateStateNotFoundError` |
 | C | `TX_NOT_WELL_FORMED` | REJECTED | `TxNotWellFormedError` |
+| C | `STORED_SIGNING_KEY_CONFLICT` | USAGE | `StoredSigningKeyConflictError` |
 | U | `TAG_PARSE_FAILED` | INTEGRITY | `TagParseError` |
 | U | `UNHANDLED_UNION_MEMBER` | INTERNAL | `UnhandledUnionMemberError` |
 | U | `ZK_ARTIFACT_INTEGRITY_FAILED` | INTEGRITY | `ZkArtifactIntegrityError` |

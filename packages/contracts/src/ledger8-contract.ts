@@ -675,19 +675,27 @@ export interface Ledger8FindDeployedContractOptions<C extends Ledger8Contract> {
    *
    * Stored against {@link Ledger8FindDeployedContractOptions.contractAddress}
    * in the private-state provider, which is the same storage a deploy writes its
-   * key to -- so a key supplied here REPLACES whatever is held for that
-   * address, and is what `deployTxData.private.signingKey` on the found
-   * handle then reports.
+   * key to, and is what `deployTxData.private.signingKey` on the found handle
+   * then reports. When a different entry is already held for that address, of
+   * either signature kind and usable or not, the attach is refused with
+   * `StoredSigningKeyConflictError` and the entry is kept, unless
+   * {@link Ledger8FindDeployedContractOptions.replaceStoredSigningKey} is `true`.
    *
    * OMITTING it reports the key already stored, and stores nothing. It does NOT
    * sample a fresh key when none is stored, where the current era's
    * `findDeployedContract` does.
    *
    * @remarks **Privacy-sensitive.** Signing-key material.
-   * @see {@link KeepStatePipeline} for why this path samples nothing, and why a
-   * supplied key replaces a stored one rather than falling back to it.
+   * @see {@link KeepStatePipeline} for why this path samples nothing, and how a
+   * supplied key replaces an entry this path cannot use.
    */
   readonly signingKey?: SigningKey;
+  /**
+   * Set to `true` to let {@link Ledger8FindDeployedContractOptions.signingKey}
+   * replace a different entry already held for the address. The replaced key
+   * cannot be recovered.
+   */
+  readonly replaceStoredSigningKey?: boolean;
 }
 
 /**
@@ -751,8 +759,9 @@ export interface Ledger8FoundDeployTxData<C extends Ledger8Contract> {
      * `undefined` covers three cases: nothing is stored for this address; an entry this framework
      * did not write (the other signature kind, or not a ledger 8 key's shape); or an entry that could
      * not be read. The attach does not fail; only the DEBUG dispatch breadcrumb tells the cases apart.
-     * Remedy: pass the ledger 8 key on {@link Ledger8FindDeployedContractOptions.signingKey} (it
-     * replaces the entry), or first remove the entry with `privateStateProvider.removeSigningKey(address)`.
+     * Remedy: pass the ledger 8 key on {@link Ledger8FindDeployedContractOptions.signingKey}, with
+     * {@link Ledger8FindDeployedContractOptions.replaceStoredSigningKey} when an entry is stored, or
+     * first remove the entry with `privateStateProvider.removeSigningKey(address)`.
      *
      * @remarks **Privacy-sensitive.** Signing-key material.
      * @see {@link KeepStatePipeline}

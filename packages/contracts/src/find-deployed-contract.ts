@@ -42,7 +42,8 @@ import {
   ContractTypeError,
   EraInvariantViolationError,
   IncompleteFindContractPrivateStateConfig,
-  PrivateStateNotFoundError
+  PrivateStateNotFoundError,
+  StoredSigningKeyConflictError
 } from './errors';
 import {
   createCircuitMaintenanceTxInterfaces,
@@ -87,22 +88,76 @@ import {
   type Ledger9CircuitCallTxInterface} from './tx-interfaces';
 import type { FoundDeployTxPublicData, Ledger9FoundDeployTxData, Ledger10FoundDeployTxData } from './tx-model';
 
-const setOrGetInitialSigningKey = async <C extends Contract.Any>(
+const isSameSigningKey = (stored: SigningKey, supplied: SigningKey): boolean =>
+  stored.tag === supplied.tag &&
+  typeof stored.value === 'string' &&
+  typeof supplied.value === 'string' &&
+  stored.value.toLowerCase() === supplied.value.toLowerCase();
+
+const signingKeySlots = new Map<string, Promise<void>>();
+
+// Runs the key read-then-write of one address one at a time in this process. Keyed by the address,
+// not the provider: two provider instances can share a store (see PrivateStatePairing).
+const withSigningKeySlot = async <A>(contractAddress: ContractAddress, operation: () => Promise<A>): Promise<A> => {
+  const slot = contractAddress.toLowerCase();
+  const run = (signingKeySlots.get(slot) ?? Promise.resolve()).then(operation);
+  const settled = run.then(
+    () => undefined,
+    () => undefined
+  );
+  signingKeySlots.set(slot, settled);
+  try {
+    return await run;
+  } finally {
+    if (signingKeySlots.get(slot) === settled) {
+      signingKeySlots.delete(slot);
+    }
+  }
+};
+
+// One rule for every era (see PrivateStatePairing "The signing key on find"). The stored entry is
+// compared as held, usable or not: on ledger 8 it may be a current-era key this path cannot read.
+// Call it inside `withSigningKeySlot`.
+const storeSuppliedSigningKey = async (
+  privateStateProvider: Pick<PrivateStateProvider, 'getSigningKey' | 'setSigningKey'>,
+  contractAddress: ContractAddress,
+  signingKey: SigningKey,
+  replaceStored: boolean | undefined
+): Promise<void> => {
+  if (replaceStored !== true) {
+    const stored = await privateStateProvider.getSigningKey(contractAddress);
+    if (stored) {
+      if (!isSameSigningKey(stored, signingKey)) {
+        throw new StoredSigningKeyConflictError(contractAddress);
+      }
+      return;
+    }
+  }
+  await privateStateProvider.setSigningKey(contractAddress, signingKey);
+};
+
+const setOrGetInitialSigningKey = <C extends Contract.Any>(
   privateStateProvider: PrivateStateProvider,
   options: Ledger9FindDeployedContractOptions<C>
-): Promise<SigningKey> => {
-  if (options.signingKey) {
-    await privateStateProvider.setSigningKey(options.contractAddress, options.signingKey);
-    return options.signingKey;
-  }
-  const existingSigningKey = await privateStateProvider.getSigningKey(options.contractAddress);
-  if (existingSigningKey) {
-    return existingSigningKey;
-  }
-  const freshSigningKey = sampleSigningKey();
-  await privateStateProvider.setSigningKey(options.contractAddress, freshSigningKey);
-  return freshSigningKey;
-};
+): Promise<SigningKey> =>
+  withSigningKeySlot(options.contractAddress, async () => {
+    if (options.signingKey) {
+      await storeSuppliedSigningKey(
+        privateStateProvider,
+        options.contractAddress,
+        options.signingKey,
+        options.replaceStoredSigningKey
+      );
+      return options.signingKey;
+    }
+    const existingSigningKey = await privateStateProvider.getSigningKey(options.contractAddress);
+    if (existingSigningKey) {
+      return existingSigningKey;
+    }
+    const freshSigningKey = sampleSigningKey();
+    await privateStateProvider.setSigningKey(options.contractAddress, freshSigningKey);
+    return freshSigningKey;
+  });
 
 const queryFoundDeployTxPublicData = async (
   publicDataProvider: Ledger9ContractProviders['publicDataProvider'],
@@ -169,12 +224,15 @@ const setOrGetLedger8SigningKey = async (
   privateStateProvider: Pick<PrivateStateProvider, 'getSigningKey' | 'setSigningKey'>,
   contractAddress: ContractAddress,
   signingKey: SigningKey | undefined,
+  replaceStored: boolean | undefined,
   sink: BreadcrumbSink | undefined
 ): Promise<SigningKey | undefined> => {
   if (signingKey !== undefined) {
     // Through the read's own rule and re-wrapped, so a key accepted here is one a later attach reports.
     const entry = toStoredLedger8SigningKey(requireLedger8SigningKey(signingKey, contractAddress));
-    await privateStateProvider.setSigningKey(contractAddress, entry);
+    await withSigningKeySlot(contractAddress, () =>
+      storeSuppliedSigningKey(privateStateProvider, contractAddress, entry, replaceStored)
+    );
     return entry;
   }
   let stored: SigningKey | null;
@@ -360,13 +418,21 @@ export interface Ledger9FindDeployedContractOptionsBase<C extends Contract.Any> 
   /**
    * The signing key to use to perform contract maintenance updates. If defined, the given signing
    * key is stored for this contract address. This is useful when someone has already added the given signing
-   * key to the contract maintenance authority. If undefined, and there is an existing signing key for the
+   * key to the contract maintenance authority. If a different signing key is already stored for the
+   * contract address, the find is refused with `StoredSigningKeyConflictError` and the stored key is
+   * kept, unless `replaceStoredSigningKey` is `true`. If undefined, and there is an existing signing key for the
    * contract address locally, the existing signing key is kept. This is useful when the contract was
    * deployed locally. If undefined, and there is not an existing signing key for the contract address
    * locally, a fresh signing key is generated and stored for the contract address locally. This is
    * useful when you want to give a signing key to someone else to add you as a maintenance authority.
    */
   readonly signingKey?: SigningKey;
+  /**
+   * Set to `true` to let `signingKey` replace a different signing key already stored for this
+   * contract address. The replaced key cannot be recovered: a contract whose maintenance authority
+   * is the replaced key can no longer be maintained from this store.
+   */
+  readonly replaceStoredSigningKey?: boolean;
   /**
    * The circuits to check and to call. Use it for a contract that has only some of its circuits on
    * chain, for example one that receives more verifier keys later through maintenance updates.
@@ -475,17 +541,19 @@ const ledger8FindFlow = async <C extends Contract.Any>(
     // what this costs and why both eras pay it by default.
     circuitIds: Object.keys(options.compiledContract.provableCircuits)
   });
+  // The key first, as on the current era, so a refused key leaves the stored private state as it was.
+  const signingKey = await setOrGetLedger8SigningKey(
+    providers.privateStateProvider,
+    options.contractAddress,
+    options.signingKey,
+    options.replaceStoredSigningKey,
+    providers.loggerProvider
+  );
   // Seeded here, after the attach and era-independently (see KeepStatePipeline "Seeding a
   // ledger 8 private state"). At the era top type: the overloads type the caller.
   const initialPrivateState = await setOrGetInitialPrivateState<Ledger8PrivateState<Ledger8Contract>>(
     providers.privateStateProvider.forContract(options.contractAddress),
     options
-  );
-  const signingKey = await setOrGetLedger8SigningKey(
-    providers.privateStateProvider,
-    options.contractAddress,
-    options.signingKey,
-    providers.loggerProvider
   );
   return {
     era: 'v8',
@@ -635,13 +703,21 @@ export interface Ledger10FindDeployedContractOptionsBase<C extends Contract.Any>
   /**
    * The signing key to use to perform contract maintenance updates. If defined, the given signing
    * key is stored for this contract address. This is useful when someone has already added the given signing
-   * key to the contract maintenance authority. If undefined, and there is an existing signing key for the
+   * key to the contract maintenance authority. If a different signing key is already stored for the
+   * contract address, the find is refused with `StoredSigningKeyConflictError` and the stored key is
+   * kept, unless `replaceStoredSigningKey` is `true`. If undefined, and there is an existing signing key for the
    * contract address locally, the existing signing key is kept. This is useful when the contract was
    * deployed locally. If undefined, and there is not an existing signing key for the contract address
    * locally, a fresh signing key is generated and stored for the contract address locally. This is
    * useful when you want to give a signing key to someone else to add you as a maintenance authority.
    */
   readonly signingKey?: SigningKey;
+  /**
+   * Set to `true` to let `signingKey` replace a different signing key already stored for this
+   * contract address. The replaced key cannot be recovered: a contract whose maintenance authority
+   * is the replaced key can no longer be maintained from this store.
+   */
+  readonly replaceStoredSigningKey?: boolean;
   /**
    * The circuits to check and to call. Use it for a contract that has only some of its circuits on
    * chain, for example one that receives more verifier keys later through maintenance updates.
@@ -812,6 +888,8 @@ const ledger10FindFlow = async <C extends Contract.Any>(
  * @throws InvalidArgumentError if `privateStateId` is present with an undefined value.
  * @throws PrivateStateNotFoundError if a `privateStateId` is given without `initialPrivateState`
  *         and nothing is stored under it.
+ * @throws StoredSigningKeyConflictError if a `signingKey` is supplied, a different entry is stored for
+ *         `contractAddress`, and `replaceStoredSigningKey` is not `true`. Nothing is stored.
  *
  * @see {@link OverloadTyping}
  */
@@ -868,6 +946,9 @@ export async function findDeployedContract<C extends Contract.Any>(
  *                           state found at `contractAddress`, carry no deployed verifier key, or
  *                           have mis-matched verifier keys.
  * @throws IncompleteFindContractPrivateStateConfig If an `initialPrivateState` is given with no `privateStateId`.
+ * @throws StoredSigningKeyConflictError A `signingKey` is supplied, a different key is stored for
+ *                                       `contractAddress`, and `replaceStoredSigningKey` is not `true`.
+ *                                       Nothing is stored.
  * @throws EraMismatchError With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`), before

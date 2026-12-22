@@ -96,6 +96,7 @@ import {
   Ledger8SigningKeyError,
   Ledger8UnconfirmedError,
   ProviderFailedError,
+  StoredSigningKeyConflictError,
   TxFailedError,
   VerifierKeyMismatchError
 } from '../errors';
@@ -4308,22 +4309,82 @@ describe('attaching to a ledger 8 contract already on chain', () => {
     expect(providers.privateStateProvider.getSigningKey).toHaveBeenCalledWith(recording.contractAddress);
   });
 
-  it('prefers the key the caller supplies over the one already stored, which is the documented remedy', async () => {
+  it('refuses a supplied key that differs from the usable key already stored, storing nothing', async () => {
     const providers = attachProviders(v6Envelope);
-    providers.privateStateProvider.getSigningKey = vi
-      .fn()
-      .mockResolvedValue({ tag: 'schnorr', value: STORED_KEY_SHAPE });
+    providers.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(STORED_KEY);
 
-    const found = await findDeployedContract(providers, { ...attachOptions(), signingKey: SUPPLIED_KEY });
+    const caught: unknown = await findDeployedContract(providers, {
+      ...attachOptions(),
+      signingKey: SUPPLIED_KEY,
+      privateStateId: 'ledger8-private-state',
+      initialPrivateState: {}
+    }).catch((error: unknown) => error);
 
-    // The ONLY test that arranges both halves at once. Inverted, the stored entry would win, the
-    // supplied key would become a fallback, and "pass the ledger 8 key, which replaces the
-    // entry" -- the documented remedy for a bad entry -- would silently stop working.
+    expect(caught).toBeInstanceOf(StoredSigningKeyConflictError);
+    expect((caught as StoredSigningKeyConflictError).contractAddress).toBe(recording.contractAddress);
+    expect((caught as Error).message).not.toContain(STORED_KEY_SHAPE);
+    expect((caught as Error).message).not.toContain(SUPPLIED_KEY_SHAPE);
+    expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    // Refused before the private state is seeded, so a refused attach leaves the store as it was.
+    expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
+  });
+
+  it('refuses a supplied key over a stored entry of the other signature kind, which may be a current-era key', async () => {
+    const providers = attachProviders(v6Envelope);
+    providers.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue({ tag: 'ecdsa', value: LEDGER9_KEY_SHAPE });
+
+    const caught: unknown = await findDeployedContract(providers, {
+      ...attachOptions(),
+      signingKey: SUPPLIED_KEY
+    }).catch((error: unknown) => error);
+
+    expect(caught).toBeInstanceOf(StoredSigningKeyConflictError);
+    expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a usable key', STORED_KEY],
+    ['an entry of the other signature kind', { tag: 'ecdsa', value: LEDGER9_KEY_SHAPE }],
+    ['a malformed entry', { tag: 'schnorr', value: '' }]
+  ])('replaces %s with the supplied key when replaceStoredSigningKey is true, the remedy for a bad entry', async (_case, stored) => {
+    const providers = attachProviders(v6Envelope);
+    providers.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue(stored);
+
+    const found = await findDeployedContract(providers, {
+      ...attachOptions(),
+      signingKey: SUPPLIED_KEY,
+      replaceStoredSigningKey: true
+    });
+
     expect(found.deployTxData.private.signingKey).toEqual(SUPPLIED_KEY);
     expect(providers.privateStateProvider.setSigningKey).toHaveBeenCalledWith(recording.contractAddress, {
       tag: 'schnorr',
       value: SUPPLIED_KEY_SHAPE
     });
+  });
+
+  it('accepts a supplied key that is the one already stored', async () => {
+    const providers = attachProviders(v6Envelope);
+    providers.privateStateProvider.getSigningKey = vi.fn().mockResolvedValue({ tag: 'schnorr', value: SUPPLIED_KEY_SHAPE });
+
+    const found = await findDeployedContract(providers, { ...attachOptions(), signingKey: SUPPLIED_KEY });
+
+    expect(found.deployTxData.private.signingKey).toEqual(SUPPLIED_KEY);
+  });
+
+  it('rejects with the store failure when a key is supplied and the stored entry cannot be read', async () => {
+    const providers = attachProviders(v6Envelope);
+    const storeFailure = new Error('decryption failed');
+    providers.privateStateProvider.getSigningKey = vi.fn().mockRejectedValue(storeFailure);
+
+    const caught: unknown = await findDeployedContract(providers, {
+      ...attachOptions(),
+      signingKey: SUPPLIED_KEY
+    }).catch((error: unknown) => error);
+
+    // Unlike an attach that supplies no key, this one writes to the slot, so it must know what is there.
+    expect(caught).toBe(storeFailure);
+    expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
   });
 
   it.each([

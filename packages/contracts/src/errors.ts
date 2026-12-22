@@ -954,6 +954,30 @@ export class PrivateStateNotFoundError extends MidnightJsError {
   }
 }
 
+/**
+ * `findDeployedContract` was given a signing key while a different one is stored for the address.
+ *
+ * Nothing is written: the stored key is kept, and no private state is stored. Neither key is
+ * rendered or carried: the caller holds one, and `privateStateProvider.getSigningKey` reads the other.
+ */
+export class StoredSigningKeyConflictError extends MidnightJsError {
+  readonly code = CONTRACTS_ERROR_CODES.STORED_SIGNING_KEY_CONFLICT;
+  readonly category = CONTRACTS_ERROR_CATEGORIES[CONTRACTS_ERROR_CODES.STORED_SIGNING_KEY_CONFLICT];
+
+  /**
+   * @param contractAddress The address both keys belong to.
+   */
+  constructor(readonly contractAddress: string) {
+    super(
+      `A different signing key is already stored for the contract at '${contractAddress}', so the 'signingKey' ` +
+        'passed to findDeployedContract was not stored and the stored key was kept. Omit `signingKey` to ' +
+        'keep using the stored key, or pass `replaceStoredSigningKey: true` to replace it. A replaced key ' +
+        'cannot be recovered, so export it first if the contract may still need it.'
+    );
+    this.name = 'StoredSigningKeyConflictError';
+  }
+}
+
 export const isEffectContractError = (error: unknown): error is EffectContractError =>
   typeof error === 'object' &&
   error !== null &&
@@ -1434,7 +1458,7 @@ const LEDGER8_SIGNING_KEY_MESSAGES: Readonly<Record<Ledger8SigningKeyReason, (co
       "key - a `schnorr` key of 64 hexadecimal characters - or the store could not be read (see this error's " +
       "cause). Store the key the contract's maintenance authority was built from with " +
       '`privateStateProvider.setSigningKey(address, key)`, or attach with `findDeployedContract` passing ' +
-      '`signingKey`.'
+      '`signingKey`, and `replaceStoredSigningKey: true` when an entry is already stored.'
   });
 
 /**

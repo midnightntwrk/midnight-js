@@ -164,6 +164,16 @@ const partial = await findDeployedContract(providers, {
   circuitIds: ['increment']
 });
 
+// Find with a maintenance key someone already added to the contract's authority. A different key
+// already stored for the address is kept and the find throws StoredSigningKeyConflictError,
+// unless replaceStoredSigningKey is true (the replaced key cannot be recovered)
+const maintained = await findDeployedContract(providers, {
+  compiledContract,
+  contractAddress,
+  signingKey,
+  replaceStoredSigningKey: true
+});
+
 // Call circuit
 const result = await deployed.callTx.increment();
 

@@ -295,6 +295,28 @@ If `'stage' in error`, restore the missing local data starting at `error.stage`.
 Otherwise, check the chain before retrying.
 See [transaction recovery](../../guides/submitting-transactions-and-handling-failure.md).
 
+## Step 10: `findDeployedContract` no longer replaces a stored signing key
+
+`findDeployedContract` with a `signingKey` used to store that key over whatever was stored for the
+contract address. It now throws `StoredSigningKeyConflictError`
+(`MIDNIGHT_JS_C_STORED_SIGNING_KEY_CONFLICT`) when a different key is stored, and writes nothing.
+Passing the key that is already stored is unchanged.
+
+To keep the old behavior where the replacement is intended, pass `replaceStoredSigningKey: true`:
+
+```typescript
+await findDeployedContract(providers, {
+  compiledContract,
+  contractAddress,
+  signingKey,
+  replaceStoredSigningKey: true
+});
+```
+
+A replaced key cannot be recovered. With `levelPrivateStateProvider`, stores that differ only in
+`privateStateStoreName` share one signing key store: give each its own `signingKeyStoreName` to keep
+their keys apart.
+
 ## Reading records of the retained eras
 
 Ledger 9 is now a retained era. Reading one of its records is unchanged: narrow on `era` first, then
@@ -359,6 +381,7 @@ const proveCall = async (): Promise<types.UnboundTx> => {
 - [ ] Every `httpClientProvingProvider` call names the era of the preimages it will be handed
 - [ ] Direct callers await `engine.wrapKeepStateCall` and decode transactions using the handle's era
 - [ ] Deployment and authority-replacement handlers use `isContractRecoveryError` and securely save `signingKey` and any `privateState`
+- [ ] Every `findDeployedContract` call that passes a `signingKey` either expects no different stored key or passes `replaceStoredSigningKey: true`
 - [ ] Unit and integration tests pass
 - [ ] `findDeployedContract` attaches to every contract already on chain
 
