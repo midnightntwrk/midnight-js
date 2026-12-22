@@ -27,7 +27,7 @@ import {
   type UnprovenTx} from '@midnightntwrk/midnight-js-types';
 import { assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import { EraInvariantViolationError,EraMismatchError, type EraMismatchReason, type SubmittedTransaction } from './errors';
 import { readHeadEra, requireLedger9Record, requireLedger10Record, requireTaggedRecord } from './internal/era';
 import { diagnosedSubmit } from './internal/stale-head';
@@ -119,8 +119,13 @@ const ERA_MISMATCH_REASON: Readonly<Partial<Record<`${LedgerEra}-on-${LedgerEra}
   'v9-on-v8': 'ledger9-transaction-on-ledger8-network'
 };
 
+type SubmissionProviders<PCK extends AnyProvableCircuitId = AnyProvableCircuitId> = Omit<
+  ContainerContractProviders<Contract.Any, PCK>,
+  'privateStateProvider'
+>;
+
 const submitOnHead = async (
-  providers: Omit<MidnightProviders, 'privateStateProvider'>,
+  providers: SubmissionProviders,
   options: SubmitTxOptions<AnyProvableCircuitId>
 ): Promise<{ readonly txId: string; readonly head: LedgerEra }> => {
   const { unprovenTx, circuitId } = options;
@@ -179,7 +184,7 @@ const submitOnHead = async (
  *         transaction is already on chain; its id is on `txId`.
  */
 export async function submitTx<PCK extends AnyProvableCircuitId>(
-  providers: Omit<MidnightProviders<PCK>, 'privateStateProvider'>,
+  providers: SubmissionProviders<PCK>,
   options: SubmitTxOptions<PCK>
 ): Promise<FinalizedTxRead> {
   const { txId, head } = await submitOnHead(providers, options);
@@ -217,7 +222,7 @@ export async function submitTx<PCK extends AnyProvableCircuitId>(
  *         read again, or reports an earlier era.
  */
 export async function submitTxAsync<PCK extends AnyProvableCircuitId>(
-  providers: Omit<MidnightProviders<PCK>, 'privateStateProvider'>,
+  providers: SubmissionProviders<PCK>,
   options: SubmitTxOptions<PCK>
 ): Promise<string> {
   const { txId } = await submitOnHead(providers, options);
@@ -245,7 +250,7 @@ export interface Ledger10PayloadSubmitOptions<PCK extends AnyProvableCircuitId> 
  * @throws TransactionEraMismatchError if the handle is not a v10 one.
  */
 export const submitLedger10PayloadAsync = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger10SubmitTxProviders<C, PCK>,
+  providers: Omit<Ledger10SubmitTxProviders<C, PCK>, 'contractModuleProvider'>,
   options: Ledger10PayloadSubmitOptions<PCK>,
   submit?: SubmitRunner
 ): Promise<string> => {
@@ -270,7 +275,7 @@ export const watchLedger10Payload = async <PCK extends AnyProvableCircuitId>(
 
 /** @internal {@link submitLedger10PayloadAsync}, then {@link watchLedger10Payload}. */
 export const submitLedger10Payload = async <C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger10SubmitTxProviders<C, PCK>,
+  providers: Omit<Ledger10SubmitTxProviders<C, PCK>, 'contractModuleProvider'>,
   options: Ledger10PayloadSubmitOptions<PCK>
 ): Promise<Ledger10FinalizedTxData> =>
   watchLedger10Payload(providers, await submitLedger10PayloadAsync(providers, options), options.circuitId);

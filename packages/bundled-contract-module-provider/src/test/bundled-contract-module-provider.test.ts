@@ -15,7 +15,8 @@
 
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import type { Module, ModuleThunk } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { describe, expect, it, vi } from 'vitest';
+import type { ContractModuleProvider as ContractModuleProvider10, ModuleThunk as ModuleThunk10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { bundledContractModuleProvider } from '../bundled-contract-module-provider';
 
@@ -36,6 +37,15 @@ const thunkFor = (tag: string): ModuleThunk => {
 };
 
 describe('bundledContractModuleProvider', () => {
+  it('preserves a ledger 10 module thunk without loading it', () => {
+    const load: ModuleThunk10 = vi.fn();
+    const provider = bundledContractModuleProvider(new Map([[ADDRESS, load]]));
+
+    expectTypeOf(provider).toEqualTypeOf<ContractModuleProvider10>();
+    expect(provider.resolve(ADDRESS)).toBe(load);
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it('resolves a registered address to the thunk in that entry', () => {
     const dex = thunkFor('dex');
     const provider = bundledContractModuleProvider(new Map([[ADDRESS, dex]]));

@@ -16,11 +16,14 @@
 import type { ZswapChainState } from '@midnightntwrk/midnight-js-protocol/v10';
 import type {
   ContractAddress,
+  ContractModuleProvider,
   ContractState,
   ContractStateProvider
 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import type { PublicDataProvider } from '@midnightntwrk/midnight-js-types';
+import { assertDefined } from '@midnightntwrk/midnight-js-utils';
 
+import { EraMismatchError } from '../../errors';
 import { decodeLedger10PublicStates } from '../era';
 
 /**
@@ -80,3 +83,40 @@ export const makeCalleeStateResolver = (
   };
   return { stateProvider, resolvedStates, blockHash };
 };
+
+/**
+ * Compact fetches the state before loading the module. Bind the generated ledger view to that
+ * same snapshot before any callee circuit runs (ADR 0033).
+ */
+export const checkedLedger10ModuleProvider = (
+  provider: ContractModuleProvider,
+  resolvedStates: CalleeStateResolver['resolvedStates']
+): ContractModuleProvider => ({
+  resolve: (address) => {
+    const load = provider.resolve(address);
+    // Leave malformed provider results to Compact's module resolution errors.
+    if (typeof load !== 'function') return load;
+    return async () => {
+      const module = await load();
+      if (module === null || module === undefined) return module;
+      if (typeof module !== 'object' || !('ledger' in module) || typeof module.ledger !== 'function') {
+        throw new EraMismatchError('incompatible-callee-module', {
+          contractAddress: address,
+          detail: `The module for '${address}' is missing its ledger export.`
+        });
+      }
+      const state = resolvedStates.get(address);
+      assertDefined(state, `Expected the state for '${address}' to be resolved before loading its module.`);
+      try {
+        module.ledger(state.contractState.data);
+      } catch (cause) {
+        throw new EraMismatchError('incompatible-callee-module', {
+          contractAddress: address,
+          detail: `Callee '${address}'.`,
+          cause
+        });
+      }
+      return module;
+    };
+  }
+});

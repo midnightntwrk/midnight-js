@@ -17,7 +17,7 @@ import type { ContractAddress } from '@midnightntwrk/midnight-js-protocol/v9';
 import type { CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
 
-import type { Ledger9ContractProviders, Ledger10ContractProviders } from '../contract-providers';
+import type { ContainerContractProviders, Ledger9ContractProviders, Ledger10ContractProviders } from '../contract-providers';
 import type { Ledger9FoundContract, Ledger10FoundContract } from '../find-deployed-contract';
 import { createCircuitMaintenanceTxInterfaces, createContractMaintenanceTxInterface } from '../governance/tx-interfaces';
 
@@ -38,7 +38,7 @@ export function createResolvedMaintenance<C extends Contract.Any, R>(
 ): Pick<Ledger10FoundContract<C>, MaintenanceFields>;
 export function createResolvedMaintenance<C extends Contract.Any, R>(
   era: 'v9' | 'v10',
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, R>,
   contractAddress: ContractAddress
 ) {

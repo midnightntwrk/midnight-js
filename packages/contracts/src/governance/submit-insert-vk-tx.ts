@@ -20,7 +20,7 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { SucceedEntirely, type VerifierKey } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress, assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
 import { TxFailedError } from '../errors';
 import { resolveContractEraRequest } from '../internal/era';
 import { submitLedger8MaintenanceTx } from '../internal/ledger8-entry';
@@ -184,14 +184,14 @@ export async function submitInsertVerifierKeyTx<C extends Ledger8Contract>(
   newVk: VerifierKey
 ): Promise<Ledger8FinalizedMaintenanceTxData>;
 export async function submitInsertVerifierKeyTx<C extends Contract.Any>(
-  providers: Ledger9ContractProviders,
+  providers: ContainerContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress,
   circuitId: Contract.ProvableCircuitId<C>,
   newVk: VerifierKey
 ): Promise<Ledger9FinalizedMaintenanceTxData | Ledger10FinalizedMaintenanceTxData>;
 export async function submitInsertVerifierKeyTx<C extends Contract.Any>(
-  providers: Ledger9ContractProviders,
+  providers: Omit<ContainerContractProviders, 'contractModuleProvider'>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress,
   circuitId: Contract.ProvableCircuitId<C> | string,

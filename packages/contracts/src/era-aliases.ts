@@ -16,7 +16,7 @@
 import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js/effect/Contract';
 
 import type { Ledger9CallResultPrivate,Ledger10CallResultPrivate } from './call';
-import type { Ledger9ContractProviders } from './contract-providers';
+import type { ContainerContractProviders } from './contract-providers';
 import type {
   Ledger9DeployContractOptions,
   Ledger9DeployContractOptionsBase,
@@ -53,7 +53,7 @@ import type {
   Ledger8SubmittedCallTx,
   Ledger8UnsubmittedCallTxData
 } from './ledger8-contract';
-import type { Ledger9SubmitTxProviders } from './submit-tx';
+import type { Ledger9SubmitTxProviders, Ledger10SubmitTxProviders } from './submit-tx';
 import type { Ledger9CircuitCallTxInterface, Ledger10CircuitCallTxInterface } from './tx-interfaces';
 import type {
   Ledger9FinalizedCallTxData,
@@ -214,7 +214,7 @@ export type FinalizedDeployTxData<C extends AnyContract> = C extends Ledger8Cont
 export type SubmitTxProviders<C extends AnyContract, PCK extends CircuitIdOf<C> = CircuitIdOf<C>> = C extends Ledger8Contract
   ? Omit<Ledger8ContractProviders<C, PCK & Ledger8CircuitId<C>>, 'privateStateProvider'>
   : C extends Ledger9Contract
-    ? Ledger9SubmitTxProviders<C, PCK & Contract.ProvableCircuitId<C>>
+    ? Ledger9SubmitTxProviders<C, PCK & Contract.ProvableCircuitId<C>> | Ledger10SubmitTxProviders<C, PCK & Contract.ProvableCircuitId<C>>
     : never;
 
 /** The private result of a circuit call. Generic code names an era: `Ledger9CallResultPrivate<C, PCK>`. */
@@ -291,5 +291,5 @@ export type CircuitMaintenanceTxInterfaces<C extends AnyContract> = C extends Le
 export type ContractProviders<C extends AnyContract, PCK extends CircuitIdOf<C> = CircuitIdOf<C>> = C extends Ledger8Contract
   ? Ledger8ContractProviders<C, PCK & Ledger8CircuitId<C>>
   : C extends Ledger9Contract
-    ? Ledger9ContractProviders<C, PCK & Contract.ProvableCircuitId<C>>
+    ? ContainerContractProviders<C, PCK & Contract.ProvableCircuitId<C>>
     : never;

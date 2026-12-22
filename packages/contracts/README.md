@@ -280,7 +280,18 @@ and use `serialize()` for the bytes.
 
 ## Providers
 
-Contract operations require a `ContractProviders` object (alias for `MidnightProviders`):
+For cross-contract calls, type the providers as `Ledger9ContractProviders<C>` or
+`Ledger10ContractProviders<C>` to match the caller's compiled artifacts. A ledger 9 contract
+keeps its ledger 9 modules after the network upgrades. The
+[bundled provider](../bundled-contract-module-provider/README.md#ledger-10) accepts either
+runtime's module table.
+
+`callTx`, `submitCallTx`, `submitCallTxAsync` and `createUnprovenCallTx` use the same optional
+`contractModuleProvider`. On ledger 10, load the complete generated module, including its
+`ledger` export. A module that cannot bind the callee's state raises `EraMismatchError` with
+reason `incompatible-callee-module` and the callee's `contractAddress` before submission.
+
+The provider set has the following members.
 
 ```typescript
 type ContractProviders = {
@@ -298,10 +309,9 @@ type ContractProviders = {
 
 ## Type Names and Ledger Eras
 
-A flat name such as `FoundContract<C>` picks the ledger 8 or ledger 9 variant
-from the contract type, so `FoundContract<typeof MyContract>` is always the
-type of the toolchain that compiled `MyContract`. The entry points return the
-era-named type: `Ledger9FoundContract<C>` or `Ledger8FoundContract<C>`.
+For a raw ledger 8 contract, `FoundContract<C>` selects `Ledger8FoundContract<C>`.
+Ledger 9 and ledger 10 share a compiled contract container. For that container,
+narrow the result on `era` to distinguish `Ledger9FoundContract<C>` and `Ledger10FoundContract<C>`.
 
 In generic code the contract is unknown, so name the era:
 

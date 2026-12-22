@@ -20,12 +20,13 @@ import type { PrivateStateId } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
 import type { Ledger9ContractConstructorOptionsWithArguments, Ledger10ContractConstructorOptionsWithArguments } from './call-constructor';
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import type { Ledger9FoundContract, Ledger10FoundContract } from './find-deployed-contract';
 import {
   createCircuitMaintenanceTxInterfaces,
   createContractMaintenanceTxInterface
 } from './governance/tx-interfaces';
+import { providersForArtifact } from './internal/artifact-providers';
 import { resolveEraRequest } from './internal/era';
 import { deployLedger8Contract, toLedger8DeployEntryOptions } from './internal/ledger8-entry';
 import { assertDeployPrivateStatePairing } from './internal/private-state-pairing';
@@ -314,7 +315,7 @@ export async function deployContract<C extends Ledger8Contract>(
  * Deploys a contract that declares no private state, so no private state id is required.
  */
 export async function deployContract<C extends Contract<undefined>>(
-  providers: Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
+  providers: ContainerContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9DeployContractOptionsBase<C>
 ): Promise<Ledger9DeployedContract<C> | Ledger10DeployedContract<C>>;
 
@@ -322,7 +323,7 @@ export async function deployContract<C extends Contract<undefined>>(
  * Deploys a contract that declares private state, naming where to store the initial state.
  */
 export async function deployContract<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9DeployContractOptionsWithPrivateState<C>
 ): Promise<Ledger9DeployedContract<C> | Ledger10DeployedContract<C>>;
 
@@ -366,7 +367,7 @@ export async function deployContract<C extends Contract.Any>(
  * @see {@link PrivateStatePairing}
  */
 export async function deployContract<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9DeployContractOptions<C> | AnyLedger8DeployContractOptions
 ): Promise<Ledger9DeployedContract<C> | Ledger10DeployedContract<C> | AnyLedger8DeployedContract> {
   assertValidMidnightConfig(providers.config);
@@ -377,11 +378,11 @@ export async function deployContract<C extends Contract.Any>(
   );
   switch (request.era) {
     case 'v8':
-      return ledger8DeployFlow(providers, request.options);
+      return ledger8DeployFlow(providersForArtifact(request.era, providers), request.options);
     case 'v9':
-      return ledger9DeployFlow(providers, request.options);
+      return ledger9DeployFlow(providersForArtifact(request.era, providers), request.options);
     case 'v10':
-      return ledger10DeployFlow(providers, request.options);
+      return ledger10DeployFlow(providersForArtifact(request.era, providers), request.options);
     default:
       return assertNever(request, 'deployContract');
   }
