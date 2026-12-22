@@ -2353,8 +2353,8 @@ __metadata:
     "@midnightntwrk/midnight-js-protocol": "workspace:*"
     "@midnightntwrk/midnight-js-types": "workspace:*"
     "@midnightntwrk/midnight-js-utils": "workspace:*"
-    "@midnightntwrk/wallet-sdk": "npm:3.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-prover-client": "npm:3.0.0-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk": "npm:3.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-prover-client": "npm:3.0.0-rc.0"
     "@midnightntwrk/zkir-v3": "npm:3.2.1"
     "@scure/bip39": "npm:^2.4.0"
     "@types/ws": "npm:^8.18.2"
@@ -2380,116 +2380,116 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@midnightntwrk/wallet-sdk-abstractions@npm:4.0.0-canary.20261220164936-d1581d7":
-  version: 4.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-abstractions@npm:4.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-abstractions@npm:4.0.0-rc.0":
+  version: 4.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-abstractions@npm:4.0.0-rc.0"
   dependencies:
     effect: "npm:^3.19.19"
-  checksum: 10/8455113a88316f6c060eaf2324a9ca1aee0007e03dbe90d56ac23d54fc89f2bfcf549dfaf37b2b5bbc0067f48347055e947038f5f01cf522079c84a9062f01cc
+  checksum: 10/ac23f85980c1b85c114130e02f0b6f6ff9922199d6bff3e472cf38350732b6c96059aa368b4509707d86ae57536d07dd6212b7b75db10e88568247a88b49427e
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-canary.20261220164936-d1581d7":
-  version: 4.0.2-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-rc.0":
+  version: 4.0.2-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
     "@scure/base": "npm:^2.4.0"
-  checksum: 10/2b2d4d13d0695de4221b2776287fbd9e1ef9277bf65f1e893fcbb1235e9d21f19004950a48099631b3a7ee0e5229a5003f826fed89832e901dee4815786c3645
+  checksum: 10/283101a6bab1d6a12dd0fad8d2a9c73cd616317e42d56d85e2810e16f239a69f4863df99cb4b6e4667e5dfddaa84927736b4e12af6284e66245bbc7966bf8d51
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-capabilities@npm:5.0.0-canary.20261220164936-d1581d7":
-  version: 5.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-capabilities@npm:5.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-capabilities@npm:5.0.0-rc.0":
+  version: 5.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-capabilities@npm:5.0.0-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-node-client": "npm:3.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-prover-client": "npm:3.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-node-client": "npm:3.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-prover-client": "npm:3.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     "@midnightntwrk/zkir-v2": "npm:^2.2.0"
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/1507bd49e85cebadf86a84f51d896a79a3b7b39b607a75ef039809fd1ffe1255f9e81756fd06965bbae0e0fc1c23590cdbd149839ce68fcf624128cde5f47e62
+  checksum: 10/061e23efb50e6ec45064cb70ec57b4b865166cf1f938bb70a8c10c1c29848961eb0e1788eafd9436fb3286bfba2488bfdc6046deed8cb55f437fd6fee967adc1
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-dust-wallet@npm:6.0.0-canary.20261220164936-d1581d7":
-  version: 6.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-dust-wallet@npm:6.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-dust-wallet@npm:6.0.0-rc.0":
+  version: 6.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-dust-wallet@npm:6.0.0-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/d89d0886fe1b290722304392e8a0f96abf6c8e1c494ebceb40f34c44965242dd3501b57385e9574c5a30f917aa02276e712ed1e694e44eabacc9c83acecc9f43
+  checksum: 10/b2d62ff2f6671be99a9536ec5048c537ce98486903153d71697b6c13040faee110cae086a9921ddb5e882ec1d7694f2d60786a38573d3503a331ca651f3396fa
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-facade@npm:6.0.0-canary.20261220164936-d1581d7":
-  version: 6.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-facade@npm:6.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-facade@npm:6.0.0-rc.0":
+  version: 6.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-facade@npm:6.0.0-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-dust-wallet": "npm:6.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-hd": "npm:4.0.1-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-shielded": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-unshielded-wallet": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-dust-wallet": "npm:6.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-hd": "npm:4.0.0"
+    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-shielded": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-unshielded-wallet": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/899b0179fbcd9c01890e3fcae059fe5bd0e79fd18a6b4b573f46bb8a013c2ff1617fd11309bb72888a2d1fce9507e9d7b5bf7856fe563a2c590398190be4e3ae
+  checksum: 10/44e92715f3dcdc4fd92b9cb11dfa62fb41425d87586e25879ef02491dfec81f20fa123fbb413ec7b714719795cbc94964dcf3285ce5453d58fe33e46e03ce571
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-hd@npm:4.0.1-canary.20261220164936-d1581d7":
-  version: 4.0.1-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-hd@npm:4.0.1-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-hd@npm:4.0.0":
+  version: 4.0.0
+  resolution: "@midnightntwrk/wallet-sdk-hd@npm:4.0.0"
   dependencies:
     "@scure/bip32": "npm:^2.0.1"
     "@scure/bip39": "npm:^2.0.1"
-  checksum: 10/8b3686666e51f6ed62576dff29bdfb6a59e61f64a48afc61f89bb1f27892595af19a033937ec96534e4af3035c74207e9b4f3cec69e578eba07c9c8213b3f2a7
+  checksum: 10/38b26be5465e89b49dc24ab7e12321eddf8ed77eee0cae7918b69687996ada33221eed0f27d3f8dbf9a539b36ec19f812e2179cecb69c3479db0ecf612135895
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-indexer-client@npm:2.0.2-canary.20261220164936-d1581d7":
-  version: 2.0.2-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-indexer-client@npm:2.0.2-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-indexer-client@npm:2.0.2-rc.0":
+  version: 2.0.2-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-indexer-client@npm:2.0.2-rc.0"
   dependencies:
     "@graphql-typed-document-node/core": "npm:^3.2.0"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     effect: "npm:^3.19.19"
     fflate: "npm:^0.8.2"
     graphql: "npm:^17.0.0"
     graphql-http: "npm:^1.22.4"
     graphql-ws: "npm:^6.0.7"
-  checksum: 10/110bc32d13d32f33ad20928742c2a3c229c21cd4cb786aa7ea1d7fd69acb925e415b217d9b7e93cd43325b265129504538a70466972d2a44d33b01cb17c5a537
+  checksum: 10/79d01d36bdfe8a98ae26e725c1003fbd26163ddd23fb6674e33e45c38cc20bde18d0397e159e5b96c00f5ccfa76cfead65a8cb2d45a58483b41430114ae07fd3
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-node-client@npm:3.0.0-canary.20261220164936-d1581d7":
-  version: 3.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-node-client@npm:3.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-node-client@npm:3.0.0-rc.0":
+  version: 3.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-node-client@npm:3.0.0-rc.0"
   dependencies:
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     "@polkadot/api": "npm:^16.5.4"
     "@polkadot/types": "npm:^16.5.4"
     "@polkadot/util": "npm:^14.0.1"
@@ -2499,7 +2499,7 @@ __metadata:
   peerDependencies:
     "@effect/platform": ^0.97.2
     "@midnightntwrk/ledger-v10": 1.0.0-rc.0
-    "@midnightntwrk/wallet-sdk-prover-client": 3.0.0-canary.20261220164936-d1581d7
+    "@midnightntwrk/wallet-sdk-prover-client": 3.0.0-rc.0
     tar-stream: ^3.2.2
     testcontainers: ^11.12.0
   peerDependenciesMeta:
@@ -2513,109 +2513,109 @@ __metadata:
       optional: true
     testcontainers:
       optional: true
-  checksum: 10/d8b791ea013dc46e5d3d30b2d7f127ef51ecf2cb2cb42609bc57d942b6aaf1e513581fac7ef57054fe06badf1712252339bfce0b707ec01782ebcc799edd004c
+  checksum: 10/167b4d54c40c1f976b4c0c61e1a80ac6f5f9df899ddeed6a1e0f629237eaa8c7cd085f74c05f43658448a14262cf409e4efee8ecedc69197cd274747bddbd4f0
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-prover-client@npm:3.0.0-canary.20261220164936-d1581d7":
-  version: 3.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-prover-client@npm:3.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-prover-client@npm:3.0.0-rc.0":
+  version: 3.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-prover-client@npm:3.0.0-rc.0"
   dependencies:
     "@effect/platform": "npm:^0.97.0"
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     "@midnightntwrk/zkir-v2": "npm:^2.2.0"
     "@midnightntwrk/zkir-v3": "npm:^3.2.1"
     "@midnightntwrk/zkir-v4": "npm:4.0.0-rc.2"
     effect: "npm:^3.19.19"
     web-worker: "npm:^1.5.0"
-  checksum: 10/ef5320ab8a7c39036f9cea4eb6b533589ea20ac3deebe439cce0d3b4ed226f70bd452dd72d26643b16f50b8706ca7c824fb6c594896f66371060e888d011bdb0
+  checksum: 10/5664b4474a094607417dcc052af68d6197913eac58b981467a5910783477f4d754fb0ae5bacfa5a2ca7f5f2013fb153819e03581762b899d3e07405d47043cc7
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-runtime@npm:2.0.2-canary.20261220164936-d1581d7":
-  version: 2.0.2-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-runtime@npm:2.0.2-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-runtime@npm:2.0.2-rc.0":
+  version: 2.0.2-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-runtime@npm:2.0.2-rc.0"
   dependencies:
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/7fe23f3e7a5ca8a0b336f6dd759fca42a539e67071dd30647ad3a113033940c1fa4c08f16c11266996ff438ad57919514a78aaf4d3fd6a3fa3ef666c853f714b
+  checksum: 10/6f701002dfb682ba30b31c9fc17b6eb0ea4b95ee2bc613d32b0c5d65c3ba8a5840e18c1d2a364a3dc91920e1ab926edde752fc928f54ea896eb87cc510374833
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-shielded@npm:5.0.0-canary.20261220164936-d1581d7":
-  version: 5.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-shielded@npm:5.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-shielded@npm:5.0.0-rc.0":
+  version: 5.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-shielded@npm:5.0.0-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/6c1c4111a07bec7c6f1ece0bca3c96c59a899b0698c5479399f7e9b1b8e5d86a8977cb88308705336839792cc701624e12dcf6e95a5a8db381fc4e472bd9dd70
+  checksum: 10/753df44c4eee04af391004efe828c0317f40969891f49fb10350f053dd41299ea4503e852d76e51bf8134ef511d067f58f3451b390eaed9eec5a6076325678c0
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-unshielded-wallet@npm:5.0.0-canary.20261220164936-d1581d7":
-  version: 5.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-unshielded-wallet@npm:5.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-unshielded-wallet@npm:5.0.0-rc.0":
+  version: 5.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-unshielded-wallet@npm:5.0.0-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/442906ee0706a4716178f9915ad05922fb8febd6cc8e25d3796b55e313903f141256f81b48a12cd5f37b91a62eff9fb7d2502259382460476f9ad1c10b14dc24
+  checksum: 10/5b83e11e43467dc88253918220d50679135ad7d0ca2dc8a0d0f792f702e51fdad1c11ed54fa07fdcdb571b3c031145b59383e47dfa7aff7efe4de50628920eb8
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-utilities@npm:1.3.2-canary.20261220164936-d1581d7":
-  version: 1.3.2-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk-utilities@npm:1.3.2-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk-utilities@npm:1.3.2-rc.0":
+  version: 1.3.2-rc.0
+  resolution: "@midnightntwrk/wallet-sdk-utilities@npm:1.3.2-rc.0"
   dependencies:
     effect: "npm:^3.19.19"
     rxjs: "npm:^7.8.2"
-  checksum: 10/08c000c2361dfdb5e7fd2b2edda9d7667ecf48f3558f66dc6587a7a0e0baa2dacb1e2c2205ed2e4679267fde80b33b7b7f3785b45ff056750b70cec0fed024cc
+  checksum: 10/89f5945f37a285e5de26739b6ea84cdf2ee5ade6bda8b6f927ecf85acde52a11638861b8449542e75ee849104a519319deebfbb5f37f50b81a17b4bc11c77303
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk@npm:3.0.0-canary.20261220164936-d1581d7":
-  version: 3.0.0-canary.20261220164936-d1581d7
-  resolution: "@midnightntwrk/wallet-sdk@npm:3.0.0-canary.20261220164936-d1581d7"
+"@midnightntwrk/wallet-sdk@npm:3.0.0-rc.0":
+  version: 3.0.0-rc.0
+  resolution: "@midnightntwrk/wallet-sdk@npm:3.0.0-rc.0"
   dependencies:
     "@midnightntwrk/ledger-v10": "npm:1.0.0-rc.0"
     "@midnightntwrk/ledger-v8": "npm:^8.1.3"
     "@midnightntwrk/ledger-v9": "npm:1.0.2"
-    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-dust-wallet": "npm:6.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-facade": "npm:6.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-hd": "npm:4.0.1-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-node-client": "npm:3.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-prover-client": "npm:3.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-shielded": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-unshielded-wallet": "npm:5.0.0-canary.20261220164936-d1581d7"
-    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-canary.20261220164936-d1581d7"
-  checksum: 10/de9fa23181bbda9dcc6e487ce6bbcdd258a92fd4f4ee149e250ef808ee5be6753811db666ab0ec7494cfa98e88ddd493bc04816b0ee2def16d8d806dfa973b00
+    "@midnightntwrk/wallet-sdk-abstractions": "npm:4.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-capabilities": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-dust-wallet": "npm:6.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-facade": "npm:6.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-hd": "npm:4.0.0"
+    "@midnightntwrk/wallet-sdk-indexer-client": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-node-client": "npm:3.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-prover-client": "npm:3.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-runtime": "npm:2.0.2-rc.0"
+    "@midnightntwrk/wallet-sdk-shielded": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-unshielded-wallet": "npm:5.0.0-rc.0"
+    "@midnightntwrk/wallet-sdk-utilities": "npm:1.3.2-rc.0"
+  checksum: 10/836329e7c08f090ace73e6e697edb9fdd2637be9c650ac5b3595512052ac22017964ed39e42ffec94995c6406bba7dedeae505171fe6f4fa94fd144f38dbded2
   languageName: node
   linkType: hard
 
