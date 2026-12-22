@@ -95,3 +95,20 @@ jobs:
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  # The ledger 10 lane. Pinned to `ledger10`, the image set whose chain is born on the
+  # ledger-v10 runtime, for the same reason the pre-fork lane is pinned: the `.v10era.`
+  # files deploy ledger 10 artifacts, which only a ledger 10 head accepts.
+  e2e_v10_era:
+    name: e2e (ledger 10 era)
+    needs: build
+    if: inputs.should_run == 'true' && needs.build.outputs.v10-era-test-files != '[]'
+    uses: ./.github/workflows/ci-testkit-js-e2e.yml
+    with:
+      test_files: ${{ needs.build.outputs.v10-era-test-files }}
+      testkit_docker_env: 'ledger10'
+      build_timeout: ${{ inputs.build_timeout }}
+      network: 'undeployed'
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

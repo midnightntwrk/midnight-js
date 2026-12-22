@@ -6,6 +6,7 @@ import {
   setContainersConfiguration
 } from '@midnightntwrk/testkit-js';
 import path from 'path';
+import process from 'node:process';
 
 const logger = await createLogger('default.log');
 globalThis.logger = logger;
@@ -16,6 +17,8 @@ const testKitContainersConfiguration = {
   standalone: {
     ...defaultContainersConfiguration.standalone,
     path: dir,
+    // An image set whose services differ from compose.yml names its own file (env/ledger10.env).
+    fileName: process.env.TESTKIT_COMPOSE_FILE || defaultContainersConfiguration.standalone.fileName,
   },
   proofServer: {
     ...defaultContainersConfiguration.proofServer,

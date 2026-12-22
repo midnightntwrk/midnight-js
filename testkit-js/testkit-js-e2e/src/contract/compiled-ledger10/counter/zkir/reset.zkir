@@ -1,0 +1,13 @@
+{
+  "version": { "major": 4, "minor": 0 },
+  "do_communications_commitment": true,
+  "inputs": [
+  ],
+  "outputs": [
+  ],
+  "instructions": [
+    { "op": "impact", "guard": "0x01", "inputs": ["0x10", "0x01", "0x01", "0x01", "0x00"] },
+    { "op": "impact", "guard": "0x01", "inputs": ["0x11", "0x01", "0x01", "0x08", "0x00"] },
+    { "op": "impact", "guard": "0x01", "inputs": ["0x91"] }
+  ]
+}

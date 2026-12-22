@@ -212,7 +212,7 @@ git config --local tag.gpgSign true
 |----------|---------|--------|
 | `COMPACTC_VERSION` | Compact compiler version | direnv |
 | `NODE_VERSION` | Node.js version | nvm |
-| `TESTKIT_DOCKER_ENV` | Selects which **docker image version set** the local testkit stack uses (`qanet`, `preview`, `preprod`, `mainnet`, `devnet`, `v8era`). Defaults to `devnet`. Does **not** select a live network — see `MN_TEST_ENVIRONMENT`. | direnv / shell |
+| `TESTKIT_DOCKER_ENV` | Selects which **docker image version set** the local testkit stack uses (`qanet`, `preview`, `preprod`, `mainnet`, `devnet`, `v8era`, `ledger10`). Defaults to `devnet`. Does **not** select a live network — see `MN_TEST_ENVIRONMENT`. | direnv / shell |
 | `PROOF_SERVER_VERSION` | Proof-server docker image tag used by testkit compose files | `testkit-js/env/<TESTKIT_DOCKER_ENV>.env` |
 | `INDEXER_VERSION` | Indexer-standalone docker image tag used by testkit compose files | `testkit-js/env/<TESTKIT_DOCKER_ENV>.env` |
 | `MIDNIGHT_NODE_VERSION` | Midnight-node docker image tag used by testkit compose files | `testkit-js/env/<TESTKIT_DOCKER_ENV>.env` |
@@ -230,9 +230,9 @@ The testkit has **two independent axes** of configuration. Do not conflate them:
 | Axis | Variable | Values | What it controls |
 |------|----------|--------|------------------|
 | Live test target | `MN_TEST_ENVIRONMENT` | `undeployed`, `qanet`, `preview`, `preprod`, `env-var-remote` | Where tests run against — local docker stack or a deployed network |
-| Docker image versions | `TESTKIT_DOCKER_ENV` | `qanet`, `preview`, `preprod`, `mainnet`, `devnet`, `v8era` | Which image tags the locally-launched containers use. `MN_TEST_ENVIRONMENT=undeployed` runs the full local stack and uses all three image tags; remote modes (`qanet`/`preview`/`preprod`/`env-var-remote`) still launch a local proof-server and consume `PROOF_SERVER_VERSION` |
+| Docker image versions | `TESTKIT_DOCKER_ENV` | `qanet`, `preview`, `preprod`, `mainnet`, `devnet`, `v8era`, `ledger10` | Which image tags the locally-launched containers use. `MN_TEST_ENVIRONMENT=undeployed` runs the full local stack and uses all three image tags; remote modes (`qanet`/`preview`/`preprod`/`env-var-remote`) still launch a local proof-server and consume `PROOF_SERVER_VERSION` |
 
-Both happen to use overlapping names (`qanet`/`preview`/`preprod`) because the env files bundle the image versions deployed to those live networks. `mainnet` and `devnet` exist as image-version sets only — the test framework does not run against live mainnet or devnet. `v8era` is the pre-fork (ledger v8) image set used by the `*.v8era.*` e2e tests; see [testkit-js-e2e/README.md](./testkit-js/testkit-js-e2e/README.md#ledger-8-pre-fork-tests) for how to run them locally.
+Both happen to use overlapping names (`qanet`/`preview`/`preprod`) because the env files bundle the image versions deployed to those live networks. `mainnet` and `devnet` exist as image-version sets only — the test framework does not run against live mainnet or devnet. `v8era` is the pre-fork (ledger v8) image set used by the `*.v8era.*` e2e tests; see [testkit-js-e2e/README.md](./testkit-js/testkit-js-e2e/README.md#ledger-8-pre-fork-tests) for how to run them locally. `ledger10` is the ledger 10 image set used by the `*.v10era.*` e2e tests; it runs `testkit-js/compose-ledger10.yml`.
 
 `testkit-js/compose.yml` and `testkit-js/proof-server.yml` resolve their image tags from `PROOF_SERVER_VERSION`, `INDEXER_VERSION`, and `MIDNIGHT_NODE_VERSION`. The active env file is picked by `TESTKIT_DOCKER_ENV`:
 

@@ -1,0 +1,15 @@
+{
+  "version": { "major": 4, "minor": 0 },
+  "do_communications_commitment": true,
+  "inputs": [
+    { "name": "%amount.0", "type": "Scalar<BLS12-381>" }
+  ],
+  "outputs": [
+  ],
+  "instructions": [
+    { "op": "constrain_bits", "val": "%amount.0", "bits": 16 },
+    { "op": "impact", "guard": "0x01", "inputs": ["0x70", "0x01", "0x01", "0x00"] },
+    { "op": "impact", "guard": "0x01", "inputs": ["0x0f", "%amount.0"] },
+    { "op": "impact", "guard": "0x01", "inputs": ["0xa1"] }
+  ]
+}

@@ -50,6 +50,7 @@ header:
     - '**/generated/**'
     - '**/compiled/**'
     - '**/compiled-ledger8/**'
+    - '**/compiled-ledger10/**'
     - '**/managed/**'
     - '**/auto-generated/**'
     - 'packages/*/src/gen/*.ts'
