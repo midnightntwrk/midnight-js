@@ -17,7 +17,7 @@ import { COMMON_ERROR_CODES } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type AlignedValue, type ContractAddress, type IntentHash, type PartitionedTranscript, type RawTokenType } from '@midnightntwrk/midnight-js-protocol/v9';
 import { type CompiledContract, type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
 import { StateValue } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { StateValue as StateValue10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
+import { type ContractModuleProvider as ContractModuleProvider10, StateValue as StateValue10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import {
   type AnyPrivateState,
   type AnyProvableCircuitId,
@@ -41,6 +41,7 @@ import {
   submitLedger10PayloadAsync
 } from '../submit-tx';
 import { withContractScopedTransaction } from '../transaction';
+import { createCircuitCallTxInterface } from '../tx-interfaces';
 import type { Ledger9FinalizedCallTxData, Ledger9UnsubmittedCallTxData, Ledger10FinalizedCallTxData } from '../tx-model';
 import { createLedger9UnprovenCallTx, createLedger10UnprovenCallTx, type Ledger9CallTxOptions } from '../unproven-call-tx';
 import { handles } from './ledger-transaction-fixtures';
@@ -744,26 +745,6 @@ describe('submit-call-tx', () => {
         });
       });
 
-      // The ledger 9 `contractModuleProvider` cannot resolve a ledger 10 callee module, and dropping
-      // it would fail later as though none had been configured -- a silent drop in disguise.
-      it('refuses a ledger 9 contractModuleProvider by name rather than dropping it', async () => {
-        declareLedger10Artifacts();
-        const options = createBasicCallOptions();
-
-        await expect(
-          submitCallTxAsync({ ...mockProviders, contractModuleProvider: { resolve: () => undefined } }, options)
-        ).rejects.toMatchObject({
-          name: 'InvalidArgumentError',
-          code: COMMON_ERROR_CODES.INVALID_ARGUMENT,
-          message: expect.stringContaining('createLedger10UnprovenCallTx') as unknown as string
-        });
-
-        expect(createLedger10UnprovenCallTx).not.toHaveBeenCalled();
-        expect(submitLedger10PayloadAsync).not.toHaveBeenCalled();
-      });
-
-      // The positive half of the refusal above: the member being ABSENT is the ordinary case and
-      // must not be mistaken for one that was supplied.
       it('accepts a provider set that declares no contractModuleProvider at all', async () => {
         declareLedger10Artifacts();
         vi.mocked(createLedger10UnprovenCallTx).mockResolvedValue(createMockUnprovenCallTxData() as never);
@@ -787,6 +768,30 @@ describe('submit-call-tx', () => {
         });
         return privateData;
       };
+
+      it('passes the configured module provider from callTx to the ledger 10 builder', async () => {
+        buildLedger10Call();
+        vi.mocked(submitLedger10Payload).mockResolvedValue(createMockLedger10FinalizedTxData());
+        const contractModuleProvider: ContractModuleProvider10 = { resolve: vi.fn() };
+        const providers = { ...mockProviders, contractModuleProvider };
+        const callTx = createCircuitCallTxInterface(providers, mockCompiledContract, mockContractAddress, undefined);
+
+        const testCircuit: () => Promise<unknown> = callTx.testCircuit;
+        await expect(testCircuit()).resolves.toMatchObject({ era: 'v10' });
+
+        expect(vi.mocked(createLedger10UnprovenCallTx).mock.calls[0]![0].contractModuleProvider).toBe(contractModuleProvider);
+      });
+
+      it('passes the configured module provider through async submission', async () => {
+        buildLedger10Call();
+        vi.mocked(submitLedger10PayloadAsync).mockResolvedValue('ledger10-tx-id');
+        const contractModuleProvider: ContractModuleProvider10 = { resolve: vi.fn() };
+        const providers = { ...mockProviders, contractModuleProvider };
+
+        await expect(submitCallTxAsync(providers, createBasicCallOptions())).resolves.toMatchObject({ era: 'v10' });
+
+        expect(vi.mocked(createLedger10UnprovenCallTx).mock.calls[0]![0].contractModuleProvider).toBe(contractModuleProvider);
+      });
 
       it('saves the next private state once a ledger 10 call succeeds', async () => {
         const { nextPrivateState } = buildLedger10Call();

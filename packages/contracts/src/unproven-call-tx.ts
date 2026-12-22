@@ -22,7 +22,7 @@ import { type CoinPublicKey, type ContractModuleProvider, type ContractState } f
 import { type EncPublicKey as EncPublicKey10, type ZswapChainState as ZswapChainState10 } from '@midnightntwrk/midnight-js-protocol/v10';
 import { ContractExecutable as ContractExecutable10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
 import { ProvableCircuitId as ProvableCircuitId10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-js/effect/Contract';
-import { type ContractModuleProvider as ContractModuleProvider10, type ContractState as ContractState10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
+import { type ContractModuleProvider as ContractModuleProvider10, type ContractState as ContractState10, ModuleResolutionError } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import { type AnyProvableCircuitId, exitResultOrError, LedgerTransaction, makeLedger9ContractExecutableRuntime, makeLedger10ContractExecutableRuntime, type MidnightConfig, type MidnightProviders, type PrivateStateId, type PublicDataProvider, type ZKConfigProvider } from '@midnightntwrk/midnight-js-types';
 import { assertDefined, assertIsContractAddress, assertNever, assertValidMidnightConfig, parseCoinPublicKeyToHex } from '@midnightntwrk/midnight-js-utils';
 
@@ -40,6 +40,7 @@ import type {
 import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import { EraMismatchError, IncompleteCallTxPrivateStateConfig, isEffectContractError,NetworkVersionReadFailedError } from './errors';
 import { getPublicStates, getStates } from './get-states';
+import { providersForArtifact } from './internal/artifact-providers';
 import {
   decodeLedger9InitialStates,
   decodeLedger9PublicStates,
@@ -64,14 +65,13 @@ import {
 } from './internal/ledger8-entry';
 import { ledger8ScopeOf } from './internal/ledger8-scope';
 import { composeLedger9CallOntoNewerHead } from './internal/ledger9-on-newer-head';
-import { toLedger10CallProviders } from './internal/ledger10-providers';
 import { assertCallPrivateStateIdNamed } from './internal/private-state-pairing';
 import * as Transaction from './internal/transaction';
 import {
   assertCallTxWellFormed, createUnprovenLedgerCallTx, encryptionPublicKeyResolverForZswapState,
   makeCalleeStateResolver, zswapCallsToNewCoins
 } from './internal/utils';
-import { makeCalleeStateResolver as makeCalleeStateResolver10 } from './internal/utils/contract-state-provider10';
+import { checkedLedger10ModuleProvider, makeCalleeStateResolver as makeCalleeStateResolver10 } from './internal/utils/contract-state-provider10';
 import {
   assertCallTxWellFormed as assertCallTxWellFormed10,
   createUnprovenLedgerCallTx as createUnprovenLedgerCallTx10
@@ -818,7 +818,7 @@ const runLedger10Call = async <C extends Contract.Any, PCK extends Contract.Prov
       : {
           ...baseCircuitContext,
           stateProvider: calleeResolver.stateProvider,
-          moduleProvider,
+          moduleProvider: checkedLedger10ModuleProvider(moduleProvider, calleeResolver.resolvedStates),
           parentBlockHash: calleeResolver.blockHash
         };
 
@@ -898,6 +898,11 @@ const runLedger10Call = async <C extends Contract.Any, PCK extends Contract.Prov
     };
   } catch (error: unknown) {
     if (!isEffectContractError(error) || error._tag !== 'ContractRuntimeError') throw error;
+    // Compact wraps rejected module thunks. Keep the address and reason on the public error.
+    if (ModuleResolutionError.is(error.cause) && error.cause.failure.kind === 'ModuleLoadRejected' &&
+        error.cause.failure.cause instanceof EraMismatchError) {
+      throw error.cause.failure.cause;
+    }
     // Lift the root CompactError's message over the generic "Error executing circuit". Test the
     // inherited `isCompactError` brand, not `instanceof` or `name`: every subclass must qualify.
     if (!error.cause.isCompactError) throw error;
@@ -905,6 +910,12 @@ const runLedger10Call = async <C extends Contract.Any, PCK extends Contract.Prov
   }
 };
 
+/**
+ * Builds an unproven call transaction from the supplied public states.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export function createLedger10UnprovenCallTxFromInitialStates<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger10CallOptionsWithProviderDataDependencies<C, PCK>,
@@ -912,6 +923,12 @@ export function createLedger10UnprovenCallTxFromInitialStates<C extends Contract
   crossContract?: Ledger10CrossContractConfig
 ): Promise<Ledger10UnsubmittedCallTxData<C, PCK>>;
 
+/**
+ * Builds an unproven call transaction from the supplied public and private states.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export function createLedger10UnprovenCallTxFromInitialStates<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger10CallOptionsWithPrivateState<C, PCK>,
@@ -928,13 +945,14 @@ export function createLedger10UnprovenCallTxFromInitialStates<C extends Contract
  * @param walletEncryptionPublicKey The calling wallet's encryption public key.
  * @param crossContract Enables cross-contract calls; required for circuits that make them.
  * @returns Data produced by the circuit call and an unproven transaction assembled from the call result.
- * @throws EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contract, and
- *         `'ledger8-artifacts-in-ledger9-container'` for a ledger 10 container whose artifacts declare
- *         ledger 8, before anything else.
+ * @throws EraMismatchError with reason `'contract-era-unsupported'` for a contract of another era,
+ *         or `'ledger8-artifacts-in-ledger9-container'` when a compiled contract declares ledger 8.
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  * @throws InvalidArgumentError If a state is not a serialized state, or the ledger parameters or the
- *         zswap chain state were not written by the v9 ledger.
- * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` If the v8 ledger wrote
- *         the contract state.
+ *         zswap chain state were not written by the v10 ledger.
+ * @throws EraMismatchError with reason `'ledger8-contract-state-unsupported'` for ledger 8 contract
+ *         state or `'older-contract-state-unsupported'` for ledger 9 contract state.
  * @throws UnknownLedgerEraError If a state names an era this build does not know.
  * @throws InvalidSerializedStateError If a state's bytes are not of its kind and era.
  * @throws SerializedStateDecodeFailedError, or the framework decoder's coded error, If the bytes after
@@ -1008,12 +1026,12 @@ const getLedger10ContractPublicStates = async <C extends Contract.Any, PCK exten
   return { states: decodeLedger10PublicStates(read, options.contractAddress, 'createUnprovenCallTx'), blockHash };
 };
 
-// The state read owns the block pin. On a cache miss it pins the scope to the current latest block
-// and reads the states as of it; on a scoped-transaction cache hit it returns the cached states and
-// the block the scope was first read at. Either way the returned `blockHash` is the block the
-// returned states correspond to, so callers pin `parentBlockHash` and cross-contract callee reads
-// to a block coherent with the root states — including across cache hits, which previously paired
-// cached states with a freshly-queried latest block.
+/**
+ * Builds an unproven ledger 10 call transaction, reading the caller and callees at the same block.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export async function createLedger10UnprovenCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger10UnprovenCallTxProviders<C>,
   options: Ledger10CallTxOptions<C, PCK>,
@@ -1038,9 +1056,6 @@ export async function createLedger10UnprovenCallTx<C extends Contract.Any, PCK e
     assertCallPrivateStateIdNamed(options.privateStateId);
   }
 
-  // The whole transaction is read from one coherent chain snapshot: the state read pins the block
-  // (the current latest block on a fresh read, or the scope's original block on a cache hit) and
-  // returns it, and that same block is used for `parentBlockHash` and cross-contract callee reads.
   if (hasPrivateStateId && hasPrivateStateProvider) {
     const { states, blockHash } = await getLedger10ContractStates(providers, options);
     return runLedger10Call(
@@ -1078,37 +1093,50 @@ export function createUnprovenCallTxFromInitialStates<C extends Ledger8Contract,
   walletEncryptionPublicKey: EncPublicKey
 ): Promise<Ledger8UnsubmittedCallTxData<C, PCK>>;
 
+/**
+ * Builds an unproven call transaction from the supplied public states.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export function createUnprovenCallTxFromInitialStates<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger9CallOptionsWithProviderDataDependencies<C, PCK>,
   walletEncryptionPublicKey: EncPublicKey,
-  crossContract?: Ledger9CrossContractConfig
+  crossContract?: Ledger9CrossContractConfig | Ledger10CrossContractConfig
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK> | Ledger10UnsubmittedCallTxData<C, PCK>>;
 
+/**
+ * Builds an unproven call transaction from the supplied public and private states.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export function createUnprovenCallTxFromInitialStates<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger9CallOptionsWithPrivateState<C, PCK>,
   walletEncryptionPublicKey: EncPublicKey,
-  crossContract?: Ledger9CrossContractConfig
+  crossContract?: Ledger9CrossContractConfig | Ledger10CrossContractConfig
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK> | Ledger10UnsubmittedCallTxData<C, PCK>>;
 
 /**
- * Creates an unproven call transaction from the provided initial states, for a contract of the era
- * its artifacts declare. A ledger 9 contract runs {@link createLedger9UnprovenCallTxFromInitialStates}, a
- * ledger 8 contract {@link createLedger8UnprovenCallTxFromInitialStates}; their documentation covers
- * the parameters and the privacy-sensitive result.
+ * Creates an unproven call transaction from the supplied initial states using the contract's artifact era.
+ * See {@link createLedger8UnprovenCallTxFromInitialStates}, {@link createLedger9UnprovenCallTxFromInitialStates}
+ * and {@link createLedger10UnprovenCallTxFromInitialStates} for the parameters and privacy-sensitive result.
  *
  * @throws EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-contract'`,
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
  *         of the ZK config provider propagates unchanged.
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  * @throws InvalidArgumentError If `crossContract` is given for a ledger 8 contract.
  */
 export async function createUnprovenCallTxFromInitialStates<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   zkConfigProvider: ZKConfigProvider<string>,
   options: Ledger9CallOptions<C, PCK> | AnyLedger8CallOptionsWithInitialStates,
   walletEncryptionPublicKey: EncPublicKey,
-  crossContract?: Ledger9CrossContractConfig
+  crossContract?: Ledger9CrossContractConfig | Ledger10CrossContractConfig
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK> | Ledger10UnsubmittedCallTxData<C, PCK> | AnyLedger8UnsubmittedCallTxData> {
   const request = await resolveEraRequest<AnyLedger8CallOptionsWithInitialStates, Ledger9CallOptions<C, PCK>>(
     options,
@@ -1116,20 +1144,13 @@ export async function createUnprovenCallTxFromInitialStates<C extends Contract.A
   );
   switch (request.era) {
     case 'v9':
-      return createLedger9UnprovenCallTxFromInitialStates(zkConfigProvider, request.options, walletEncryptionPublicKey, crossContract);
-    case 'v10': {
-      // `crossContract.moduleProvider` is typed by the era's own runtime, and this router is reached
-      // with the ledger 9 view of it. Refused by name rather than dropped silently: a ledger 10
-      // cross-contract call goes through `createLedger10UnprovenCallTxFromInitialStates` directly.
-      if (crossContract !== undefined) {
-        throw new InvalidArgumentError(
-          'createUnprovenCallTxFromInitialStates was passed a crossContract config for a ledger 10 ' +
-            'contract. Its moduleProvider is typed by the ledger 9 runtime, which the ledger 10 ' +
-            'executor cannot bind; call createLedger10UnprovenCallTxFromInitialStates instead.'
-        );
-      }
-      return createLedger10UnprovenCallTxFromInitialStates(zkConfigProvider, request.options, walletEncryptionPublicKey);
-    }
+      return createLedger9UnprovenCallTxFromInitialStates(
+        zkConfigProvider, request.options, walletEncryptionPublicKey, providersForArtifact(request.era, crossContract)
+      );
+    case 'v10':
+      return createLedger10UnprovenCallTxFromInitialStates(
+        zkConfigProvider, request.options, walletEncryptionPublicKey, providersForArtifact(request.era, crossContract)
+      );
     case 'v8':
       if (crossContract !== undefined) {
         throw new InvalidArgumentError(
@@ -1149,22 +1170,34 @@ export async function createUnprovenCallTx<C extends Ledger8Contract, PCK extend
   transactionContext?: Ledger8TransactionContext<C, PCK>
 ): Promise<Ledger8UnsubmittedCallTxData<C, PCK>>;
 
+/**
+ * Builds an unproven call transaction for a contract without private state.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export async function createUnprovenCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: UnprovenCallTxProvidersBase,
+  providers: UnprovenCallTxProvidersBase | Ledger10UnprovenCallTxProvidersBase,
   options: Ledger9CallTxOptionsBase<C, PCK>,
   transactionContext?: Ledger9TransactionContext<C, PCK>
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK> | Ledger10UnsubmittedCallTxData<C, PCK>>;
 
+/**
+ * Builds an unproven call transaction using the named private state.
+ *
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
+ */
 export async function createUnprovenCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9UnprovenCallTxProvidersWithPrivateState<C>,
+  providers: Ledger9UnprovenCallTxProvidersWithPrivateState<C> | Ledger10UnprovenCallTxProvidersWithPrivateState<C>,
   options: Ledger9CallTxOptionsWithPrivateStateId<C, PCK>,
   transactionContext?: Ledger9TransactionContext<C, PCK>
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK> | Ledger10UnsubmittedCallTxData<C, PCK>>;
 
 /**
- * Creates an unproven call transaction for a contract of the era its artifacts declare. A ledger 9
- * contract runs {@link createLedger9UnprovenCallTx}, a ledger 8 contract {@link createLedger8UnprovenCallTx};
- * their documentation covers the parameters and the privacy-sensitive result.
+ * Creates an unproven call transaction using the contract's artifact era. See {@link createLedger8UnprovenCallTx},
+ * {@link createLedger9UnprovenCallTx} and {@link createLedger10UnprovenCallTx} for the parameters and
+ * privacy-sensitive result.
  *
  * @throws EraMismatchError with reason `'ledger8-call-in-scope'` for a ledger 8 contract called with a
  *         ledger 9 transaction context: after the hard fork a ledger 8 call cannot join a scoped transaction.
@@ -1177,9 +1210,11 @@ export async function createUnprovenCallTx<C extends Contract.Any, PCK extends C
  *         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
  *         of the ZK config provider propagates unchanged.
+ * @throws EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  */
 export async function createUnprovenCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: UnprovenCallTxProviders<C>,
+  providers: UnprovenCallTxProviders<C> | Ledger10UnprovenCallTxProviders<C>,
   options: Ledger9CallTxOptions<C, PCK> | AnyLedger8CallTxOptions,
   transactionContext?: Ledger9TransactionContext<C, PCK> | AnyLedger8TransactionContext
 ): Promise<Ledger9UnsubmittedCallTxData<C, PCK> | Ledger10UnsubmittedCallTxData<C, PCK> | AnyLedger8UnsubmittedCallTxData> {
@@ -1190,7 +1225,7 @@ export async function createUnprovenCallTx<C extends Contract.Any, PCK extends C
   switch (request.era) {
     case 'v9':
       return createLedger9UnprovenCallTx(
-        providers,
+        providersForArtifact(request.era, providers),
         request.options,
         Transaction.ledger9ScopeOf<C, PCK>(transactionContext, request.options.circuitId, 'createUnprovenCallTx')
       );
@@ -1204,7 +1239,7 @@ export async function createUnprovenCallTx<C extends Contract.Any, PCK extends C
         );
       }
       return createLedger10UnprovenCallTx(
-        toLedger10CallProviders(providers, 'createUnprovenCallTx'),
+        providersForArtifact(request.era, providers),
         request.options
       );
     }

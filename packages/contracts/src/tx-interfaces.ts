@@ -20,7 +20,8 @@ import { type PrivateStateId } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
 
 import { type Ledger9CallResult, type Ledger10CallResult } from './call';
-import { type Ledger10ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders } from './contract-providers';
+import { providersForArtifact } from './internal/artifact-providers';
 import { hasLedger8ContractShape } from './internal/era';
 import { ledger8ScopeOf } from './internal/ledger8-scope';
 import * as Internal from './internal/transaction';
@@ -238,21 +239,27 @@ export function createCircuitCallTxInterface<C extends Ledger8Contract>(
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): Ledger8CircuitCallTxInterface<C>;
-export function createCircuitCallTxInterface<C extends Contract.Any>(
-  providers: Ledger10ContractProviders<C>,
-  compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+export function createCircuitCallTxInterface<C extends Contract.Any, PS = Contract.PrivateState<C>>(
+  providers: Ledger9ContractProviders<C>,
+  compiledContract: CompiledContract.CompiledContract<C, PS>,
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): Ledger9CircuitCallTxInterface<C>;
-export function createCircuitCallTxInterface<C extends Contract.Any>(
-  providers: Ledger10ContractProviders<C>,
-  compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
+export function createCircuitCallTxInterface<C extends Contract.Any, PS = Contract.PrivateState<C>>(
+  providers: ContainerContractProviders<C>,
+  compiledContract: CompiledContract.CompiledContract<C, PS>,
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
-): Ledger9CircuitCallTxInterface<C> | Ledger8CircuitCallTxInterface<Ledger8Contract> {
+): ContainerCircuitCallTxInterface<C>;
+export function createCircuitCallTxInterface<C extends Contract.Any, PS = Contract.PrivateState<C>>(
+  providers: ContainerContractProviders<C>,
+  compiledContract: CompiledContract.CompiledContract<C, PS> | Ledger8Contract,
+  contractAddress: ContractAddress,
+  privateStateId: PrivateStateId | undefined
+): ContainerCircuitCallTxInterface<C> | Ledger8CircuitCallTxInterface<Ledger8Contract> {
   assertIsContractAddress(contractAddress);
   if (hasLedger8ContractShape(compiledContract)) {
-    return createLedger8CircuitCallTxInterface(providers, compiledContract, contractAddress, privateStateId);
+    return createLedger8CircuitCallTxInterface(providersForArtifact('v8', providers), compiledContract, contractAddress, privateStateId);
   }
   return ContractExecutable.make(compiledContract).getProvableCircuitIds().reduce(
     (acc, circuitId) => ({
@@ -274,5 +281,5 @@ export function createCircuitCallTxInterface<C extends Contract.Any>(
       }
     }),
     {}
-  ) as Ledger9CircuitCallTxInterface<C>;
+  ) as ContainerCircuitCallTxInterface<C>;
 }

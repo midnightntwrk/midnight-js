@@ -81,6 +81,7 @@ describe('the era and verification-path errors a caller has to catch are reachab
       'artifact-era-undeclared': 'serve-contract-info',
       'provider-cannot-declare-era': 'implement-the-member',
       'unknown-artifact-runtime-version': 'upgrade-midnight-js',
+      'incompatible-callee-module': 'supply-the-ledger10-callee',
       'ledger8-artifacts-in-ledger9-container': 'serve-ledger9-artifacts',
       'ledger8-deploy-on-ledger9-network': 'recompile-and-deploy',
       'ledger8-maintenance-on-ledger9-network': 'recompile-and-maintain',

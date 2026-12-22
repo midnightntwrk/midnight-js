@@ -17,7 +17,7 @@ import { type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { SucceedEntirely } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders, type Ledger10ContractProviders } from './contract-providers';
 import {
   Ledger9NotStoredError,
   Ledger9UnconfirmedError,
@@ -25,6 +25,7 @@ import {
   Ledger10UnconfirmedError,
   TxFailedError
 } from './errors';
+import { providersForArtifact } from './internal/artifact-providers';
 import {
   assertEraCompatible,
   readHeadEra,
@@ -58,8 +59,8 @@ import { createLedger9UnprovenDeployTx, createLedger10UnprovenDeployTx } from '.
  * Providers necessary to submit a deployment transaction - all providers.
  */
 export type SubmitDeployTxProviders<C extends Contract.Any> =
-  | Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>
-  | Ledger9ContractProviders<C>;
+  | ContainerContractProviders<C, Contract.ProvableCircuitId<C>, unknown>
+  | ContainerContractProviders<C>;
 
 /**
  * Configuration for creating deploy transactions.
@@ -92,7 +93,7 @@ export async function submitLedger10DeployTx<C extends Contract.Any>(
  * The returned {@link Ledger10FinalizedDeployTxData} is privacy-sensitive; see that type.
  */
 export async function submitLedger10DeployTx<C extends Contract.Any>(
-  providers: SubmitDeployTxProviders<C>,
+  providers: Ledger10ContractProviders<C> | Ledger10ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger10DeployTxOptions<C>
 ): Promise<Ledger10FinalizedDeployTxData<C>> {
   await requireLedger10Contract(options.compiledContract, providers.zkConfigProvider, 'submitLedger10DeployTx');
@@ -189,7 +190,7 @@ export async function submitLedger9DeployTx<C extends Contract.Any>(
  * The returned {@link Ledger9FinalizedDeployTxData} is privacy-sensitive; see that type.
  */
 export async function submitLedger9DeployTx<C extends Contract.Any>(
-  providers: SubmitDeployTxProviders<C>,
+  providers: Ledger9ContractProviders<C> | Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9DeployTxOptions<C>
 ): Promise<Ledger9FinalizedDeployTxData<C>> {
   await requireLedger9Contract(options.compiledContract, providers.zkConfigProvider, 'submitLedger9DeployTx');
@@ -283,12 +284,12 @@ export async function submitDeployTx<C extends Ledger8Contract>(
 ): Promise<Ledger8FinalizedDeployTxData<C>>;
 
 export async function submitDeployTx<C extends Contract<undefined>>(
-  providers: Ledger9ContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
+  providers: ContainerContractProviders<C, Contract.ProvableCircuitId<C>, unknown>,
   options: Ledger9DeployTxOptionsBase<C>
 ): Promise<Ledger9FinalizedDeployTxData<C> | Ledger10FinalizedDeployTxData<C>>;
 
 export async function submitDeployTx<C extends Contract.Any>(
-  providers: Ledger9ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   options: Ledger9DeployTxOptionsWithPrivateStateId<C>
 ): Promise<Ledger9FinalizedDeployTxData<C> | Ledger10FinalizedDeployTxData<C>>;
 
@@ -326,11 +327,11 @@ export async function submitDeployTx<C extends Contract.Any>(
   );
   switch (request.era) {
     case 'v9':
-      return submitLedger9DeployTx(providers, request.options);
+      return submitLedger9DeployTx(providersForArtifact(request.era, providers), request.options);
     case 'v10':
-      return submitLedger10DeployTx(providers, request.options);
+      return submitLedger10DeployTx(providersForArtifact(request.era, providers), request.options);
     case 'v8':
-      return deployLedger8Contract(providers, toLedger8DeployEntryOptions(request.options));
+      return deployLedger8Contract(providersForArtifact(request.era, providers), toLedger8DeployEntryOptions(request.options));
     default:
       return assertNever(request, 'submitDeployTx');
   }

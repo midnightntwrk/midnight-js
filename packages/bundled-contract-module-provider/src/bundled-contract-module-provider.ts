@@ -15,6 +15,7 @@
 
 import { InvalidArgumentError } from '@midnightntwrk/midnight-js-protocol/errors';
 import type { ContractModuleProvider, ModuleThunk } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import type { ContractModuleProvider as ContractModuleProvider10, ModuleThunk as ModuleThunk10 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
 
 /**
@@ -25,7 +26,7 @@ import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
  * the chunk, and fetches an implementation only if a call actually reaches it. The application
  * writes the table; nothing here executes an entry.
  */
-export type ModulesByAddress = ReadonlyMap<string, ModuleThunk>;
+export type ModulesByAddress<M extends ModuleThunk | ModuleThunk10 = ModuleThunk> = ReadonlyMap<string, M>;
 
 /** Addresses are hex, so the table and the chain can only differ in case. */
 const normalizeAddress = (address: string): string => address.toLowerCase();
@@ -46,8 +47,10 @@ const normalizeAddress = (address: string): string => address.toLowerCase();
  * @throws InvalidArgumentError If two keys differ only in case and name different modules, since one of them would
  * otherwise be dropped silently.
  */
-export const bundledContractModuleProvider = (modules: ModulesByAddress): ContractModuleProvider => {
-  const byAddress = new Map<string, ModuleThunk>();
+export function bundledContractModuleProvider(modules: ModulesByAddress): ContractModuleProvider;
+export function bundledContractModuleProvider(modules: ModulesByAddress<ModuleThunk10>): ContractModuleProvider10;
+export function bundledContractModuleProvider(modules: ModulesByAddress<ModuleThunk | ModuleThunk10>) {
+  const byAddress = new Map<string, ModuleThunk | ModuleThunk10>();
   for (const [address, module] of modules) {
     try {
       assertIsContractAddress(address);
@@ -63,5 +66,5 @@ export const bundledContractModuleProvider = (modules: ModulesByAddress): Contra
     }
     byAddress.set(key, module);
   }
-  return { resolve: (address) => byAddress.get(normalizeAddress(address)) };
-};
+  return { resolve: (address: string) => byAddress.get(normalizeAddress(address)) };
+}

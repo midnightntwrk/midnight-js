@@ -20,7 +20,7 @@ import type { SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-
 import { type VerifierKey } from '@midnightntwrk/midnight-js-types';
 import { assertIsContractAddress } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders, type Ledger10ContractProviders } from '../contract-providers';
+import { type ContainerContractProviders } from '../contract-providers';
 import { hasLedger8ContractShape } from '../internal/era';
 import type {
   Ledger8CircuitId,
@@ -75,13 +75,13 @@ export function createCircuitMaintenanceTxInterface<C extends Ledger8Contract>(
   contractAddress: ContractAddress
 ): Ledger8CircuitMaintenanceTxInterface;
 export function createCircuitMaintenanceTxInterface<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9ContractProviders<C, PCK>,
+  providers: ContainerContractProviders<C, PCK>,
   circuitId: PCK,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ): Ledger9CircuitMaintenanceTxInterface | Ledger10CircuitMaintenanceTxInterface;
 export function createCircuitMaintenanceTxInterface<C extends Contract.Any>(
-  providers: Ledger9ContractProviders,
+  providers: Omit<ContainerContractProviders, 'contractModuleProvider'>,
   circuitId: Contract.ProvableCircuitId<C>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
@@ -123,12 +123,12 @@ export function createCircuitMaintenanceTxInterfaces<C extends Ledger8Contract>(
   contractAddress: ContractAddress
 ): Ledger8CircuitMaintenanceTxInterfaces<C>;
 export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
-  providers: Ledger10ContractProviders<C>,
+  providers: ContainerContractProviders<C>,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ): Ledger9CircuitMaintenanceTxInterfaces<C> | Ledger10CircuitMaintenanceTxInterfaces<C>;
 export function createCircuitMaintenanceTxInterfaces<C extends Contract.Any>(
-  providers: Ledger10ContractProviders<C>,
+  providers: Omit<ContainerContractProviders<C>, 'contractModuleProvider'>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ) {
@@ -179,12 +179,12 @@ export function createContractMaintenanceTxInterface<C extends Ledger8Contract>(
   contractAddress: ContractAddress
 ): Ledger8ContractMaintenanceTxInterface;
 export function createContractMaintenanceTxInterface<C extends Contract.Any>(
-  providers: Ledger9ContractProviders,
+  providers: ContainerContractProviders,
   compiledContract: CompiledContract.CompiledContract<C, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ): Ledger9ContractMaintenanceTxInterface | Ledger10ContractMaintenanceTxInterface;
 export function createContractMaintenanceTxInterface<C extends Contract.Any>(
-  providers: Ledger9ContractProviders,
+  providers: Omit<ContainerContractProviders, 'contractModuleProvider'>,
   compiledContract: CompiledContract.CompiledContract<C, any> | Ledger8Contract, // eslint-disable-line @typescript-eslint/no-explicit-any
   contractAddress: ContractAddress
 ) {

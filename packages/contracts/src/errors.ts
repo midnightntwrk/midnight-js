@@ -153,6 +153,8 @@ export type EraMismatchReason =
   | 'provider-cannot-declare-era'
   /** An artifact set declaring a `compact-runtime` this framework places on no ledger era. */
   | 'unknown-artifact-runtime-version'
+  /** A resolved callee cannot bind the executing contract's runtime. */
+  | 'incompatible-callee-module'
   /** A ledger 9 `CompiledContract` container whose artifacts declare the ledger 8 toolchain. `detail` carries the declared version. */
   | 'ledger8-artifacts-in-ledger9-container'
   /** A ledger 8 (pre-fork) contract submitted for deployment to a network that has crossed the fork. */
@@ -290,6 +292,8 @@ const ERA_MISMATCH_MESSAGES: Readonly<Record<EraMismatchReason, string>> = Objec
     'has crossed the fork to ledger 10. Recompile the contract with the ledger 10 Compact toolchain and ' +
     'run the same maintenance function with that artifact: it maintains the migrated contract with the ' +
     'signing key already stored for its address.',
+  'incompatible-callee-module':
+    'The resolved callee module cannot bind the ledger 10 state. Supply the module compiled for ledger 10.',
   'ledger8-artifact-on-ledger9-contract':
     'The contract is held on chain in a ledger 9 state whose verifier key ' +
     'for this circuit is not the one the supplied artifacts carry, so those artifacts do not describe ' +
@@ -371,7 +375,7 @@ export interface EraMismatchOptions extends ErrorOptions {
    * the fact that varies.
    */
   readonly detail?: string;
-  /** The contract the refused value belongs to. Set for `'ledger8-artifact-on-ledger9-contract'` and `'ledger8-contract-state-unsupported'`. */
+  /** The contract the refused value belongs to, including the callee for `'incompatible-callee-module'`. */
   readonly contractAddress?: ContractAddress;
   /** The circuit the refused call names. Set for `'ledger8-call-in-scope'`, and for `'ledger9-artifact-on-ledger8-network'` raised for a call given a ledger 8 scope. */
   readonly circuitId?: string;
