@@ -29,6 +29,7 @@ import {
 import { SerializedContractState, SerializedLedgerParameters, SerializedZswapChainState } from '@midnightntwrk/midnight-js-types';
 import { describe, expect, it, vi } from 'vitest';
 
+import { checkedLedger10ModuleProvider } from '../internal/utils/contract-state-provider10';
 import { createUnprovenCallTx } from '../unproven-call-tx';
 import * as ledger9Module from './resources/compiled/shielded-map/contract/index.js';
 import { createMockCompiledContract, createMockProviders } from './test-mocks';
@@ -131,6 +132,36 @@ describe('ledger 10 callee resolution', () => {
     await expect(createUnprovenCallTx(providers, options)).rejects.toMatchObject({
       name: 'ContractExecutionError',
       cause: { cause: { failure: { kind: 'UnsupportedImplementation' } } }
+    });
+  });
+
+  it('leaves a non-function result from resolve for Compact to report', async () => {
+    const resolve = vi.fn().mockReturnValue('invalid loader');
+    const providers = { ...providersForCall(), contractModuleProvider: { resolve } };
+
+    await expect(createUnprovenCallTx(providers, options)).rejects.toMatchObject({
+      name: 'ContractExecutionError',
+      cause: { cause: { failure: { kind: 'ProviderThrew', cause: 'invalid loader' } } }
+    });
+  });
+
+  it.each([null, undefined])('leaves a loader returning %s for Compact to report', async (value) => {
+    const load = vi.fn().mockResolvedValue(value);
+    const providers = { ...providersForCall(), contractModuleProvider: { resolve: () => load } };
+
+    await expect(createUnprovenCallTx(providers, options)).rejects.toMatchObject({
+      name: 'ContractExecutionError',
+      cause: { cause: { failure: { kind: 'ProviderThrew', cause: value } } }
+    });
+  });
+
+  it('treats a module load before the state read as a broken invariant', async () => {
+    const provider = checkedLedger10ModuleProvider({ resolve: () => async () => ledger10Module }, new Map());
+    const load = provider.resolve(calleeAddress);
+
+    await expect(load?.()).rejects.toMatchObject({
+      name: 'InvariantViolationError',
+      message: expect.stringContaining(calleeAddress)
     });
   });
 

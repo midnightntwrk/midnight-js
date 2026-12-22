@@ -52,6 +52,7 @@ import {
 import type {
   AnyFinalizedCallTxData,
   AnySubmittedCallTx,
+  ContractProviders,
   DeployedContract,
   FinalizedMaintenanceTxData,
   FoundContract
@@ -170,6 +171,7 @@ declare const optionsCoin: Ledger8CallTxOptionsBase<CoinReceiver016Contract, 're
 
 // Current-era call-site material, typed off the real generated declaration file.
 declare const providers018: Ledger9ContractProviders<Twin018, 'increment'>;
+declare const containerProviders: ContractProviders<Twin018>;
 declare const ledger10Providers: Ledger10ContractProviders<Twin018, 'increment'>;
 declare const currentCallTx: Ledger9FoundContract<Twin018>['callTx']['increment'];
 declare const ledger8CallTx: Ledger8FoundContract<Counter016Contract>['callTx']['increment'];
@@ -1472,6 +1474,13 @@ describe('createCircuitCallTxInterface selects its era by the artifact, and answ
     ).toEqualTypeOf<Ledger9CircuitCallTxInterface<Twin018>>();
   });
 
+  it('keeps a single explicit contract type argument with concrete private state', () => {
+    const calls = createCircuitCallTxInterface<Twin018>(providers018, compiledContract018, contractAddress, 'counter');
+    expectTypeOf(calls).toEqualTypeOf<Ledger9CircuitCallTxInterface<Twin018>>();
+    const containerCalls = createCircuitCallTxInterface<Twin018>(containerProviders, compiledContract018, contractAddress, 'counter');
+    expectTypeOf(containerCalls.increment()).resolves.toHaveProperty('era').toEqualTypeOf<'v9' | 'v10'>();
+  });
+
   it('refuses a neither-era contract', () => {
     // @ts-expect-error - neither a ledger 8 nor a current-era contract
     createCircuitCallTxInterface(providers016, neitherShapeContract, contractAddress, undefined);
@@ -1484,6 +1493,18 @@ describe('createCircuitCallTxInterface selects its era by the artifact, and answ
 });
 
 describe('withContractScopedTransaction picks its overload from the type of the scope function', () => {
+  it('accepts the flat provider alias for a ledger 9 scope', () => {
+    const inferred = withContractScopedTransaction(containerProviders, async (txCtx) => {
+      expectTypeOf(txCtx[ScopeEra]).toEqualTypeOf<'v9'>();
+    });
+    expectTypeOf(inferred).resolves.toHaveProperty('era').toEqualTypeOf<'v9'>();
+
+    const scoped = withContractScopedTransaction<Twin018>(containerProviders, async (txCtx) => {
+      expectTypeOf(txCtx).toEqualTypeOf<Ledger9TransactionContext<Twin018, 'increment'>>();
+    });
+    expectTypeOf(scoped).resolves.toEqualTypeOf<Ledger9FinalizedCallTxData<Twin018, 'increment'>>();
+  });
+
   // The two provider types are the same structure, so only the scope function's parameter tells the
   // overloads apart. The ledger 9 overload is first, so existing untyped ledger 9 code keeps compiling.
   it('gives an untyped scope function the ledger 9 context, even with ledger 8 providers', () => {

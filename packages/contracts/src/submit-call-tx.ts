@@ -222,6 +222,9 @@ export async function submitCallTx<C extends Ledger8Contract, PCK extends Ledger
 
 /**
  * Calls a circuit on a contract that declares no private state.
+ *
+ * @throws {EraMismatchError} with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  */
 export async function submitCallTx<C extends Contract<undefined>, PCK extends Contract.ProvableCircuitId<C>>(
   providers: Ledger9SubmitTxProviders<C, PCK> | Ledger10SubmitTxProviders<C, PCK>,
@@ -230,6 +233,9 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
 
 /**
  * Calls a circuit on a contract that declares private state, naming where that state is stored.
+ *
+ * @throws {EraMismatchError} with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  */
 export async function submitCallTx<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
   providers: ContainerContractProviders<C>,
@@ -276,6 +282,8 @@ export async function submitCallTx<C extends Contract<undefined>, PCK extends Co
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`). Raised before
  *         anything is built or submitted; only the ZK config provider is asked, and any other
  *         failure of it propagates unchanged.
+ * @throws {EraMismatchError} with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  *
  * @remarks
  * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
@@ -435,6 +443,8 @@ export async function submitCallTxAsync<C extends Ledger8Contract, PCK extends L
  *         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`). Raised before
  *         anything is built or submitted; only the ZK config provider is asked, and any other
  *         failure of it propagates unchanged.
+ * @throws {EraMismatchError} with reason `'incompatible-callee-module'` if a module cannot read the
+ *         callee's ledger 10 state. `contractAddress` identifies the callee.
  *
  * @remarks
  * The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.

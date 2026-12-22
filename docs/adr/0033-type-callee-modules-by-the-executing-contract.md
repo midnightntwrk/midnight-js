@@ -37,6 +37,10 @@ and verifier keys separately.
 - **Negative:** Custom ledger 10 loaders must preserve the generated `ledger`
   export. Each resolved call constructs a ledger view. A second, incompatible
   copy of the on-chain runtime can also fail this check.
+- **Negative:** Shared entry points also accept a ledger 10 provider for a
+  ledger 9 caller. Ledger 9 does not check the module's era at runtime because
+  existing loaders can omit the `ledger` export. Type the provider set as
+  `Ledger9ContractProviders<C>` to catch this pairing at compile time.
 
 ## Alternatives considered
 

@@ -239,21 +239,21 @@ export function createCircuitCallTxInterface<C extends Ledger8Contract>(
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): Ledger8CircuitCallTxInterface<C>;
-export function createCircuitCallTxInterface<C extends Contract.Any, R = unknown>(
+export function createCircuitCallTxInterface<C extends Contract.Any, PS = Contract.PrivateState<C>>(
   providers: Ledger9ContractProviders<C>,
-  compiledContract: CompiledContract.CompiledContract<C, R>,
+  compiledContract: CompiledContract.CompiledContract<C, PS>,
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): Ledger9CircuitCallTxInterface<C>;
-export function createCircuitCallTxInterface<C extends Contract.Any, R = unknown>(
+export function createCircuitCallTxInterface<C extends Contract.Any, PS = Contract.PrivateState<C>>(
   providers: ContainerContractProviders<C>,
-  compiledContract: CompiledContract.CompiledContract<C, R>,
+  compiledContract: CompiledContract.CompiledContract<C, PS>,
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): ContainerCircuitCallTxInterface<C>;
-export function createCircuitCallTxInterface<C extends Contract.Any, R = unknown>(
+export function createCircuitCallTxInterface<C extends Contract.Any, PS = Contract.PrivateState<C>>(
   providers: ContainerContractProviders<C>,
-  compiledContract: CompiledContract.CompiledContract<C, R> | Ledger8Contract,
+  compiledContract: CompiledContract.CompiledContract<C, PS> | Ledger8Contract,
   contractAddress: ContractAddress,
   privateStateId: PrivateStateId | undefined
 ): ContainerCircuitCallTxInterface<C> | Ledger8CircuitCallTxInterface<Ledger8Contract> {

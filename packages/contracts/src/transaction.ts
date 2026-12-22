@@ -18,7 +18,7 @@ import type { Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js
 import { type PrivateStateId, type PublicStatesRead } from '@midnightntwrk/midnight-js-types';
 import { assertNever, assertValidMidnightConfig } from '@midnightntwrk/midnight-js-utils';
 
-import { type Ledger9ContractProviders } from './contract-providers';
+import { type ContainerContractProviders, type Ledger9ContractProviders } from './contract-providers';
 import * as Ledger8Scope from './internal/ledger8-scope';
 import * as Internal from './internal/transaction';
 import type {
@@ -213,9 +213,9 @@ type Ledger9ScopeBody<C extends Contract.Any, PCK extends Contract.ProvableCircu
 type Ledger8ScopeBody = (txCtx: AnyLedger8TransactionContext) => Promise<void>;
 
 /**
- * Executes a function within the context of a contract-scoped transaction, on the ledger era the
- * network head is on: a ledger 8 head runs {@link withLedger8ContractScopedTransaction}, a ledger 9 head
- * {@link withLedger9ContractScopedTransaction}.
+ * Executes a function in a contract-scoped transaction. A ledger 8 head runs
+ * {@link withLedger8ContractScopedTransaction}. Ledger 9 and 10 heads both run
+ * {@link withLedger9ContractScopedTransaction} for ledger 9 contracts.
  *
  * @param providers The contract providers to use within the transaction.
  * @param fn The function to execute within the transaction context.
@@ -247,8 +247,20 @@ export function withContractScopedTransaction<
 ): Promise<Ledger9FinalizedCallTxData<C, PCK>>;
 
 /**
- * Executes a function within a contract-scoped transaction on a ledger 8 (pre-fork) network. The rules
- * are those of the overload above.
+ * Accepts the shared provider set for a ledger 9 scope on a ledger 9 or 10 head.
+ * Each call resolves its own modules. Ledger 10 contracts cannot join a scope.
+ */
+export function withContractScopedTransaction<
+  C extends Contract.Any,
+  PCK extends Contract.ProvableCircuitId<C> = Contract.ProvableCircuitId<C>
+>(
+  providers: ContainerContractProviders<C, PCK>,
+  fn: (txCtx: Ledger9TransactionContext<C, PCK>) => Promise<void>,
+  options?: ScopedTransactionOptions
+): Promise<Ledger9FinalizedCallTxData<C, PCK>>;
+
+/**
+ * Executes a function within a contract-scoped transaction on a ledger 8 (pre-fork) network.
  */
 export function withContractScopedTransaction<C extends Ledger8Contract, PCK extends Ledger8CircuitId<C>>(
   providers: Ledger8ContractProviders<C, PCK>,
@@ -257,7 +269,7 @@ export function withContractScopedTransaction<C extends Ledger8Contract, PCK ext
 ): Promise<Ledger8FinalizedCallTxData<C, PCK>>;
 
 export async function withContractScopedTransaction<C extends Contract.Any, PCK extends Contract.ProvableCircuitId<C>>(
-  providers: Ledger9ContractProviders<C, PCK>,
+  providers: Omit<ContainerContractProviders<C, PCK>, 'contractModuleProvider'>,
   fn: Ledger9ScopeBody<C, PCK> | Ledger8ScopeBody,
   options?: ScopedTransactionOptions
 ): Promise<Ledger9FinalizedCallTxData<C, PCK> | AnyLedger8FinalizedCallTxData | AnyLedger8UnsubmittedCallTxData> {

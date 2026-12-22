@@ -569,38 +569,31 @@ which module implements the contract at an address, so the application lists the
 passes them as the optional `contractModuleProvider`. Without it, a cross-contract call fails naming
 the call it could not bind.
 
-For a ledger 9 callee, `bundledContractModuleProvider` accepts modules built for
-`compact-runtime-v1`.
+Choose modules for the calling contract's runtime. A ledger 9 caller uses `compact-runtime-v1`
+even after the network upgrades to ledger 10. A ledger 10 caller uses `compact-runtime-v2`.
+`bundledContractModuleProvider` infers the runtime from the loaders. For an explicitly typed
+table, `ModulesByAddress` defaults to ledger 9. Use the ledger 10 `ModuleThunk` as shown below.
 
 ```typescript
-import { bundledContractModuleProvider } from '@midnightntwrk/midnight-js-bundled-contract-module-provider';
+import { bundledContractModuleProvider, type ModulesByAddress } from '@midnightntwrk/midnight-js-bundled-contract-module-provider';
+import { submitCallTx } from '@midnightntwrk/midnight-js-contracts';
+import type { ModuleThunk } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 
-const providers = createMidnightProviders({
-  // ...the rest of your providers
-  contractModuleProvider: bundledContractModuleProvider(
-    new Map([[tokenContractAddress, () => import('./managed/token/contract/index.js')]])
-  )
-});
+const modules: ModulesByAddress<ModuleThunk> = new Map([
+  [tokenContractAddress, () => import('./managed/token-v10/contract/index.js')]
+]);
+const providers = { ...baseProviders, contractModuleProvider: bundledContractModuleProvider(modules) };
+const call = await submitCallTx(providers, callOptions);
 ```
 
 Every key must be a contract address, checked when the provider is built (`InvalidArgumentError`).
 An address the table does not hold resolves to `undefined`.
 
-For a ledger 10 callee, register a `compact-runtime-v2` module with the ledger 10
-provider interface. Call `createLedger10UnprovenCallTx` directly. The generic
-call router rejects a ledger 9 module provider for a ledger 10 artifact.
-
-```typescript
-import { createLedger10UnprovenCallTx } from '@midnightntwrk/midnight-js-contracts';
-import type { ContractModuleProvider } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
-
-const contractModuleProvider: ContractModuleProvider = {
-  resolve: (address) => address.toLowerCase() === tokenContractAddress.toLowerCase()
-    ? () => import('./managed/token-v10/contract/index.js')
-    : undefined
-};
-const call = await createLedger10UnprovenCallTx({ ...providers, contractModuleProvider }, callOptions);
-```
+`callTx`, `submitCallTx`, `submitCallTxAsync` and `createUnprovenCallTx` forward the provider
+for both runtimes. Use `Ledger9ContractProviders<C>` or `Ledger10ContractProviders<C>` to check
+the pairing at compile time. Return the full generated module. For ledger 10, a missing
+`ledger` export or one that cannot read the callee's state raises `EraMismatchError` with
+reason `'incompatible-callee-module'` and the callee's address in `contractAddress`.
 
 ### Network Setup
 

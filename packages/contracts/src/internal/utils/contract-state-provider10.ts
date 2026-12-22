@@ -21,6 +21,7 @@ import type {
   ContractStateProvider
 } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
 import type { PublicDataProvider } from '@midnightntwrk/midnight-js-types';
+import { assertDefined } from '@midnightntwrk/midnight-js-utils';
 
 import { EraMismatchError } from '../../errors';
 import { decodeLedger10PublicStates } from '../era';
@@ -93,22 +94,19 @@ export const checkedLedger10ModuleProvider = (
 ): ContractModuleProvider => ({
   resolve: (address) => {
     const load = provider.resolve(address);
-    if (load === undefined) return undefined;
+    // Leave malformed provider results to Compact's module resolution errors.
+    if (typeof load !== 'function') return load;
     return async () => {
       const module = await load();
-      if (!module || typeof module !== 'object' || !('ledger' in module) || typeof module.ledger !== 'function') {
+      if (module === null || module === undefined) return module;
+      if (typeof module !== 'object' || !('ledger' in module) || typeof module.ledger !== 'function') {
         throw new EraMismatchError('incompatible-callee-module', {
           contractAddress: address,
           detail: `The module for '${address}' is missing its ledger export.`
         });
       }
       const state = resolvedStates.get(address);
-      if (!state) {
-        throw new EraMismatchError('incompatible-callee-module', {
-          contractAddress: address,
-          detail: `No ledger 10 state was resolved for '${address}'.`
-        });
-      }
+      assertDefined(state, `Expected the state for '${address}' to be resolved before loading its module.`);
       try {
         module.ledger(state.contractState.data);
       } catch (cause) {
