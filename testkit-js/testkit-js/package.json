@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/testkit-js",
-  "version": "7.0.0-rc.0",
+  "version": "7.0.0-rc.1",
   "type": "module",
   "description": "Testing kit for Midnight JS packages",
   "types": "dist/index.d.ts",

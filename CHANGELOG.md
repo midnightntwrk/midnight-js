@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [7.0.0-rc.1](https://github.com/midnightntwrk/midnight-js/compare/v7.0.0-rc.0...v7.0.0-rc.1) (2026-12-22)
+
+### Bug Fixes
+
+* **midnight-js:** resolve ledger 10 cross-contract calls through callTx ([#1901](https://github.com/midnightntwrk/midnight-js/pull/1901)) ([6700762](https://github.com/midnightntwrk/midnight-js/commit/6700762b9f1cc266103b07092e30958398580e84))
+
 ## [7.0.0-rc.0](https://github.com/midnightntwrk/midnight-js/compare/v6.0.0...v7.0.0-rc.0) (2026-12-21)
 
 ### Features
@@ -87,6 +93,7 @@ All notable changes to this project will be documented in this file. See [commit
 
 * **config:** fail pre-push on a new comment block over 15 or 30 lines ([#1798](https://github.com/midnightntwrk/midnight-js/pull/1798)) ([d8e5ad3](https://github.com/midnightntwrk/midnight-js/commit/d8e5ad3d822ea7979692b80c17ff1e61866aa600)), references [#1754](https://github.com/midnightntwrk/midnight-js/pull/1754) [#1755](https://github.com/midnightntwrk/midnight-js/pull/1755) [#1770](https://github.com/midnightntwrk/midnight-js/pull/1770) [#1786](https://github.com/midnightntwrk/midnight-js/pull/1786) [#1791](https://github.com/midnightntwrk/midnight-js/pull/1791) [#1793](https://github.com/midnightntwrk/midnight-js/pull/1793) [#1748](https://github.com/midnightntwrk/midnight-js/pull/1748) [#1748](https://github.com/midnightntwrk/midnight-js/pull/1748) [#1754](https://github.com/midnightntwrk/midnight-js/pull/1754) [#1755](https://github.com/midnightntwrk/midnight-js/pull/1755)
 * merge main into the era 10 binding ([995c9f4](https://github.com/midnightntwrk/midnight-js/commit/995c9f4026ffccfc4ce2fe43e7cdaa132bc859b1))
+* **release:** bump version to 7.0.0-rc.0 ([#1897](https://github.com/midnightntwrk/midnight-js/pull/1897)) ([76572c8](https://github.com/midnightntwrk/midnight-js/commit/76572c8983d425aa8dc141670e6e7b7a208168c1))
 
 ## [6.0.0](https://github.com/midnightntwrk/midnight-js/compare/v5.0.3...v6.0.0) (2026-12-03)
 

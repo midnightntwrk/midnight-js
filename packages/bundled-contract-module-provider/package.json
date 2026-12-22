@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/midnight-js-bundled-contract-module-provider",
-  "version": "7.0.0-rc.0",
+  "version": "7.0.0-rc.1",
   "type": "module",
   "description": "MidnightJS module resolving cross-contract callees to the compiled contract modules bundled with an application",
   "types": "dist/index.d.ts",

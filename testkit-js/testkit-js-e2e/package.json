@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/testkit-js-e2e",
-  "version": "7.0.0-rc.0",
+  "version": "7.0.0-rc.1",
   "type": "module",
   "description": "E2E tests for Midnight JS packages",
   "private": true,
