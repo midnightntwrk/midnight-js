@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/midnight-js",
-  "version": "7.0.0-rc.0",
+  "version": "7.0.0-rc.1",
   "type": "module",
   "description": "Barrel package for Midnight.js core framework",
   "types": "dist/index.d.ts",
