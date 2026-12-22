@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -76,13 +76,13 @@ The private state resulting from executing the circuit.
 
 ### nextZswapLocalState
 
-> `readonly` **nextZswapLocalState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **nextZswapLocalState**: `ZswapLocalState`
 
-The Zswap local state resulting from executing the circuit.
+The Zswap local state resulting from executing the circuit, as the era's own runtime types it.
 
 #### Inherited from
 
-[`Ledger9UnsubmittedCallTxPrivateData`](Ledger9UnsubmittedCallTxPrivateData.md).[`nextZswapLocalState`](Ledger9UnsubmittedCallTxPrivateData.md#nextzswaplocalstate)
+[`CallResultPrivateBase`](../../types/interfaces/CallResultPrivateBase.md).[`nextZswapLocalState`](../../types/interfaces/CallResultPrivateBase.md#nextzswaplocalstate)
 
 ***
 

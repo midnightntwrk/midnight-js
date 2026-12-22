@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -50,9 +50,9 @@ The state the call LEFT. See [TranscriptPojo.preContractState](#precontractstate
 
 ### postContractStateEncoded
 
-> `readonly` **postContractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` **postContractStateEncoded**: `EncodedStateValue`
 
-The post-call state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger), which can be
+The post-call state as an EncodedStateValue, which can be
 persisted, cloned or sent to a worker, unlike the handle.
 
 ***

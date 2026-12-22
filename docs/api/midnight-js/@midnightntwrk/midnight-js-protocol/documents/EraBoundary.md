@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -7,9 +7,9 @@
 # The era boundary
 
 `@midnightntwrk/midnight-js-protocol` puts one boundary between a caller and
-the two ledger eras it supports. On one side a caller holds a `LedgerEraFacade`
+the three ledger eras it supports. On one side a caller holds a `LedgerEraFacade`
 object, or — for the operations only ledger 8 can perform — a
-`Ledger8Engine`. On the other side sit two WASM toolchains that must never be
+`Ledger8Engine`. On the other side sit separate WASM toolchains that must never be
 mixed. This document records why that boundary is shaped the way it is: how the
 surface is split between the two objects, and how each side is acquired.
 
@@ -29,9 +29,9 @@ this package does need immutability it freezes the object itself, see
 [SharedTableDiscipline](SharedTableDiscipline.md). This document does not
 restate the rule; it records how the surface is split and acquired given it.
 
-## One surface, the same on both eras
+## One interface across eras
 
-Both eras expose the SAME methods with the same signatures. Which era a
+All three eras expose the same methods with the same signatures. Which era a
 `LedgerEraFacade` object is bound to is readable from `LedgerEraFacade.version` and nowhere
 else — a caller that has resolved the era for a record (see
 `protocolVersionToLedger` in `packages/protocol/src/version.ts`) hands that
@@ -41,8 +41,8 @@ The four operations on `LedgerEraFacade` are the era-symmetric ones:
 
 | Operation | Why it is era-symmetric |
 |---|---|
-| `extractState` | Both eras read a state envelope they wrote. |
-| `decodeContractState` | Both eras decode to the same plain-data shape. |
+| `extractState` | Each era reads the state envelope it writes. |
+| `decodeContractState` | Each era decodes to the same plain-data shape. |
 | `composeCallTx` | Both eras compose a call, with the same inputs. |
 | `composeDeployTx` | Both eras compose a deploy, with the same result shape. |
 
@@ -63,23 +63,24 @@ fork-crossing work:
 | `executeConstructor` | Runs a pre-fork constructor. Asynchronous. |
 | `composeMaintenanceTx` | Composes an unproven v8 maintenance update, built and signed by compact-js's ledger 8 executable. Asynchronous. |
 | `wrapKeepStateCall` | Binds a pre-fork transcript natively onto v9. |
-| `reexpressOperationsForLedger9` | Re-expresses a ledger 8 contract's entry points as a ledger 9 state. |
+
+`reexpressOperationsForLedger9` and `reexpressOperationsForLedger10` were engine
+methods once and are not any more: both take era-neutral entry points and are
+named by the era they WRITE, so neither belongs to ledger 8. They sit on the
+package barrel beside the facade, and a ledger 9 artifact calling onto a ledger
+10 head reaches one without loading ledger 8 to do it.
 
 `Ledger8Engine` is the public surface `createLedger8Engine` builds: the
 ledger 8 EXECUTION capabilities. No method there takes a runtime or
 module parameter — the ledger 8 toolchain is reached by the execution layer
 itself rather than captured in closure when the engine is built.
 
-## Why the engine does not acquire the v8 ledger module
+## Which runtimes the engine loads
 
-`createLedger8Engine` deliberately does NOT acquire the v8 ledger module.
-Nothing on its surface needs it — call and deploy composition live on the era
-facade (`packages/protocol/src/lib/era/era.ts`), which acquires the module
-itself when a caller asks for the v8 era.
-
-A consumer that only executes circuits and binds them onto v9 therefore never
-instantiates the multi-megabyte v8 WASM, and never hard-depends on ledger-v8
-resolving. That property is gated by `v8-load-engine-laziness.test.ts`.
+Compact JS loads the ledger 8 runtime for execution. The engine does not
+invoke the framework's separate ledger 8 composition loader. Only
+`wrapKeepStateCall` needs ledger 9. It acquires it on demand and propagates
+`Ledger9RuntimeMissingError` if that import fails (ADR 0032).
 
 ## One memo slot per era
 
@@ -114,28 +115,30 @@ convert a repairable environment problem into a process-lifetime one.
 
 `createLedger8Era` acquires ledger 8 through `loadLedger8Protocol` — the
 only sanctioned runtime path to it — and binds it into closure, so the era's
-own methods stay synchronous.
+own methods stay synchronous. `createLedger9Era` does exactly the same through
+`loadLedger9Protocol`.
 
 Hoisting the acquisition there, rather than deferring it into each method, is
-what makes the two eras symmetrical. It costs a v9-only consumer nothing:
-asking for the v8 era IS the observation of v8, and nothing reaches that
-function until someone does.
+what makes the eras symmetrical. It costs a consumer of one era nothing:
+asking for an era IS the observation of that era, and nothing reaches these
+functions until someone does.
 
-`Ledger8Engine` is not built this way. `createLedger8Engine` does not acquire
-the v8 ledger module (see above), and the members that run compact-js — `executeCircuit`,
-`executeConstructor` and `composeMaintenanceTx` — are asynchronous, because
-compact-js builds them on `Effect.tryPromise`, which `runSync` cannot discharge.
-No `Effect` reaches a caller: every value crossing the surface is plain data or
-an era handle. `wrapKeepStateCall` and `reexpressOperationsForLedger9` stay
-synchronous.
+The four `Ledger8Engine` methods are asynchronous. The engine runs Compact JS
+effects internally and returns plain data or an era handle. A caller awaiting
+`wrapKeepStateCall` receives a ledger 9 prototype.
 
-The v9 era needs no hoisting to reach the same shape. `createLedger9Era` is wholly
-synchronous: `@midnightntwrk/ledger-v9` is this package's current era and is
-already linked by the package root, so there is nothing to acquire and nothing
-that can fail there.
+`reexpressOperationsForLedger9` and `rebuildLedger9ExecutableState` also
+acquire ledger 9 on demand through the shared loader.
+`reexpressOperationsForLedger10` stays synchronous, because ledger 10 is the
+current era and is linked eagerly — which is the whole distinction.
 
-The result is that both era facades hand back an object whose methods are
-synchronous, for two eras whose acquisition costs are not remotely alike.
+Ledger 10 is the only era that needs no hoisting: `createLedger10Era` is wholly
+synchronous, because `@midnightntwrk/ledger-v10` is this package's CURRENT era
+and is already linked by the package root, so there is nothing to acquire and
+nothing that can fail there.
+
+The result is that every era facade hands back an object whose methods are
+synchronous, for eras whose acquisition costs are not remotely alike.
 
 ## `loadLedgerEra` is the entry point
 

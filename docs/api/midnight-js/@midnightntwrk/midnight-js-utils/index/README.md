@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -79,7 +79,12 @@
 - [classify](functions/classify.md)
 - [computeSha256Hex](functions/computeSha256Hex.md)
 - [createMidnightProviders](functions/createMidnightProviders.md)
+- [decodeLedger10StateValue](functions/decodeLedger10StateValue.md)
 - [decodeLedger9StateValue](functions/decodeLedger9StateValue.md)
+- [deserializeLedger10CompactContractState](functions/deserializeLedger10CompactContractState.md)
+- [deserializeLedger10ContractState](functions/deserializeLedger10ContractState.md)
+- [deserializeLedger10Parameters](functions/deserializeLedger10Parameters.md)
+- [deserializeLedger10ZswapChainState](functions/deserializeLedger10ZswapChainState.md)
 - [deserializeLedger9CompactContractState](functions/deserializeLedger9CompactContractState.md)
 - [deserializeLedger9ContractState](functions/deserializeLedger9ContractState.md)
 - [deserializeLedger9Parameters](functions/deserializeLedger9Parameters.md)
@@ -94,6 +99,7 @@
 - [isHex](functions/isHex.md)
 - [isMidnightJsError](functions/isMidnightJsError.md)
 - [isValidSigningKey](functions/isValidSigningKey.md)
+- [ledgerErasOfLedgerParameters](functions/ledgerErasOfLedgerParameters.md)
 - [ledgerVersionOfContractState](functions/ledgerVersionOfContractState.md)
 - [ledgerVersionOfLedgerParameters](functions/ledgerVersionOfLedgerParameters.md)
 - [parseCoinPublicKeyToHex](functions/parseCoinPublicKeyToHex.md)

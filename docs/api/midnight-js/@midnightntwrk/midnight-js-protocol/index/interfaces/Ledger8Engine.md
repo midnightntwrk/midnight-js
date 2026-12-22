@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -141,36 +141,9 @@ ContractExecutionError When the key reader serves no key for a
 
 ***
 
-### reexpressOperationsForLedger9()
-
-> **reexpressOperationsForLedger9**(`entryPoints`): `Uint8Array`
-
-Re-expresses a ledger 8 contract's entry points as a ledger 9 contract state, so a
-keep-state call has an operation registry the ledger 9 composer can read.
-
-#### Parameters
-
-##### entryPoints
-
-readonly [`ContractEntryPointPojo`](ContractEntryPointPojo.md)[]
-
-#### Returns
-
-`Uint8Array`
-
-#### Throws
-
-ComposeOptionError Naming `'contractStateBytes'` when no entry point carries a key.
-
-#### See
-
-[CrossEraOperationRegistry](../../documents/CrossEraOperationRegistry.md)
-
-***
-
 ### wrapKeepStateCall()
 
-> **wrapKeepStateCall**(`options`): [`ContractCallPrototype`](https://github.com/midnightntwrk/midnight-ledger)
+> **wrapKeepStateCall**(`options`): `Promise`\<[`ContractCallPrototype`](https://github.com/midnightntwrk/midnight-ledger)\>
 
 Wraps a ledger 8 transcript into a v9 call prototype against the migrated
 v9 contract state, which must already register the circuit's operation.
@@ -183,7 +156,11 @@ v9 contract state, which must already register the circuit's operation.
 
 #### Returns
 
-[`ContractCallPrototype`](https://github.com/midnightntwrk/midnight-ledger)
+`Promise`\<[`ContractCallPrototype`](https://github.com/midnightntwrk/midnight-ledger)\>
+
+#### Throws
+
+Ledger9RuntimeMissingError If the ledger 9 runtime cannot be loaded.
 
 #### Throws
 

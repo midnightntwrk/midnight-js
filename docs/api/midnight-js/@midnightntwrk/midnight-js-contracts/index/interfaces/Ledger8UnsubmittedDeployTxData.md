@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -42,7 +42,7 @@ The private state the constructor produced.
 
 #### initialZswapState
 
-> `readonly` **initialZswapState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **initialZswapState**: `ZswapLocalState`
 
 The Zswap local state the constructor ended on.
 

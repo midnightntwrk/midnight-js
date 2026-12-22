@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -20,12 +20,28 @@ proving provider under `v8` type-checks.
 
 ## Properties
 
-### costModel?
+### costModels?
 
-> `readonly` `optional` **costModel?**: [`CostModel`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` `optional` **costModels?**: [`ProvingCostModelsByEra`](ProvingCostModelsByEra.md)
 
-Cost model for v9, defaulting to the initial cost model. v8 always proves
-with its own initial cost model, which this cannot override.
+The cost model each era proves with, keyed by era. An era omitted proves with that ledger's own
+initial cost model — the same default the `createLedger9ProofProvider` /
+`createLedger10ProofProvider` pair applies.
+
+Keyed rather than a single value, and this is the reason: the eras' `CostModel` classes are
+STRUCTURALLY IDENTICAL, so a single field cannot tell them apart. A v9 model passed where the
+v10 one was meant type-checked, reached the v10 `prove`, and failed inside WASM; a v9 model
+passed when the field meant v9 was silently replaced by the initial one when the meaning moved.
+Naming the era at the call site is what makes both a compile error. Same shape, and same
+reasoning, as `DAppConnectorCostModels`.
+
+Ledger 8 has no key: it proves without a cost model.
+
+***
+
+### v10
+
+> `readonly` **v10**: `ProvingProvider` \| `undefined`
 
 ***
 

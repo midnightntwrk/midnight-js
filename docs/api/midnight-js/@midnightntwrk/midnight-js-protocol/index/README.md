@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -17,6 +17,7 @@
 - [InvariantViolationError](classes/InvariantViolationError.md)
 - [Ledger8RuntimeInvalidError](classes/Ledger8RuntimeInvalidError.md)
 - [Ledger8RuntimeMissingError](classes/Ledger8RuntimeMissingError.md)
+- [Ledger9RuntimeMissingError](classes/Ledger9RuntimeMissingError.md)
 - [MaintenanceAuthorityMismatchError](classes/MaintenanceAuthorityMismatchError.md)
 - [MidnightJsError](classes/MidnightJsError.md)
 - [PayloadNotATransactionError](classes/PayloadNotATransactionError.md)
@@ -59,6 +60,7 @@
 - [Ledger8Protocol](type-aliases/Ledger8Protocol.md)
 - [Ledger8SigningKey](type-aliases/Ledger8SigningKey.md)
 - [Ledger8Subpath](type-aliases/Ledger8Subpath.md)
+- [Ledger9Protocol](type-aliases/Ledger9Protocol.md)
 - [LedgerEra](type-aliases/LedgerEra.md)
 - [LedgerParametersOption](type-aliases/LedgerParametersOption.md)
 - [MaintenanceAuthorityMismatchReason](type-aliases/MaintenanceAuthorityMismatchReason.md)
@@ -100,6 +102,10 @@
 - [latestNetworkLedgerVersion](functions/latestNetworkLedgerVersion.md)
 - [loadLedger8Engine](functions/loadLedger8Engine.md)
 - [loadLedger8Protocol](functions/loadLedger8Protocol.md)
+- [loadLedger9Protocol](functions/loadLedger9Protocol.md)
 - [loadLedgerEra](functions/loadLedgerEra.md)
 - [protocolVersionToLedger](functions/protocolVersionToLedger.md)
+- [rebuildLedger9ExecutableState](functions/rebuildLedger9ExecutableState.md)
+- [reexpressOperationsForLedger10](functions/reexpressOperationsForLedger10.md)
+- [reexpressOperationsForLedger9](functions/reexpressOperationsForLedger9.md)
 - [versionOfRecord](functions/versionOfRecord.md)

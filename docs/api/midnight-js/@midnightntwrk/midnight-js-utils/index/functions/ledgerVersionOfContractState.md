@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Function: ledgerVersionOfContractState()
 
-> **ledgerVersionOfContractState**(`raw`): `"v8"` \| `"v9"`
+> **ledgerVersionOfContractState**(`raw`): `"v8"` \| `"v9"` \| `"v10"`
 
 Reads which ledger runtime wrote a serialized contract state, from the version tag in front of
 the state body — without deserializing the body.
@@ -25,7 +25,7 @@ The serialized contract state, as the network returned it.
 
 ## Returns
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era whose runtime wrote `raw`.
 

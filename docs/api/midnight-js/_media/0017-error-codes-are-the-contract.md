@@ -135,6 +135,7 @@ in both directions. Every registered code appears here exactly once, with its ca
 | P | `UNKNOWN_PROTOCOL_VERSION_READ` | ENVIRONMENT | `UnknownProtocolVersionError` |
 | P | `UNKNOWN_PROTOCOL_VERSION_CONSTRUCT` | ENVIRONMENT | `UnknownProtocolVersionError` |
 | P | `LEDGER8_RUNTIME_MISSING` | ENVIRONMENT | `Ledger8RuntimeMissingError` |
+| P | `LEDGER9_RUNTIME_MISSING` | ENVIRONMENT | `Ledger9RuntimeMissingError` |
 | P | `STATE_CONVERSION_FAILED` | INTEGRITY | `StateConversionFailedError` |
 | P | `COMPOSE_FAILED` | USAGE | `ComposeFailedError` |
 | P | `COMPOSE_OPTION_INVALID` | USAGE | `ComposeOptionError` |
@@ -206,6 +207,8 @@ in both directions. Every registered code appears here exactly once, with its ca
 | C | `LEDGER8_NOT_STORED` | ENVIRONMENT | `Ledger8NotStoredError` |
 | C | `LEDGER9_UNCONFIRMED` | UNCERTAIN | `Ledger9UnconfirmedError` |
 | C | `LEDGER9_NOT_STORED` | ENVIRONMENT | `Ledger9NotStoredError` |
+| C | `LEDGER10_UNCONFIRMED` | UNCERTAIN | `Ledger10UnconfirmedError` |
+| C | `LEDGER10_NOT_STORED` | ENVIRONMENT | `Ledger10NotStoredError` |
 | C | `LEDGER8_CALL_UNSUPPORTED` | USAGE | `Ledger8CallUnsupportedError` |
 | C | `NETWORK_VERSION_READ_FAILED` | TRANSIENT | `NetworkVersionReadFailedError` |
 | C | `ZSWAP_OUTPUT_UNRESOLVED` | USAGE | `ZswapOutputResolutionError` |

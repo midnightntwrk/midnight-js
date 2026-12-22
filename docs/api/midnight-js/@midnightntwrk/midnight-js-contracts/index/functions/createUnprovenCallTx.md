@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,9 +6,9 @@
 
 # Function: createUnprovenCallTx()
 
-Creates an unproven call transaction for a contract of the era its artifacts declare. A ledger 9
-contract runs [createLedger9UnprovenCallTx](createLedger9UnprovenCallTx.md), a ledger 8 contract [createLedger8UnprovenCallTx](createLedger8UnprovenCallTx.md);
-their documentation covers the parameters and the privacy-sensitive result.
+Creates an unproven call transaction using the contract's artifact era. See [createLedger8UnprovenCallTx](createLedger8UnprovenCallTx.md),
+[createLedger9UnprovenCallTx](createLedger9UnprovenCallTx.md) and [createLedger10UnprovenCallTx](createLedger10UnprovenCallTx.md) for the parameters and
+privacy-sensitive result.
 
 ## Throws
 
@@ -31,6 +31,11 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
         `'unrecognised-contract-shape'`, `'artifact-era-undeclared'`, `'provider-cannot-declare-era'`,
         `'unknown-artifact-runtime-version'`, `'ledger8-artifacts-in-ledger9-container'`. Any other failure
         of the ZK config provider propagates unchanged.
+
+## Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Call Signature
 
@@ -66,7 +71,9 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 ## Call Signature
 
-> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+Builds an unproven call transaction for a contract without private state.
 
 ### Type Parameters
 
@@ -82,7 +89,7 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 #### providers
 
-[`UnprovenCallTxProvidersBase`](../type-aliases/UnprovenCallTxProvidersBase.md)
+[`UnprovenCallTxProvidersBase`](../type-aliases/UnprovenCallTxProvidersBase.md) \| [`Ledger10UnprovenCallTxProvidersBase`](../type-aliases/Ledger10UnprovenCallTxProvidersBase.md)
 
 #### options
 
@@ -94,11 +101,18 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 ### Returns
 
-`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Call Signature
 
-> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+> **createUnprovenCallTx**\<`C`, `PCK`\>(`providers`, `options`, `transactionContext?`): `Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+Builds an unproven call transaction using the named private state.
 
 ### Type Parameters
 
@@ -114,7 +128,7 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 #### providers
 
-[`Ledger9UnprovenCallTxProvidersWithPrivateState`](../type-aliases/Ledger9UnprovenCallTxProvidersWithPrivateState.md)\<`C`\>
+[`Ledger9UnprovenCallTxProvidersWithPrivateState`](../type-aliases/Ledger9UnprovenCallTxProvidersWithPrivateState.md)\<`C`\> \| [`Ledger10UnprovenCallTxProvidersWithPrivateState`](../type-aliases/Ledger10UnprovenCallTxProvidersWithPrivateState.md)\<`C`\>
 
 #### options
 
@@ -126,4 +140,9 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 ### Returns
 
-`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9UnsubmittedCallTxData`](../interfaces/Ledger9UnsubmittedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10UnsubmittedCallTxData`](../interfaces/Ledger10UnsubmittedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+EraMismatchError with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.

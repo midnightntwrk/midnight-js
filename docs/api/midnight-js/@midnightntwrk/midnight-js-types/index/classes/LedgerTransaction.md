@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -60,7 +60,7 @@ Decodes the transaction with the class for its own era, at its own stage.
 
 ##### D
 
-`D` *extends* `Readonly`\<`Partial`\<`Record`\<`"v8"` \| `"v9"`, [`TransactionDecoder`](../interfaces/TransactionDecoder.md)\>\>\>
+`D` *extends* `Readonly`\<`Partial`\<`Record`\<`"v8"` \| `"v9"` \| `"v10"`, [`TransactionDecoder`](../interfaces/TransactionDecoder.md)\>\>\>
 
 #### Parameters
 
@@ -113,7 +113,7 @@ Makes a handle from the bytes of a transaction.
 
 ##### E
 
-`E` *extends* `"v8"` \| `"v9"`
+`E` *extends* `"v8"` \| `"v9"` \| `"v10"`
 
 ##### S
 
@@ -164,7 +164,7 @@ InvalidTransactionHandleError If `stage` is not a transaction stage (`invalid-st
 
 ### isLedgerTransaction()
 
-> `static` **isLedgerTransaction**(`value`): value is LedgerTransaction\<"Unproven" \| "Unbound" \| "Finalized", "v8" \| "v9"\>
+> `static` **isLedgerTransaction**(`value`): value is LedgerTransaction\<"Unproven" \| "Unbound" \| "Finalized", "v8" \| "v9" \| "v10"\>
 
 Whether `value` is a handle made by this copy of the package. A look-alike object, or a
 handle made by a second installed copy of the package, gives `false`.
@@ -177,7 +177,7 @@ handle made by a second installed copy of the package, gives `false`.
 
 #### Returns
 
-value is LedgerTransaction\<"Unproven" \| "Unbound" \| "Finalized", "v8" \| "v9"\>
+value is LedgerTransaction\<"Unproven" \| "Unbound" \| "Finalized", "v8" \| "v9" \| "v10"\>
 
 ***
 
@@ -238,7 +238,7 @@ Makes a handle from a transaction object of any ledger copy:
 
 ##### E
 
-`E` *extends* `"v8"` \| `"v9"`
+`E` *extends* `"v8"` \| `"v9"` \| `"v10"`
 
 ##### S
 

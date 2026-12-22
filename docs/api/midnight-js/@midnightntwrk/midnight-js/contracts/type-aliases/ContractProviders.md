@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Type Alias: ContractProviders\<C, PCK\>
 
-> **ContractProviders**\<`C`, `PCK`\> = `C` *extends* [`Ledger8Contract`](../interfaces/Ledger8Contract.md) ? [`Ledger8ContractProviders`](Ledger8ContractProviders.md)\<`C`, `PCK` & [`Ledger8CircuitId`](Ledger8CircuitId.md)\<`C`\>\> : `C` *extends* [`Ledger9Contract`](Ledger9Contract.md) ? [`Ledger9ContractProviders`](Ledger9ContractProviders.md)\<`C`, `PCK` & [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>\> : `never`
+> **ContractProviders**\<`C`, `PCK`\> = `C` *extends* [`Ledger8Contract`](../interfaces/Ledger8Contract.md) ? [`Ledger8ContractProviders`](Ledger8ContractProviders.md)\<`C`, `PCK` & [`Ledger8CircuitId`](Ledger8CircuitId.md)\<`C`\>\> : `C` *extends* [`Ledger9Contract`](Ledger9Contract.md) ? `ContainerContractProviders`\<`C`, `PCK` & [`Contract.ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>\> : `never`
 
 The providers a contract needs. Generic code names an era: `Ledger9ContractProviders<C, PCK>`.
 

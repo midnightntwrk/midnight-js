@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,6 +6,6 @@
 
 # Type Alias: Ledger9UnboundTransaction
 
-> **Ledger9UnboundTransaction** = [`Transaction`](https://github.com/midnightntwrk/midnight-ledger)\<[`SignatureEnabled`](https://github.com/midnightntwrk/midnight-ledger), [`Proof`](https://github.com/midnightntwrk/midnight-ledger), [`PreBinding`](https://github.com/midnightntwrk/midnight-ledger)\>
+> **Ledger9UnboundTransaction** = [`Transaction$1`](https://github.com/midnightntwrk/midnight-ledger)\<[`SignatureEnabled$1`](https://github.com/midnightntwrk/midnight-ledger), [`Proof$1`](https://github.com/midnightntwrk/midnight-ledger), [`PreBinding$1`](https://github.com/midnightntwrk/midnight-ledger)\>
 
 A proven ledger 9 transaction, not yet bound: what `Ledger9WalletProvider.balanceTx` takes.

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -22,6 +22,6 @@ The current user's ZSwap public key.
 
 ### signingKey?
 
-> `readonly` `optional` **signingKey?**: [`SigningKey`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` `optional` **signingKey?**: [`SigningKey$1`](https://github.com/midnightntwrk/midnight-ledger)
 
 The signing key to add as the to-be-deployed contract's maintenance authority.

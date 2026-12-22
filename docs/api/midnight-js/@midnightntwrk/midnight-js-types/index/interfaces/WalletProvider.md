@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -13,7 +13,7 @@ transaction balancing and finalization, and provides access to cryptographic sec
 
 ### supportedEras
 
-> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"`)[]
+> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"` \| `"v10"`)[]
 
 The ledger eras THIS INSTANCE serves. See
 [ProofProvider.supportedEras](ProofProvider.md#supportederas) — the field means the same on all three

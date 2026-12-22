@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -90,11 +90,11 @@ Construct via the static factory methods to ensure the message and
 
 ##### reportedVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### stateVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 #### Returns
 
@@ -180,7 +180,7 @@ Construct via the static factory methods to ensure the message and
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### cause
 
@@ -270,11 +270,11 @@ Construct via the static factory methods to ensure the message and
 
 ##### stateVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### parametersVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 #### Returns
 
@@ -294,11 +294,11 @@ Construct via the static factory methods to ensure the message and
 
 ##### reportedVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 ##### parametersVersion
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 #### Returns
 

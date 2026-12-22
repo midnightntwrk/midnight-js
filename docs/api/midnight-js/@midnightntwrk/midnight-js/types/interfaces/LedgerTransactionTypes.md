@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -9,6 +9,24 @@
 The ledger transaction class of each era at each [TransactionStage](../type-aliases/TransactionStage.md).
 
 ## Properties
+
+### v10
+
+> **v10**: `object`
+
+#### Finalized
+
+> **Finalized**: `FinalizedTransaction`
+
+#### Unbound
+
+> **Unbound**: `Transaction`\<`SignatureEnabled`, `Proof`, `PreBinding`\>
+
+#### Unproven
+
+> **Unproven**: `UnprovenTransaction`
+
+***
 
 ### v8
 

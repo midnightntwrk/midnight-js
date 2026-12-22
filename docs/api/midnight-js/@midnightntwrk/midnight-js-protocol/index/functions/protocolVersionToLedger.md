@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Function: protocolVersionToLedger()
 
-> **protocolVersionToLedger**(`protocolVersion`, `path?`): `"v8"` \| `"v9"`
+> **protocolVersionToLedger**(`protocolVersion`, `path?`): `"v8"` \| `"v9"` \| `"v10"`
 
 Maps a raw `protocolVersion` integer (as returned by the indexer or node)
 onto the ledger runtime it corresponds to.
@@ -15,6 +15,7 @@ onto the ledger runtime it corresponds to.
 | --------------------- | ------------ | ------ |
 | 1_000_000 – 1_999_999 | 1.x          | v8     |
 | 2_000_000 – 2_999_999 | 2.x          | v9     |
+| 3_000_000 – 3_999_999 | 3.x          | v10    |
 
 Most call sites should not call this directly. Prefer
 [versionOfRecord](versionOfRecord.md) for a `protocolVersion` read off an existing
@@ -40,7 +41,7 @@ Which resolution path a failure is attributed to. Defaults to
 
 ## Returns
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The [LedgerEra](../type-aliases/LedgerEra.md) that `protocolVersion`'s node major maps
 onto.

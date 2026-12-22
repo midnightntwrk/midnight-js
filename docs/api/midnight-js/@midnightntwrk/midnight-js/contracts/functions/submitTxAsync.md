@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -23,7 +23,7 @@ It reads the head and routes on it exactly as [submitTx](submitTx.md) does.
 
 ### providers
 
-`Omit`\<[`MidnightProviders`](../../types/interfaces/MidnightProviders.md)\<`PCK`\>, `"privateStateProvider"`\>
+`SubmissionProviders`\<`PCK`\>
 
 The providers used to manage the transaction lifecycle.
 

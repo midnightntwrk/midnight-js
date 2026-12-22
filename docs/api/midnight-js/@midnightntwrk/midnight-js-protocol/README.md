@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../README.md)
 
 ***
 
@@ -6,7 +6,7 @@
 
 # Protocol
 
-Era-named re-exports of the Midnight protocol packages (`./v8`, `./v9`, `./v9/*`). A subpath always serves the same ledger; a new ledger adds a new `./vN` family next to the old one.
+This package exposes the Midnight protocol through ledger-specific subpaths. Each subpath keeps the same meaning across network upgrades.
 
 ## Versioning Contract
 
@@ -24,23 +24,17 @@ yarn add @midnightntwrk/midnight-js-protocol
 
 ## Usage
 
-Import ledger 9 through the era-named subpaths:
+For ledger 10, import the modules your application uses from the `./v10` subpaths.
 
 ```typescript
-import { type ContractAddress, CostModel } from '@midnightntwrk/midnight-js-protocol/v9';
-import { ContractState } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
-import { CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
-import { entryPointHash } from '@midnightntwrk/midnight-js-protocol/v9/onchain-runtime';
+import { type ContractAddress, CostModel } from '@midnightntwrk/midnight-js-protocol/v10';
+import { ContractState } from '@midnightntwrk/midnight-js-protocol/v10/compact-runtime';
+import { CompiledContract } from '@midnightntwrk/midnight-js-protocol/v10/compact-js';
+import { entryPointHash } from '@midnightntwrk/midnight-js-protocol/v10/onchain-runtime';
 import { Configuration } from '@midnightntwrk/midnight-js-protocol/platform-js';
 ```
 
-An era-named subpath always means the same ledger. At the next fork, a new
-`./v10` family is added next to it, and `./v9` keeps meaning ledger 9.
-
-5.0.0 removed the unnamed subpaths (`./ledger`, `./compact-runtime`,
-`./compact-js`, `./compact-js/effect`, `./compact-js/effect/Contract`,
-`./onchain-runtime`) and the root namespaces (`ledger`, `compactRuntime`,
-`compactJs`, `onchainRuntime`). Import the `./v9` counterpart instead.
+Use `loadLedger8Protocol()` or `loadLedger9Protocol()` when you need a previous ledger at runtime. Type-only imports from `./v8` and `./v9` do not load their WASM.
 
 ## Sub-path Exports
 
@@ -49,11 +43,17 @@ An era-named subpath always means the same ledger. At the next fork, a new
 | `./errors` | (own) | `PROTOCOL_ERROR_CODES` and every error class and error type this package raises — without pulling in the root barrel. `protocol-acl.test.ts` pins the exact list |
 | `./version` | (own) | `LEDGER_ERAS`, `CURRENT_LEDGER_ERA`, `RETAINED_LEDGER_ERAS`, `isNewerEra`, `protocolVersionToLedger`, `versionOfRecord`, `latestNetworkLedgerVersion`, the tag tables `LEDGER_STATE_KINDS`, `LEDGER_STATE_TAGS`, `LEDGER_TRANSACTION_TAGS`, `TRANSACTION_STAGES`, and the types `LedgerEra`, `CurrentLedgerEra`, `RetainedLedgerEra`, `StateKind`, `TransactionStage`, `ProtocolVersionSource`, `VersionedRecord` — same lightweight guarantee as `./errors` |
 | `./prove` | (own) | `proveLedger8Transaction`, the ledger 8 half of proving. Importing it does not load the v8 WASM |
-| `./transaction` | (own) | `deserializeTransactionAtStage`, `isFrameworkLedgerTransaction`, `transactionStageOf` and the types `LedgerTransactionTypes`, `FrameworkInstanceCheck`, `TransactionStage`. Importing it does not load the v8 WASM |
-| `./v9` | `@midnightntwrk/ledger-v9` | Ledger 9 types and transaction primitives |
+| `./transaction` | (own) | `deserializeTransactionAtStage`, `isFrameworkLedgerTransaction`, `transactionStageOf` and the types `LedgerTransactionTypes`, `FrameworkInstanceCheck`, `TransactionStage`. Only ledger 10 loads eagerly |
+| `./v10` | `@midnightntwrk/ledger-v10` | Current ledger |
+| `./v10/compact-runtime` | `@midnightntwrk/compact-runtime-v2` | Compact runtime for ledger 10 |
+| `./v10/compact-js` | `@midnightntwrk/compact-js/v10` | Compact bindings for ledger 10 |
+| `./v10/compact-js/effect` | `@midnightntwrk/compact-js/v10/effect` | Effect bindings for ledger 10 |
+| `./v10/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Contract definitions |
+| `./v10/onchain-runtime` | `@midnightntwrk/onchain-runtime-v5` | On-chain runtime for ledger 10 |
+| `./v9` | `@midnightntwrk/ledger-v9` | Ledger 9 — do not import at runtime; use `loadLedger9Protocol()` |
 | `./v8` | `@midnightntwrk/ledger-v8` | Ledger 8 — do not import at runtime; use `loadLedger8Protocol()` |
 | `./v8/engine` | (own) | Ledger 8 execution engine — do not import at runtime; use `loadLedger8Engine()` |
-| `./v9/compact-runtime` | `@midnight-ntwrk/compact-runtime` | Compact contract runtime utilities for ledger 9 |
+| `./v9/compact-runtime` | `@midnightntwrk/compact-runtime-v1` | Compact contract runtime utilities for ledger 9 |
 | `./v9/compact-js` | `@midnightntwrk/compact-js` | Compact JS bindings for ledger 9 |
 | `./v9/compact-js/effect` | `@midnightntwrk/compact-js/effect` | Effect-based Compact bindings for ledger 9 |
 | `./v9/compact-js/effect/Contract` | `@midnightntwrk/compact-js/effect/Contract` | Effect-based Contract module for ledger 9 |
@@ -70,15 +70,12 @@ Nothing under `src/lib/` is a build entry, so this layout is internal and no con
 | Directory | Holds | Ledger reference |
 |---|---|---|
 | `lib/v8/` | ledger 8: `load.ts`, `engine.ts`, `load-engine.ts`, `executable.ts`, `compose.ts`, `deploy.ts`, `prove.ts`, `adapt.ts`, `maintenance.ts` | acquires `ledger-v8`, `onchain-runtime-v3` and the 0.16 glue, always through a dynamic import |
-| `lib/v9/` | the current era's composition code: `compose.ts`, `wrap.ts`, `operations.ts` | links `ledger-v9` statically |
-| `lib/shared/` | what both eras run: `ledger-version.ts`, `verifier-keys.ts`, `compose-options.ts`, `assemble-call.ts`, `compose-types.ts`, `unshielded.ts`, `contract-state.ts`, `cause-chain.ts`, `ledger-transaction.ts`, `state-tags.ts`, `transaction-tags.ts` | era passed in as a `LedgerEra` parameter, never chosen here |
-| `lib/era/` | the facade and the dispatch: `load-era.ts`, `era.ts`, `envelope.ts` | reaches both, which is the point of the layer |
+| `lib/v9/` | Ledger 9 loading and composition in `load.ts`, `compose.ts`, `wrap.ts` and `operations.ts` | Loads `ledger-v9` on demand |
+| `lib/v10/` | Ledger 10 composition in `compose.ts` and `operations.ts` | Links `ledger-v10` statically |
+| `lib/shared/` | Code shared across eras: `ledger-version.ts`, `verifier-keys.ts`, `compose-options.ts`, `assemble-call.ts`, `compose-types.ts`, `unshielded.ts`, `contract-state.ts`, `cause-chain.ts`, `ledger-transaction.ts`, `state-tags.ts`, `transaction-tags.ts` | era passed in as a `LedgerEra` parameter, never chosen here |
+| `lib/era/` | the facade and the dispatch: `load-era.ts`, `era.ts`, `envelope.ts` | Selects the requested era |
 
-The directory names say what a module is **about**, not what it links. Three consequences a reader should not have to derive:
-
-- **`lib/v8/compose.ts`, `deploy.ts` and `adapt.ts` link no v8 at all.** They take the acquired module as a `Ledger8Protocol` parameter, which is a type. That injection is what keeps the v8 WASM out of the eager graph, and the guarantee is enforced by `dist-laziness.test.ts` and `v8-surface.test.ts` — not by this layout. Read the tests, not the directory, for the bundle boundary.
-- **`lib/shared/` is not free of vendors.** `assemble-call.ts` links `@midnightntwrk/compact-js`, a post-fork package, for `hashVerifierKey` and `encodeContractKeyLocation`; `contract-state.ts` links it for `hashVerifierKey`. Both are called by both eras, so their subject is shared even though their linkage is not. This is safe in one direction only: v9 is the eagerly-linked baseline, so a shared module reaching for it never wakes v8, while the reverse would.
-- **`lib/v9/wrap.ts` type-imports `lib/v8/executable.ts`.** `TranscriptPojo` is the v8 engine's output and `wrapKeepStateCall` binds it onto v9. The cross-era edge is the operation's whole purpose, and it is type-only.
+The package root loads only ledger 10. The ledger 8 and 9 composers receive their ledger modules through the corresponding loaders. Shared code imports `hashVerifierKey` and `encodeContractKeyLocation` from `@midnightntwrk/compact-js/effect/ContractKeyLocation`. Importing the Compact JS root here would also load ledger 9 and its on-chain runtime. `dist-laziness.test.ts` checks these imports in a fresh Node process.
 
 `compose-types.ts` and `era.ts` name their shared types through `@midnightntwrk/ledger-v9` because some vendor has to name them. `EncodedStateValue`, `Op`, `AlignedValue`, `Transcript`, `CallContext` and `Effects` are pinned identical across `onchain-runtime-v3`, `ledger-v8` and `ledger-v9` by the compile-time assertions at the bottom of `v8-executable.test.ts`; the import names one era, the type belongs to neither. Those assertions are evaluated by `yarn typecheck:tests` — run by the pre-push hook AND by CI's `typecheck:tests:core` job. The test run itself does not evaluate them, because vitest transpiles test files without type-checking.
 
@@ -106,15 +103,15 @@ Docstrings in `src/` carry the API contract: what a symbol does, its
 parameters, what it returns and what it throws. Anything that answers "why is
 it built this way" belongs in a document above, stated once.
 
-## Accessing the v8 Ledger Era
+## Loading ledger 8 and ledger 9
 
-The `./v8` subpath re-exports the previous-era ledger (`@midnightntwrk/ledger-v8`), which carries its own WASM. To keep that WASM out of eagerly-loaded module graphs, runtime imports of `@midnightntwrk/midnight-js-protocol/v8` are blocked by ESLint everywhere outside this package. Use the lazy accessor instead:
+The `./v8` subpath re-exports ledger 8 (`@midnightntwrk/ledger-v8`), which carries its own WASM. To keep that WASM out of eagerly-loaded module graphs, runtime imports of `@midnightntwrk/midnight-js-protocol/v8` are blocked by ESLint everywhere outside this package. Use the lazy accessor instead:
 
 ```typescript
 import { loadLedger8Protocol } from '@midnightntwrk/midnight-js-protocol';
 
 const v8 = await loadLedger8Protocol();
-const transaction = v8.Transaction.deserialize(rawTransaction);
+const transaction = v8.Transaction.deserialize('signature', 'proof', 'binding', rawTransaction);
 ```
 
 Type-only imports of the subpath are allowed:
@@ -124,6 +121,17 @@ import type { Transaction } from '@midnightntwrk/midnight-js-protocol/v8';
 ```
 
 If the v8 module cannot be loaded (usually a broken or partial install), `loadLedger8Protocol()` rejects with `Ledger8RuntimeMissingError` (code `MIDNIGHT_JS_P_LEDGER8_RUNTIME_MISSING`) carrying the original error as `cause`. Its `subpath` field is `'/v8'`, naming which chunk failed. The failed load is not memoised — the next call retries.
+
+For a finalized ledger 9 transaction, pass the stage markers before the bytes.
+
+```typescript
+import { loadLedger9Protocol } from '@midnightntwrk/midnight-js-protocol';
+
+const v9 = await loadLedger9Protocol();
+const transaction = v9.Transaction.deserialize('signature', 'proof', 'binding', rawTransaction);
+```
+
+If the import fails, `loadLedger9Protocol()` rejects with `Ledger9RuntimeMissingError` (code `MIDNIGHT_JS_P_LEDGER9_RUNTIME_MISSING`, subpath `/v9`). The next call retries.
 
 ## Running Contracts on the Ledger 8 Engine
 
@@ -149,7 +157,7 @@ const transcript = await engine.executeCircuit({
   coinPk: coinPublicKey,
   privateState
 });
-const prototype = engine.wrapKeepStateCall({
+const prototype = await engine.wrapKeepStateCall({
   transcript,
   contractAddress,
   contractState: migratedLedger9ContractState,
@@ -165,7 +173,7 @@ Read it with the era the state's own version tag names, not with a fixed one. A 
 
 `contractState` must carry a usable `balance`. It is required rather than defaulted, because an empty balance is a legitimate value — a contract holding nothing has one — and defaulting would make "holds nothing" indistinguishable from "the caller forgot", which is a circuit reading zero where the chain says otherwise. `decodeContractState` produces both halves for you; assembling the value by hand is what the refusal is there for.
 
-The engine exposes five methods. `executeCircuit`, `executeConstructor` and `wrapKeepStateCall` form a pipeline, each result being the next call's input. `composeMaintenanceTx` composes an unproven v8 maintenance transaction (insert a verifier key, remove one, or replace the authority). `reexpressOperationsForLedger9` re-expresses a ledger 8 contract's entry points as a ledger 9 contract state, so a keep-state call has operations the ledger 9 composer can read. Reading a contract state and composing a call or a deploy are **not** here: both eras do those, so they live on the [ledger-era facade](#ledger-era-facade) instead.
+The engine supports `executeConstructor`, `executeCircuit`, `composeMaintenanceTx` and `wrapKeepStateCall`. Only `wrapKeepStateCall` needs ledger 9. It loads that runtime on demand and returns a promise. The registry helper `reexpressOperationsForLedger9` is a separate export from the package root.
 
 `migratedLedger9ContractState` passed to `wrapKeepStateCall` must be the migrated v9 state **as read from chain**, which is not `rawContractState` above: it is where the deployed operation and its verifier key come from, and the key location the prototype carries is derived from that key. A blank or constructor-built state throws `ComposeFailedError` (code `MIDNIGHT_JS_P_COMPOSE_FAILED`) with `stage` naming which lookup failed and `version` naming the ledger era it was composing for.
 
@@ -177,7 +185,7 @@ A failure to load the chunk itself rejects with `Ledger8RuntimeMissingError` who
 
 ## Ledger-Era Facade
 
-Two ledger eras are live at once: `v8` backs the node 1.x line and `v9` the 2.x line. `loadLedgerEra` hands you one of them as a single object with the same methods on both, so code that has resolved which era a record belongs to does not then have to branch on it.
+`loadLedgerEra` returns the same interface for each of the three supported ledgers. Select the era of the record you are reading.
 
 ```typescript
 import { loadLedgerEra, versionOfRecord } from '@midnightntwrk/midnight-js-protocol';
@@ -209,9 +217,9 @@ const deploy = era.composeDeployTx({ contractStateBytes, verifierKeys, networkId
 | `composeCallTx` | Composes an UNPROVEN call transaction and answers with its bytes plus each call's guaranteed/fallible split |
 | `composeDeployTx` | Composes an UNPROVEN deploy and returns it with the address it will have and the initial state that address came from |
 
-Derive the era with `versionOfRecord` or `latestNetworkLedgerVersion` (see [Version Module](#version-module)) rather than writing the string by hand. An era string that is not `'v8'` or `'v9'` rejects with `UnknownLedgerEraError`; the offending value is on the error's `requestedVersion` field, not in its message.
+Use `versionOfRecord` for a record and `latestNetworkLedgerVersion` for the current head. An unknown era raises `UnknownLedgerEraError`, with the input on `requestedVersion`.
 
-Each era is memoised, so the ledger 8 WASM is instantiated at most once per process. Asking for `'v8'` is what acquires it — a consumer that only ever asks for `'v9'` never loads it at all, which is gated by `dist-laziness.test.ts`. A **failed** v8 acquisition is not memoised: the rejection propagates unchanged as `Ledger8RuntimeMissingError` and the next call retries.
+The facade caches each successful load separately. If a runtime fails to load, the next call retries.
 
 ### Only bytes and plain objects cross this boundary
 
@@ -219,7 +227,7 @@ Every value going in or coming out is plain data — `Uint8Array`s and plain obj
 
 Because the methods are synchronous, all the awaiting happens once, at `loadLedgerEra`.
 
-### Where the two eras differ
+### Where the eras differ
 
 The same method names mostly mean the same capabilities. One thing the v8 era refuses that the v9 era accepts:
 
@@ -239,7 +247,7 @@ What is *not* asymmetric: a call's user-addressed unshielded payouts are aggrega
 | `StateInconsistentError` | `MIDNIGHT_JS_P_STATE_INCONSISTENT` | Contract-state bytes were read, but the state is internally inconsistent: an entry point it cannot resolve, a verifier key that will not hash, or no usable balance. Retrying with the other era will not fix it |
 | `ComposeFailedError` | `MIDNIGHT_JS_P_COMPOSE_FAILED` | Something about a CALL, a DEPLOY or a ledger 8 MAINTENANCE update could not be composed: an operation that is missing, unkeyed, or names a circuit the contract does not declare; an empty call list; a pre-call state or a recorded query context the era cannot bridge; a supplied transcript with neither half; a public transcript or a set of call inputs the ledger itself rejected; or a claimed payout the transaction cannot settle (dust, or a shielded token type). `stage` is a closed union naming which of those it was — see its own docs for the full list; `version` names the era |
 | `ComposeOptionError` | `MIDNIGHT_JS_P_COMPOSE_OPTION_INVALID` | A transaction-wide OPTION cannot be used at all — an empty network id, an invalid ttl, a contract state whose version tag the era rejected, an offer the era's decoder rejected, a missing verifier-key map, or a call list longer than the era can compose. `option` names the field, `version` names the era |
-| `UnknownLedgerEraError` | `MIDNIGHT_JS_P_UNKNOWN_LEDGER_ERA` | The requested era is not `'v8'` or `'v9'`, or the value carries no era (`requestedVersion` is `undefined`: a pre-5.0.0 provider) |
+| `UnknownLedgerEraError` | `MIDNIGHT_JS_P_UNKNOWN_LEDGER_ERA` | The requested era is outside `'v8'`, `'v9'` and `'v10'`, or the value carries no era (`requestedVersion` is `undefined`: a pre-5.0.0 provider) |
 
 Each names the era it was raised for — `version` on the first four, `requestedVersion` on `UnknownLedgerEraError`, which also takes no `cause`. None renders hex or a byte dump of its own, and the first four preserve the underlying runtime failure on `cause` where there was one.
 
@@ -260,16 +268,17 @@ The `protocolVersion` integer encodes the **node** version as `major * 1_000_000
 | --------------------- | ------------ | ------ |
 | 1_000_000 – 1_999_999 | 1.x          | v8     |
 | 2_000_000 – 2_999_999 | 2.x          | v9     |
+| 3_000_000 – 3_999_999 | 3.x          | v10    |
 
-Anything outside those ranges throws rather than guessing. Node 0.x is deliberately absent: the indexer's own table does map it, but midnight-js meets only node 1.x or 2.x, so a 0.x `protocolVersion` is reported as unknown rather than silently resolved.
+`protocolVersionToLedger` rejects versions outside those ranges.
 
 ```typescript
 import {
-  LEDGER_ERAS,          // readonly ['v8', 'v9'], oldest first
+  LEDGER_ERAS,          // readonly ['v8', 'v9', 'v10'], oldest first
   isNewerEra,           // (left: LedgerEra, right: LedgerEra) => boolean   (left is strictly newer)
-  protocolVersionToLedger,  // (protocolVersion: number, path?: 'read' | 'construct') => 'v8' | 'v9'   (path defaults to 'construct')
-  versionOfRecord,          // (record: { protocolVersion: number }) => 'v8' | 'v9'
-  latestNetworkLedgerVersion        // (source: { queryLatestProtocolVersion(): Promise<number> }) => Promise<'v8' | 'v9'>
+  protocolVersionToLedger,  // (protocolVersion: number, path?: 'read' | 'construct') => 'v8' | 'v9' | 'v10'   (path defaults to 'construct')
+  versionOfRecord,          // (record: { protocolVersion: number }) => 'v8' | 'v9' | 'v10'
+  latestNetworkLedgerVersion        // (source: { queryLatestProtocolVersion(): Promise<number> }) => Promise<'v8' | 'v9' | 'v10'>
 } from '@midnightntwrk/midnight-js-protocol/version';
 import { UnknownProtocolVersionError } from '@midnightntwrk/midnight-js-protocol/errors';
 ```

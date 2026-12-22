@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -38,7 +38,7 @@ The read method that performed the decode.
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era the decoder table was asked for.
 
@@ -88,7 +88,7 @@ The record this happened on — a transaction id or a
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"`
 
 The era the decoder table was asked for.
 

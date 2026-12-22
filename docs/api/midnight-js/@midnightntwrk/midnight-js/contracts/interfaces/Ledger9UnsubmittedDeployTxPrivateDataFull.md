@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -39,7 +39,7 @@ value is persisted if the transaction succeeds.
 
 ### initialZswapState
 
-> `readonly` **initialZswapState**: [`ZswapLocalState`](https://github.com/LFDT-Minokawa/compact)
+> `readonly` **initialZswapState**: `ZswapLocalState`
 
 The Zswap state produced as a result of running the contract constructor. Useful for when
 inputs or outputs are created in the contract constructor.

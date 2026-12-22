@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -63,6 +63,35 @@ The circuit ID of the artifacts to retrieve.
 #### Returns
 
 `Promise`\<[`ZKConfig`](../interfaces/ZKConfig.md)\<`K`\>\>
+
+***
+
+### getArtifactOnchainRuntimeVersion()
+
+> **getArtifactOnchainRuntimeVersion**(): `Promise`\<`string` \| `undefined`\>
+
+Reports the on-chain runtime line the artifact set this provider serves targets, as `compactc`
+recorded it in `compiler/contract-manifest.json` under `onchain-runtime-version` (for example
+`'4.0'` or `'5.0'`).
+
+Needed because `getArtifactRuntimeVersion` alone no longer identifies an era: compactc 0.38
+declares runtime line `0.23` for ledger 9 and ledger 10 alike, and only this field separates
+them — it tracks the on-chain runtime package the artifact imports one-to-one
+(`'4.0'` ↔ `compact-runtime-v1` ↔ ledger 9, `'5.0'` ↔ `compact-runtime-v2` ↔ ledger 10).
+
+OPTIONAL, and separate from [ZKConfigProvider.getArtifactRuntimeVersion](#getartifactruntimeversion) rather than
+widening its return: a provider written before ledger 10 keeps working unchanged, and an
+artifact set that cannot report this line resolves from its `runtime-version` exactly as it did
+before. Override it to have ledger 10 artifacts recognised — without it, a `0.23` bundle reads
+as ledger 9, which is what that line has always meant.
+
+#### Returns
+
+`Promise`\<`string` \| `undefined`\>
+
+The declared on-chain runtime line, verbatim, or `undefined` when the artifact set
+declares none — which is every bundle built before compactc 0.38. This base implementation
+declares none, which is what keeps it optional to override.
 
 ***
 

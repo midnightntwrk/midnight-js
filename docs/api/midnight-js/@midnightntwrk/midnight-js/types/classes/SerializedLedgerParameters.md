@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -39,7 +39,7 @@ Decodes the parameters with the decoder for their own era.
 
 ##### D
 
-`D` *extends* `Readonly`\<`Partial`\<`Record`\<`"v8"` \| `"v9"`, [`StateDecoder`](../interfaces/StateDecoder.md)\<`unknown`\>\>\>\>
+`D` *extends* `Readonly`\<`Partial`\<`Record`\<`"v8"` \| `"v9"` \| `"v10"`, [`StateDecoder`](../interfaces/StateDecoder.md)\<`unknown`\>\>\>\>
 
 #### Parameters
 
@@ -87,7 +87,7 @@ Wraps the bytes of ledger parameters the ledger of `era` wrote.
 
 ##### E
 
-`E` *extends* `"v8"` \| `"v9"`
+`E` *extends* `"v8"` \| `"v9"` \| `"v10"`
 
 #### Parameters
 
@@ -116,7 +116,7 @@ the tag that ledger writes for ledger parameters.
 
 ### isSerializedLedgerParameters()
 
-> `static` **isSerializedLedgerParameters**(`value`): value is SerializedLedgerParameters\<"v8" \| "v9"\>
+> `static` **isSerializedLedgerParameters**(`value`): value is SerializedLedgerParameters\<"v8" \| "v9" \| "v10"\>
 
 Whether `value` was made by [SerializedLedgerParameters.fromBytes](#frombytes) of this copy of the
 package. A look-alike object, or one made by a second installed copy of the package, gives
@@ -130,4 +130,4 @@ package. A look-alike object, or one made by a second installed copy of the pack
 
 #### Returns
 
-value is SerializedLedgerParameters\<"v8" \| "v9"\>
+value is SerializedLedgerParameters\<"v8" \| "v9" \| "v10"\>

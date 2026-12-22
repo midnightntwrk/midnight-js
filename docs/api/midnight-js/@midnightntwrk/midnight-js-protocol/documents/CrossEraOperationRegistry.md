@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -77,6 +77,42 @@ the state carried no keys at all.
 An entry point WITHOUT a key is skipped rather than refused one by one. A
 contract may declare an entry point this call never touches, and if the circuit
 being called is the one missing a key, the composer names it precisely.
+
+## Rebuilding a whole executable state, not just the registry
+
+`rebuildLedger9ExecutableState` sits beside the re-expression helpers and shares
+their `registerOperations` step, but answers a different question: it produces a
+complete ledger 9 `ContractState` from state a LATER ledger wrote, so a ledger 9
+circuit can execute against a contract whose chain state has crossed the fork.
+
+It exists because of an asymmetry in the state tags. Of the three states a call
+needs, only one has to be converted:
+
+| State | v9 tag vs v10 tag | Consequence |
+|---|---|---|
+| `ZswapChainState` | shared by every era | the ledger 9 reader works on the head's bytes unchanged |
+| `LedgerParameters` | shared by v9 and v10 | the ledger 9 reader works; the bytes are byte-identical |
+| `ContractState` | **distinct** (`contract-state[v8]` vs `[v9]`) | must be decoded by the head's facade and rebuilt |
+
+`../src/lib/shared/state-tags.ts` asserts that distinctness at compile time
+(`_ContractStateTagsAreDistinct`), so the asymmetry cannot drift unnoticed.
+
+Like the re-expression helpers it returns BYTES, not a handle, so the caller
+decodes with its own runtime (ADR 0020) — in practice `compact-runtime-v1`,
+which reads this ledger's contract-state serialization.
+
+The execution state differs from the composition registry in three ways.
+
+- **A ledger 10-only key affects just its circuit.** The ledger 9 runtime
+  cannot read `verifier-key[v8]`. The rebuild omits that operation and
+  keeps the other registered keys. Other key decoding errors still abort
+  the rebuild.
+
+- **An all-blank registry is not refused.** For a registry, no keyed slot means
+  nothing to answer with. For a state to EXECUTE against, it is simply a state.
+- **The maintenance authority is not carried**, because `ContractStatePojo` never
+  recorded one. This state is for executing a circuit, never for signing a
+  maintenance update.
 
 ## Related reading
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -48,7 +48,12 @@
 - [CONTRACTS\_ERROR\_CATEGORIES](variables/CONTRACTS_ERROR_CATEGORIES.md)
 - [CONTRACTS\_ERROR\_CODES](variables/CONTRACTS_ERROR_CODES.md)
 - [createMidnightProviders](variables/createMidnightProviders.md)
+- [decodeLedger10StateValue](variables/decodeLedger10StateValue.md)
 - [decodeLedger9StateValue](variables/decodeLedger9StateValue.md)
+- [deserializeLedger10CompactContractState](variables/deserializeLedger10CompactContractState.md)
+- [deserializeLedger10ContractState](variables/deserializeLedger10ContractState.md)
+- [deserializeLedger10Parameters](variables/deserializeLedger10Parameters.md)
+- [deserializeLedger10ZswapChainState](variables/deserializeLedger10ZswapChainState.md)
 - [deserializeLedger9CompactContractState](variables/deserializeLedger9CompactContractState.md)
 - [deserializeLedger9ContractState](variables/deserializeLedger9ContractState.md)
 - [deserializeLedger9Parameters](variables/deserializeLedger9Parameters.md)
@@ -61,6 +66,7 @@
 - [isHex](variables/isHex.md)
 - [isMidnightJsError](variables/isMidnightJsError.md)
 - [isValidSigningKey](variables/isValidSigningKey.md)
+- [ledgerErasOfLedgerParameters](variables/ledgerErasOfLedgerParameters.md)
 - [ledgerVersionOfContractState](variables/ledgerVersionOfContractState.md)
 - [ledgerVersionOfLedgerParameters](variables/ledgerVersionOfLedgerParameters.md)
 - [MAX\_CONSECUTIVE\_REPEATED](variables/MAX_CONSECUTIVE_REPEATED.md)

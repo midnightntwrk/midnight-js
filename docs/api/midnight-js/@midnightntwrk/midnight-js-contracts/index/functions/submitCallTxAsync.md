@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -50,7 +50,7 @@ ledger 8 pipeline runs, after it the keep-state one.
 
 ## Call Signature
 
-> **submitCallTxAsync**\<`C`, `PCK`\>(`providers`, `options`): `Promise`\<[`Ledger9SubmittedCallTx`](../interfaces/Ledger9SubmittedCallTx.md)\<`C`, `PCK`\>\>
+> **submitCallTxAsync**\<`C`, `PCK`\>(`providers`, `options`): `Promise`\<[`Ledger9SubmittedCallTx`](../interfaces/Ledger9SubmittedCallTx.md)\<`C`, `PCK`\> \| [`Ledger10SubmittedCallTx`](../interfaces/Ledger10SubmittedCallTx.md)\<`C`, `PCK`\>\>
 
 Creates and submits a transaction for the invocation of a circuit on a given contract,
 returning immediately after submission without waiting for finalization.
@@ -74,7 +74,7 @@ full example are in `docs/guides/submitting-transactions-and-handling-failure.md
 
 #### providers
 
-[`Ledger9SubmitCallTxProviders`](../type-aliases/Ledger9SubmitCallTxProviders.md)\<`C`, `PCK`\>
+[`Ledger9SubmitCallTxProviders`](../type-aliases/Ledger9SubmitCallTxProviders.md)\<`C`, `PCK`\> \| [`Ledger10SubmitCallTxProviders`](../type-aliases/Ledger10SubmitCallTxProviders.md)\<`C`, `PCK`\>
 
 The providers used to manage the invocation lifecycle.
 
@@ -86,7 +86,7 @@ Configuration.
 
 ### Returns
 
-`Promise`\<[`Ledger9SubmittedCallTx`](../interfaces/Ledger9SubmittedCallTx.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9SubmittedCallTx`](../interfaces/Ledger9SubmittedCallTx.md)\<`C`, `PCK`\> \| [`Ledger10SubmittedCallTx`](../interfaces/Ledger10SubmittedCallTx.md)\<`C`, `PCK`\>\>
 
 A `Promise` that resolves with the transaction ID and call transaction data immediately after submission;
         or rejects with an error if the submission fails.
@@ -99,6 +99,11 @@ With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
         anything is built or submitted; only the ZK config provider is asked, and any other
         failure of it propagates unchanged.
 
+### Throws
+
+with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
+
 ### Remarks
 
-The returned [Ledger9SubmittedCallTx](../interfaces/Ledger9SubmittedCallTx.md) is privacy-sensitive; see that type.
+The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.

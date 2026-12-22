@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -38,9 +38,9 @@ keep it; see ADR 0010.
 
 ### nextContractStateEncoded
 
-> `readonly` **nextContractStateEncoded**: [`EncodedStateValue`](https://github.com/midnightntwrk/midnight-ledger)
+> `readonly` **nextContractStateEncoded**: `EncodedStateValue`
 
-The same state as an [EncodedStateValue](https://github.com/midnightntwrk/midnight-ledger): the form that survives this
+The same state as an EncodedStateValue: the form that survives this
 process, a `structuredClone`, a worker transfer and storage.
 
 `EncodedStateValue` is pinned identical across `onchain-runtime-v3`,

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -16,6 +16,7 @@ variants differ only in their era, carried by `era` and by the era of the
 ## Extended by
 
 - [`Ledger9FinalizedTxData`](Ledger9FinalizedTxData.md)
+- [`Ledger10FinalizedTxData`](Ledger10FinalizedTxData.md)
 - [`Ledger8FinalizedTxData`](Ledger8FinalizedTxData.md)
 
 ## Properties

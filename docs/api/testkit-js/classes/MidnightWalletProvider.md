@@ -1,4 +1,4 @@
-[**@midnightntwrk/testkit-js v6.0.0**](../README.md)
+[**@midnightntwrk/testkit-js v7.0.0-rc.1**](../README.md)
 
 ***
 
@@ -38,7 +38,7 @@ Handles transaction balancing, submission, and wallet state management.
 
 ### supportedEras
 
-> `readonly` **supportedEras**: readonly (`"v9"` \| `"v8"`)[]
+> `readonly` **supportedEras**: readonly (`"v8"` \| `"v9"` \| `"v10"`)[]
 
 Both eras, on both providers this class implements.
 

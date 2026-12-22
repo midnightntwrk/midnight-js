@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -94,6 +94,28 @@ The circuit ID of the artifacts to retrieve.
 #### Inherited from
 
 [`ZKConfigProvider`](../../midnight-js/types/classes/ZKConfigProvider.md).[`get`](../../midnight-js/types/classes/ZKConfigProvider.md#get)
+
+***
+
+### getArtifactOnchainRuntimeVersion()
+
+> **getArtifactOnchainRuntimeVersion**(): `Promise`\<`string` \| `undefined`\>
+
+Reports the on-chain runtime line declared in `compiler/contract-manifest.json`.
+
+Read from the manifest only: unlike the runtime version, there is no fallback to
+`contract-info.json`, which does not carry the field in either ledger mode.
+
+#### Returns
+
+`Promise`\<`string` \| `undefined`\>
+
+The declared on-chain runtime line, or `undefined` when this artifact set has no
+manifest or its manifest omits the field — every bundle built before compactc 0.38.
+
+#### Overrides
+
+[`ZKConfigProvider`](../../midnight-js/types/classes/ZKConfigProvider.md).[`getArtifactOnchainRuntimeVersion`](../../midnight-js/types/classes/ZKConfigProvider.md#getartifactonchainruntimeversion)
 
 ***
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -41,8 +41,9 @@ EraMismatchError with reason `'contract-era-unsupported'` for a ledger 8 contrac
 
 ## Throws
 
-InvalidArgumentError If a state is not a serialized state, or the ledger parameters or the
-        zswap chain state were not written by the v9 ledger.
+InvalidArgumentError If a state is not a serialized state, a provider read mixes eras,
+        or a running state from `getCurrentStates()` is paired with the wrong contract, block,
+        ledger parameters or Zswap chain state.
 
 ## Throws
 

@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -90,7 +90,7 @@ Private data relevant to this call transaction.
 
 ### public
 
-> `readonly` **public**: [`Ledger9FinalizedCallTxPublicData`](Ledger9FinalizedCallTxPublicData.md)
+> `readonly` **public**: [`Ledger9FinalizedCallTxPublicData`](../type-aliases/Ledger9FinalizedCallTxPublicData.md)
 
 Public data relevant to this call transaction.
 

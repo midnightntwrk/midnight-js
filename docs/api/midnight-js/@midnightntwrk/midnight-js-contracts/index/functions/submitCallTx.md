@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -46,10 +46,14 @@ With the reasons of the artifact era read (`'unwrapped-ledger9-contract'`,
         anything is built or submitted; only the ZK config provider is asked, and any other
         failure of it propagates unchanged.
 
+## Throws
+
+with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
+
 ## Remarks
 
-The returned [Ledger9FinalizedCallTxData](../interfaces/Ledger9FinalizedCallTxData.md) (and the [Ledger9CallResult](../interfaces/Ledger9CallResult.md) variant) is
-privacy-sensitive; see those types.
+The returned call data is privacy-sensitive. Narrow on `era` to identify the execution runtime.
 
 ## Call Signature
 
@@ -128,7 +132,7 @@ fork. The call is added to the scope rather than submitted on its own.
 
 ## Call Signature
 
-> **submitCallTx**\<`C`, `PCK`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+> **submitCallTx**\<`C`, `PCK`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10FinalizedCallTxData`](../interfaces/Ledger10FinalizedCallTxData.md)\<`C`, `PCK`\>\>
 
 Calls a circuit on a contract that declares no private state.
 
@@ -146,7 +150,7 @@ Calls a circuit on a contract that declares no private state.
 
 #### providers
 
-[`Ledger9SubmitTxProviders`](../type-aliases/Ledger9SubmitTxProviders.md)\<`C`, `PCK`\>
+[`Ledger9SubmitTxProviders`](../type-aliases/Ledger9SubmitTxProviders.md)\<`C`, `PCK`\> \| [`Ledger10SubmitTxProviders`](../type-aliases/Ledger10SubmitTxProviders.md)\<`C`, `PCK`\>
 
 #### options
 
@@ -154,11 +158,16 @@ Calls a circuit on a contract that declares no private state.
 
 ### Returns
 
-`Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10FinalizedCallTxData`](../interfaces/Ledger10FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Call Signature
 
-> **submitCallTx**\<`C`, `PCK`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+> **submitCallTx**\<`C`, `PCK`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10FinalizedCallTxData`](../interfaces/Ledger10FinalizedCallTxData.md)\<`C`, `PCK`\>\>
 
 Calls a circuit on a contract that declares private state, naming where that state is stored.
 
@@ -176,7 +185,7 @@ Calls a circuit on a contract that declares private state, naming where that sta
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -184,7 +193,12 @@ Calls a circuit on a contract that declares private state, naming where that sta
 
 ### Returns
 
-`Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+`Promise`\<[`Ledger9FinalizedCallTxData`](../interfaces/Ledger9FinalizedCallTxData.md)\<`C`, `PCK`\> \| [`Ledger10FinalizedCallTxData`](../interfaces/Ledger10FinalizedCallTxData.md)\<`C`, `PCK`\>\>
+
+### Throws
+
+with reason `'incompatible-callee-module'` if a module cannot read the
+        callee's ledger 10 state. `contractAddress` identifies the callee.
 
 ## Call Signature
 
@@ -207,7 +221,7 @@ call is added to the scope rather than submitted on its own.
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -241,7 +255,7 @@ Calls a circuit inside a scoped transaction, on a contract that declares no priv
 
 #### providers
 
-[`Ledger9SubmitTxProviders`](../type-aliases/Ledger9SubmitTxProviders.md)\<`C`, `PCK`\>
+[`Ledger9SubmitTxProviders`](../type-aliases/Ledger9SubmitTxProviders.md)\<`C`, `PCK`\> \| [`Ledger10SubmitTxProviders`](../type-aliases/Ledger10SubmitTxProviders.md)\<`C`, `PCK`\>
 
 #### options
 

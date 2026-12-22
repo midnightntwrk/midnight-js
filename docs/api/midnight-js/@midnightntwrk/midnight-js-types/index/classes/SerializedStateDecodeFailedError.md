@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -34,7 +34,7 @@ The kind of the value.
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era that wrote the value.
 
@@ -78,7 +78,7 @@ Carries the decoder's failure as `cause`.
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era that wrote the value.
 

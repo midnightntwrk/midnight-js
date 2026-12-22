@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -40,3 +40,11 @@ Optional cost model to use for proof generation. Defaults to the initial cost mo
 [`ProofProvider`](../interfaces/ProofProvider.md)
 
 A [ProofProvider](../interfaces/ProofProvider.md) that delegates proof generation to the given proving provider.
+
+## Throws
+
+UnusableEraEntryError if the provider lacks callable `check` and `prove` methods.
+
+## Throws
+
+InvalidArgumentError if the provider is missing or the cost model is not from ledger 9.

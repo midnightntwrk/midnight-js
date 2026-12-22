@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -38,7 +38,7 @@ The provider method the rejected entry would have served.
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The ledger era whose entry was rejected.
 
@@ -88,7 +88,7 @@ What was passed instead, for the message only: for example
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"`
 
 ***
 

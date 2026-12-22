@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -100,6 +100,9 @@ The contract state is the unsubmitted _running_ state of the contract within the
 reflecting any unsubmitted circuit calls made to the contract during the scope of the transaction. The
 ledger parameters and the zswap chain state are those of the block the scope was first read at. The
 running private state is `getLastUnsubmittedCallTxDataToTransact()?.[0].private.nextPrivateState`.
+On a ledger 10 head the running contract state is v9 and the two block values are v10.
+To build a call for the same contract, pass all three returned objects unchanged to
+`createLedger9UnprovenCallTxFromInitialStates`. To add a call to the scope, pass this context to `callTx`.
 
 ***
 

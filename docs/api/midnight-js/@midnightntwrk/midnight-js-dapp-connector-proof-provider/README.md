@@ -1,10 +1,14 @@
-[**Midnight.js API Reference v6.0.0**](../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../README.md)
 
 ***
 
 [Midnight.js API Reference](../../packages.md) / @midnightntwrk/midnight-js-dapp-connector-proof-provider
 
 # @midnightntwrk/midnight-js-dapp-connector-proof-provider
+
+## Interfaces
+
+- [DAppConnectorCostModels](interfaces/DAppConnectorCostModels.md)
 
 ## Type Aliases
 

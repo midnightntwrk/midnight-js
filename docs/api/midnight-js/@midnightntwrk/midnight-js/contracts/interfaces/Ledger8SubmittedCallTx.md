@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -69,4 +69,4 @@ The transaction ID returned from submission.
 
 #### Inherited from
 
-[`Ledger9SubmittedCallTx`](Ledger9SubmittedCallTx.md).[`txId`](Ledger9SubmittedCallTx.md#txid)
+[`SubmittedCallTxBase`](../../types/interfaces/SubmittedCallTxBase.md).[`txId`](../../types/interfaces/SubmittedCallTxBase.md#txid)

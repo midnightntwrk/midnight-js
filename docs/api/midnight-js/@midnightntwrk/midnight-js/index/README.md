@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../README.md)
 
 ***
 
@@ -22,6 +22,7 @@
 - [InvalidArgumentError](classes/InvalidArgumentError.md)
 - [InvariantViolationError](classes/InvariantViolationError.md)
 - [Ledger8RuntimeMissingError](classes/Ledger8RuntimeMissingError.md)
+- [Ledger9RuntimeMissingError](classes/Ledger9RuntimeMissingError.md)
 - [MidnightJsError](classes/MidnightJsError.md)
 - [PayloadNotATransactionError](classes/PayloadNotATransactionError.md)
 - [StateDecodeFailedError](classes/StateDecodeFailedError.md)
@@ -57,6 +58,12 @@
 - [versionOfRecord](variables/versionOfRecord.md)
 
 ## References
+
+### ledger10Protocol
+
+Renames and re-exports [protocol/v10](../protocol/v10/README.md)
+
+***
 
 ### ledger9Protocol
 

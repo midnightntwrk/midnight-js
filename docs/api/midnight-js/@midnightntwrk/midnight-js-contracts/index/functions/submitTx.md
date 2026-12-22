@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -29,7 +29,7 @@ the wait, use [submitTxAsync](submitTxAsync.md) and then `publicDataProvider.wat
 
 ### providers
 
-`Omit`\<[`MidnightProviders`](../../../midnight-js/types/interfaces/MidnightProviders.md)\<`PCK`\>, `"privateStateProvider"`\>
+`SubmissionProviders`\<`PCK`\>
 
 The providers used to manage the transaction lifecycle.
 

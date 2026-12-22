@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -7,7 +7,8 @@
 # Function: submitDeployTx()
 
 Creates and submits a deploy transaction for a contract of the era its artifacts declare. A
-ledger 9 contract runs [submitLedger9DeployTx](submitLedger9DeployTx.md), a ledger 8 contract [submitLedger8DeployTx](submitLedger8DeployTx.md);
+ledger 10 contract runs [submitLedger10DeployTx](submitLedger10DeployTx.md), a ledger 9 contract
+[submitLedger9DeployTx](submitLedger9DeployTx.md), a ledger 8 contract [submitLedger8DeployTx](submitLedger8DeployTx.md);
 their documentation covers the parameters and the privacy-sensitive result.
 
 ## Throws
@@ -29,8 +30,16 @@ EraMismatchError with the reasons of the artifact era read: `'unwrapped-ledger9-
 
 ## Throws
 
-EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledger 9 contract
-        deployed before the fork, before anything is proven.
+EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'`,
+        `'ledger10-artifact-on-ledger8-network'` or `'ledger10-artifact-on-ledger9-network'` for a
+        contract whose artifacts are newer than the head, before anything is proven.
+
+## Throws
+
+EraMismatchError with reason `'ledger8-deploy-on-ledger9-network'`,
+        `'ledger8-deploy-on-ledger10-network'` or `'ledger9-deploy-on-ledger10-network'` for a
+        contract whose artifacts are older than the head: only a current-era artifact may deploy.
+        The reason names the PAIR, and `detail` carries both eras.
 
 ## Call Signature
 
@@ -58,7 +67,7 @@ EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledge
 
 ## Call Signature
 
-> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>
 
 ### Type Parameters
 
@@ -70,7 +79,7 @@ EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledge
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
+`ContainerContractProviders`\<`C`, [`ProvableCircuitId`](https://github.com/midnightntwrk/compact-js)\<`C`\>, `unknown`\>
 
 #### options
 
@@ -78,11 +87,11 @@ EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledge
 
 ### Returns
 
-`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>
 
 ## Call Signature
 
-> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+> **submitDeployTx**\<`C`\>(`providers`, `options`): `Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>
 
 ### Type Parameters
 
@@ -94,7 +103,7 @@ EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledge
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)\<`C`\>
+`ContainerContractProviders`\<`C`\>
 
 #### options
 
@@ -102,4 +111,4 @@ EraMismatchError with reason `'ledger9-artifact-on-ledger8-network'` for a ledge
 
 ### Returns
 
-`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\>\>
+`Promise`\<[`Ledger9FinalizedDeployTxData`](../interfaces/Ledger9FinalizedDeployTxData.md)\<`C`\> \| [`Ledger10FinalizedDeployTxData`](../interfaces/Ledger10FinalizedDeployTxData.md)\<`C`\>\>

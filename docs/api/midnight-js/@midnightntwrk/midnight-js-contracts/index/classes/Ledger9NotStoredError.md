@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -6,16 +6,12 @@
 
 # Class: Ledger9NotStoredError
 
-An error indicating that a ledger 9 deploy or maintenance authority replacement was CONFIRMED on
-chain, but the private-state provider refused to record it. `stage` says which write was refused;
-the signing key is always written first. The store's failure is on `cause`.
-
-[Ledger9NotStoredError.signingKey](#signingkey) and, for a deploy with a private state,
-[Ledger9NotStoredError.privateState](#privatestate) are never rendered into the message and are not enumerable.
+The ledger 9 operation succeeded on chain but a local write failed. Check `stage` before restoring it.
+Keep `signingKey` and any constructor `privateState` for recovery. Both fields are non-enumerable.
 
 ## Extends
 
-- [`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md)
+- `KeyedOperationNotStoredError`
 
 ## Constructors
 
@@ -65,9 +61,9 @@ The constructor's private state, for a deploy that has one.
 
 `Ledger9NotStoredError`
 
-#### Overrides
+#### Inherited from
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`constructor`](../../../midnight-js/index/classes/MidnightJsError.md#constructor)
+`KeyedOperationNotStoredError.constructor`
 
 ### Constructor
 
@@ -99,9 +95,9 @@ The constructor's private state, for a deploy that has one.
 
 `Ledger9NotStoredError`
 
-#### Overrides
+#### Inherited from
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`constructor`](../../../midnight-js/index/classes/MidnightJsError.md#constructor)
+`KeyedOperationNotStoredError.constructor`
 
 ## Properties
 
@@ -111,7 +107,7 @@ The constructor's private state, for a deploy that has one.
 
 #### Overrides
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`category`](../../../midnight-js/index/classes/MidnightJsError.md#category)
+`KeyedOperationNotStoredError.category`
 
 ***
 
@@ -121,7 +117,7 @@ The constructor's private state, for a deploy that has one.
 
 #### Overrides
 
-[`MidnightJsError`](../../../midnight-js/index/classes/MidnightJsError.md).[`code`](../../../midnight-js/index/classes/MidnightJsError.md#code)
+`KeyedOperationNotStoredError.code`
 
 ***
 
@@ -129,11 +125,29 @@ The constructor's private state, for a deploy that has one.
 
 > `readonly` **contractAddress**: `string`
 
+#### Inherited from
+
+`KeyedOperationNotStoredError.contractAddress`
+
+***
+
+### name
+
+> **name**: `string` = `'Ledger9NotStoredError'`
+
+#### Overrides
+
+`KeyedOperationNotStoredError.name`
+
 ***
 
 ### operation
 
 > `readonly` **operation**: `"deploy"` \| `"replace-authority"`
+
+#### Inherited from
+
+`KeyedOperationNotStoredError.operation`
 
 ***
 
@@ -141,14 +155,26 @@ The constructor's private state, for a deploy that has one.
 
 > `readonly` `optional` **privateState?**: `unknown`
 
+#### Inherited from
+
+`KeyedOperationNotStoredError.privateState`
+
 ***
 
 ### signingKey
 
 > `readonly` **signingKey**: [`SigningKey`](https://github.com/midnightntwrk/midnight-ledger)
 
+#### Inherited from
+
+`KeyedOperationNotStoredError.signingKey`
+
 ***
 
 ### stage
 
 > `readonly` **stage**: `"signing-key"` \| `"private-state"`
+
+#### Inherited from
+
+`KeyedOperationNotStoredError.stage`

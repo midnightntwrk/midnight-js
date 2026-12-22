@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -25,7 +25,7 @@ Catch it via its stable `code`, using `hasErrorCode` from `@midnightntwrk/midnig
 
 ##### era
 
-`"v8"` \| `"v9"`
+`"v8"` \| `"v9"` \| `"v10"`
 
 The era of the handle.
 
@@ -61,4 +61,4 @@ The era of the handle.
 
 ### era
 
-> `readonly` **era**: `"v8"` \| `"v9"`
+> `readonly` **era**: `"v8"` \| `"v9"` \| `"v10"`

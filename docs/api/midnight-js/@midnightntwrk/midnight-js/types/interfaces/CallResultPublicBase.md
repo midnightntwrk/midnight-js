@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -11,9 +11,11 @@ with no era-specific runtime handle (see ADR 0009).
 
 ## Extended by
 
+- [`Ledger10CallResultPublic`](../../contracts/interfaces/Ledger10CallResultPublic.md)
 - [`Ledger8CallResultPublic`](../../contracts/interfaces/Ledger8CallResultPublic.md)
 - [`Ledger8ContractCallPublic`](../../contracts/interfaces/Ledger8ContractCallPublic.md)
 - [`Ledger9CallResultPublic`](../../contracts/interfaces/Ledger9CallResultPublic.md)
+- [`Ledger10CallResultPublic`](../../../midnight-js-contracts/index/interfaces/Ledger10CallResultPublic.md)
 - [`Ledger8CallResultPublic`](../../../midnight-js-contracts/index/interfaces/Ledger8CallResultPublic.md)
 - [`Ledger8ContractCallPublic`](../../../midnight-js-contracts/index/interfaces/Ledger8ContractCallPublic.md)
 - [`Ledger9CallResultPublic`](../../../midnight-js-contracts/index/interfaces/Ledger9CallResultPublic.md)

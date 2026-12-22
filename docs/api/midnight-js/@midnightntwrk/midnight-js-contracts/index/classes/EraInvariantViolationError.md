@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -50,7 +50,7 @@ The circuit, or circuits, whose flow this happened on,
 
 ##### expected?
 
-`"v9"` \| `"v8"` = `'v9'`
+`"v9"` \| `"v10"` \| `"v8"` = `'v9'`
 
 The only era this flow can accept back. Defaults to
                 `'v9'`. See the class comment for which fact this names
@@ -58,7 +58,7 @@ The only era this flow can accept back. Defaults to
 
 ##### received?
 
-`"v9"` \| `"v8"`
+`"v9"` \| `"v10"` \| `"v8"`
 
 The era the payload actually carried, when it carried a
                 readable one. Named in the message: a refusal that states
@@ -131,7 +131,7 @@ The contract the payload was read for, when the
 
 ### expected
 
-> `readonly` **expected**: `"v9"` \| `"v8"` = `'v9'`
+> `readonly` **expected**: `"v9"` \| `"v10"` \| `"v8"` = `'v9'`
 
 The only era this flow can accept back. Defaults to
                 `'v9'`. See the class comment for which fact this names
@@ -149,7 +149,7 @@ The provider method that returned the payload.
 
 ### received?
 
-> `readonly` `optional` **received?**: `"v9"` \| `"v8"`
+> `readonly` `optional` **received?**: `"v9"` \| `"v10"` \| `"v8"`
 
 The era the payload actually carried, when it carried a
                 readable one. Named in the message: a refusal that states

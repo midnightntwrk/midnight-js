@@ -1,4 +1,4 @@
-[**Midnight.js API Reference v6.0.0**](../../../../README.md)
+[**Midnight.js API Reference v7.0.0-rc.1**](../../../../README.md)
 
 ***
 
@@ -10,8 +10,7 @@
 
 > **createContractMaintenanceTxInterface**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): [`Ledger8ContractMaintenanceTxInterface`](../interfaces/Ledger8ContractMaintenanceTxInterface.md)
 
-Creates a [Ledger9ContractMaintenanceTxInterface](../interfaces/Ledger9ContractMaintenanceTxInterface.md), or ledger 8's
-`Ledger8ContractMaintenanceTxInterface` for a contract the ledger 8 Compact toolchain produced.
+Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
 
 ### Type Parameters
 
@@ -53,10 +52,9 @@ EraMismatchError If `compiledContract` has neither toolchain's shape.
 
 ## Call Signature
 
-> **createContractMaintenanceTxInterface**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): [`Ledger9ContractMaintenanceTxInterface`](../interfaces/Ledger9ContractMaintenanceTxInterface.md)
+> **createContractMaintenanceTxInterface**\<`C`\>(`providers`, `compiledContract`, `contractAddress`): [`Ledger9ContractMaintenanceTxInterface`](../interfaces/Ledger9ContractMaintenanceTxInterface.md) \| [`Ledger10ContractMaintenanceTxInterface`](../interfaces/Ledger10ContractMaintenanceTxInterface.md)
 
-Creates a [Ledger9ContractMaintenanceTxInterface](../interfaces/Ledger9ContractMaintenanceTxInterface.md), or ledger 8's
-`Ledger8ContractMaintenanceTxInterface` for a contract the ledger 8 Compact toolchain produced.
+Creates a maintenance interface for a ledger 8 contract or a ledger 9 or 10 compiled container.
 
 ### Type Parameters
 
@@ -68,7 +66,7 @@ Creates a [Ledger9ContractMaintenanceTxInterface](../interfaces/Ledger9ContractM
 
 #### providers
 
-[`Ledger9ContractProviders`](../type-aliases/Ledger9ContractProviders.md)
+`ContainerContractProviders`
 
 The providers to use to build transactions.
 
@@ -86,7 +84,7 @@ The ledger address of the contract.
 
 ### Returns
 
-[`Ledger9ContractMaintenanceTxInterface`](../interfaces/Ledger9ContractMaintenanceTxInterface.md)
+[`Ledger9ContractMaintenanceTxInterface`](../interfaces/Ledger9ContractMaintenanceTxInterface.md) \| [`Ledger10ContractMaintenanceTxInterface`](../interfaces/Ledger10ContractMaintenanceTxInterface.md)
 
 ### Throws
 
