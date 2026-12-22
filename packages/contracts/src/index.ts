@@ -75,6 +75,7 @@ export {
   ProviderFailedError,
   PublicStatesEraMismatchError,
   ScopedTransactionIdentityMismatchError,
+  StoredSigningKeyConflictError,
   type SubmitRejectionUndiagnosedCause,
   SubmitRejectionUndiagnosedError,
   type SubmittedContractOperation,

@@ -15,14 +15,21 @@
 
 import { InvalidArgumentError, PROTOCOL_ERROR_CODES, UnknownLedgerEraError } from '@midnightntwrk/midnight-js-protocol/errors';
 import { type Contract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
-import { ContractOperation } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
+import { ContractOperation, type SigningKey } from '@midnightntwrk/midnight-js-protocol/v9/compact-runtime';
 import type * as midnightJsTypes from '@midnightntwrk/midnight-js-types';
 import type { VerifierKey } from '@midnightntwrk/midnight-js-types';
 import type * as MidnightJsUtils from '@midnightntwrk/midnight-js-utils';
 import { CONTRACTS_ERROR_CODES, hasErrorCode } from '@midnightntwrk/midnight-js-utils';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ContractNotFoundError, ContractTypeError, EraInvariantViolationError, EraMismatchError, PrivateStateNotFoundError } from '../errors';
+import {
+  ContractNotFoundError,
+  ContractTypeError,
+  EraInvariantViolationError,
+  EraMismatchError,
+  PrivateStateNotFoundError,
+  StoredSigningKeyConflictError
+} from '../errors';
 import { findDeployedContract, type Ledger9FoundContract, type Ledger10FoundContract } from '../find-deployed-contract';
 import { toStoredLedger8SigningKey } from '../internal/ledger8-signing-key';
 import {
@@ -382,6 +389,169 @@ describe('findDeployedContract', () => {
     expectBasicResult(result);
     expect(result.deployTxData.private.signingKey).toBe(signingKey);
     expect(providers.privateStateProvider.setSigningKey).toHaveBeenCalledWith(contractAddress, signingKey);
+  });
+
+  describe('a supplied signing key when a key is already stored for the address', () => {
+    const STORED_VALUE = 'ab'.repeat(32);
+    const SUPPLIED_VALUE = 'cd'.repeat(32);
+    const stored: SigningKey = { tag: 'schnorr', value: STORED_VALUE };
+    const supplied: SigningKey = { tag: 'schnorr', value: SUPPLIED_VALUE };
+
+    it('refuses a different key as StoredSigningKeyConflictError and stores nothing', async () => {
+      vi.mocked(providers.privateStateProvider.getSigningKey).mockResolvedValue(stored);
+      const privateStateId = createMockPrivateStateId();
+
+      const rejection: unknown = await findDeployedContract(providers, {
+        compiledContract,
+        contractAddress,
+        signingKey: supplied,
+        privateStateId,
+        initialPrivateState: { test: 'new-state' }
+      }).catch((error: unknown) => error);
+
+      expect(rejection).toBeInstanceOf(StoredSigningKeyConflictError);
+      expect(rejection).toMatchObject({
+        code: CONTRACTS_ERROR_CODES.STORED_SIGNING_KEY_CONFLICT,
+        category: 'USAGE',
+        contractAddress
+      });
+      expect(providers.privateStateProvider.getSigningKey).toHaveBeenCalledWith(contractAddress);
+      expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+      expect(contractStatesOf(providers.privateStateProvider).set).not.toHaveBeenCalled();
+    });
+
+    it('renders neither key on the refusal', async () => {
+      vi.mocked(providers.privateStateProvider.getSigningKey).mockResolvedValue(stored);
+
+      const rejection: unknown = await findDeployedContract(providers, {
+        compiledContract,
+        contractAddress,
+        signingKey: supplied
+      }).catch((error: unknown) => error);
+
+      const rendered = `${(rejection as Error).message} ${JSON.stringify(rejection)}`;
+      expect(rendered).not.toContain(STORED_VALUE);
+      expect(rendered).not.toContain(SUPPLIED_VALUE);
+    });
+
+    it('refuses the same value under the other signature kind', async () => {
+      vi.mocked(providers.privateStateProvider.getSigningKey).mockResolvedValue({ tag: 'ecdsa', value: SUPPLIED_VALUE });
+
+      const rejection = findDeployedContract(providers, { compiledContract, contractAddress, signingKey: supplied });
+
+      await expect(rejection).rejects.toBeInstanceOf(StoredSigningKeyConflictError);
+      expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+
+    it('replaces a different key when replaceStoredSigningKey is true', async () => {
+      vi.mocked(providers.privateStateProvider.getSigningKey).mockResolvedValue(stored);
+
+      const result = await findDeployedContract(providers, {
+        compiledContract,
+        contractAddress,
+        signingKey: supplied,
+        replaceStoredSigningKey: true
+      });
+
+      expect(result.deployTxData.private.signingKey).toBe(supplied);
+      expect(providers.privateStateProvider.setSigningKey).toHaveBeenCalledTimes(1);
+      expect(providers.privateStateProvider.setSigningKey).toHaveBeenCalledWith(contractAddress, supplied);
+    });
+
+    it.each([
+      ['the same key', SUPPLIED_VALUE],
+      ['the same key in the other hex case', SUPPLIED_VALUE.toUpperCase()]
+    ])('accepts %s, reports the supplied key and writes nothing', async (_case, storedValue) => {
+      vi.mocked(providers.privateStateProvider.getSigningKey).mockResolvedValue({ tag: 'schnorr', value: storedValue });
+
+      const result = await findDeployedContract(providers, { compiledContract, contractAddress, signingKey: supplied });
+
+      expect(result.deployTxData.private.signingKey).toBe(supplied);
+      expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+
+    it('rejects with the store failure when the stored key cannot be read, and writes nothing', async () => {
+      const storeFailure = new Error('decryption failed');
+      vi.mocked(providers.privateStateProvider.getSigningKey).mockRejectedValue(storeFailure);
+
+      const rejection = findDeployedContract(providers, { compiledContract, contractAddress, signingKey: supplied });
+
+      await expect(rejection).rejects.toBe(storeFailure);
+      expect(providers.privateStateProvider.setSigningKey).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('concurrent finds of one address that share a signing key store', () => {
+    const first: SigningKey = { tag: 'schnorr', value: '0a'.repeat(32) };
+    const second: SigningKey = { tag: 'schnorr', value: '0b'.repeat(32) };
+
+    // Each read and write completes on a later tick, as a real store's does, so two finds interleave.
+    const shareSigningKeyStore = (...sets: ReturnType<typeof createMockProviders>[]): Map<string, SigningKey> => {
+      const stored = new Map<string, SigningKey>();
+      for (const { privateStateProvider } of sets) {
+        vi.mocked(privateStateProvider.getSigningKey).mockImplementation(async (address) => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          return stored.get(address) ?? null;
+        });
+        vi.mocked(privateStateProvider.setSigningKey).mockImplementation(async (address, key) => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          stored.set(address, key);
+        });
+      }
+      return stored;
+    };
+
+    const otherProviders = (): ReturnType<typeof createMockProviders> => {
+      const others = createMockProviders();
+      vi.mocked(others.publicDataProvider.watchForDeployTxData).mockResolvedValue(finalizedTxData);
+      vi.mocked(others.publicDataProvider.queryDeployContractState).mockResolvedValue(contractStateReadStub('v9'));
+      vi.mocked(others.publicDataProvider.queryContractState).mockResolvedValue(contractStateAndParametersReadStub('v9'));
+      vi.mocked(others.zkConfigProvider.getVerifierKeys).mockResolvedValue(verifierKeys);
+      return others;
+    };
+
+    it('stores one of two different supplied keys and refuses the other, across provider instances', async () => {
+      const others = otherProviders();
+      const stored = shareSigningKeyStore(providers, others);
+
+      const outcomes = await Promise.allSettled([
+        findDeployedContract(providers, { compiledContract, contractAddress, signingKey: first }),
+        findDeployedContract(others, { compiledContract, contractAddress, signingKey: second })
+      ]);
+
+      const [fulfilled] = outcomes.filter((outcome) => outcome.status === 'fulfilled');
+      const [rejected] = outcomes.filter((outcome) => outcome.status === 'rejected');
+      assert(fulfilled !== undefined && rejected !== undefined);
+      expect(rejected.reason).toBeInstanceOf(StoredSigningKeyConflictError);
+      expect(stored.get(contractAddress)).toEqual(fulfilled.value.deployTxData.private.signingKey);
+    });
+
+    it('reports the one stored key from a find that supplies a key and a find that samples one', async () => {
+      const stored = shareSigningKeyStore(providers);
+
+      const outcomes = await Promise.allSettled([
+        findDeployedContract(providers, { compiledContract, contractAddress }),
+        findDeployedContract(providers, { compiledContract, contractAddress, signingKey: first })
+      ]);
+
+      const reported = outcomes.flatMap((outcome) =>
+        outcome.status === 'fulfilled' ? [outcome.value.deployTxData.private.signingKey] : []
+      );
+      expect(reported.length).toBeGreaterThan(0);
+      for (const key of reported) {
+        expect(key).toEqual(stored.get(contractAddress));
+      }
+    });
+
+    it('lets a find of the address proceed after one that was refused', async () => {
+      const stored = shareSigningKeyStore(providers);
+      stored.set(contractAddress, first);
+      await findDeployedContract(providers, { compiledContract, contractAddress, signingKey: second }).catch(() => undefined);
+
+      const found = await findDeployedContract(providers, { compiledContract, contractAddress, signingKey: first });
+
+      expect(found.deployTxData.private.signingKey).toBe(first);
+    });
   });
 
   it('should find deployed contract with existing private state', async () => {

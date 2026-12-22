@@ -63,6 +63,7 @@ const found = await findDeployedContract(providers, {
   privateStateId,            // ID for retrieving/storing private state (optional)
   initialPrivateState,       // Private state to store (optional, uses existing if omitted)
   signingKey,                // Maintenance authority key (optional, auto-generated on ledger 9 only)
+  replaceStoredSigningKey,   // Let signingKey replace a different stored key (optional, default false)
   circuitIds                 // Circuits to check and call (optional, ledger 9 only, all if omitted)
 });
 ```

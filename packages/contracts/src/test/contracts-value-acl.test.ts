@@ -68,6 +68,7 @@ const RUNTIME_EXPORTS: readonly string[] = [
   'PrivateStateNotFoundError',
   'ProviderFailedError',
   'ScopedTransactionIdentityMismatchError',
+  'StoredSigningKeyConflictError',
   'SubmitRejectionUndiagnosedError',
   'TxFailedError',
   'TxNotWellFormedError',

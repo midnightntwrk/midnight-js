@@ -12,7 +12,7 @@ the client. The refusals do not all run at the same point:
 - **Deploy** refuses before any provider is touched, in both eras.
 - **Find** refuses after the attach: after the chain reads (deploy record,
   contract state, verifier keys) and after the signing key may already have
-  been stored. The ledger 8 find refuses after `findLedger8Contract`.
+  been stored, in every era. The ledger 8 find refuses after `findLedger8Contract`.
 - **Call** refuses after the ZK config provider is asked for the artifact's
   era, and before anything is built, in both eras.
 
@@ -59,6 +59,42 @@ and independently of the era (see {@link KeepStatePipeline}).
 
 **Call.** A `privateStateId` needs a `privateStateProvider`. Naming one without
 the other raises `IncompleteCallTxPrivateStateConfig`.
+
+## The signing key on find
+
+`findDeployedContract` handles the signing key before the private state, in
+every era, so a refused key leaves the stored private state as it was.
+
+A supplied `signingKey` is stored when nothing is stored for the contract
+address. When the same key is stored (same signature kind and same value,
+compared without regard to hex case), it is accepted and nothing is written.
+When a different entry is stored, the find is refused with
+`StoredSigningKeyConflictError` and nothing is written.
+`replaceStoredSigningKey: true` skips the read and stores the supplied key.
+
+The refusal is the default because the write destroys the only local copy of a
+key. A provider can serve one signing key store to several private state
+stores (`levelPrivateStateProvider` does by default), so the stored key may
+belong to another flow, and a contract whose maintenance authority is that key
+can no longer be maintained once it is replaced. Replacing stays possible
+because it is the remedy for a stale entry.
+
+The stored entry is compared as held, whether or not this era can use it. On
+the ledger 8 path an entry of the other signature kind may be a current-era
+key (see {@link KeepStatePipeline}), so it is kept too.
+
+A store that cannot be read rejects the find with the provider's own error
+when a key is supplied: the find cannot tell what the write would replace.
+With `replaceStoredSigningKey: true` the store is not read.
+
+The read and the write are two provider calls, so finds of one address run
+them one at a time: `withSigningKeySlot` queues them by contract address
+within one JavaScript process, whichever provider instance each find uses,
+because two instances can share a store. This covers the find that samples a
+key as well. It does not cover another process or browser tab, or a
+`setSigningKey` called outside a find while a find of that address runs. An
+atomic conditional write would cover the last case and needs a new
+`PrivateStateProvider` method; that is not done here.
 
 ## One family of errors
 

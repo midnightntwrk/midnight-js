@@ -93,7 +93,9 @@ export interface LevelPrivateStateProviderConfig {
    */
   readonly privateStateStoreName: string;
   /**
-   * The name of the object store containing signing keys.
+   * The name of the object store containing signing keys. Not scoped by `privateStateStoreName`:
+   * providers that share `midnightDbName`, `accountId` and this name share one signing key per
+   * contract address, so a key one of them stores replaces the key another stored.
    */
   readonly signingKeyStoreName: string;
   /**

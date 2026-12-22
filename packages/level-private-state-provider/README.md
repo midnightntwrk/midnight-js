@@ -39,7 +39,7 @@ const state = await states.get('stateId');
 | `accountId`                      | ✓        | -                   | The wallet's coin public key, `walletProvider.getCoinPublicKey()`, for a new store. Keep an existing store's value |
 | `midnightDbName`                 |          | `midnight-level-db` | Database name                          |
 | `privateStateStoreName`          |          | `private-states`    | Store name for states                  |
-| `signingKeyStoreName`            |          | `signing-keys`      | Store name for keys                    |
+| `signingKeyStoreName`            |          | `signing-keys`      | Store name for keys. Shared by every `privateStateStoreName`, see [Account Isolation](#account-isolation) |
 | `cryptoBackend` | | auto-detected (`'webcrypto'` if available, else `'noble'`) | `'webcrypto' \| 'noble'`. Auto-detects Web Crypto availability; set explicitly to force a backend (e.g. `'noble'` in Node.js tests, or `'webcrypto'` for explicit browser intent). Added in #827. |
 | `levelFactory` | | `(dbName) => new Level(dbName, { createIfMissing: true })` | `LevelFactory`. Custom storage factory. The `level` package auto-selects `browser-level` (IndexedDB) or `classic-level` (Node.js) based on bundler target. |
 
@@ -66,6 +66,13 @@ empty store. The private states and signing keys stored under the old value stay
 but this provider no longer reads them.
 
 Contract addresses are compared in lower case, for private states and for signing keys.
+
+The signing key store is not scoped by `privateStateStoreName`. Two providers with the same
+`midnightDbName`, `accountId` and `signingKeyStoreName` hold one signing key per contract address
+between them, even when their `privateStateStoreName` differs: a key one of them stores replaces
+the key the other stored. Give each its own `signingKeyStoreName` to keep the keys apart.
+`findDeployedContract` refuses to replace a stored key with a different one unless
+`replaceStoredSigningKey: true` is passed.
 
 ### Concurrency
 
